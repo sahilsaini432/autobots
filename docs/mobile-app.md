@@ -44,7 +44,7 @@ Turn off **Haptics** in Settings if you don't want touch feedback.
 ## What stays on web and desktop
 
 - [Teach a task](./skills.md#teach-a-task-by-showing-it).
-- [Using your own computer](./desktop-app.md) with bots.
+- Using your own computer with bots.
 
 ## Notifications
 

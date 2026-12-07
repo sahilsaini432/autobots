@@ -238,9 +238,6 @@ Railway 沙箱按用量计费。
 
 Electron 和 Expo 应用都是 Rakazo API 的客户端，与网页版使用同一套 API。
 
-Rakazo Exact 是基于 [Exact](https://github.com/expo/exact) 构建的客户端，目前处于 macOS、iOS 和网页端的 **alpha** 阶段。
-参见 [macOS alpha 打包说明](./apps/exact/README.md#build-a-macos-alpha-download) 或[从源码运行 Exact 客户端](./apps/exact/README.md#run-the-macos-alpha)。
-
 开发服务启动后，使用以下命令启动 Electron：
 
 ```bash
@@ -334,7 +331,6 @@ pnpm test:e2e
 - [应用与客户端](./docs/self-host-clients.md)
 - [计费](./docs/self-host-billing.md)
 - [计算机运行时与隔离](./docs/computer-runtime.md)
-- [桌面端发布](./docs/desktop-release.md)
 - [移动端发布](./docs/mobile-release.md)
 - [性能测试](./docs/performance.md)
 - [管理机器人的机器人](./docs/fleet-management.md)

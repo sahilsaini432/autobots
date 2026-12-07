@@ -310,7 +310,6 @@ pnpm test:e2e
 - [セルフホスト](./docs/self-host.md)
 - [セルフホストのシークレット](./docs/self-host-secrets.md)
 - [コンピューターのランタイムと分離](./docs/computer-runtime.md)
-- [デスクトップのリリース](./docs/desktop-release.md)
 - [モバイルのリリース](./docs/mobile-release.md)
 - [パフォーマンステスト](./docs/performance.md)
 - [ボットを管理するボット](./docs/fleet-management.md)

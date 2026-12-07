@@ -34,7 +34,7 @@ export async function appIconSupported(): Promise<boolean> {
   return (await native()?.supported()) === true;
 }
 
-export async function currentAppIcon(): Promise<AppIcon> {
+async function currentAppIcon(): Promise<AppIcon> {
   const name = await native()?.current();
   const icon = name?.startsWith(ICON_SET_PREFIX) ? name.slice(ICON_SET_PREFIX.length) : null;
   return isAppIcon(icon) ? icon : DEFAULT_APP_ICON;

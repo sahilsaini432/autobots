@@ -53,7 +53,7 @@ export interface RakazoDesktopMcpOAuthCallback {
   state: string;
 }
 
-export interface RakazoDesktopDevice {
+interface RakazoDesktopDevice {
   /** Null until paired. */
   deviceId: string | null;
   name: string;
@@ -246,99 +246,7 @@ export interface RakazoDesktop {
   };
 }
 
-/**
- * How the desktop app was pointed at a Rakazo server during first-run setup.
- * `new` is the Docker Compose stack this app installs and runs on the same computer.
- */
-export type DesktopInstanceMode = "new" | "existing";
-
-export interface DesktopSetup {
-  mode: DesktopInstanceMode;
-  serverUrl: string;
-  /** Sent with every request to an existing server, such as an access proxy's credentials. */
-  headers?: Record<string, string>;
-}
-
-export interface DesktopSetupState {
-  defaultLocalUrl: string;
-  /** Hosted Rakazo origin, saved as an `existing` server when chosen. */
-  cloudUrl: string;
-  saved: DesktopSetup | null;
-  /** Present when a saved or newly selected server could not be reopened. */
-  error?: string;
-}
-
-export interface DesktopReachability {
-  ok: boolean;
-  /** HTTP status when the server answered, absent when it could not be reached. */
-  status?: number;
-  /** Normalized URL that was probed, absent when the input was not a usable URL. */
-  url?: string;
-  error?: string;
-}
-
 export interface DesktopStackProbeResponse {
   ok: true;
   imageTag: string;
-}
-
-/**
- * Lifecycle of the Docker Compose stack the desktop app manages for mode `new`.
- * `docker-missing` and `docker-not-running` wait for the person to act; `ready` and
- * `failed` are terminal until the next start.
- */
-export type DesktopLocalStackPhase =
-  | "idle"
-  | "checking-docker"
-  | "docker-missing"
-  | "docker-not-running"
-  | "preparing"
-  | "pulling"
-  | "starting"
-  | "waiting-healthy"
-  | "ready"
-  | "failed";
-
-export interface DesktopLocalStackState {
-  phase: DesktopLocalStackPhase;
-  /** One actionable sentence; null while the stack is progressing normally. */
-  message: string | null;
-  /** Bounded tail of docker output for the current attempt. */
-  output: string[];
-  /** Bytes pulled per image layer in the current attempt; the sum is the only progress Docker reports. */
-  layerBytes: Record<string, number>;
-  /** Full size of each download whose size is known in advance; Docker layers never have one. */
-  layerTotals: Record<string, number>;
-  /** Image tag this app launches (`v<app version>` for installed builds, `edge` otherwise). */
-  imageTag: string;
-}
-
-/** The official Docker download for this platform (an installer, or Linux install docs). */
-export type DesktopSetupLink = "docker-download";
-
-/**
- * Bridge exposed only to the first-run setup window. The app window keeps the
- * narrower `rakazoDesktop` bridge so a connected server can never re-point the app.
- */
-export interface RakazoSetup {
-  /** Used only to reserve space for native window controls in the local setup UI. */
-  platform: string;
-  /** False where the app cannot run its own server, so setup offers only a remote one. */
-  thisComputer: boolean;
-  /** The page's language and its translations, keyed by the English text; empty for English. */
-  locale: { lang: string; dir: "ltr" | "rtl"; messages: Readonly<Record<string, string>> };
-  state: () => Promise<DesktopSetupState>;
-  test: (url: string, headers?: Record<string, string>) => Promise<DesktopReachability>;
-  save: (setup: DesktopSetup) => Promise<{ ok: boolean; error?: string }>;
-  quit: () => Promise<void>;
-  /** Opens the Docker download in the system browser; the person runs the installer. */
-  openLink: (link: DesktopSetupLink) => Promise<void>;
-  /** The Docker Compose stack this app installs and runs for mode `new`. */
-  stack: {
-    state: () => Promise<DesktopLocalStackState>;
-    /** Starts (or retries) the stack; a no-op while a start is already in flight. */
-    start: () => Promise<DesktopLocalStackState>;
-    /** Fires on every state change so progress never depends on a renderer timer. */
-    onChange: (listener: (state: DesktopLocalStackState) => void) => void;
-  };
 }

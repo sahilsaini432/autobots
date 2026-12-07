@@ -150,13 +150,6 @@ export const computerProviderProblems = {
   accountSettingsUnavailable: "This deployment cannot use account computer settings",
 } as const;
 
-const safeComputerProviderProblems = new Set<string>(Object.values(computerProviderProblems));
-
-export function safeComputerProviderProblem(message: string): string {
-  return safeComputerProviderProblems.has(message)
-    ? message
-    : "Could not save the computer provider.";
-}
 /** The web page a computer provider sends a sign-in back to: its registered redirect URI. */
 export const COMPUTER_SIGN_IN_CALLBACK_PATH = "/computers/sign-in/callback";
 export const ComputerSignInCompleteSchema = z.object({

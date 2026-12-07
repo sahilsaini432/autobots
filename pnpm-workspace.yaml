@@ -80,7 +80,6 @@ patchedDependencies:
   expo-sharing@58.0.23: patches/expo-sharing@58.0.23.patch
   expo-speech@58.0.4: patches/expo-speech@58.0.4.patch
   fflate@0.8.3: patches/fflate@0.8.3.patch
-  node-gyp@12.4.0: patches/node-gyp@12.4.0.patch
   react-native-enriched-markdown@1.2.0: patches/react-native-enriched-markdown@1.2.0.patch
   react-native-screens@4.30.1: patches/react-native-screens@4.30.1.patch
 
@@ -89,7 +88,6 @@ patchedDependencies:
 allowBuilds:
   "@prisma/engines": true
   "@sentry/cli": true
-  electron-winstaller: true
   esbuild: true
   koffi: true
   prisma: true

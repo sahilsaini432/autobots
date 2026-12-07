@@ -50,9 +50,7 @@ for (const required of ["apps/web/dist/index.html", "packages/db/src/generated"]
   }
 }
 
-const version = JSON.parse(
-  fs.readFileSync(path.join(repo, "apps/desktop/package.json"), "utf8"),
-).version;
+const version = JSON.parse(fs.readFileSync(path.join(repo, "package.json"), "utf8")).version;
 const name = `rakazo-server-${process.platform}-${process.arch}-${version}`;
 const work = fs.mkdtempSync(path.join(tmpdir(), "rakazo-server-bundle-"));
 const stage = path.join(work, "rakazo-server");

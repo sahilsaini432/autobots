@@ -86,7 +86,7 @@ where it can. Unsaved work is lost.
 
 ## Use your own computer
 
-In the [desktop app](./desktop-app.md), bots can also run commands and use apps on the computer the
+In the desktop app, bots can also run commands and use apps on the computer the
 app is installed on. Turn on **Let bots use this computer** in **Settings → Computers** under
 **Your devices**. This works with Rakazo Cloud, an HTTPS server you connect to, and a
 loopback server.

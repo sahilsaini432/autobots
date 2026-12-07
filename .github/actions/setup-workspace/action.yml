@@ -1,10 +1,6 @@
 name: Setup workspace
 description: Install pnpm and Node, restore install and build caches, and install the workspace for CI jobs.
 inputs:
-  electron:
-    description: Download and cache the Electron binary (needed for desktop smoke and native computer jobs).
-    required: false
-    default: "false"
   playwright:
     description: Restore the Playwright browser cache under ~/.cache/ms-playwright.
     required: false
@@ -14,7 +10,7 @@ inputs:
     required: false
     default: "none"
   filter:
-    description: Optional pnpm --filter argument (for example @rakazo/desktop...).
+    description: Optional pnpm --filter argument (for example @rakazo/web...).
     required: false
     default: ""
 runs:
@@ -82,13 +78,6 @@ runs:
         # The pnpm store is only needed to install.
         cache: ${{ steps.node-modules.outputs.cache-hit != 'true' && 'pnpm' || '' }}
 
-    - name: Cache Electron binary
-      if: inputs.electron == 'true'
-      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-      with:
-        path: ${{ runner.temp }}/electron-cache
-        key: electron-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
-
     - name: Cache Playwright browsers
       if: inputs.playwright == 'true'
       uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
@@ -115,8 +104,6 @@ runs:
         SETUP_FILTER: ${{ inputs.filter }}
       run: |
         set -euo pipefail
-        # Electron's own postinstall is not an allowed build, so the binary comes from the step below.
-        export ELECTRON_SKIP_BINARY_DOWNLOAD=1
         export pnpm_config_prefer_offline=true
         filter_args=()
         if [[ -n "${SETUP_FILTER}" ]]; then
@@ -137,28 +124,3 @@ runs:
           infra/updater/node_modules
           infra/sandboxes/*/node_modules
         key: ${{ steps.node-modules.outputs.cache-primary-key }}
-
-    - name: Install Electron binary
-      if: inputs.electron == 'true'
-      shell: bash
-      env:
-        RUNNER_TEMP: ${{ runner.temp }}
-      run: |
-        set -euo pipefail
-        export electron_config_cache="${RUNNER_TEMP}/electron-cache"
-        mkdir -p "$electron_config_cache"
-        install_js="$(pnpm --filter @rakazo/desktop exec node -p "require('path').join(require('path').dirname(require.resolve('electron/package.json')), 'install.js')")"
-        if [[ -z "$install_js" ]]; then
-          echo "electron/install.js not found after pnpm install" >&2
-          exit 1
-        fi
-        for attempt in 1 2 3 4; do
-          if node "$install_js"; then
-            break
-          fi
-          if [[ "$attempt" -eq 4 ]]; then
-            echo "Electron binary download failed after ${attempt} attempts" >&2
-            exit 1
-          fi
-          sleep $((attempt * 10))
-        done

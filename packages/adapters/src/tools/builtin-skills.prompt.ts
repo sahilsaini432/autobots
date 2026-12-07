@@ -29,7 +29,6 @@ const RAKAZO_DOCS: ReadonlyArray<readonly [topics: string, url: string]> = [
     "Account, preferences, data export, credits, plans, billing",
     "https://rakazo.com/docs/account.md",
   ],
-  ["Desktop app", "https://rakazo.com/docs/desktop-app.md"],
   ["Mobile app", "https://rakazo.com/docs/mobile-app.md"],
   ["Bots that create and manage bots", "https://rakazo.com/docs/fleet-management.md"],
   ["Building a plugin", "https://rakazo.com/docs/build-a-plugin.md"],

@@ -2,7 +2,7 @@
 # Prints which CI areas a pull request's merge commit can affect, as GitHub step outputs.
 # web: anything beyond the mobile app, docs/ and agent notes. e2e skips
 # Exact, Compose, and the worker, which the E2E harness never launches.
-# native: the desktop app, the computer, screen and sandbox adapters its native tests load, and
+# native: the computer, screen and sandbox adapters its native tests load, and
 # core's desktop runtime. compose: the Compose files the Postgres upgrade drill copies. CI itself,
 # the root manifest and the lockfile count for every area. Any other file, shared packages included, counts
 # for web and e2e. all_packages: a change outside the workspace packages (root config, CI,
@@ -51,7 +51,7 @@ while IFS= read -r file; do
       compose=true
       all_packages=true
       ;;
-    apps/desktop/* | scripts/pnpm*.mjs | scripts/setup-worktree*.mjs | \
+    scripts/pnpm*.mjs | scripts/setup-worktree*.mjs | \
       packages/adapter-kit/* | packages/core/src/node/* | \
       packages/adapters/src/*computer* | packages/adapters/src/*desktop* | \
       packages/adapters/src/*sandbox* | packages/adapters/src/*host-* | \
@@ -72,12 +72,12 @@ while IFS= read -r file; do
     .github/workflows/ci.yml | .github/workflows/test-suites.yml | .github/workflows/playwright.yml) ;;
     .github/workflows/*) continue ;;
     docs/*) continue ;;
-    apps/web/* | apps/desktop/* | packages/ui-web/* | packages/chat-ui/*)
+    apps/web/* | packages/ui-web/* | packages/chat-ui/*)
       web=true
       e2e=true
       continue
       ;;
-    apps/exact/* | apps/worker/* | infra/compose/* | packages/testkit/src/infra/*.test.ts | scripts/feature-map/*)
+    apps/worker/* | infra/compose/* | packages/testkit/src/infra/*.test.ts | scripts/feature-map/*)
       web=true
       continue
       ;;

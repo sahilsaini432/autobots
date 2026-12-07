@@ -81,7 +81,6 @@ class ChangedAreasTests(unittest.TestCase):
             (".claude/settings.json", expect(unit="[]")),
             ("CHANGELOG.md", expect(unit="[]")),
             ("docs/getting-started.md", expect(unit="[1]")),
-            ("apps/exact/app.forma", expect("web")),
             ("apps/worker/src/index.ts", expect("web")),
             ("packages/adapters/src/slack.ts", expect("web", "e2e")),
             ("packages/adapters/src/runtime/scripted-runtime.ts", expect("web", "e2e")),
@@ -167,7 +166,6 @@ class ChangedAreasTests(unittest.TestCase):
             ("apps/web/src/app.ts", expect("web", "e2e")),
             ("packages/ui-web/src/button.tsx", expect("web", "e2e")),
             ("packages/chat-ui/src/thread.tsx", expect("web", "e2e")),
-            ("apps/desktop/src/main/main.ts", expect("web", "e2e", "native")),
             ("apps/web/package.json", expect(*PRODUCT, "all_packages")),
             ("packages/ui-tokens/src/tokens.ts", expect(*PRODUCT)),
         ]

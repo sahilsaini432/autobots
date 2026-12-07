@@ -61,8 +61,6 @@ await png(square, `${publicDir}/icon-192.png`, 192);
 await png(square, `${publicDir}/icon-512.png`, 512);
 await ico(rounded, `${publicDir}/favicon.ico`, [16, 32, 48]);
 await png(rounded, "apps/mobile/assets/favicon.png", 128);
-await png(square, "apps/desktop/assets/icon.png", 1024);
-await ico(rounded, "apps/desktop/assets/icon.ico", [16, 32, 48, 64, 128, 256]);
 
 // The splash shows the character alone, with no plate, so it sits on either splash colour.
 // Keep the existing transparent padding so its visual size stays stable.
