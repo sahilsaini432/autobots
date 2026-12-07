@@ -20,11 +20,7 @@
       "!**/test-results",
       "!**/test-report",
       "!**/verify-report",
-      "!**/data",
-      "!**/*.astro",
-      "!**/apps/www/.astro",
-      "!**/apps/www/.vercel",
-      "!**/apps/www/**/*.{css,json,mjs}"
+      "!**/data"
     ]
   },
   "plugins": [

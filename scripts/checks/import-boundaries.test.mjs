@@ -188,7 +188,7 @@ function externalPackage(specifier) {
  */
 function findEagerImports(sources) {
   // Client bundles split code with import() for load time, not to leave a package out.
-  const client = [...CLIENT_CODE, ...BUNDLED, "apps/www"];
+  const client = [...CLIENT_CODE, ...BUNDLED];
   const shipped = sources.filter(
     ({ file }) =>
       !isTestCode(file) &&

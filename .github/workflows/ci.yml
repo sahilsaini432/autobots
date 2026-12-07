@@ -32,7 +32,6 @@ jobs:
       compose: ${{ steps.areas.outputs.compose }}
       web: ${{ steps.areas.outputs.web }}
       e2e: ${{ steps.areas.outputs.e2e }}
-      www: ${{ steps.areas.outputs.www }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -128,7 +127,6 @@ jobs:
     with:
       upload_artifacts: true
       e2e: ${{ needs.changes.outputs.e2e }}
-      www: ${{ needs.changes.outputs.www }}
 
   # Publishes sha-<commit> and edge alongside the checks, so the production deploy pulls the
   # image this run built instead of building on the production host.

@@ -31,7 +31,6 @@ jobs:
     outputs:
       compose: ${{ steps.areas.outputs.compose }}
       web: ${{ steps.areas.outputs.web }}
-      www: ${{ steps.areas.outputs.www }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -43,13 +42,12 @@ jobs:
       - id: areas
         run: bash .github/scripts/changed-areas.sh >> "$GITHUB_OUTPUT"
 
-  # A marketing-site or docs change builds only the site.
   build:
     name: Production builds
     needs: changes
     if: >-
       !cancelled() && github.event_name == 'pull_request' &&
-      (needs.changes.outputs.web != 'false' || needs.changes.outputs.www != 'false')
+      needs.changes.outputs.web != 'false'
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 10
     env:
@@ -65,9 +63,6 @@ jobs:
       - run: pnpm db:generate
         env:
           DATABASE_URL: postgres://rakazo:rakazo@127.0.0.1:5433/rakazo
-      - name: Build the marketing site
-        if: env.WEB != 'true'
-        run: pnpm exec turbo build --filter=@rakazo/www
       # The size budgets read the bundles this step just built, in a fraction of a second.
       - run: pnpm build && node scripts/checks/bundle-size.mjs
         if: env.WEB == 'true'

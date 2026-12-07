@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { darkTokens } from "../src/index.ts";
@@ -52,23 +52,14 @@ async function ico(input: Buffer, name: string, sizes: number[]) {
   await writeFile(path(name), Buffer.concat([header, ...frames]));
 }
 
-for (const app of ["web", "www"]) {
-  const publicDir = `apps/${app}/public`;
-  await png(rounded, `${publicDir}/favicon-16x16.png`, 16);
-  await png(rounded, `${publicDir}/favicon-32x32.png`, 32);
-  await png(rounded, `${publicDir}/favicon.png`, 128);
-  await png(square, `${publicDir}/apple-touch-icon.png`, 180);
-  await png(square, `${publicDir}/icon-192.png`, 192);
-  await png(square, `${publicDir}/icon-512.png`, 512);
-  await ico(rounded, `${publicDir}/favicon.ico`, [16, 32, 48]);
-}
-await mkdir(path("apps/www/public/brand"), { recursive: true });
-await png(rounded, "apps/www/public/brand/rakazo-mark.png", 256);
-// The site header shows the mark at 36px; 72px covers 2x screens.
-await sharp(rounded)
-  .resize(72, 72)
-  .webp({ quality: 90 })
-  .toFile(path("apps/www/public/brand/rakazo-mark-72.webp"));
+const publicDir = "apps/web/public";
+await png(rounded, `${publicDir}/favicon-16x16.png`, 16);
+await png(rounded, `${publicDir}/favicon-32x32.png`, 32);
+await png(rounded, `${publicDir}/favicon.png`, 128);
+await png(square, `${publicDir}/apple-touch-icon.png`, 180);
+await png(square, `${publicDir}/icon-192.png`, 192);
+await png(square, `${publicDir}/icon-512.png`, 512);
+await ico(rounded, `${publicDir}/favicon.ico`, [16, 32, 48]);
 await png(rounded, "apps/mobile/assets/favicon.png", 128);
 await png(square, "apps/desktop/assets/icon.png", 1024);
 await ico(rounded, "apps/desktop/assets/icon.ico", [16, 32, 48, 64, 128, 256]);
