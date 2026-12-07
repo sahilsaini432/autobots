@@ -5,8 +5,6 @@
 export const INBOUND_DELIVERY_ROUTES = {
   "POST /api/v1/bots/:botId/webhook": "the bot's webhook secret as a bearer token",
   "POST /api/v1/bots/:botId/github": "a body signature made with the bot's webhook secret",
-  "POST /api/meetings/calendar/webhook": "the calendar provider’s timestamped body signature",
-  "POST /api/meetings/events": "the meeting provider’s timestamped body signature",
   "POST /api/v1/email/inbound": "the mail relay's shared secret as a bearer token",
   "ALL /api/v1/messaging/webhook/:provider": "the platform's signature, checked by its adapter",
   "POST /api/v1/phone/webhook": "the platform's signature, checked by its adapter",
@@ -38,18 +36,6 @@ export const SESSIONLESS_ROUTES: Readonly<Record<string, string>> = {
   "DELETE /api/auth/scim/v2/*": "the directory's bearer token",
   "GET /api/v1/email/unsubscribe": "a signed token in the link, bound to one user",
   "POST /api/v1/email/unsubscribe": "a signed token in the link, bound to one user",
-  "GET /api/meetings/media": "public: static meeting camera page, no session data",
-  "GET /api/meetings/media/tile.css": "public: static camera tile styles",
-  "GET /api/meetings/media/mark.webp": "public: static camera tile mark",
-  "GET /api/meetings/media/bridge.js": "public: static camera media bridge",
-  "GET /api/meetings/media/audio-worklet.js": "public: static audio worklet",
-  "GET /api/meetings/media/session": "a signed expiring bearer grant scoped to one meeting",
-  "POST /api/meetings/media/turn": "a signed expiring bearer grant scoped to one admitted meeting",
-  "POST /api/meetings/media/status": "a signed expiring bearer grant scoped to one meeting",
-  "GET /api/meetings/calendar/oauth/callback":
-    "a fixed mobile relay or one-time Desktop loopback state; web completion requires the initiating user",
-  "GET /api/meetings/calendar/oauth/desktop":
-    "a short-lived opaque state tied to the initiating Desktop sign-in session",
   "GET /api/v1/messaging/install/slack/callback":
     "none: redirects to the web app, where the signed-in installer finishes; no database",
   "GET /api/v1/billing/return?client=mobile":

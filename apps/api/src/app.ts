@@ -37,7 +37,6 @@ import {
   createDubPartnerProgram,
   createLifecycleEmailSender,
   createMediaGenerationProvider,
-  createMeetingServices,
   createPaymentWalletProvider,
   createPushDelivery,
   createRunReconciler,
@@ -155,9 +154,6 @@ import {
   pluginSubmissionRoutes,
   withListedServers,
 } from "./integrations/plugin-submissions.js";
-import { mountMeetingCalendarHttp } from "./meetings/calendar/calendar-routes.js";
-import { createMeetingAnswers } from "./meetings/meeting-answers.js";
-import { mountMeetingWebhook } from "./meetings/meeting-routes.js";
 import { startMessagingRuntime } from "./messaging/messaging-runtime.js";
 import { mountSlackInstallCallback } from "./messaging/messaging-webhook.js";
 import { settleWithTimeout } from "./messaging/team-chat-startup.js";
@@ -433,14 +429,8 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     notifications: notificationsOverride,
   });
   foundation.useWorkActivities(workActivities);
-  const {
-    provider: meetingProvider,
-    media: meetingMediaConfig,
-    meetings,
-    calendar: meetingCalendar,
-  } = await createMeetingServices({ prisma, jobs, events, webOrigin: env.webOrigin });
   // Every Space deletion, from account deletion, the organization sweep or an import rollback,
-  // tears down the same bots, computers, meetings and secrets.
+  // tears down the same bots, computers and secrets.
   const spaceDeletionDeps: SpaceDeletionDeps = {
     prisma,
     sandbox,
@@ -451,8 +441,6 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     dataDir: env.dataDir,
     messagingInstallations,
     secrets,
-    meetings,
-    meetingCalendar,
   };
   const userDeviceSecret = userDeviceForwardSecret(env.encryptionKey);
   const address = await userDeviceInternalAddress(env);
@@ -549,9 +537,6 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       phoneCalls: phoneCalls.service,
       analytics,
       mediaGeneration,
-      meetingWork: meetingProvider && meetings.work.bind(meetings),
-      meetingCalendarSync:
-        meetingCalendar && (({ connectionId }) => meetingCalendar.sync(connectionId)),
       contextStrategy,
       prisma,
       runtime: baseRuntime,
@@ -657,21 +642,6 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     }),
     (error) => getLogger().error("stalled organization deletion failed", error),
   );
-  const meetingRuntime = new PiAgentRuntime();
-  const meetingMedia =
-    meetingMediaConfig &&
-    meetingProvider &&
-    (await import("./meetings/media/app-meeting-media.js")).appMeetingMedia({
-      prisma,
-      secrets,
-      env,
-      runtime: meetingRuntime,
-      resolveModel: executor.resolveModel,
-      config: meetingMediaConfig,
-      billingEnabled: modelCreditsEnabled,
-      providerId: meetingProvider.describe().id,
-      enabled: (spaceId) => meetings.enabled(spaceId),
-    });
   const routerDeps: RouterDeps = {
     phoneCalls: phoneCalls.service,
     organizationLoginBrowser: await organizationLoginBrowser(env.encryptionKey),
@@ -679,15 +649,6 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     userDevices: userDevicesOverride ?? userDevices,
     mediaGeneration,
     pageRevisions,
-    meetings,
-    meetingCalendar,
-    meetingAnswers: createMeetingAnswers({
-      prisma,
-      runtime: meetingRuntime,
-      resolveModel: executor.resolveModel,
-      offline: meetingProvider?.describe().capabilities.offline === true,
-      billingEnabled: modelCreditsEnabled,
-    }),
     speechSummary:
       env.voiceSummaryMinChars === undefined
         ? undefined
@@ -822,13 +783,8 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     pushTokens,
     devices: deviceSessions,
     events,
-    meetingCalendar,
     afterDeparture: (actor, departure) =>
-      afterSpaceDeparture(
-        { prisma, sandbox, jobs, events, meetings, meetingCalendar },
-        actor,
-        departure,
-      ),
+      afterSpaceDeparture({ prisma, sandbox, jobs, events }, actor, departure),
   });
   mountAuthCapabilities(app, { env, auth, email, billing, prisma });
   app.on(["GET", "POST"], "/api/auth/*", async (c) => {
@@ -875,9 +831,6 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     { ...spaceDeletionDeps, maxArtifactBytes: env.maxUploadSizeBytes, realtime },
     sessionActor,
   );
-  if (meetingProvider) mountMeetingWebhook(app, meetings);
-  meetingMedia?.mount(app);
-  if (meetingCalendar) mountMeetingCalendarHttp(app, meetingCalendar, sessionActor);
   mountWebhookHttpRoutes(app, { prisma, secrets, events, jobs });
   if (env.inboundEmail) {
     mountEmailInboundRoute(app, {

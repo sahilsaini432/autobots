@@ -14,8 +14,6 @@ export * from "./email-errors.js";
 export * from "./ingress.js";
 export * from "./interfaces.js";
 export * from "./media-generation.js";
-export * from "./meeting-calendar.js";
-export * from "./meetings.js";
 export * from "./memory.js";
 export * from "./messaging.js";
 export * from "./messaging-installations.js";

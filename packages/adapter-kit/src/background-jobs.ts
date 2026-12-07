@@ -148,19 +148,6 @@ export interface BackgroundJobPayloads {
   "team_chat.ambient": { conversationId: string };
   /** Reconcile durable remote-agent intent; scope is loaded from the database. */
   "cloud_agent.poll": { agentId: string };
-  "meeting.calendar-sync": { connectionId: string };
-  "meeting.work": {
-    sessionId: string;
-    action:
-      | "join"
-      | "leave"
-      | "expire"
-      | "reconcile"
-      | "transcript"
-      | "transcript-check"
-      | "cleanup";
-    detached?: { provider: string; externalId?: string; recordingId?: string };
-  };
   "purchase.poll": { purchaseId: string };
   /** Check a submitted video and post it when ready; the ID is the bot-visible job ID. */
   "media.poll": { jobId: string };
@@ -397,26 +384,6 @@ const payloadSchemas = {
   "team_chat.engage": z.object({ externalMessageId: z.string().min(1) }),
   "team_chat.ambient": z.object({ conversationId: z.string().min(1) }),
   "cloud_agent.poll": z.object({ agentId: z.string().min(1) }),
-  "meeting.calendar-sync": z.object({ connectionId: z.string().min(1) }),
-  "meeting.work": z.object({
-    sessionId: z.string().min(1),
-    action: z.enum([
-      "join",
-      "leave",
-      "expire",
-      "reconcile",
-      "transcript",
-      "transcript-check",
-      "cleanup",
-    ]),
-    detached: z
-      .object({
-        provider: z.string().min(1),
-        externalId: z.string().min(1).optional(),
-        recordingId: z.string().min(1).optional(),
-      })
-      .optional(),
-  }),
   "purchase.poll": z.object({ purchaseId: z.string().min(1) }),
   "media.poll": z.object({ jobId: z.string().min(1) }),
   "push.receipt": z.object({

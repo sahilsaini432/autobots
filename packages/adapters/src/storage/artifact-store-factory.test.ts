@@ -6,7 +6,6 @@ import type { AdapterContext } from "@rakazo/adapter-kit";
 import type { DataKey, PrismaClient } from "@rakazo/db";
 import { isSealedArtifact } from "@rakazo/db";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MEETING_TRANSCRIPT_STORAGE_PREFIX } from "../meetings/meeting-transcript.js";
 import {
   createArtifactStore,
   DeploymentArtifactStore,
@@ -115,9 +114,6 @@ describe("object artifacts", () => {
     const router = new DeploymentArtifactStore(local, remote);
     const saved = await router.put(artifact(), context());
     await expect(router.getBounded(saved.id, context(), 32)).rejects.toThrow("bounded reads");
-    await expect(
-      router.getBounded(`${MEETING_TRANSCRIPT_STORAGE_PREFIX}fixture`, context(), 32),
-    ).rejects.toThrow("Derived artifacts");
     expect(defaultRead).not.toHaveBeenCalled();
   });
 

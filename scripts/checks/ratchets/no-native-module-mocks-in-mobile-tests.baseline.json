@@ -150,8 +150,6 @@
   "apps/mobile/lib/layout/side-insets.test.ts": 1,
   "apps/mobile/lib/layout/split-view-inbox.test.ts": 1,
   "apps/mobile/lib/layout/split-view.test.ts": 1,
-  "apps/mobile/lib/meetings/meeting-transcript.test.tsx": 2,
-  "apps/mobile/lib/meetings/meetings-screen.test.tsx": 2,
   "apps/mobile/lib/messages/link-favicons.test.ts": 1,
   "apps/mobile/lib/messages/message-action-sheet.test.ts": 1,
   "apps/mobile/lib/models/chat-model-picker.test.tsx": 2,

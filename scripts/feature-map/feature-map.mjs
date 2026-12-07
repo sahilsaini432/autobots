@@ -385,7 +385,7 @@ export const areas = [
     ],
   },
   {
-    area: "Voice, calls and meetings",
+    area: "Voice and calls",
     features: [
       {
         id: "dictation",
@@ -398,12 +398,6 @@ export const areas = [
         name: "Call a bot",
         web: ["components/call/CallWindow.tsx"],
         mobile: ["thread", "(settings)/ai-data-sharing"],
-      },
-      {
-        id: "meetings",
-        name: "Meetings, calendar and transcripts",
-        web: ["pages/shell/meetings/meetings-dialog.tsx"],
-        mobile: ["meetings", "meeting-calendar", "meeting-transcript"],
       },
       {
         id: "voice-settings",

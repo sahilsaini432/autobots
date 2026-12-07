@@ -26,8 +26,6 @@ import type {
   McpEventClient,
   McpOAuthBroker,
   McpOAuthDefaultClientSettings,
-  MeetingCalendarService,
-  MeetingService,
   MemoryProviderResolver,
   MessagingDelivery,
   MessagingInstallations,
@@ -55,9 +53,6 @@ import type { CreditCode } from "./billing/credit-codes.js";
 import { apiKeysRoutes } from "./bot-access/api-key-routes.js";
 import type { VoiceDeps } from "./calls/voice.js";
 import type { AppEnv } from "./env.js";
-import { meetingCalendarRoutes } from "./meetings/calendar/calendar-routes.js";
-import type { createMeetingAnswers } from "./meetings/meeting-answers.js";
-import { meetingRoutes } from "./meetings/meeting-routes.js";
 import { phoneCallRoutes } from "./phone-calls/phone-call-routes.js";
 import { accountRoutes } from "./routes/account.js";
 import { availabilityRoutes } from "./routes/availability.js";
@@ -92,11 +87,8 @@ export { HEARTBEAT_MS, SESSION_RECHECK_MS } from "./routes/shared.js";
 export { callMarkerClientNonce } from "./routes/threads.js";
 
 export interface RouterDeps {
-  meetings?: MeetingService;
   /** Calls bots place to phone numbers; absent where telephony is not configured. */
   phoneCalls?: PhoneCallService;
-  meetingCalendar?: MeetingCalendarService;
-  meetingAnswers?: ReturnType<typeof createMeetingAnswers>;
   pushTokens: PushTokenStore;
   /** Absent when the deployment cannot update a phone's live status card. */
   workActivities?: Pick<WorkActivities, "register" | "registerStarts" | "endSession">;
@@ -225,9 +217,7 @@ export function createRouter(deps: RouterDeps) {
   return os.router({
     ...accountRoutes(ctx),
     ...apiKeysRoutes(ctx),
-    ...meetingRoutes(ctx),
     ...phoneCallRoutes(ctx),
-    ...meetingCalendarRoutes(ctx),
     ...spacesRoutes(ctx),
     ...organizationsRoutes(ctx),
     ...modelsRoutes(ctx),

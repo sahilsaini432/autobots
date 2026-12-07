@@ -2,7 +2,6 @@ import {
   configuredMessaging,
   createAgentHomeStore,
   createArtifactStore,
-  createMeetingServices,
   createPushDelivery,
   createRunSandbox,
   GraphileJobPublisher,
@@ -97,12 +96,6 @@ async function deleteAccount(
       openSignup: env.messagingOpenSignup,
       pollInboundMessages: false,
     });
-    const { meetings, calendar: meetingCalendar } = await createMeetingServices({
-      prisma,
-      jobs,
-      events,
-      webOrigin: env.webOrigin,
-    });
     const { pushTokens, workActivities } = await createPushDelivery({
       prisma,
       jobs,
@@ -125,8 +118,6 @@ async function deleteAccount(
         artifacts: createArtifactStore(env.dataDir, prisma),
         memoryProviders: new SpaceMemoryProviderResolver(prisma, secrets),
         messagingInstallations,
-        meetings,
-        meetingCalendar,
         secrets,
       },
     });

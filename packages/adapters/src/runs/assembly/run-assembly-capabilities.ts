@@ -687,7 +687,6 @@ export async function selectRunTools(
     connected: ConnectedRun;
     turnContext: TurnContext;
     capabilities: RunCapabilities;
-    meetingTranscriptsAvailable?: boolean;
     media: RunMediaSources;
   },
 ) {
@@ -785,7 +784,6 @@ export async function selectRunTools(
       historyMyChats: myChatsAllowed,
       ownPromptOnly: ownerComputerRoutine,
       routineItemsEnabled: Boolean(parts.records.routineItems),
-      meetingTranscriptsAvailable: parts.meetingTranscriptsAvailable,
       computerAvailable,
       graphicalToolsAllowed,
       computerScreenshotAllowed:

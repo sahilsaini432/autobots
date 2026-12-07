@@ -178,7 +178,7 @@ async function runAcpTurn(
   if (refusal) throw new Error(refusal);
   signal.throwIfAborted();
 
-  // A helper call (a summary, a check, a page revision, a meeting answer) is not a chat turn: it
+  // A helper call (a summary, a check, a page revision) is not a chat turn: it
   // gets a session of its own that is deleted afterwards, and leaves the chat's session alone.
   // Chat turns are answers or background helper runs, and always have tools.
   const oneShot =

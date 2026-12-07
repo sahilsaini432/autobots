@@ -8,7 +8,6 @@ import {
   hasHostedModelCredits,
   isAutoReviewCheckerConfigured,
   loadUserIncomingCalls,
-  meetingCalendarScope,
   nativeCalendarScope,
   PushSessionEndedError,
   settleCallRequest,
@@ -480,7 +479,6 @@ export function accountRoutes(ctx: RouterContext) {
         const spaceChanges = async function* (
           signal: AbortSignal,
           special?:
-            | "meetingCalendar"
             | "nativeCalendar"
             | "deviceWork"
             | "pages"
@@ -490,10 +488,7 @@ export function accountRoutes(ctx: RouterContext) {
         ): AsyncGenerator<{ spaceChange: SpaceChangeKind }> {
           if (!followSpaceChanges) return;
           let scope = spaceId;
-          if (special === "meetingCalendar") {
-            if (!deps.meetingCalendar) return;
-            scope = meetingCalendarScope(spaceId, userId);
-          } else if (special === "nativeCalendar") {
+          if (special === "nativeCalendar") {
             if (!context.nativeSessionId) return;
             scope = nativeCalendarScope({ spaceId, userId, sessionId: context.nativeSessionId });
           } else if (special === "deviceWork") {
@@ -516,8 +511,7 @@ export function accountRoutes(ctx: RouterContext) {
                 special
                   ? spaceChange === special ||
                     (special === "preferences" && spaceChange === "memory")
-                  : spaceChange !== "meetingCalendar" &&
-                    spaceChange !== "nativeCalendar" &&
+                  : spaceChange !== "nativeCalendar" &&
                     spaceChange !== "deviceWork" &&
                     spaceChange !== "pages" &&
                     spaceChange !== "deploymentModel" &&
@@ -548,7 +542,6 @@ export function accountRoutes(ctx: RouterContext) {
             followChatAlerts(userId, spaceId, signal),
             rosterChanges(signal),
             spaceChanges(signal),
-            spaceChanges(signal, "meetingCalendar"),
             spaceChanges(signal, "nativeCalendar"),
             // Only a paired phone acts on it; it reads its work with its own credential.
             ...(context.nativeSessionId ? [spaceChanges(signal, "deviceWork")] : []),

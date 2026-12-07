@@ -1,7 +1,4 @@
-import {
-  MOBILE_MCP_OAUTH_CALLBACK_URL,
-  MOBILE_MEETING_CALENDAR_CALLBACK_URL,
-} from "@rakazo/contracts";
+import { MOBILE_MCP_OAUTH_CALLBACK_URL } from "@rakazo/contracts";
 import { receiveIncomingShare } from "../lib/composer/incoming-share";
 import {
   closeSettingsSheet,
@@ -10,9 +7,7 @@ import {
   stripSettingsReturn,
 } from "../lib/settings/settings-sheet";
 
-const browserCallbacks = new Set(
-  [MOBILE_MCP_OAUTH_CALLBACK_URL, MOBILE_MEETING_CALENDAR_CALLBACK_URL].map(linkScreen),
-);
+const browserCallbacks = new Set([MOBILE_MCP_OAUTH_CALLBACK_URL].map(linkScreen));
 
 /** A link to a screen outside settings closes the settings sheet first, so the screen opens on
  * the root stack instead of over the sheet. Settings links open inside the sheet. Something

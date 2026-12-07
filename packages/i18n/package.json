@@ -18,8 +18,6 @@
     "./image-skip": "./src/image-skip.ts",
     "./import-need": "./src/import-need.ts",
     "./identity-display": "./src/identity-display.ts",
-    "./meeting": "./src/meeting.ts",
-    "./meeting-status": "./src/meeting-status.ts",
     "./model-disconnect": "./src/model-disconnect.ts",
     "./model-provider": "./src/model-provider.ts",
     "./page-review": "./src/page-review.ts",

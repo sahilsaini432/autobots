@@ -69,7 +69,3 @@ recognition follows the phone's preferred language. To use Portuguese recognitio
 set to English, choose **Português (Brasil)** in **Settings → General → Language**.
 
 On Android, a call keeps going with the screen off.
-
-## Join a meeting
-
-Open **Meetings** in a bot chat to send the bot to Zoom, Google Meet, or a Microsoft Teams work meeting and get a speaker-labeled transcript. See [Meetings](./meetings.md) to join a call, find the transcript, and ask about it.

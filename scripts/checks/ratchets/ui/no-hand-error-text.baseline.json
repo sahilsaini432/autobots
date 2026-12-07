@@ -61,7 +61,6 @@
   "apps/web/src/pages/shell/computers/use-computer-controls.tsx": 1,
   "apps/web/src/pages/shell/create-delete-dialogs.tsx": 4,
   "apps/web/src/pages/shell/host-computer-prompt.tsx": 1,
-  "apps/web/src/pages/shell/meetings/meetings-dialog.tsx": 1,
   "apps/web/src/pages/shell/sidebar/sidebar-footer.tsx": 1,
   "apps/web/src/pages/shell/sidebar/sidebar-roster.tsx": 2,
   "apps/web/src/pages/shell/timezone-prompt.tsx": 1,

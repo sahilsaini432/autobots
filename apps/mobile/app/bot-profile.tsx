@@ -152,18 +152,6 @@ function BotProfileScreen() {
           }
           onPress={() => router.push({ pathname: "/artifacts", params: { botId } })}
         />
-        {bot?.meetingsEnabled ? (
-          <SettingsRow
-            key="meetings"
-            accessibilityRole="button"
-            chevron="right"
-            title={t`Meetings`}
-            leading={
-              <NativeSymbol ios="video" android="videocam-outline" color={tokens.mutedForeground} />
-            }
-            onPress={() => router.push({ pathname: "/meetings", params: { botId } })}
-          />
-        ) : null}
       </SettingsGroup>
       <BotEmailGroup botId={botId} botName={name} />
       {bot ? (
