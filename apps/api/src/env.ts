@@ -1,14 +1,14 @@
 import { readFileSync } from "node:fs";
 import type { WorkspaceExportLimits } from "@rakazo/adapter-kit";
 import type {
-  ApnsVoipConfig,
+  ApnsConfig,
   McpOAuthDefaultClients,
   MessagingEnvironmentValues,
   SandboxProviderOptions,
 } from "@rakazo/adapters";
 import {
   absoluteHttpOrigin,
-  apnsVoipConfig,
+  apnsConfig,
   autoReviewMinConfidence,
   deploymentLabsFromEnv,
   inboundOrigin,
@@ -119,8 +119,6 @@ export interface AppEnv extends MessagingEnvironmentValues {
   /** Codes an account owner redeems once for free credits (CREDIT_CODES), keyed by code. */
   creditCodes: Map<string, CreditCode>;
   phoneCallsEnabled: boolean;
-  phoneCallRingSeconds: number;
-  phoneCallCooldownMinutes: number;
   maxUploadSizeBytes: number;
   /** What one computer save may copy; the worker reads the same setting. */
   workspaceSaveLimits: WorkspaceExportLimits;
@@ -158,7 +156,7 @@ export interface AppEnv extends MessagingEnvironmentValues {
   pipedreamEnvironment: "development" | "production";
   digitaloceanActionGatewayToken: string | undefined;
   expoAccessToken: string | undefined;
-  apnsVoip?: ApnsVoipConfig;
+  apns?: ApnsConfig;
   smtpUrl: string | undefined;
   botEmailSmtpUrl?: string;
   emailProvider?: string;
@@ -369,7 +367,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     navLinks: parseNavLinks(source.RAKAZO_NAV_LINKS),
     adminEmails: list(source.RAKAZO_ADMIN_EMAILS).map((email) => email.toLowerCase()),
     creditCodes: parseCreditCodes(source.CREDIT_CODES),
-    ...phoneCallSettings(source),
+    phoneCallsEnabled: phoneCallSettings(source).phoneCallsEnabled,
     maxUploadSizeBytes: uploadSizeFromEnv(source),
     workspaceSaveLimits: workspaceSaveLimits(source),
     maxAttachmentsPerMessage: attachmentCountFromEnv(source),
@@ -419,7 +417,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
       source.PIPEDREAM_ENVIRONMENT === "production" ? "production" : "development",
     digitaloceanActionGatewayToken: optional(source.DIGITALOCEAN_ACTION_GATEWAY_TOKEN),
     expoAccessToken: optional(source.EXPO_ACCESS_TOKEN),
-    apnsVoip: apnsVoipConfig(source),
+    apns: apnsConfig(source),
     smtpUrl: optional(source.SMTP_URL),
     botEmailSmtpUrl: optional(source.BOT_EMAIL_SMTP_URL),
     emailProvider: optional(source.EMAIL_PROVIDER),

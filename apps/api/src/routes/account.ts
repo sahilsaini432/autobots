@@ -7,11 +7,9 @@ import {
   effectiveModelRole,
   hasHostedModelCredits,
   isAutoReviewCheckerConfigured,
-  loadUserIncomingCalls,
   meetingCalendarScope,
   nativeCalendarScope,
   PushSessionEndedError,
-  settleCallRequest,
   validateCreditOfferingChoice,
 } from "@rakazo/adapters";
 import type {
@@ -27,7 +25,6 @@ import {
   approvalModeFromPreference,
   approvalPreferenceFromMode,
   ClientError,
-  callRequestClientNonce,
 } from "@rakazo/core";
 import { urlSite } from "@rakazo/core/egress";
 import {
@@ -568,65 +565,6 @@ export function accountRoutes(ctx: RouterContext) {
           else if (next.spaceId === spaceId) yield { type: "alert" as const, alert: next };
         }
       }),
-      subscribeCalls: authed.notifications.subscribeCalls.handler(async function* ({ context }) {
-        const { followIncomingCalls } = deps.events;
-        if (!deps.env?.phoneCallsEnabled || !followIncomingCalls) throw new ORPCError("NOT_FOUND");
-        const { userId } = context.actor;
-        const signals = withHeartbeats(context, (signal) => followIncomingCalls(userId, signal));
-        for await (const next of signals) {
-          yield next === HEARTBEAT
-            ? { type: "heartbeat" as const }
-            : {
-                type: "incoming.calls" as const,
-                payload: { calls: await loadUserIncomingCalls(deps.prisma, userId) },
-              };
-        }
-      }),
-      declineIncomingCall: authed.notifications.declineIncomingCall.handler(
-        async ({ context, input }) => {
-          if (!deps.env?.phoneCallsEnabled) throw new ORPCError("NOT_FOUND");
-          // A locked device has only the call id, and may be viewing a different Space.
-          const settled = await runAsSystem(
-            "decline the signed-in call owner's incoming call",
-            async () => {
-              const message = await deps.prisma.message.findFirst({
-                where: {
-                  clientNonce: callRequestClientNonce(input.callId),
-                  role: "bot",
-                  thread: {
-                    userId: context.actor.userId,
-                    groupId: null,
-                    bot: { userId: context.actor.userId },
-                  },
-                },
-                select: { threadId: true },
-              });
-              if (!message) throw new ORPCError("NOT_FOUND");
-              return settleCallRequest(deps, {
-                threadId: message.threadId,
-                callId: input.callId,
-                from: ["ringing"],
-                status: "declined",
-              });
-            },
-          );
-          if (settled?.status !== "declined") throw new ORPCError("CONFLICT");
-          return { ok: true as const };
-        },
-      ),
-      registerCallPush: authed.notifications.registerCallPush.handler(
-        async ({ context, input }) => {
-          if (!context.sessionId) throw new ORPCError("UNAUTHORIZED");
-          try {
-            await deps.pushTokens.saveDevice?.(context.actor.userId, input, context.sessionId);
-          } catch (error) {
-            if (error instanceof PushSessionEndedError)
-              throw new ClientError("UNAUTHORIZED", "Unauthorized");
-            throw error;
-          }
-          return { ok: true as const };
-        },
-      ),
       registerPush: authed.notifications.registerPush.handler(async ({ context, input }) => {
         const sessionId = context.sessionId;
         if (!sessionId) throw new ORPCError("UNAUTHORIZED");

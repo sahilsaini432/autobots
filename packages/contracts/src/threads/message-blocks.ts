@@ -253,7 +253,7 @@ export const MessageBlock = z.discriminatedUnion("kind", [
     durationSeconds: z.number().int().nonnegative().optional(),
   }),
   z.object({
-    /** The bot is calling the user; the card tracks the call from ringing to its outcome. */
+    /** Retired: bots no longer call users. Kept so chats that hold one still read. */
     kind: z.literal("call_request"),
     callId: z.string(),
     /** Why the bot is calling, shown on the incoming call. */

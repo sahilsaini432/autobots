@@ -32,7 +32,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BotDeletionProgress } from "../components/bots/bot-deletion-progress";
 import { CallCard } from "../components/calls/CallCard";
 import { CallKeyboardFrame } from "../components/calls/call-keyboard-frame";
-import { IncomingCall } from "../components/calls/IncomingCall";
 import { VoicePlayerBar } from "../components/calls/voice-player-bar";
 import { ComputerUpdateProgress } from "../components/computers/computer-update-progress";
 import { CodeCopyButton } from "../components/messages/code-copy-button";
@@ -69,7 +68,6 @@ import { useReferral } from "../lib/billing/referral";
 import { AvatarScreenFocus } from "../lib/bots/avatar-life";
 import { CallKeyboardContext } from "../lib/calls/call-keyboard-context";
 import { useCallActive } from "../lib/calls/call-session";
-import { startIncomingCalls } from "../lib/calls/incoming-calls";
 import { loadComposerEnterToSendPreference } from "../lib/composer/composer-enter-to-send-preference";
 import { loadComposerModelPickerPreference } from "../lib/composer/composer-model-picker-preference";
 import { useDeviceRuntime } from "../lib/devices/device-runtime";
@@ -330,14 +328,6 @@ function LayoutContent() {
       unsubscribeSpace();
     };
   }, []);
-  const callSession = useSyncExternalStore(
-    subscribeSessionGeneration,
-    currentReadySessionGeneration,
-  );
-  useEffect(() => {
-    if (!ready) return;
-    return startIncomingCalls();
-  }, [ready, callSession]);
   const pathname = usePathname();
   const screen = analyticsScreen(pathname);
   const monitoringScreen = pathname === "/share" ? "share" : screen;
@@ -699,7 +689,6 @@ function LayoutContent() {
               <ComputerUpdateProgress />
               <MessageMenuHost />
               <MessageActionSheetHost />
-              <IncomingCall />
             </ThemeProvider>
           </ChatContentProviders>
         ) : (

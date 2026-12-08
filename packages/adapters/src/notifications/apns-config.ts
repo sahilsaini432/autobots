@@ -1,11 +1,10 @@
-import type { ApnsVoipConfig } from "./apns-voip.js";
+import type { ApnsConfig } from "./apns-client.js";
 
 /** The published app's bundle id (apps/mobile/app.json); self-built apps set their own. */
 const DEFAULT_BUNDLE_ID = "com.rakazo.app";
 
-export function apnsVoipConfig(
-  source: Record<string, string | undefined>,
-): ApnsVoipConfig | undefined {
+/** The `APNS_VOIP_*` names are kept so existing deployments keep working. */
+export function apnsConfig(source: Record<string, string | undefined>): ApnsConfig | undefined {
   if (!source.APNS_VOIP_KEY_ID && !source.APNS_VOIP_TEAM_ID && !source.APNS_VOIP_PRIVATE_KEY)
     return undefined;
   if (!source.APNS_VOIP_KEY_ID || !source.APNS_VOIP_TEAM_ID || !source.APNS_VOIP_PRIVATE_KEY)
@@ -26,15 +25,9 @@ export function apnsVoipConfig(
   };
 }
 
-export async function createApnsVoipProvider(config: ApnsVoipConfig | undefined) {
+/** The key signs the pushes that start and update the live status card. */
+export async function createApnsActivityProvider(config: ApnsConfig | undefined) {
   if (!config) return undefined;
-  const { ApnsVoipProvider } = await import("./apns-voip.js");
-  return new ApnsVoipProvider(config);
-}
-
-/** The same key also sends Live Activity updates. */
-export async function createApnsActivityProvider(config: ApnsVoipConfig | undefined) {
-  if (!config) return undefined;
-  const { ApnsActivityProvider } = await import("../notifications/apns-activity.js");
+  const { ApnsActivityProvider } = await import("./apns-activity.js");
   return new ApnsActivityProvider(config);
 }

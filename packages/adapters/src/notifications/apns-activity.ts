@@ -1,9 +1,9 @@
-import type { ApnsTransport, ApnsVoipConfig } from "../calls/apns-voip.js";
-import { ApnsClient } from "../calls/apns-voip.js";
 import type {
   WorkActivityPush,
   WorkActivityPushProvider,
 } from "../runs/lifecycle/work-activity.js";
+import type { ApnsConfig, ApnsTransport } from "./apns-client.js";
+import { ApnsClient } from "./apns-client.js";
 
 /** A step update that never arrives is replaced by the next; give each a few minutes. */
 const UPDATE_LIFETIME_SECONDS = 5 * 60;
@@ -13,7 +13,7 @@ const ACTIVITY_LIFETIME_SECONDS = 8 * 60 * 60;
 /** Starts, updates and ends the iOS Live Activity for the user's bots at work. */
 export class ApnsActivityProvider implements WorkActivityPushProvider {
   private readonly client: ApnsClient;
-  constructor(config: ApnsVoipConfig, transport?: ApnsTransport) {
+  constructor(config: ApnsConfig, transport?: ApnsTransport) {
     this.client = new ApnsClient(config, transport);
   }
   send(token: string, push: WorkActivityPush): Promise<"sent" | "invalid" | "unavailable"> {

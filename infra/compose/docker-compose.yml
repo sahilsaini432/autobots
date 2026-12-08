@@ -49,8 +49,6 @@ x-app-environment: &app-environment # Runtime
   STUCK_WORK_EXPIRE_AFTER_MS:
   UNATTENDED_APPROVAL_EXPIRE_AFTER_MS:
   PHONE_CALLS_ENABLED:
-  PHONE_CALL_RING_SECONDS:
-  PHONE_CALL_COOLDOWN_MINUTES:
   # The worker names each bot's address to it and sends its email; the API receives the mail.
   INBOUND_EMAIL_DOMAIN:
   BOT_EMAIL_SMTP_URL:

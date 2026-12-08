@@ -141,11 +141,8 @@ const BLOCK_MARKDOWN: { [K in MessageBlock["kind"]]: (block: Block<K>) => string
   chart: (block) => [titled("📊", block.name)],
   skill_draft: (block) => [titled("📋", block.name, block.status), block.goal],
   routine_event: (block) => [`${titled("↻", block.name)} ${ROUTINE_CHANGE_MARK[block.change]}`],
-  // An answered call opens with the bot's spoken first sentence, as the call card shows it.
-  call_request: (block) => [
-    `📞 ${oneLine(block.reason)} ${STATUS_MARK[block.status] ?? ""}`,
-    block.status === "answered" ? block.opening : "",
-  ],
+  // Retired: bots no longer ring users, so a stored request has nothing to show.
+  call_request: () => [],
   voice_call: (block) => [
     block.durationSeconds === undefined
       ? ""

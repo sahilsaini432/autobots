@@ -767,18 +767,6 @@ export async function selectRunTools(
   const builtins = [
     ...selectBuiltinToolsForRun({
       ticketBoardEnabled,
-      // A call rings the bot's own person in its own app chat, and only once they set up a voice
-      // provider; other members of a shared Space reach it by message for now.
-      phoneCallsEnabled:
-        deps.phoneCallsEnabled &&
-        run.userId === bot.userId &&
-        !conversationThread.externalConversationId &&
-        Boolean(
-          await deps.prisma.userVoiceCredential.findFirst({
-            where: { userId: run.userId },
-            select: { id: true },
-          }),
-        ),
       historyRetrievalEnabled: contextStrategy !== "current" && !unknownChannelSourceId,
       historyMyChats: myChatsAllowed,
       ownPromptOnly: ownerComputerRoutine,

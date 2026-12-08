@@ -31,13 +31,6 @@ export * from "./browser/page-browser-session.js";
 export type { ProtectedBrowserLauncher } from "./browser/protected-browser.js";
 export { ProtectedBrowserError } from "./browser/protected-browser.js";
 export { configuredProtectedBrowser } from "./browser/protected-browser-factory.js";
-export type { ApnsVoipConfig } from "./calls/apns-voip.js";
-export {
-  apnsVoipConfig,
-  createApnsActivityProvider,
-  createApnsVoipProvider,
-} from "./calls/apns-voip-config.js";
-export { loadUserIncomingCalls, settleCallRequest } from "./calls/call-request.js";
 export * from "./cloud-agents/cloud-agent-emulator.js";
 export * from "./cloud-agents/cloud-agent-factory.js";
 export * from "./cloud-agents/cloud-agent-poll.js";
@@ -179,6 +172,8 @@ export * from "./models/model-settings.js";
 export * from "./models/model-vision.js";
 export { MODEL_CANNOT_SEE_MESSAGE } from "./models/model-vision.prompt.js";
 export { dispatcherFetch } from "./network/undici-fetch.js";
+export type { ApnsConfig } from "./notifications/apns-client.js";
+export { apnsConfig, createApnsActivityProvider } from "./notifications/apns-config.js";
 export * from "./notifications/expo-push.js";
 export * from "./notifications/push-token-store.js";
 export * from "./notifications/realtime.js";

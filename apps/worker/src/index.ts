@@ -9,7 +9,7 @@ loadRootEnv();
 await unwrapEnvFromKeyManager();
 
 import {
-  apnsVoipConfig,
+  apnsConfig,
   CodexCatalogCache,
   closeServerFoundation,
   configuredBotEmailProvider,
@@ -184,7 +184,7 @@ async function main() {
     jobs,
     encryptionKey: env.encryptionKey,
     expoAccessToken: process.env.EXPO_ACCESS_TOKEN,
-    apnsVoip: apnsVoipConfig(process.env),
+    apns: apnsConfig(process.env),
   });
   foundation.useWorkActivities(workActivities);
   const email = configuredBotEmailProvider({

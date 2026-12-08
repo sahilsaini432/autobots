@@ -244,6 +244,4 @@ API 在 macOS 上运行时，语音设置还会提供 **macOS**，无需密钥�
 
 ### 通话
 
-在 API 和 worker 上设置 `PHONE_CALLS_ENABLED=true` 后，机器人可以在应用中给用户打电话，用户也可以按住说话。`PHONE_CALL_COOLDOWN_MINUTES`（默认 `2`）是机器人两次呼叫同一人之间的最短间隔，`PHONE_CALL_RING_SECONDS`（默认 `45`）是未接听呼叫的响铃时长。
-
-移动端原生来电和可选的 APNs VoIP 配置见[移动端来电（英文）](../self-host-clients.md#mobile-incoming-calls)。
+在 API 和 worker 上设置 `PHONE_CALLS_ENABLED=true` 后，用户可以在应用中与机器人进行语音聊天。

@@ -135,7 +135,6 @@ model User {
   createdTickets              Ticket[]                     @relation("TicketCreatorUser")
   ticketComments              TicketComment[]              @relation("TicketCommentAuthorUser")
   pushRegistrations           PushRegistration[]
-  callPushDevices             CallPushDevice[]
   workActivityTokens          WorkActivityToken[]
   workActivityStartTokens     WorkActivityStartToken[]
   trustedLinkSites            TrustedLinkSite[]
@@ -199,20 +198,6 @@ model PushRegistration {
   @@id([userId, tokenDigest])
   @@index([sessionId])
   @@map("push_registrations")
-}
-
-model CallPushDevice {
-  id String @id
-  expoTokenDigest String? @unique
-  voipTokenDigest String? @unique
-  userId String
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-  sessionId String
-  ciphertext String
-  updatedAt DateTime @updatedAt
-
-  @@index([userId, sessionId])
-  @@map("call_push_devices")
 }
 
 model WorkActivityToken {

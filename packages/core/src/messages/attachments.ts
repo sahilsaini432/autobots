@@ -320,16 +320,6 @@ function blockHistoryText(block: MessageBlock): string {
     const choice = block.actions?.find((action) => action.id === block.answer);
     return `${question}\nAnswer: ${choice?.label ?? block.answer}`;
   }
-  // The bot needs the outcome of its own call: a missed call is its cue to follow up.
-  if (block.kind === "call_request") {
-    const outcome = {
-      ringing: "still ringing",
-      answered: "the user answered",
-      declined: "the user declined it",
-      missed: "the user did not answer",
-    }[block.status];
-    return `[you called the user about: ${block.reason}; ${outcome}]${block.status === "answered" ? `\n${block.opening}` : ""}`;
-  }
   // Whether the person answered a tool's question, never what was asked or sent: the question
   // is the server's own text and the answer went to the server.
   if (block.kind === "tool_question") {

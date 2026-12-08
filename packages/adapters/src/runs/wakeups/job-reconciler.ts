@@ -6,7 +6,6 @@ import type { DatabaseOutage, Pool, PrismaClient, ThreadEvents } from "@rakazo/d
 import { databaseOutage, reconcileComputerRuns, storedMessageBlocks } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import type { PoolClient } from "pg";
-import { reconcileCallRequests } from "../../calls/call-request.js";
 import { scheduleComputerControlExpiry } from "../../computers/screens/computer-control.js";
 import { returnBotMessageOutcome } from "../../messaging/bot-messages.js";
 import { returnHelperOutcome } from "../../tasks/background-helpers.js";
@@ -202,10 +201,7 @@ export function createJobReconciler(
       if (deps.leadership && !(await deps.leadership.tryAcquire())) return;
 
       startHousekeeping();
-      const auxiliary = await Promise.allSettled([
-        reconcileCallRequests(deps),
-        reconcileComputerRuns(deps.prisma),
-      ]);
+      const auxiliary = await Promise.allSettled([reconcileComputerRuns(deps.prisma)]);
       for (const result of auxiliary) {
         if (result.status === "rejected") report("auxiliary reconciliation", result.reason);
       }

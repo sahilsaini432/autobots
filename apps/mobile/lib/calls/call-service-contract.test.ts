@@ -32,19 +32,6 @@ describe("Android call foreground service", () => {
     expect(service).toMatch(/catch \(_: Exception\)/);
   });
 
-  it("uses the saved app locale for the incoming-call notification and call screen", () => {
-    const calls = source("java/com/rakazo/notifications/IncomingCalls.kt");
-    expect(calls).toContain(
-      "val copy = localizedContext(context, NotificationStorage(context).locale)",
-    );
-    for (const key of ["rakazo_call_title", "rakazo_call_decline", "rakazo_call_answer"]) {
-      expect(calls).not.toMatch(new RegExp(`context\\.getString\\(R\\.string\\.${key}`));
-    }
-    expect(calls).toContain(
-      "super.attachBaseContext(localizedContext(base, NotificationStorage(base).locale))",
-    );
-  });
-
   it("uses the saved app locale for call notification strings and keeps a supplied title", () => {
     const service = source("java/com/rakazo/notifications/RakazoCallService.kt");
     expect(service).toContain(
@@ -88,13 +75,7 @@ describe("Android call foreground service", () => {
       uk: "values-uk",
       vi: "values-vi",
     } as const satisfies Record<(typeof UI_LOCALES)[number], string>;
-    const keys = [
-      "rakazo_call_channel",
-      "rakazo_call_title",
-      "rakazo_call_text",
-      "rakazo_call_answer",
-      "rakazo_call_decline",
-    ];
+    const keys = ["rakazo_call_channel", "rakazo_call_title", "rakazo_call_text"];
     for (const locale of UI_LOCALES) {
       const xml = source(`res/${directories[locale]}/call_strings.xml`);
       for (const key of keys) expect(xml).toContain(`name="${key}"`);

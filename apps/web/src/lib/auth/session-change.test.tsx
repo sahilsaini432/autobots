@@ -1,17 +1,13 @@
 // @vitest-environment jsdom
 
-import type { Bot } from "@rakazo/contracts";
 import type * as CoreModule from "@rakazo/core";
 import { CALL_HANG_UP_WAIT_MS } from "@rakazo/core";
-import { deferred } from "@rakazo/core/test-async";
 import type { ReactNode } from "react";
 import { act } from "react";
-import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   signOut: vi.fn(),
-  answerCall: vi.fn(),
   endCall: vi.fn(),
   send: vi.fn(),
   listen: vi.fn(),
@@ -51,7 +47,7 @@ vi.mock("../query/rpc", () => ({
   clearSpaceSelection: vi.fn(),
   recheckSessionOnUnauthorized: vi.fn(),
   rpc: {
-    threads: { answerCall: mocks.answerCall, endCall: mocks.endCall, send: mocks.send },
+    threads: { endCall: mocks.endCall, send: mocks.send },
   },
   selectedSpaceId: () => "space-1",
 }));
@@ -65,7 +61,6 @@ async function load() {
   return {
     calls: await import("../calls/call-session"),
     signOut: (await import("./sign-out")).signOut,
-    IncomingCall: (await import("../../components/call/IncomingCall")).IncomingCall,
     channel: (await import("better-auth/client")).getGlobalBroadcastChannel(),
   };
 }
@@ -235,50 +230,5 @@ it.each([null, "user-b"])(
     calls.syncCallIdentity(next);
     expectEndedHereOnly(calls);
     expect(mocks.reload).toHaveBeenCalledOnce();
-  },
-);
-
-it.each([
-  ["another tab switches the account", () => storageEvent("rakazo.signedInUser", "user-b")],
-  ["this tab signs out", (signOut: (to: string) => Promise<void>) => signOut("/")],
-])(
-  "reloads with an answer pending when %s, and the late answer starts no call",
-  async (_name, change) => {
-    const { calls, signOut, IncomingCall } = await load();
-    calls.syncCallIdentity("user-a");
-    const deliver = deferred<{ opening: string; reason: string }>();
-    mocks.answerCall.mockReturnValue(deliver.promise);
-    const bot = {
-      id: "bot-1",
-      name: "Test bot",
-      incomingCall: {
-        callId: "call-1",
-        reason: "Review",
-        opening: "Ready?",
-        expiresAt: new Date(Date.now() + 45_000).toISOString(),
-      },
-    } as Bot;
-    const container = document.createElement("div");
-    const root = createRoot(container);
-    try {
-      act(() => root.render(<IncomingCall bots={[bot]} onAnswered={() => undefined} />));
-      act(() =>
-        [...container.querySelectorAll("button")]
-          .find((button) => button.textContent === "Answer")!
-          .click(),
-      );
-      expect(mocks.answerCall).toHaveBeenCalledOnce();
-
-      await change(signOut);
-      expect(mocks.reload.mock.calls.length + mocks.assign.mock.calls.length).toBe(1);
-      // The page may still run briefly before it unloads.
-      await act(async () => deliver.resolve({ opening: "Ready?", reason: "Review" }));
-      expect(calls.getSnapshot()).toBeNull();
-      expect(mocks.speak).not.toHaveBeenCalled();
-      expect(mocks.listen).not.toHaveBeenCalled();
-      expect(mocks.endCall).not.toHaveBeenCalled();
-    } finally {
-      act(() => root.unmount());
-    }
   },
 );

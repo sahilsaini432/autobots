@@ -16,7 +16,6 @@ import {
   attachmentCountFromEnv,
   availableChatApps,
   messagingProviderName,
-  phoneCallSettings,
   uploadSizeFromEnv,
 } from "@rakazo/core";
 import { resolveEncryptionKey } from "@rakazo/core/node/secrets-guard";
@@ -115,9 +114,6 @@ export interface RunRuntimeEnv extends PipedreamEnvironmentValues, DigitalOceanE
   /** Clients registered for every user, keyed by authorization server (MCP_OAUTH_DEFAULT_CLIENTS). */
   mcpOAuthDefaultClients: McpOAuthDefaultClients;
   deploymentLabs: LabFeature[];
-  phoneCallsEnabled: boolean;
-  phoneCallRingSeconds: number;
-  phoneCallCooldownMinutes: number;
   maxUploadSizeBytes: number;
   maxAttachmentsPerMessage: number;
   /** What one computer save may copy; read once from `WORKSPACE_SAVE_MAX_GB`. */
@@ -157,7 +153,6 @@ export function runRuntimeEnvFromProcess(source: NodeJS.ProcessEnv): RunRuntimeE
     pipedreamEnvironment: source.PIPEDREAM_ENVIRONMENT,
     digitaloceanActionGatewayToken: source.DIGITALOCEAN_ACTION_GATEWAY_TOKEN,
     deploymentLabs: deploymentLabsFromEnv(source),
-    ...phoneCallSettings(source),
     maxUploadSizeBytes: uploadSizeFromEnv(source),
     maxAttachmentsPerMessage: attachmentCountFromEnv(source),
     workspaceSaveLimits: workspaceSaveLimits(source),
@@ -285,9 +280,6 @@ type SetByRunRuntime =
   | "deploymentModelConfigured"
   | "dataDir"
   | "deploymentLabs"
-  | "phoneCallsEnabled"
-  | "phoneCallRingSeconds"
-  | "phoneCallCooldownMinutes"
   | "inboundEmailDomain"
   | "maxUploadSizeBytes"
   | "maxAttachmentsPerMessage"
@@ -377,9 +369,6 @@ export function createRunRuntime(
     deploymentModelConfigured: env.deploymentModelConfigured,
     dataDir: env.dataDir,
     deploymentLabs: env.deploymentLabs,
-    phoneCallsEnabled: env.phoneCallsEnabled,
-    phoneCallRingSeconds: env.phoneCallRingSeconds,
-    phoneCallCooldownMinutes: env.phoneCallCooldownMinutes,
     inboundEmailDomain: env.inboundEmailDomain,
     messaging: messaging
       ? {

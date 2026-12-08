@@ -15,7 +15,7 @@ import {
   initialBotMemory,
   resolveBotAvatarSet,
 } from "@rakazo/contracts";
-import { ClientError, displayName, phoneCallSettings, ringingCall } from "@rakazo/core";
+import { ClientError, displayName } from "@rakazo/core";
 import type { ComputerMode } from "../computers/computers.js";
 import {
   ensureComputerRecord,
@@ -113,7 +113,6 @@ function mapBot(
   status = "idle",
   runErrorId: string | null = null,
   updatedAt: Date = bot.updatedAt,
-  incomingCall: Bot["incomingCall"] = null,
 ): ListedBot {
   if (!bot.thread) {
     throw new IsolationError("Bot is missing its thread");
@@ -158,7 +157,6 @@ function mapBot(
     disabledBuiltinTools: [...disabledBuiltinToolSet(bot.disabledBuiltinTools)],
     webhookConfigured: Boolean(bot.webhookSecretId),
     spawnKey: bot.spawnKey ?? null,
-    incomingCall,
   };
 }
 
@@ -168,10 +166,7 @@ function botHistory(bot: { instructionHistory?: unknown }) {
   };
 }
 
-export function createRepos(
-  prisma: PrismaClient,
-  capabilities: { phoneCallsEnabled?: boolean; phoneCallRingSeconds?: number } = {},
-) {
+export function createRepos(prisma: PrismaClient) {
   async function listBotSectionsForSpaces(
     spaceIds: string[],
   ): Promise<Array<BotSection & { spaceId: string }>> {
@@ -261,28 +256,6 @@ export function createRepos(
       }),
     );
     const threadIds = bots.flatMap((bot) => (bot.thread ? [bot.thread.id] : []));
-    const callMessages =
-      capabilities.phoneCallsEnabled && threadIds.length
-        ? await prisma.message.findMany({
-            where: {
-              threadId: { in: threadIds },
-              createdAt: {
-                gt: new Date(
-                  Date.now() -
-                    (capabilities.phoneCallRingSeconds ??
-                      phoneCallSettings().phoneCallRingSeconds) *
-                      1000,
-                ),
-              },
-              role: "bot",
-              clientNonce: { startsWith: "call:", endsWith: ":request" },
-            },
-            orderBy: { seq: "desc" },
-            distinct: ["threadId"],
-            select: { threadId: true, role: true, blocks: true },
-          })
-        : [];
-    const callsByThread = new Map(callMessages.map((message) => [message.threadId, message]));
     const profile = options.botId && bots[0]?.avatarSetPinned ? bots[0] : undefined;
     const [{ previews, newestAt }, avatarOwner] = await Promise.all([
       botThreadPreviews(prisma, threadIds),
@@ -301,7 +274,6 @@ export function createRepos(
         activeRun?.status ?? "idle",
         rosterRunErrorId(bot.thread?.runs[0], activeRun),
         (threadId && newestAt.get(threadId)) || bot.updatedAt,
-        ringingCall(threadId && callsByThread.has(threadId) ? [callsByThread.get(threadId)!] : []),
       );
       return {
         ...mapped,

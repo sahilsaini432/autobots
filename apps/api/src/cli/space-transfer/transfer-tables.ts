@@ -274,7 +274,6 @@ export const TABLE_PLANS: Readonly<Record<string, TablePlan>> = {
   oauthClientAssertion: { skip: SIGN_IN },
   rateLimit: { skip: TRANSIENT },
   push_registrations: { skip: DEVICE, count: OWN },
-  call_push_devices: { skip: DEVICE, count: OWN },
   work_activity_tokens: { skip: DEVICE, count: OWN },
   work_activity_start_tokens: { skip: DEVICE, count: OWN },
   user_devices: { skip: DEVICE, count: OWN },

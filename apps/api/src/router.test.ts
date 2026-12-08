@@ -592,14 +592,6 @@ describe("account preferences", () => {
   describe("registering a device from a session that was signed out meanwhile", () => {
     const registrations = [
       ["notifications/registerPush", { token: "ExponentPushToken[fake-token]" }],
-      [
-        "notifications/registerCallPush",
-        {
-          deviceId: "11111111-1111-4111-8111-111111111111",
-          platform: "android",
-          expoToken: "ExponentPushToken[fake-token]",
-        },
-      ],
     ] as const;
     const register = (deps: RouterDeps, actor: Actor, path: string, body: unknown) =>
       handle(
@@ -614,7 +606,6 @@ describe("account preferences", () => {
     const failingStore = (error: Error) => ({
       list: vi.fn(async () => []),
       save: vi.fn().mockRejectedValue(error),
-      saveDevice: vi.fn().mockRejectedValue(error),
       importLegacy: vi.fn(async () => false),
       endSession: vi.fn(async () => undefined),
       remove: vi.fn(async () => undefined),

@@ -2183,67 +2183,6 @@ describe("call pickup", () => {
   });
 });
 
-describe("answered incoming call", () => {
-  beforeEach(() => {
-    endCall();
-    vi.clearAllMocks();
-    vi.useFakeTimers();
-    isSpeaking.mockReturnValue(false);
-    listen.mockResolvedValue(undefined);
-    getThread.mockResolvedValue(snapshot([botMessage("old-1", "Third reminder.")]) as never);
-    endCallRpc.mockResolvedValue({ ok: true } as never);
-  });
-
-  afterEach(() => {
-    endCall();
-    vi.useRealTimers();
-  });
-
-  it("skips the ringing, speaks the bot's opening, then listens", async () => {
-    startCall({
-      botId: "call-bot",
-      botName: "Ada",
-      transcribe: false,
-      answered: { callId: "bot-call-1", opening: "You missed my reminders, so I'm calling." },
-    });
-    const feed = vi.mocked(runThreadSubscription).mock.calls.at(-1)?.[0];
-    await feed?.refresh();
-    await flushMicrotasks();
-
-    expect(pickUp).toHaveBeenCalledWith(expect.anything(), { ring: false });
-    expect(speak).toHaveBeenCalledOnce();
-    expect(speak).toHaveBeenCalledWith("You missed my reminders, so I'm calling.", {
-      botId: "call-bot",
-      callId: "bot-call-1",
-    });
-    expect(listen).not.toHaveBeenCalled();
-    expect(getSnapshot()?.exchanges).toEqual([
-      { role: "bot", text: "You missed my reminders, so I'm calling." },
-    ]);
-
-    const speech = vi.mocked(speaker.subscribe).mock.calls.at(-1)?.[0];
-    speech?.({ status: "speaking", caption: "You missed my reminders" });
-    speech?.({ status: "idle" });
-    await vi.advanceTimersByTimeAsync(CALL_ECHO_GUARD_MS);
-    expect(listen).toHaveBeenCalled();
-    expect(speak).toHaveBeenCalledOnce();
-  });
-
-  it("hangs up on the bot's call id", async () => {
-    startCall({
-      botId: "call-bot",
-      botName: "Ada",
-      transcribe: false,
-      answered: { callId: "bot-call-2", opening: "Hi!" },
-    });
-    await flushMicrotasks();
-    endCall();
-    expect(endCallRpc).toHaveBeenCalledWith(
-      expect.objectContaining({ botId: "call-bot", callId: "bot-call-2" }),
-    );
-  });
-});
-
 describe("session ends during a call", () => {
   beforeEach(() => {
     endCall();

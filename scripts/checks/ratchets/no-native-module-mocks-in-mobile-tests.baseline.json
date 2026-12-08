@@ -119,7 +119,6 @@
   "apps/mobile/lib/bots/new-group.test.tsx": 2,
   "apps/mobile/lib/calls/call-background.test.ts": 1,
   "apps/mobile/lib/calls/call-session.test.ts": 1,
-  "apps/mobile/lib/calls/incoming-calls.test.ts": 2,
   "apps/mobile/lib/calls/server-switch-hangup.test.ts": 1,
   "apps/mobile/lib/calls/voice-session.test.ts": 1,
   "apps/mobile/lib/cards/ask-card.test.tsx": 1,

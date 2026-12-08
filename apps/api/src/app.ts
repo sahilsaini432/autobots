@@ -428,7 +428,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     jobs,
     encryptionKey: env.encryptionKey,
     expoAccessToken: env.expoAccessToken,
-    apnsVoip: env.apnsVoip,
+    apns: env.apns,
     notifications: notificationsOverride,
   });
   foundation.useWorkActivities(workActivities);

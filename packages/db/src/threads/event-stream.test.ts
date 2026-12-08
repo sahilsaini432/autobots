@@ -44,9 +44,9 @@ describe("observeThreadChanges", () => {
     });
     const observed = observeThreadChanges(realtime, changed);
     await notifyRealtime(observed, "thread-1", 4);
-    await observed.publish("incoming-calls:user-1", "");
+    await observed.publish("other-topic", "");
     expect(changed.mock.calls).toEqual([["thread-1"]]);
-    expect(published).toEqual(["thread:thread-1", "incoming-calls:user-1"]);
+    expect(published).toEqual(["thread:thread-1", "other-topic"]);
   });
 
   it("still reports a committed change whose publish failed", async () => {

@@ -59,7 +59,6 @@ import { followSpaceChanges, publishSpaceChange } from "../spaces/space-changes.
 import { SpaceDeletionInProgressError, spaceTakesWork } from "../spaces/spaces.js";
 import { createChatAlerts } from "./chat-alerts.js";
 import {
-  followIncomingCallSignals,
   followThreadEvents,
   mapProductEvent,
   notifyCommittedEvent,
@@ -124,8 +123,6 @@ export function transientRunEventsWhere(): Prisma.EventWhereInput {
 }
 
 export interface ThreadEvents {
-  notifyIncomingCalls?(userId: string): Promise<void>;
-  followIncomingCalls?(userId: string, signal?: AbortSignal): AsyncGenerator<void>;
   publishChatAlert?(userId: string, alert: ChatAlert): Promise<void>;
   followChatAlerts?(
     userId: string,
@@ -273,10 +270,6 @@ export function createThreadEvents(
   return {
     publishChatAlert: chatAlerts.publish,
     followChatAlerts: chatAlerts.follow,
-    notifyIncomingCalls: async (userId) => {
-      await realtime?.publish(`incoming-calls:${userId}`, "");
-    },
-    followIncomingCalls: (userId, signal) => followIncomingCallSignals(realtime, userId, signal),
     publishRosterChange: (change) => publishRosterChange(realtime, change),
     ...(realtime && {
       followRosterChanges: (userId, signal) =>
@@ -429,8 +422,6 @@ export async function clearThread(
   await notifyRealtime(realtime, committed.event.threadId, committed.event.seq);
   if (committed.cancelledRunIds.length > 0)
     await publishSpaceChange(realtime, input.spaceId, "runs");
-  if (!input.groupId && committed.userId)
-    await realtime?.publish(`incoming-calls:${committed.userId}`, "").catch(() => undefined);
   return {
     event: mapProductEvent(committed.event),
     cancelledRunIds: committed.cancelledRunIds,

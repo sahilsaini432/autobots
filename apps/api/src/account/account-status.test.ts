@@ -32,7 +32,6 @@ describe("ending a deactivated account's access", () => {
     const deps = {
       prisma: {
         session: { deleteMany: step("sessions", true) },
-        callPushDevice: { deleteMany: step("call pushes") },
         messagingLinkCode: { deleteMany: step("link codes") },
         bot: { updateMany: step("screens") },
         userDevice: { findMany: vi.fn(async () => []) },
@@ -47,7 +46,6 @@ describe("ending a deactivated account's access", () => {
     expect(calls).toEqual([
       "sessions",
       "pushes",
-      "call pushes",
       "link codes",
       "screens",
       "left space-2",

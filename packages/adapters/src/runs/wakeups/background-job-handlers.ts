@@ -26,7 +26,6 @@ import { runAsSystem, runAsTenant, SpacePausedError, spacePaused } from "@rakazo
 import { enrichLogContext, getLogger } from "@rakazo/logging";
 import { expireApprovalCard } from "../../approvals/approval-expiry.js";
 import { expireTaughtSkillTeaching } from "../../bots/teaching-session.js";
-import { settleCallRequest } from "../../calls/call-request.js";
 import type {
   CloudAgentConnection,
   UserCloudAgents,
@@ -410,17 +409,6 @@ export function createBackgroundJobHandlers(deps: {
         if (!due) return;
         if (due.getTime() > Date.now()) throw new RetryJobLaterError(due.getTime() - Date.now());
         await expireDeviceInvocation(deps, invocationId, { cancelBackup: false });
-      },
-    ),
-    "call.expire": asOwner(
-      thread,
-      async (payload: BackgroundJobPayloads["call.expire"], _execution, tenant) => {
-        if (!payload.releaseAnswerKey) await holdWhilePaused(tenant.spaceId);
-        await settleCallRequest(deps, {
-          ...payload,
-          from: [payload.releaseAnswerKey ? "answered" : "ringing"],
-          status: "missed",
-        });
       },
     ),
     "cloud_agent.poll": spaceWork(cloudAgent, async (payload) => {

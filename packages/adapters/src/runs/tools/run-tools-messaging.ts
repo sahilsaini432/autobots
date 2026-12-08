@@ -14,7 +14,7 @@ import {
 } from "../../bots/agent-connections.js";
 import { handoffToGroupBot } from "../../bots/group-handoff.js";
 import { findPostableGroup, postToGroup } from "../../bots/group-post.js";
-import { endCallFromTool, requestUserCall } from "../../calls/call-request.js";
+import { endCallFromTool } from "../../calls/end-call.js";
 import {
   normalizeWorkspacePath,
   resolveBotWorkspacePath,
@@ -229,26 +229,8 @@ function deliveredMessage(
   return { message: `${text.trim()}${list}` };
 }
 
-/** Messages to the user, other bots and connected agents, and calls. */
+/** Messages to the user, other bots and connected agents, and ending a call. */
 export const messagingTools: ToolHandlers = {
-  async call_user(ctx, call) {
-    const { deps, run, thread } = ctx;
-    const { args } = call;
-    if (
-      ctx.source.messagingChannelRun ||
-      thread.groupId ||
-      ctx.source.voiceCall ||
-      isBackgroundRunTrigger(run.trigger)
-    ) {
-      return call.finish({ error: "Calls require a one-to-one chat." });
-    }
-    return call.finish(
-      await requestUserCall(deps, run, {
-        reason: String(args.reason ?? ""),
-        opening: String(args.opening ?? ""),
-      }),
-    );
-  },
   async end_call(ctx, call) {
     const { deps, run, bot, thread } = ctx;
     const { args } = call;

@@ -1,6 +1,8 @@
+import { bestEffort } from "@rakazo/logging/best-effort";
 import { requireOptionalNativeModule } from "expo-modules-core";
 import { AppState, Platform } from "react-native";
-import { rpc } from "../api/api";
+import { captureApiRequestContext, rpc } from "../api/api";
+import { serverHeaders } from "../api/server-headers";
 import {
   currentReadySessionGeneration,
   currentSessionGeneration,
@@ -16,6 +18,9 @@ type NativeWorkActivities = {
     groupId: string | null,
   ): Promise<void>;
   refreshWorkActivity(): Promise<void>;
+  /** Keeps the session where cards started in the background can reach the server. */
+  configureSession?(base: string, headers: Record<string, string>): Promise<void>;
+  clearSession?(): Promise<void>;
   endWorkActivity(): Promise<void>;
   /** Ends the card unless a request newer than this one asked whether it is followed. Missing on
    * app builds from before it, which also send no request number. */
@@ -35,6 +40,17 @@ const native =
     ? requireOptionalNativeModule<NativeWorkActivities>("RakazoNotifications")
     : null;
 const activities = native?.startWorkActivity ? native : null;
+
+async function saveNativeSession(card: NativeWorkActivities) {
+  const generation = currentSessionGeneration();
+  const context = await captureApiRequestContext(null);
+  if (generation !== currentSessionGeneration()) return;
+  if (!context.headers.authorization) return card.clearSession?.();
+  return card.configureSession?.(context.apiBase, {
+    ...serverHeaders(context.apiBase),
+    ...context.headers,
+  });
+}
 
 /**
  * Keeps the card in step for the app's lifetime: hands its token to the server, re-checks it on
@@ -67,7 +83,10 @@ export function startWorkActivities(): () => void {
   const starts = card.addListener("onWorkActivityStartToken", ({ token }) => {
     rpc("notifications/registerWorkActivityStarts", { token }).catch(() => undefined);
   });
-  const refresh = () => void card.refreshWorkActivity().catch(() => undefined);
+  const refresh = () => {
+    void bestEffort("save the session for background work cards", saveNativeSession(card));
+    void card.refreshWorkActivity().catch(() => undefined);
+  };
   const opens = AppState.addEventListener("change", (state) => {
     if (state === "active") refresh();
   });

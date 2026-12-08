@@ -72,13 +72,10 @@ export interface ExecutorDeps {
   onTicketChange?: TicketChangeNotifier;
   /** Labs features this deployment turns on for every account. */
   deploymentLabs?: readonly LabFeature[];
-  phoneCallsEnabled?: boolean;
   /** The domain bot email addresses are on; absent when this server receives no email. */
   inboundEmailDomain?: string;
   /** Sends a bot's email from its own address; absent when this server sends no email. */
   email?: TransactionalEmailProvider;
-  phoneCallCooldownMinutes?: number;
-  phoneCallRingSeconds?: number;
   /** Messaging surface; absent means zero identity queries and no chat prompts. */
   messaging?: {
     hasIdentity(botId: string): Promise<boolean>;

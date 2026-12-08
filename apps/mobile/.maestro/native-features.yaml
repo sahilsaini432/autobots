@@ -4,8 +4,8 @@ tags:
   - android
 ---
 # Exercises native modules and system UI in a release build: device speech, sharing in,
-# the photo and document pickers, camera permission, the PDF viewer, incoming calls in
-# the app and as a notification, and a voice call with its microphone service.
+# the photo and document pickers, camera permission, the PDF viewer, and a voice call with
+# its microphone service.
 - launchApp:
     clearState: true
     permissions:
@@ -138,48 +138,6 @@ tags:
 - extendedWaitUntil:
     visible: "Message Researcher"
     timeout: 10000
-
-# An incoming call rings in the open app, then as a native call notification once the
-# app is in the background (rakazo-notifications IncomingCalls).
-- evalScript: ${output.ring = http.get(RAKAZO_DEVICE_CONTROL_URL + '/ring')}
-- assertTrue: ${output.ring.ok}
-- extendedWaitUntil:
-    visible: "Answer"
-    timeout: 45000
-- takeScreenshot: "47-incoming-call"
-- pressKey: HOME
-- repeat:
-    times: 8
-    while:
-      notVisible: "(?i)decline"
-    commands:
-      - evalScript: ${output.expandNotifications = http.get(RAKAZO_EXPAND_NOTIFICATIONS_URL)}
-      - assertTrue: ${output.expandNotifications.ok}
-      - waitForAnimationToEnd:
-          timeout: 2000
-- takeScreenshot: "48-incoming-call-notification"
-- tapOn: "(?i)decline"
-- extendedWaitUntil:
-    notVisible: "(?i)decline"
-    timeout: 10000
-
-# Answering a ring in the app starts the call without a voice provider check.
-- launchApp
-- openLink: "rakazo:///thread?botId=${RAKAZO_SCREENSHOT_BOT_ID}&name=Researcher"
-- evalScript: ${output.ring = http.get(RAKAZO_DEVICE_CONTROL_URL + '/ring')}
-- assertTrue: ${output.ring.ok}
-- extendedWaitUntil:
-    visible: "Answer"
-    timeout: 45000
-- tapOn: "Answer"
-- extendedWaitUntil:
-    visible: "Hang up"
-    timeout: 20000
-- takeScreenshot: "49-answered-call"
-- tapOn: "Hang up"
-- extendedWaitUntil:
-    notVisible: "Hang up"
-    timeout: 15000
 
 # A voice call through a connected provider holds the microphone foreground service.
 # Picking the provider in Voice settings turns device speech off for calls.

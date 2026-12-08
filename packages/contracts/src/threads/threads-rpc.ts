@@ -1,6 +1,5 @@
 import { eventIterator, oc } from "@orpc/contract";
 import * as z from "zod";
-import { IncomingBotCallSchema } from "../bots/bot.js";
 import { LOGIN_FIELD_LIMIT, LoginFieldInput } from "../bots/bot-secrets.js";
 import { Id } from "../ids.js";
 import {
@@ -176,42 +175,6 @@ export const threadsRpc = {
         }),
       )
       .output(z.object({ ok: z.literal(true) })),
-    /** The user picked up the bot's call: returns what the bot opens with. */
-    answerCall: oc
-      .input(
-        botId.safeExtend({
-          callId: z
-            .string()
-            .min(1)
-            .max(200)
-            .regex(/^[^:]+$/),
-          answerKey: z.uuid().optional(),
-        }),
-      )
-      .output(
-        z.object({ opening: z.string(), reason: z.string(), answerKey: z.uuid().optional() }),
-      ),
-    /** Acknowledge that the answering client received and saved its pickup. */
-    confirmCallAnswer: oc
-      .input(botId.safeExtend({ callId: z.uuid(), answerKey: z.uuid() }))
-      .output(z.object({ ok: z.literal(true) })),
-    /** Release an unanswered pickup whose response could not reach its client. */
-    releaseCallAnswer: oc
-      .input(botId.safeExtend({ callId: z.uuid(), answerKey: z.uuid() }))
-      .output(z.object({ ok: z.literal(true) })),
-    /** The user turned the bot's call down, asked for it later, or it rang out. */
-    declineCall: oc
-      .input(
-        botId.safeExtend({
-          callId: z
-            .string()
-            .min(1)
-            .max(200)
-            .regex(/^[^:]+$/),
-          outcome: z.enum(["declined", "missed"]),
-        }),
-      )
-      .output(z.object({ ok: z.literal(true) })),
     clear: oc.input(threadTarget).output(z.object({ ok: z.literal(true) })),
     answer: oc
       .input(
@@ -269,34 +232,6 @@ export const threadsRpc = {
         }),
       ),
     ),
-    subscribeCalls: oc.output(
-      eventIterator(
-        z.object({
-          type: z.enum(["incoming.calls", "heartbeat"]),
-          payload: z.object({ calls: z.array(IncomingBotCallSchema) }).optional(),
-        }),
-      ),
-    ),
-    declineIncomingCall: oc
-      .input(z.object({ callId: z.string().uuid() }))
-      .output(z.object({ ok: z.literal(true) })),
-    registerCallPush: oc
-      .input(
-        z
-          .object({
-            deviceId: z.string().uuid(),
-            platform: z.enum(["ios", "android"]),
-            expoToken: z.string().min(8).max(512).regex(/^\S+$/).optional(),
-            voipToken: z
-              .string()
-              .regex(/^[a-fA-F0-9]{64,200}$/)
-              .optional(),
-          })
-          .refine((value) =>
-            Boolean(value.expoToken || (value.platform === "ios" && value.voipToken)),
-          ),
-      )
-      .output(z.object({ ok: z.literal(true) })),
     registerPush: oc
       // No whitespace: the token store keeps the registering session on the next line.
       .input(

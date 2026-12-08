@@ -103,7 +103,7 @@ final class WorkActivities {
       onStartToken(token)
       return
     }
-    IncomingCalls.shared.send("notifications/registerWorkActivityStarts", ["token": token])
+    SavedSession.shared.send("notifications/registerWorkActivityStarts", ["token": token])
   }
 
   /// A card the server starts wakes the app in the background, where its JavaScript may not run
@@ -115,7 +115,7 @@ final class WorkActivities {
       onToken(token, request)
       return
     }
-    IncomingCalls.shared.send("notifications/followWorkActivity", ["token": token]) { [weak self] output in
+    SavedSession.shared.send("notifications/followWorkActivity", ["token": token]) { [weak self] output in
       // Nothing would update it: no bot is at work or this server cannot reach the phone.
       if output?["following"] as? Bool == false { self?.endUnfollowed(request) }
     }

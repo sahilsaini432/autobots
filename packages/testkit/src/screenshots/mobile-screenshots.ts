@@ -1,5 +1,4 @@
 import { execFile, execFileSync } from "node:child_process";
-import { randomUUID } from "node:crypto";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import type { Server } from "node:http";
 import { createServer } from "node:http";
@@ -13,7 +12,6 @@ import {
   PipedreamConnector,
   ThirdPartyConnectorEmulator,
 } from "@rakazo/adapters";
-import { callRequestClientNonce } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { createThreadMessage } from "@rakazo/db";
 import { disposableDatabaseEnv } from "../cli/postgres.js";
@@ -99,7 +97,7 @@ async function main() {
     hostname: "0.0.0.0",
     port: API_PORT,
   }) as Server;
-  const deviceControl = startDeviceControlServer(handles.app, handles.prisma, fixture);
+  const deviceControl = startDeviceControlServer(handles.app, fixture);
 
   try {
     await waitForHealth(`${HOST_API_URL}/health`, 15_000);
@@ -200,12 +198,11 @@ async function runFlow(flow: string, fixture: Awaited<ReturnType<typeof seedFixt
 
 /**
  * Maestro host-side helpers for what a flow cannot do on the device itself: expand the
- * Android shade without flaky status-bar swipes, share text in from another app, ring
- * the user from the Researcher, and connect the scripted voice provider.
+ * Android shade without flaky status-bar swipes, share text in from another app, and
+ * connect the scripted voice provider.
  */
 function startDeviceControlServer(
   app: App,
-  prisma: PrismaClient,
   fixture: Awaited<ReturnType<typeof seedFixture>>,
 ): Server {
   const routes: Record<string, () => Promise<unknown>> = {
@@ -217,7 +214,6 @@ function startDeviceControlServer(
         "--es android.intent.extra.TEXT 'Shared from another app'",
         "-n com.rakazo.app/.MainActivity",
       ]),
-    "/ring": () => ringFromResearcher(prisma, fixture),
     "/connect-voice": () =>
       rpc(app, fixture.cookie, "voice/connect", {
         provider: "scripted",
@@ -250,30 +246,6 @@ function startDeviceControlServer(
 function adb(args: string[]) {
   return new Promise<void>((resolve, reject) => {
     execFile("adb", args, { timeout: 15_000 }, (error) => (error ? reject(error) : resolve()));
-  });
-}
-
-/** A ringing call request, as the bot's call_user tool writes it, without a model run. */
-async function ringFromResearcher(
-  prisma: PrismaClient,
-  fixture: Awaited<ReturnType<typeof seedFixture>>,
-) {
-  const callId = randomUUID();
-  await createThreadMessage(prisma, {
-    threadId: fixture.threadId,
-    role: "bot",
-    botId: fixture.botId,
-    clientNonce: callRequestClientNonce(callId),
-    blocks: [
-      {
-        kind: "call_request",
-        callId,
-        reason: "The fixture launch checklist changed.",
-        opening: "Hi, the launch checklist changed.",
-        status: "ringing",
-        expiresAt: new Date(Date.now() + 120_000).toISOString(),
-      },
-    ],
   });
 }
 
@@ -350,7 +322,6 @@ export function configureEnvironment() {
     DATA_DIR,
     SIGNUPS_ENABLED: "true",
     SIGNUP_ALLOWLIST: "",
-    // Incoming calls ring through the open app's call feed, so no push service is needed.
     PHONE_CALLS_ENABLED: "true",
     CI: "1",
   });
