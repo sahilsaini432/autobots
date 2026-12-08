@@ -9,13 +9,12 @@ loadRootEnv();
 await unwrapEnvFromKeyManager();
 
 import {
-  apnsVoipConfig,
+  apnsConfig,
   CodexCatalogCache,
   closeServerFoundation,
   configuredBotEmailProvider,
   configuredEmailProvider,
   configuredMessaging,
-  configuredPhoneCalls,
   contentKeyProviderFromEnv,
   createAgentHomeStore,
   createArtifactStore,
@@ -184,7 +183,7 @@ async function main() {
     jobs,
     encryptionKey: env.encryptionKey,
     expoAccessToken: process.env.EXPO_ACCESS_TOKEN,
-    apnsVoip: apnsVoipConfig(process.env),
+    apns: apnsConfig(process.env),
   });
   foundation.useWorkActivities(workActivities);
   const email = configuredBotEmailProvider({
@@ -208,10 +207,8 @@ async function main() {
         analytics,
       })
     : undefined;
-  const phoneCalls = await configuredPhoneCalls({ prisma, events, jobs, realtime, notifications });
   const { executor, jobHandlers, messagingDelivery, teamChat } = createRunRuntime(env, connectors, {
     analytics,
-    phoneCalls,
     pageRevisionRuntime: new PiAgentRuntime(),
     mediaGeneration,
     prisma,

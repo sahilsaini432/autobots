@@ -775,32 +775,6 @@ const calls: Scenario = {
       { callId: "call-paginated", runId: "run-paginated" },
     ),
     say("Here is the deployment checklist.", { runId: "run-paginated" }),
-    bot(
-      [
-        {
-          kind: "call_request",
-          callId: "call-1",
-          reason: "The venue needs an answer today",
-          opening: "Hi, quick question about the venue.",
-          status: "ringing",
-          expiresAt: "2099-01-01T00:00:00.000Z",
-        },
-      ],
-      { callId: "call-1" },
-    ),
-    bot(
-      [
-        {
-          kind: "call_request",
-          callId: "call-2",
-          reason: "Confirm the budget",
-          opening: "Hi, about the budget.",
-          status: "missed",
-          expiresAt: "2026-10-26T09:30:00.000Z",
-        },
-      ],
-      { callId: "call-2" },
-    ),
     user("Can we go over the offsite?", { callId: "call-3", runId: "run-3" }),
     say("Sure. The Loft is booked for Tuesday.", { callId: "call-3", runId: "run-3" }),
     bot(

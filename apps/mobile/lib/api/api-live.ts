@@ -1,5 +1,5 @@
-import type { IncomingBotCall, PageAskEvent } from "@rakazo/contracts";
-import { IncomingBotCallSchema, PageAskEventSchema, SpaceChangeKind } from "@rakazo/contracts";
+import type { PageAskEvent } from "@rakazo/contracts";
+import { PageAskEventSchema, SpaceChangeKind } from "@rakazo/contracts";
 import {
   cancelResponseBody,
   displayIdentityEvent,
@@ -59,23 +59,6 @@ export async function subscribeThread(
     signal,
     context,
     () => mobileLogoAvatarActivity.resetSource(activityFeed.source),
-  );
-}
-export async function subscribeIncomingCallEvents(
-  onCalls: (calls: IncomingBotCall[]) => void,
-  signal: AbortSignal,
-) {
-  const context = await captureApiRequestContext(null);
-  return subscribeRpcEvents(
-    "notifications/subscribeCalls",
-    {},
-    (event) => {
-      if (event.type !== "incoming.calls") return;
-      const calls = IncomingBotCallSchema.array().safeParse(event.payload?.calls);
-      if (calls.success) onCalls(calls.data);
-    },
-    signal,
-    context,
   );
 }
 /**

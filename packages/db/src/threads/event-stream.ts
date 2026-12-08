@@ -8,7 +8,6 @@ import { readRunTimingFields } from "../runs/run-timing.js";
 const EVENT_BATCH_SIZE = 200;
 const PUSH_CATCH_UP_MS = 30_000;
 const POLL_ONLY_CATCH_UP_MS = 400;
-const INCOMING_CALL_POLL_MS = 3_000;
 
 /**
  * Timing metadata is returned by the transaction that recorded first output. Never rejects: the
@@ -140,32 +139,6 @@ export function mapProductEvent(event: {
       { fallback: {} },
     ),
   };
-}
-
-/** One account stream; signals carry no content, and a periodic re-read covers a missed publish. */
-export async function* followIncomingCallSignals(
-  realtime: RealtimeFanout | undefined,
-  userId: string,
-  signal?: AbortSignal,
-): AsyncGenerator<void> {
-  const latch = new ChangeLatch();
-  const unsubscribe = await realtime
-    ?.subscribe(`incoming-calls:${userId}`, () => latch.notify())
-    .catch(() => undefined);
-  // Without fanout each wake re-reads every ringing request, so poll gently.
-  const catchUpMs = unsubscribe ? PUSH_CATCH_UP_MS : INCOMING_CALL_POLL_MS;
-  try {
-    let seen = latch.generation;
-    yield;
-    while (!signal?.aborted) {
-      await latch.waitForChange(seen, catchUpMs, signal);
-      if (signal?.aborted) return;
-      seen = latch.generation;
-      yield;
-    }
-  } finally {
-    await unsubscribe?.();
-  }
 }
 
 export class ChangeLatch {

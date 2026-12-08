@@ -158,7 +158,6 @@ import { startMessagingRuntime } from "./messaging/messaging-runtime.js";
 import { mountSlackInstallCallback } from "./messaging/messaging-webhook.js";
 import { settleWithTimeout } from "./messaging/team-chat-startup.js";
 import { recordSignInEnded } from "./models/model-connect-analytics.js";
-import { apiPhoneCalls } from "./phone-calls/app-phone-calls.js";
 import type { RouterDeps } from "./router.js";
 import { createRouter, routerEnv } from "./router.js";
 import { handleHttpError } from "./rpc-errors.js";
@@ -425,7 +424,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     jobs,
     encryptionKey: env.encryptionKey,
     expoAccessToken: env.expoAccessToken,
-    apnsVoip: env.apnsVoip,
+    apns: env.apns,
     notifications: notificationsOverride,
   });
   foundation.useWorkActivities(workActivities);
@@ -530,11 +529,9 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       url: env.sandboxOptions.hostComputerUrl,
       token: env.sandboxOptions.hostComputerToken,
     });
-  const phoneCalls = await apiPhoneCalls({ ...foundation, jobs, notifications, env });
   const { runtime, executor, jobHandlers, messagingDelivery, teamChat, pageRevisions } =
     createRunRuntime(runtimeEnv, connectors, {
       billingEnabled: modelCreditsEnabled,
-      phoneCalls: phoneCalls.service,
       analytics,
       mediaGeneration,
       contextStrategy,
@@ -643,7 +640,6 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     (error) => getLogger().error("stalled organization deletion failed", error),
   );
   const routerDeps: RouterDeps = {
-    phoneCalls: phoneCalls.service,
     organizationLoginBrowser: await organizationLoginBrowser(env.encryptionKey),
     // The server's own screen is independent of a routine's paired-computer approval.
     userDevices: userDevicesOverride ?? userDevices,
@@ -909,15 +905,15 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     runtime,
     awaitIdle: inMemoryJobs ? () => inMemoryJobs.awaitIdle() : undefined,
     backgroundFailures: inMemoryJobs ? () => inMemoryJobs.failureCounts() : undefined,
-    ...phoneCalls.serve(app, userDeviceHub),
+    handleUpgrade: userDeviceHub?.handleUpgrade,
     stop: (options = {}) => {
       if (!options.letRunsFinish) runDrain.end();
       stopped ??= (async () => {
         // Abort boot waits before draining jobs, so stop() never waits out waitForComputerReady,
         // and end run claims at once while ordinary requests still finish.
         shutdown.abort();
-        // Aborted runs and live phone calls hand themselves back while realtime is still open.
-        const runsStopped = Promise.all([runs?.stop(), phoneCalls.drain()]);
+        // Aborted runs hand themselves back while realtime is still open.
+        const runsStopped = runs?.stop();
         // The next release polls for chat messages now; replies from turns still running send.
         await messagingRuntime?.stopReceiving();
         await options.connectionsClosed;

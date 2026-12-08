@@ -12,7 +12,6 @@ import { computersRpc } from "../computers/computers-rpc.js";
 import { devicesRpc } from "../devices/devices-rpc.js";
 import { integrationsRpc } from "../integrations/integrations-rpc.js";
 import { modelsRpc } from "../models/models-rpc.js";
-import { phoneCallsRpc } from "../phone-calls/phone-calls.js";
 import { routinesRpc } from "../routines/routines-rpc.js";
 import { runsRpc } from "../runs/runs-rpc.js";
 import { skillsRpc } from "../skills/skills-rpc.js";
@@ -29,7 +28,6 @@ export const appContract = {
   ...modelsRpc,
   ...botsRpc,
   ...threadsRpc,
-  ...phoneCallsRpc,
   ...routinesRpc,
   ...artifactsRpc,
   ...skillsRpc,

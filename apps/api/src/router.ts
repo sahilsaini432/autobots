@@ -29,7 +29,6 @@ import type {
   MemoryProviderResolver,
   MessagingDelivery,
   MessagingInstallations,
-  PhoneCallService,
   PiOAuthLogins,
   PlanLimitsReader,
   PluginRepoFetcher,
@@ -53,7 +52,6 @@ import type { CreditCode } from "./billing/credit-codes.js";
 import { apiKeysRoutes } from "./bot-access/api-key-routes.js";
 import type { VoiceDeps } from "./calls/voice.js";
 import type { AppEnv } from "./env.js";
-import { phoneCallRoutes } from "./phone-calls/phone-call-routes.js";
 import { accountRoutes } from "./routes/account.js";
 import { availabilityRoutes } from "./routes/availability.js";
 import { boardsRoutes } from "./routes/boards.js";
@@ -87,8 +85,6 @@ export { HEARTBEAT_MS, SESSION_RECHECK_MS } from "./routes/shared.js";
 export { callMarkerClientNonce } from "./routes/threads.js";
 
 export interface RouterDeps {
-  /** Calls bots place to phone numbers; absent where telephony is not configured. */
-  phoneCalls?: PhoneCallService;
   pushTokens: PushTokenStore;
   /** Absent when the deployment cannot update a phone's live status card. */
   workActivities?: Pick<WorkActivities, "register" | "registerStarts" | "endSession">;
@@ -178,7 +174,6 @@ export interface RouterDeps {
     /** Labs features this deployment turns on for every account. */
     deploymentLabs?: LabFeature[];
     phoneCallsEnabled?: boolean;
-    phoneCallRingSeconds?: number;
     maxUploadSizeBytes?: number;
     maxAttachmentsPerMessage?: number;
     maxApiKeysPerAccount?: number;
@@ -217,7 +212,6 @@ export function createRouter(deps: RouterDeps) {
   return os.router({
     ...accountRoutes(ctx),
     ...apiKeysRoutes(ctx),
-    ...phoneCallRoutes(ctx),
     ...spacesRoutes(ctx),
     ...organizationsRoutes(ctx),
     ...modelsRoutes(ctx),
@@ -252,7 +246,6 @@ export function routerEnv(env: AppEnv): RouterDeps["env"] {
     deploymentLabs: env.deploymentLabs,
     deploymentVoice: env.deploymentVoice,
     phoneCallsEnabled: env.phoneCallsEnabled,
-    phoneCallRingSeconds: env.phoneCallRingSeconds,
     navLinks: env.navLinks,
     adminEmails: env.adminEmails,
     creditCodes: env.creditCodes,

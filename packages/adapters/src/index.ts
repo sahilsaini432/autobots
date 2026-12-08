@@ -31,13 +31,6 @@ export * from "./browser/page-browser-session.js";
 export type { ProtectedBrowserLauncher } from "./browser/protected-browser.js";
 export { ProtectedBrowserError } from "./browser/protected-browser.js";
 export { configuredProtectedBrowser } from "./browser/protected-browser-factory.js";
-export type { ApnsVoipConfig } from "./calls/apns-voip.js";
-export {
-  apnsVoipConfig,
-  createApnsActivityProvider,
-  createApnsVoipProvider,
-} from "./calls/apns-voip-config.js";
-export { loadUserIncomingCalls, settleCallRequest } from "./calls/call-request.js";
 export * from "./cloud-agents/cloud-agent-emulator.js";
 export * from "./cloud-agents/cloud-agent-factory.js";
 export * from "./cloud-agents/cloud-agent-poll.js";
@@ -174,6 +167,8 @@ export * from "./models/model-settings.js";
 export * from "./models/model-vision.js";
 export { MODEL_CANNOT_SEE_MESSAGE } from "./models/model-vision.prompt.js";
 export { dispatcherFetch } from "./network/undici-fetch.js";
+export type { ApnsConfig } from "./notifications/apns-client.js";
+export { apnsConfig, createApnsActivityProvider } from "./notifications/apns-config.js";
 export * from "./notifications/expo-push.js";
 export * from "./notifications/push-token-store.js";
 export * from "./notifications/realtime.js";
@@ -185,13 +180,6 @@ export * from "./payments/payment-wallets.js";
 export * from "./payments/purchase-poll.js";
 export * from "./payments/purchase-service.js";
 export * from "./personal-calendar/native-calendar.js";
-export * from "./phone-calls/phone-call-bridge.js";
-export {
-  PHONE_CALL_ROUTES,
-  PHONE_LINE_INBOUND_MESSAGE,
-  PhoneCallService,
-} from "./phone-calls/phone-call-service.js";
-export { configuredPhoneCalls } from "./phone-calls/telephony-provider.js";
 export * from "./providers/billing/stripe/stripe-billing.js";
 export * from "./providers/cloud-agent/cursor/cursor-cloud-agent.js";
 export { T3CodeConnections } from "./providers/cloud-agent/t3code/t3code-connections.js";

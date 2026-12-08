@@ -28,7 +28,6 @@ export function messageRowLayout(
       block.kind === "tool_question" ||
       block.kind === "app" ||
       block.kind === "page" ||
-      block.kind === "phone_call" ||
       block.kind === "products" ||
       // An answered question still shows its options, so it keeps the card width too.
       (block.kind === "ask" &&

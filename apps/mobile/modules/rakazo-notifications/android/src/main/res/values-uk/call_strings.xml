@@ -3,6 +3,4 @@
   <string name="rakazo_call_channel">Виклик</string>
   <string name="rakazo_call_title">Виклик у Rakazo</string>
   <string name="rakazo_call_text">Мікрофон увімкнено</string>
-  <string name="rakazo_call_answer">Відповісти</string>
-  <string name="rakazo_call_decline">Відхилити</string>
 </resources>

@@ -96,7 +96,6 @@ export const Transcript = memo(function Transcript({
   workingBots,
   workingRoutine,
   userBubble,
-  onCallBack,
   onLoadOlder,
   onOpenBot,
   onAnswer,
@@ -143,8 +142,6 @@ export const Transcript = memo(function Transcript({
   workingRoutine?: string;
   /** Your bubbles take the bot's color in its own chat. */
   userBubble?: { background: string; foreground: string };
-  /** Calls the bot back from a missed call in the transcript. */
-  onCallBack?: () => void;
   onLoadOlder: () => void | Promise<void>;
   onOpenBot: (botId: string) => void;
   onAnswer: (
@@ -718,11 +715,7 @@ export const Transcript = memo(function Transcript({
                       )}
                     />
                   ) : null}
-                  <VoiceChatCard
-                    group={item}
-                    revealMessageId={scrollRequest?.messageId}
-                    onCallBack={onCallBack}
-                  />
+                  <VoiceChatCard group={item} revealMessageId={scrollRequest?.messageId} />
                 </div>
               );
             }
@@ -770,7 +763,6 @@ export const Transcript = memo(function Transcript({
                                       block.kind === "app_connect" ||
                                       block.kind === "page" ||
                                       block.kind === "computer" ||
-                                      block.kind === "phone_call" ||
                                       block.kind === "routine_event",
                                   ) || pageView.pages.has(message.id)
                                     ? "w-full"

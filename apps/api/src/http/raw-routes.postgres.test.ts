@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { AppHandles } from "../app.js";
 import { createApp } from "../app.js";
 import { loadEnv } from "../env.js";
@@ -15,15 +15,8 @@ describe.skipIf(!databaseUrl)("raw routes", () => {
   let dataDir: string;
   let handles: AppHandles;
 
-  // The app reads these when it starts, and the tests read them again.
-  const stubFeatureEnv = () => {
-    vi.stubEnv("TELEPHONY_PROVIDER", "emulator");
-  };
-  beforeEach(stubFeatureEnv);
-
   beforeAll(async () => {
     dataDir = await mkdtemp(join(tmpdir(), "rakazo-raw-routes-"));
-    stubFeatureEnv();
     // Every optional feature that mounts a raw route is switched on.
     handles = await createApp({
       databaseUrl: databaseUrl!,
@@ -46,7 +39,6 @@ describe.skipIf(!databaseUrl)("raw routes", () => {
   });
 
   afterAll(async () => {
-    vi.unstubAllEnvs();
     await handles?.stop();
     await rm(dataDir, { recursive: true, force: true });
   });

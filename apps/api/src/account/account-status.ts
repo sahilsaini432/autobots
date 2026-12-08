@@ -119,7 +119,6 @@ export async function endDeactivatedAccess(deps: AccountStatusDeps, userId: stri
     () => prisma.session.deleteMany({ where: { userId } }),
     () => revokeUserDevices(deps.devices, userId),
     () => deps.pushTokens.remove(userId),
-    () => prisma.callPushDevice.deleteMany({ where: { userId } }),
     // A pending code would otherwise link a chat app to the account after this.
     () => prisma.messagingLinkCode.deleteMany({ where: { userId } }),
     // Installed page apps hold their own tokens, which a reactivation must not bring back.

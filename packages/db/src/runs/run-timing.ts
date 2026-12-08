@@ -15,7 +15,6 @@ const RESPONSE_BLOCK_KINDS = new Set<string>([
   "computer",
   "voice_call",
   "call_request",
-  "phone_call",
   "image",
   "file",
   "page",

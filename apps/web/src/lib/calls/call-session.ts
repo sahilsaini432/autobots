@@ -79,8 +79,6 @@ let leaving = false;
 let callId = "";
 /** Cancels the ringing of a call that is hung up before it picks up. */
 let pickup: AbortController | null = null;
-/** The bot's opening is playing: nothing else is spoken and the mic waits for it. */
-let openingPending = false;
 /** Requests for this call that must persist before its server-side hang-up, and the hang-ups. */
 const callSends = createCallSendTracker();
 /** Bumped when the session ends: a hang-up still queued then would run signed out or as someone else. */
@@ -170,13 +168,11 @@ export function startCall(call: {
   botAvatarSet?: BotAvatarSet;
   transcribe?: boolean;
   autoLanguage?: boolean;
-  /** The bot called and the user picked up: no ringing, and the bot speaks first. */
-  answered?: { callId: string; opening: string };
 }): void {
   if (leaving) return;
   endCall();
   prepareCallAudio();
-  callId = call.answered?.callId ?? newClientId();
+  callId = newClientId();
   transcribe = call.transcribe;
   autoLanguage = call.autoLanguage ?? callAutoLanguage.get();
   chosenAutoLanguage = autoLanguage;
@@ -206,7 +202,6 @@ export function startCall(call: {
   };
   unsubSpeech = speaker.subscribe((speech) => {
     if (!state || state.phase === "ringing") return;
-    if (openingPending && speech.status === "idle") openingPending = false;
     if (speech.status === "speaking" || (autoLanguage && speech.status === "preparing")) {
       bargedIn = false;
       set({ phase: "speaking", caption: speech.caption ?? "" });
@@ -246,32 +241,15 @@ export function startCall(call: {
   const ringing = new AbortController();
   pickup = ringing;
   const ringingCallId = callId;
-  const opening = call.answered?.opening.trim() ?? "";
-  void pickUp(ringing.signal, { ring: !call.answered }).then(() => {
+  void pickUp(ringing.signal).then(() => {
     if (ringing.signal.aborted || !state || callId !== ringingCallId) return;
     pickup = null;
-    if (!opening) {
-      set({ phase: "listening", connectedAt: Date.now() });
-      void listen();
-      return;
-    }
-    // The bot opens the call; its speech ending hands the turn to the user.
-    set({
-      phase: "thinking",
-      connectedAt: Date.now(),
-      exchanges: [{ role: "bot", text: opening }],
-    });
-    spokenMemory.remember(opening);
-    openingPending = true;
-    void speaker.speak(opening, { botId: call.botId, callId }).catch(() => {
-      if (callId !== ringingCallId) return;
-      openingPending = false;
-      void listen();
-    });
+    set({ phase: "listening", connectedAt: Date.now() });
+    void listen();
   });
 }
 
-export function prepareCallAudio(): void {
+function prepareCallAudio(): void {
   speaker.unlock();
 }
 
@@ -301,7 +279,6 @@ export function endCall(): void {
 function dropCall(): void {
   pickup?.abort();
   pickup = null;
-  openingPending = false;
   feed?.controller.abort();
   feed = null;
   ending.reset();
@@ -737,8 +714,8 @@ function watchInterim(text: string) {
  * card's phase indicator is the only feedback, so nothing talks over the caller.
  */
 function reactToThread() {
-  // Nothing is spoken before the call picks up, or over the bot's opening.
-  if (!state || state.phase === "ringing" || openingPending) return;
+  // Nothing is spoken before the call picks up.
+  if (!state || state.phase === "ringing") return;
   // The bot already said goodbye: neither its marker nor the work it files after it is spoken.
   if (ending.current.kind === "bot_ended") return;
   if (pendingCallSecretAsk(thread)) {

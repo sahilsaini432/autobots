@@ -149,7 +149,7 @@
         "NSAppTransportSecurity": {
           "NSAllowsLocalNetworking": true
         },
-        "UIBackgroundModes": ["voip", "audio", "remote-notification"],
+        "UIBackgroundModes": ["audio", "remote-notification"],
         "NSUserActivityTypes": ["INSendMessageIntent"]
       },
       "entitlements": {

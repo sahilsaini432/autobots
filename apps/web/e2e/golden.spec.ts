@@ -419,7 +419,6 @@ test("sign-in, spawn, and stop work in the shell", async ({ page }, testInfo) =>
     const pathname = new URL(request.url()).pathname;
     if (
       (pathname === "/rpc/notifications/subscribe" ||
-        pathname === "/rpc/notifications/subscribeCalls" ||
         pathname === "/rpc/me" ||
         pathname === "/rpc/agentSkills/list" ||
         pathname === "/rpc/voice/status") &&

@@ -53,7 +53,7 @@ Bots notify you when they finish or need input, controlled per bot with
 
 On iOS, Live Activities show bots at work on the Lock Screen and in the Dynamic Island.
 They are unavailable with the App Store build connected to a self-hosted server; see
-[the APNs requirements](./self-host-clients.md#mobile-incoming-calls).
+[the APNs requirements](./self-host-clients.md#ios-live-activities).
 
 On Android, **Notifications** in Settings also lets you choose which kinds you get, including a live
 working status while a bot runs.

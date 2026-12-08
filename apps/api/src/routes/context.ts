@@ -119,10 +119,7 @@ export function createRouterContext(deps: RouterDeps) {
     /** Re-runs the request's auth so a long-lived stream notices sign-out and revocation. */
     stillAuthorized?: () => Promise<boolean>;
   }>();
-  const repos = createRepos(deps.prisma, {
-    phoneCallsEnabled: deps.env?.phoneCallsEnabled,
-    phoneCallRingSeconds: deps.env?.phoneCallRingSeconds,
-  });
+  const repos = createRepos(deps.prisma);
   const onboardingDeps = {
     prisma: deps.prisma,
     events: deps.events,

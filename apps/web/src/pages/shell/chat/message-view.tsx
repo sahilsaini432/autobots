@@ -40,7 +40,6 @@ import {
 } from "../../../components/messages/ToolActivityDisclosure";
 import { ToolQuestionCard } from "../../../components/messages/ToolQuestionCard";
 import { PageBlockCard } from "../../../components/pages/PageBlockCard";
-import { PhoneCallCard } from "../../../components/phone-calls/PhoneCallCard";
 import { SkillDraftCard } from "../../../components/teach/SkillDraftCard";
 import {
   isToolOnlyNarration,
@@ -772,8 +771,6 @@ export const MessageView = memo(function MessageView({
               </div>
             );
           }
-          if (block.kind === "phone_call")
-            return <PhoneCallCard key={block.callId} block={block} />;
           if (block.kind === "computer") {
             return (
               <ComputerCard

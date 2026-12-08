@@ -2059,10 +2059,6 @@ msgstr "Uykuda"
 msgid "Assign an MCP server to this bot first"
 msgstr "Önce bu bota bir MCP sunucusu ata"
 
-#: packages/i18n/src/phone-call.ts
-msgid "Assistant"
-msgstr "Asistan"
-
 #: packages/i18n/src/cron.ts
 msgid "at {time}"
 msgstr "saat {time}"
@@ -2550,22 +2546,6 @@ msgstr "Ara"
 msgid "Call back"
 msgstr "Geri ara"
 
-#: packages/i18n/src/phone-call.ts
-msgid "Call ended"
-msgstr "Arama sona erdi"
-
-#: packages/i18n/src/phone-call.ts
-msgid "Call ended · {minutes} min"
-msgstr "Arama sona erdi · {minutes} dk"
-
-#: packages/i18n/src/phone-call.ts
-msgid "Call ended · {total} sec"
-msgstr "Arama sona erdi · {total} sn"
-
-#: packages/i18n/src/phone-call.ts
-msgid "Call failed"
-msgstr "Arama başarısız oldu"
-
 #: apps/mobile/app/(settings)/voice.tsx
 msgid "Call greeting"
 msgstr "Arama karşılaması"
@@ -2573,12 +2553,6 @@ msgstr "Arama karşılaması"
 #: apps/mobile/app/(settings)/voice.tsx
 msgid "Call sounds"
 msgstr "Arama sesleri"
-
-#. placeholder {0}: block.toLabel
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
-msgid "Call to {0}"
-msgstr "{0} araması"
 
 #. placeholder {0}: call.botName
 #: apps/web/src/components/call/CallCard.tsx
@@ -2590,7 +2564,6 @@ msgid "Calling you…"
 msgstr "Seni arıyor…"
 
 #: apps/web/src/components/call/CallCard.tsx
-#: packages/i18n/src/phone-call.ts
 msgid "Calling…"
 msgstr "Arıyor…"
 
@@ -2659,7 +2632,6 @@ msgstr "Görselleri okuyamaz"
 #: apps/mobile/app/space-members.tsx
 #: apps/mobile/components/bots/profile-edit-dialog.tsx
 #: apps/mobile/components/cards/AskActions.tsx
-#: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/mobile/components/computers/computer-home-versions.tsx
 #: apps/mobile/components/computers/computer-maintenance-actions.tsx
 #: apps/mobile/components/computers/computer-size-row.tsx
@@ -4277,11 +4249,6 @@ msgstr "Bot çoğaltılamadı"
 msgid "Could not enable tools"
 msgstr "Araçlar etkinleştirilemedi"
 
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
-msgid "Could not end the call"
-msgstr "Arama sonlandırılamadı"
-
 #: apps/mobile/lib/thread/chat-export.ts
 #: apps/web/src/pages/shell/chat/chat-context-menu.tsx
 msgid "Could not export chat"
@@ -4565,8 +4532,6 @@ msgstr "Bu dosya yüklenemedi."
 msgid "Could not load this page."
 msgstr "Bu sayfa yüklenemedi."
 
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 #: apps/web/src/pages/shell/meetings/meeting-transcript.tsx
 msgid "Could not load transcript"
 msgstr "Döküm yüklenemedi"
@@ -5001,11 +4966,6 @@ msgstr "Sıfırlama e-postası gönderilemedi"
 #: apps/web/src/lib/calls/call-session.ts
 msgid "Could not send that"
 msgstr "Gönderilemedi"
-
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
-msgid "Could not send the message"
-msgstr "Mesaj gönderilemedi"
 
 #: apps/mobile/components/media/audio-attachment.tsx
 #: apps/mobile/components/media/video-attachment.tsx
@@ -6299,19 +6259,9 @@ msgstr "Etkin modeller"
 msgid "Enabled routine \"{name}\""
 msgstr "\"{name}\" rutini etkinleştirildi"
 
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
-msgid "End call"
-msgstr "Aramayı sonlandır"
-
 #: apps/mobile/components/routines/routine-end-date.tsx
 msgid "End date"
 msgstr "Bitiş tarihi"
-
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
-msgid "End this call?"
-msgstr "Bu arama sonlandırılsın mı?"
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "End user ID"
@@ -7123,9 +7073,7 @@ msgstr "Klavyeyi gizle"
 msgid "Hide password"
 msgstr "Parolayı gizle"
 
-#: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/call/VoiceChatCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 msgid "Hide transcript"
 msgstr "Dökümü gizle"
 
@@ -7319,10 +7267,6 @@ msgstr "İçe aktarıldı"
 #: apps/web/src/pages/shell/bots/bot-export-picker.tsx
 msgid "Importing…"
 msgstr "İçe aktarılıyor…"
-
-#: packages/i18n/src/phone-call.ts
-msgid "In call · {clock}"
-msgstr "Aramada · {clock}"
 
 #: apps/mobile/lib/board/board.ts
 #: apps/web/src/pages/space/ticket-status.ts
@@ -7823,10 +7767,6 @@ msgstr "Açık"
 msgid "Limit"
 msgstr "Sınır"
 
-#: packages/i18n/src/phone-call.ts
-msgid "Line busy"
-msgstr "Hat meşgul"
-
 #: packages/i18n/src/search.ts
 msgid "Link"
 msgstr "Bağlantı"
@@ -7967,7 +7907,6 @@ msgid "Loading tool permissions…"
 msgstr "Araç izinleri yükleniyor…"
 
 #: apps/mobile/app/meeting-transcript.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 #: apps/web/src/pages/shell/meetings/meeting-transcript.tsx
 msgid "Loading transcript…"
 msgstr "Döküm yükleniyor…"
@@ -8403,11 +8342,6 @@ msgstr "{peer} botundan mesaj"
 #: packages/i18n/src/activity-preview.ts
 msgid "Message from another agent"
 msgstr "Başka bir Agent'tan mesaj"
-
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
-msgid "Message the AI on the call"
-msgstr "Aramadaki yapay zekâya mesaj gönder"
 
 #: apps/mobile/components/thread/thread-screen.tsx
 #: apps/web/src/pages/shell/composer/composer.tsx
@@ -8986,10 +8920,6 @@ msgstr "Hayır"
 msgid "No AI services configured."
 msgstr "Yapılandırılmış yapay zekâ hizmeti yok."
 
-#: packages/i18n/src/phone-call.ts
-msgid "No answer"
-msgstr "Yanıt yok"
-
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/components/integrations/integration-catalog-search.tsx
 #: apps/web/src/pages/plugins/plugin-browse.tsx
@@ -9455,10 +9385,6 @@ msgstr "Zamanlamayla"
 #: packages/i18n/src/cron.ts
 msgid "on day {day} at {time}"
 msgstr "{day} günü saat {time}"
-
-#: packages/i18n/src/phone-call.ts
-msgid "On hold · {clock}"
-msgstr "Beklemede · {clock}"
 
 #: packages/i18n/src/cron.ts
 msgid "on the 1st at {time}"
@@ -10455,10 +10381,6 @@ msgstr "Rakazo'yu puanla"
 #: apps/web/src/pages/shell/chat/products-block.tsx
 msgid "Rated {0} out of 5"
 msgstr "5 üzerinden {0} puan"
-
-#: packages/i18n/src/phone-call.ts
-msgid "Reached the time limit"
-msgstr "Süre sınırına ulaşıldı"
 
 #: apps/mobile/components/thread/message-row.tsx
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
@@ -11879,10 +11801,8 @@ msgid "Self-hosting guide"
 msgstr "Kendi sunucunda barındırma kılavuzu"
 
 #: apps/mobile/components/cards/OutgoingDraftCard.tsx
-#: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/mobile/components/composer/thread-composer.tsx
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
 msgid "Send"
 msgstr "Gönder"
@@ -12259,9 +12179,7 @@ msgstr "Seçilenleri göster"
 msgid "Show tool activity"
 msgstr "Araç etkinliğini göster"
 
-#: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/call/VoiceChatCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 msgid "Show transcript"
 msgstr "Dökümü göster"
 
@@ -13173,11 +13091,6 @@ msgstr "Botun tarayıcısı bu alandaki herkes için oturumu açık tutar"
 msgid "The browser keeps dropping the microphone. Start dictation again to retry."
 msgstr "Tarayıcı mikrofonu sürekli bırakıyor. Tekrar denemek için dikteyi yeniden başlat."
 
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
-msgid "The caller needs:"
-msgstr "Arayanın ihtiyacı:"
-
 #: apps/web/src/components/computers/ComputerHomeVersions.tsx
 msgid "The computer gets the files from the chosen time when it next starts. Its current files stay restorable."
 msgstr "Bilgisayar, bir sonraki başlatmada seçilen zamandaki dosyaları alır. Mevcut dosyaları geri yüklenebilir kalır."
@@ -13309,10 +13222,6 @@ msgstr "Kullanılmayan fark bir sonraki faturanıza alacak olarak yansıtılır.
 #: apps/mobile/components/settings/space-bots-model.tsx
 msgid "Their own model is cleared. You can pick one again in each bot."
 msgstr "Kendi modelleri temizlendi. Her botta yeniden bir model seçebilirsin."
-
-#: packages/i18n/src/phone-call.ts
-msgid "Them"
-msgstr "Karşı taraf"
 
 #: apps/web/src/pages/shell/bots/use-agent-import-source.ts
 msgid "These files are too large to import."
@@ -13870,7 +13779,6 @@ msgstr "Yazıya dökülüyor…"
 #: apps/mobile/app/meeting-transcript.tsx
 #: apps/mobile/components/calls/CallCard.tsx
 #: apps/web/src/components/call/CallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 #: apps/web/src/pages/shell/meetings/meetings-dialog.tsx
 msgid "Transcript"
 msgstr "Döküm"
@@ -14913,7 +14821,6 @@ msgstr "Dün"
 #: apps/web/src/pages/shell/chat/message-view.tsx
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
 #: apps/web/src/pages/shell/sidebar/shell-sidebar.tsx
-#: packages/i18n/src/phone-call.ts
 msgid "You"
 msgstr "Sen"
 
@@ -14933,10 +14840,6 @@ msgstr "En fazla {MAX_SIGNED_IN_ACCOUNTS} hesapta oturum açık kalabilir. Başk
 #: apps/web/src/components/call/VoiceChatCard.tsx
 msgid "You declined"
 msgstr "Reddettin"
-
-#: packages/i18n/src/phone-call.ts
-msgid "You ended the call"
-msgstr "Aramayı sen sonlandırdın"
 
 #: apps/mobile/app/invite.tsx
 #: apps/web/src/components/spaces/InviteDialog.tsx

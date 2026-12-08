@@ -1,7 +1,7 @@
 import { generateKeyPairSync } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
-import type { ApnsTransport } from "../calls/apns-voip.js";
 import { ApnsActivityProvider } from "./apns-activity.js";
+import type { ApnsTransport } from "./apns-client.js";
 
 const keys = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
 const config = {

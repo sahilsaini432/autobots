@@ -4,7 +4,6 @@
   "apps/web/src/components/ErrorBoundary.tsx": 1,
   "apps/web/src/components/ErrorNotice.tsx": 1,
   "apps/web/src/components/audit/AuditLog.tsx": 2,
-  "apps/web/src/components/call/IncomingCall.tsx": 1,
   "apps/web/src/components/computers/ComputerHomeVersions.tsx": 1,
   "apps/web/src/components/credential-providers/CredentialProvidersSection.tsx": 2,
   "apps/web/src/components/credential-providers/ProviderLogins.tsx": 3,

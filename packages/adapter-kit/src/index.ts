@@ -27,7 +27,6 @@ export * from "./registry.js";
 export * from "./sandbox-errors.js";
 export * from "./secret-errors.js";
 export * from "./stores.js";
-export * from "./telephony.js";
 export * from "./types.js";
 export * from "./voice.js";
 export * from "./voice-errors.js";

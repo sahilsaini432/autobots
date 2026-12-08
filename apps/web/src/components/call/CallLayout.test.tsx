@@ -7,16 +7,7 @@ import { CallLayout } from "./CallLayout";
 
 const navigate = vi.fn();
 vi.mock("react-router-dom", () => ({ Outlet: () => null, useNavigate: () => navigate }));
-vi.mock("@tanstack/react-query", () => ({ useQuery: () => ({ data: undefined }) }));
-vi.mock("../../lib/query/query", () => ({
-  useSpaceQueries: () => ({
-    me: { queryOptions: () => ({}) },
-    voice: { status: { queryOptions: () => ({}) } },
-  }),
-}));
 vi.mock("./CallCard", () => ({ CallCard: () => null, CallReturnBar: () => null }));
-vi.mock("./IncomingCall", () => ({ IncomingCall: () => null }));
-vi.mock("./use-incoming-calls", () => ({ useIncomingCalls: () => [] }));
 
 let container: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;

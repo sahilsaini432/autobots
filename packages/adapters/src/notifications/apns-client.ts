@@ -1,15 +1,8 @@
 import { createPrivateKey, sign } from "node:crypto";
 import { connect } from "node:http2";
-import type { IncomingCallNotification as IncomingCallPush } from "@rakazo/adapter-kit";
 import { getLogger } from "@rakazo/logging";
 
-export type { IncomingCallNotification as IncomingCallPush } from "@rakazo/adapter-kit";
-
-export interface VoipPushProvider {
-  send(token: string, call: IncomingCallPush): Promise<"sent" | "invalid" | "unavailable">;
-}
-
-export type ApnsVoipConfig = {
+export type ApnsConfig = {
   keyId: string;
   teamId: string;
   privateKey: string;
@@ -73,7 +66,7 @@ export class ApnsClient {
   /** When Apple last accepted a push from this client, proving its environment and bundle. */
   private deliveredAt?: number;
   constructor(
-    readonly config: ApnsVoipConfig,
+    readonly config: ApnsConfig,
     private readonly transport: ApnsTransport = apnsTransport,
   ) {
     this.key = createPrivateKey(config.privateKey);
@@ -148,33 +141,5 @@ export class ApnsClient {
       getLogger().warn(failureEvent, { error });
       return "unavailable";
     }
-  }
-}
-
-export class ApnsVoipProvider implements VoipPushProvider {
-  private readonly client: ApnsClient;
-  constructor(config: ApnsVoipConfig, transport?: ApnsTransport) {
-    this.client = new ApnsClient(config, transport);
-  }
-  async send(token: string, call: IncomingCallPush): Promise<"sent" | "invalid" | "unavailable"> {
-    const expiration = Math.floor(Date.parse(call.expiresAt) / 1000);
-    if (!(expiration > Date.now() / 1000)) return "unavailable";
-    return this.client.send(
-      token,
-      {
-        topic: `${this.client.config.bundleId}.voip`,
-        pushType: "voip",
-        priority: 10,
-        expiration,
-        body: {
-          aps: {},
-          callId: call.callId,
-          botId: call.botId,
-          botName: call.botName.slice(0, 100),
-          expiresAt: call.expiresAt,
-        },
-      },
-      "call.voip_push_failed",
-    );
   }
 }

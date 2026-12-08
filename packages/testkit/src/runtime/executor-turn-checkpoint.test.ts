@@ -1063,12 +1063,12 @@ describe("executor paused transcript", () => {
             type: "tool",
             id: "unoffered",
             name: "use_tool",
-            arguments: { name: "call_user", arguments: { reason: "Fixture" } },
+            arguments: { name: "end_call", arguments: { title: "Fixture", farewell: "Bye" } },
           },
         },
         {
           expect(request) {
-            expect(toolResult(request, "unoffered")).toContain("call_user is not available");
+            expect(toolResult(request, "unoffered")).toContain("end_call is not available");
           },
           response: {
             type: "tool",
@@ -1093,7 +1093,7 @@ describe("executor paused transcript", () => {
       const pending = state.effects.filter((effect) => effect.status === "intended");
       expect(pending.map((effect) => effect.kind)).toEqual(["scratchpad_add"]);
       expect(pending[0]!.request).toEqual(args);
-      expect(state.effects.some((effect) => effect.kind === "call_user")).toBe(false);
+      expect(state.effects.some((effect) => effect.kind === "end_call")).toBe(false);
       for (const effect of pending) effect.status = "approved";
       state.run.status = "queued";
       await state.executor.continueRun(state.run.id, "fixture-worker");

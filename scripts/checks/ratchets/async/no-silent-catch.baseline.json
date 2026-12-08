@@ -31,7 +31,6 @@
   "apps/mobile/app/page.tsx": 1,
   "apps/mobile/app/search.tsx": 1,
   "apps/mobile/app/sign-in.tsx": 1,
-  "apps/mobile/components/calls/IncomingCall.tsx": 1,
   "apps/mobile/components/messages/code-copy-button.tsx": 1,
   "apps/mobile/components/native/native-provider-button.tsx": 1,
   "apps/mobile/components/thread/message-row.tsx": 2,
@@ -49,7 +48,6 @@
   "apps/mobile/lib/billing/billing.ts": 1,
   "apps/mobile/lib/calls/call-background.ts": 2,
   "apps/mobile/lib/calls/call-session.ts": 4,
-  "apps/mobile/lib/calls/incoming-calls.ts": 14,
   "apps/mobile/lib/composer/file-drop.ts": 1,
   "apps/mobile/lib/composer/pick-attachments.ts": 1,
   "apps/mobile/lib/computers/computer-refresh.ts": 2,
@@ -88,7 +86,6 @@
   "apps/mobile/lib/voice/voice.ts": 4,
   "apps/web/src/App.tsx": 1,
   "apps/web/src/components/account/PasskeyOffer.tsx": 1,
-  "apps/web/src/components/call/IncomingCall.tsx": 1,
   "apps/web/src/components/computers/ComputerDeviceSettings.tsx": 1,
   "apps/web/src/components/messages/SecretAskCard.tsx": 1,
   "apps/web/src/components/settings/AccountDataSettings.tsx": 1,
@@ -149,7 +146,6 @@
   "packages/adapters/src/approvals/http-decisions.ts": 1,
   "packages/adapters/src/bots/child-bots.ts": 3,
   "packages/adapters/src/browser/browser-tools.ts": 1,
-  "packages/adapters/src/calls/call-request.ts": 3,
   "packages/adapters/src/cloud-agents/cloud-agent-service.ts": 1,
   "packages/adapters/src/computers/computer-idle.ts": 5,
   "packages/adapters/src/computers/computer-lifecycle.ts": 3,
@@ -236,7 +232,5 @@
   "packages/db/src/bots/roster-changes.ts": 2,
   "packages/db/src/database/database-access.ts": 1,
   "packages/db/src/database/row-security.ts": 1,
-  "packages/db/src/encryption/content-keys.ts": 1,
-  "packages/db/src/threads/event-stream.ts": 1,
-  "packages/db/src/threads/events.ts": 1
+  "packages/db/src/encryption/content-keys.ts": 1
 }

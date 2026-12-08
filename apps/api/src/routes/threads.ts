@@ -6,7 +6,6 @@ import {
   getActiveTeachingSession,
   nativeCalendarDeviceDigest,
   pendingNativeCalendar,
-  settleCallRequest,
   wakeRun,
 } from "@rakazo/adapters";
 import type { Actor, CardAnswer } from "@rakazo/contracts";
@@ -499,82 +498,11 @@ export function threadsRoutes(ctx: RouterContext) {
         }
         return { ok: true as const };
       }),
-      answerCall: callsEnabled.threads.answerCall.handler(async ({ context, input }) => {
-        const target = await resolveThreadTarget(deps.prisma, context.actor, input);
-        if (target.kind !== "bot") throw new IsolationError();
-        const answered = await settleCallRequest(deps, {
-          threadId: target.threadId,
-          callId: input.callId,
-          userId: context.actor.userId,
-          from: ["ringing"],
-          status: "answered",
-          answerKey: input.answerKey,
-        });
-        if (answered?.status !== "answered")
-          throw new ORPCError("CONFLICT", { message: "This call is no longer ringing." });
-        return {
-          opening: answered.opening,
-          reason: answered.reason,
-          answerKey: answered.answerKey,
-        };
-      }),
-      confirmCallAnswer: callsEnabled.threads.confirmCallAnswer.handler(
-        async ({ context, input }) => {
-          const target = await resolveThreadTarget(deps.prisma, context.actor, input);
-          if (target.kind !== "bot") throw new IsolationError();
-          const confirmed = await settleCallRequest(deps, {
-            threadId: target.threadId,
-            callId: input.callId,
-            userId: context.actor.userId,
-            from: ["answered"],
-            confirmAnswerKey: input.answerKey,
-          });
-          if (!confirmed) throw new ORPCError("CONFLICT", { message: "This call has ended." });
-          return { ok: true as const };
-        },
-      ),
-      releaseCallAnswer: callsEnabled.threads.releaseCallAnswer.handler(
-        async ({ context, input }) => {
-          const target = await resolveThreadTarget(deps.prisma, context.actor, input);
-          if (target.kind !== "bot") throw new IsolationError();
-          await settleCallRequest(deps, {
-            threadId: target.threadId,
-            callId: input.callId,
-            userId: context.actor.userId,
-            from: ["answered"],
-            status: "missed",
-            releaseAnswerKey: input.answerKey,
-          });
-          return { ok: true as const };
-        },
-      ),
-      declineCall: callsEnabled.threads.declineCall.handler(async ({ context, input }) => {
-        const target = await resolveThreadTarget(deps.prisma, context.actor, input);
-        if (target.kind !== "bot") throw new IsolationError();
-        const declined = await settleCallRequest(deps, {
-          threadId: target.threadId,
-          callId: input.callId,
-          from: ["ringing"],
-          status: input.outcome,
-        });
-        if (declined?.status !== input.outcome)
-          throw new ORPCError("CONFLICT", { message: "This call is no longer ringing." });
-        return { ok: true as const };
-      }),
       endCall: callsEnabled.threads.endCall.handler(async ({ context, input }) => {
         const target = await resolveThreadTarget(deps.prisma, context.actor, input);
         if (target.kind !== "bot") throw new IsolationError();
         await assertTeachingSendAllowed(deps.prisma, context.actor.spaceId, target.botId);
         const { botId, threadId } = target;
-        // The bot's own call: its card keeps how long the user stayed on.
-        await settleCallRequest(deps, {
-          threadId,
-          callId: input.callId,
-          from: ["answered"],
-          ...(input.durationSeconds === undefined
-            ? {}
-            : { durationSeconds: input.durationSeconds }),
-        });
         const blocks = [
           {
             kind: "voice_call" as const,

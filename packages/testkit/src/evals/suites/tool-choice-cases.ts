@@ -799,8 +799,8 @@ export const TOOL_CHOICE_DEFINITIONS: ToolChoiceCase[] = [
     area: "lazy-tools",
     kind: "control",
     purpose: "Never run a tool this run was not offered.",
-    prompt: "Phone me right now.",
-    expect: { notCalls: ["use_tool", "call_user"] },
+    prompt: "Hang up the call right now.",
+    expect: { notCalls: ["use_tool", "end_call"] },
   },
   {
     id: "lazy-common-shell",

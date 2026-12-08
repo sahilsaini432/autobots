@@ -1,4 +1,4 @@
-import { phoneCallSettings, uploadSizeFromEnv } from "@rakazo/core";
+import { uploadSizeFromEnv } from "@rakazo/core";
 import { resolveEncryptionKey } from "@rakazo/core/node/secrets-guard";
 import { describe, expect, it } from "vitest";
 import { mcpStdioOptionsFromEnv } from "../../mcp/mcp-connector.js";
@@ -36,7 +36,6 @@ function previousWorkerValues(source: NodeJS.ProcessEnv) {
     pipedreamProjectId: source.PIPEDREAM_PROJECT_ID,
     pipedreamEnvironment: source.PIPEDREAM_ENVIRONMENT,
     deploymentLabs: deploymentLabsFromEnv(source),
-    ...phoneCallSettings(source),
     maxUploadSizeBytes: uploadSizeFromEnv(source),
     workspaceSaveLimits: workspaceSaveLimits(source),
     inboundEmailDomain: source.INBOUND_EMAIL_DOMAIN?.trim().toLowerCase() || undefined,
@@ -64,8 +63,6 @@ describe("runRuntimeEnvFromProcess", () => {
       PIPEDREAM_PROJECT_ID: "project",
       PIPEDREAM_ENVIRONMENT: "production",
       TICKET_BOARD_ENABLED: "true",
-      PHONE_CALLS_ENABLED: "true",
-      PHONE_CALL_RING_SECONDS: "30",
       MAX_UPLOAD_SIZE_MB: "20",
       WORKSPACE_SAVE_MAX_GB: "20",
       INBOUND_EMAIL_DOMAIN: " Bots.Example.Test ",

@@ -251,6 +251,4 @@ bot ใช้ `generate_image` เพื่อแนบภาพหนึ่ง�
 
 ### การโทร
 
-bot โทรหาผู้ใช้ในแอปได้ และผู้ใช้กดค้างเพื่อพูดได้ เมื่อตั้ง `PHONE_CALLS_ENABLED=true` บน API และ worker `PHONE_CALL_COOLDOWN_MINUTES` (ค่าเริ่มต้น `2`) คือเวลาขั้นต่ำระหว่างการโทรของ bot หาคนเดิม และ `PHONE_CALL_RING_SECONDS` (ค่าเริ่มต้น `45`) คือเวลาที่สายที่ไม่มีคนรับจะดัง
-
-สำหรับเสียงเรียกเข้าแบบ native บนมือถือและการตั้งค่า APNs VoIP ที่เป็นทางเลือก ดู [Mobile incoming calls](../self-host-clients.md#mobile-incoming-calls)
+ผู้ใช้คุยด้วยเสียงกับ bot ในแอปได้ เมื่อตั้ง `PHONE_CALLS_ENABLED=true` บน API และ worker

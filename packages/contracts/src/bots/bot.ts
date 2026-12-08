@@ -82,33 +82,11 @@ export const BotSchema = z.object({
   webhookConfigured: z.boolean(),
   /** Present when created with an idempotency key (e.g. onboarding:first). */
   spawnKey: z.string().nullable(),
-  /** The bot is ringing the user right now. */
-  incomingCall: z
-    .object({
-      callId: z.string(),
-      reason: z.string(),
-      opening: z.string(),
-      expiresAt: z.string(),
-    })
-    .nullable()
-    .optional(),
 });
 export const ListedBotSchema = BotSchema.omit({ instructionHistory: true });
 export type ListedBot = z.infer<typeof ListedBotSchema>;
 
 export type Bot = z.infer<typeof BotSchema>;
-
-/** The caller identity and request needed by every incoming-call surface. */
-export const IncomingBotCallSchema = BotSchema.pick({
-  id: true,
-  spaceId: true,
-  name: true,
-  color: true,
-  avatarSet: true,
-}).extend({
-  incomingCall: BotSchema.shape.incomingCall.unwrap().unwrap(),
-});
-export type IncomingBotCall = z.infer<typeof IncomingBotCallSchema>;
 
 export const ReorderBotsInput = z.object({
   botIds: z

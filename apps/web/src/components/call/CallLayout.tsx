@@ -1,27 +1,12 @@
-import { useQuery } from "@tanstack/react-query";
 import { useEffect, useEffectEvent } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
 import { desktopBridge } from "../../lib/platform/desktop";
-import { useSpaceQueries } from "../../lib/query/query";
 import { CallCard, CallReturnBar } from "./CallCard";
-import { IncomingCall } from "./IncomingCall";
-import { useIncomingCalls } from "./use-incoming-calls";
 
-/**
- * Pages outside the shell keep an ongoing call in reach and still ring for incoming ones;
- * the shell rings from its own roster.
- */
+/** Pages outside the shell keep an ongoing call in reach. */
 export function CallLayout() {
   const navigate = useNavigate();
   useDesktopMenu();
-  const queries = useSpaceQueries();
-  const me = useQuery(queries.me.queryOptions()).data;
-  const callsEnabled = me?.phoneCallsEnabled === true;
-  const calls = useIncomingCalls(callsEnabled ? me.spaceId : undefined);
-  const voiceStatus = useQuery({
-    ...queries.voice.status.queryOptions(),
-    enabled: callsEnabled,
-  }).data;
   return (
     <div className="flex h-full flex-col">
       <CallReturnBar />
@@ -29,11 +14,6 @@ export function CallLayout() {
         <Outlet />
       </div>
       <CallCard onSettings={() => navigate("/app?settings=voice")} />
-      <IncomingCall
-        bots={calls}
-        transcribe={voiceStatus ? Boolean(voiceStatus.transcribe) : undefined}
-        onAnswered={(botId) => navigate(`/app/${botId}`)}
-      />
     </div>
   );
 }

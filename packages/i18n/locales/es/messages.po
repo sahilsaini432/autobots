@@ -2059,10 +2059,6 @@ msgstr "En reposo"
 msgid "Assign an MCP server to this bot first"
 msgstr "Primero asigna un servidor MCP a este bot"
 
-#: packages/i18n/src/phone-call.ts
-msgid "Assistant"
-msgstr "Asistente"
-
 #: packages/i18n/src/cron.ts
 msgid "at {time}"
 msgstr "a las {time}"
@@ -2550,22 +2546,6 @@ msgstr "Llamar"
 msgid "Call back"
 msgstr "Devolver llamada"
 
-#: packages/i18n/src/phone-call.ts
-msgid "Call ended"
-msgstr "Llamada finalizada"
-
-#: packages/i18n/src/phone-call.ts
-msgid "Call ended · {minutes} min"
-msgstr "Llamada finalizada · {minutes} min"
-
-#: packages/i18n/src/phone-call.ts
-msgid "Call ended · {total} sec"
-msgstr "Llamada finalizada · {total} s"
-
-#: packages/i18n/src/phone-call.ts
-msgid "Call failed"
-msgstr "La llamada falló"
-
 #: apps/mobile/app/(settings)/voice.tsx
 msgid "Call greeting"
 msgstr "Saludo de llamada"
@@ -2573,12 +2553,6 @@ msgstr "Saludo de llamada"
 #: apps/mobile/app/(settings)/voice.tsx
 msgid "Call sounds"
 msgstr "Sonidos de llamada"
-
-#. placeholder {0}: block.toLabel
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
-msgid "Call to {0}"
-msgstr "Llamada a {0}"
 
 #. placeholder {0}: call.botName
 #: apps/web/src/components/call/CallCard.tsx
@@ -2590,7 +2564,6 @@ msgid "Calling you…"
 msgstr "Te está llamando…"
 
 #: apps/web/src/components/call/CallCard.tsx
-#: packages/i18n/src/phone-call.ts
 msgid "Calling…"
 msgstr "Llamando…"
 
@@ -2659,7 +2632,6 @@ msgstr "No puede leer imágenes"
 #: apps/mobile/app/space-members.tsx
 #: apps/mobile/components/bots/profile-edit-dialog.tsx
 #: apps/mobile/components/cards/AskActions.tsx
-#: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/mobile/components/computers/computer-home-versions.tsx
 #: apps/mobile/components/computers/computer-maintenance-actions.tsx
 #: apps/mobile/components/computers/computer-size-row.tsx
@@ -4277,11 +4249,6 @@ msgstr "No se pudo duplicar el bot"
 msgid "Could not enable tools"
 msgstr "No se pudieron activar las herramientas"
 
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
-msgid "Could not end the call"
-msgstr "No se pudo finalizar la llamada"
-
 #: apps/mobile/lib/thread/chat-export.ts
 #: apps/web/src/pages/shell/chat/chat-context-menu.tsx
 msgid "Could not export chat"
@@ -4565,8 +4532,6 @@ msgstr "No se pudo cargar este archivo."
 msgid "Could not load this page."
 msgstr "No se pudo cargar esta página."
 
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 #: apps/web/src/pages/shell/meetings/meeting-transcript.tsx
 msgid "Could not load transcript"
 msgstr "No se pudo cargar la transcripción"
@@ -5001,11 +4966,6 @@ msgstr "No se pudo enviar el correo de restablecimiento"
 #: apps/web/src/lib/calls/call-session.ts
 msgid "Could not send that"
 msgstr "No se pudo enviar eso"
-
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
-msgid "Could not send the message"
-msgstr "No se pudo enviar el mensaje"
 
 #: apps/mobile/components/media/audio-attachment.tsx
 #: apps/mobile/components/media/video-attachment.tsx
@@ -6299,19 +6259,9 @@ msgstr "Modelos activados"
 msgid "Enabled routine \"{name}\""
 msgstr "Se activó la rutina \"{name}\""
 
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
-msgid "End call"
-msgstr "Finalizar llamada"
-
 #: apps/mobile/components/routines/routine-end-date.tsx
 msgid "End date"
 msgstr "Fecha de finalización"
-
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
-msgid "End this call?"
-msgstr "¿Finalizar esta llamada?"
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "End user ID"
@@ -7123,9 +7073,7 @@ msgstr "Ocultar teclado"
 msgid "Hide password"
 msgstr "Ocultar contraseña"
 
-#: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/call/VoiceChatCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 msgid "Hide transcript"
 msgstr "Ocultar la transcripción"
 
@@ -7319,10 +7267,6 @@ msgstr "Importado"
 #: apps/web/src/pages/shell/bots/bot-export-picker.tsx
 msgid "Importing…"
 msgstr "Importando…"
-
-#: packages/i18n/src/phone-call.ts
-msgid "In call · {clock}"
-msgstr "En llamada · {clock}"
 
 #: apps/mobile/lib/board/board.ts
 #: apps/web/src/pages/space/ticket-status.ts
@@ -7823,10 +7767,6 @@ msgstr "Claro"
 msgid "Limit"
 msgstr "Límite"
 
-#: packages/i18n/src/phone-call.ts
-msgid "Line busy"
-msgstr "Línea ocupada"
-
 #: packages/i18n/src/search.ts
 msgid "Link"
 msgstr "Enlace"
@@ -7967,7 +7907,6 @@ msgid "Loading tool permissions…"
 msgstr "Cargando permisos de herramientas…"
 
 #: apps/mobile/app/meeting-transcript.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 #: apps/web/src/pages/shell/meetings/meeting-transcript.tsx
 msgid "Loading transcript…"
 msgstr "Cargando la transcripción…"
@@ -8403,11 +8342,6 @@ msgstr "Mensaje de {peer}"
 #: packages/i18n/src/activity-preview.ts
 msgid "Message from another agent"
 msgstr "Mensaje de otro agente"
-
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
-msgid "Message the AI on the call"
-msgstr "Enviar un mensaje a la IA durante la llamada"
 
 #: apps/mobile/components/thread/thread-screen.tsx
 #: apps/web/src/pages/shell/composer/composer.tsx
@@ -8986,10 +8920,6 @@ msgstr "No"
 msgid "No AI services configured."
 msgstr "No hay servicios de IA configurados."
 
-#: packages/i18n/src/phone-call.ts
-msgid "No answer"
-msgstr "Sin respuesta"
-
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/components/integrations/integration-catalog-search.tsx
 #: apps/web/src/pages/plugins/plugin-browse.tsx
@@ -9455,10 +9385,6 @@ msgstr "Con un horario"
 #: packages/i18n/src/cron.ts
 msgid "on day {day} at {time}"
 msgstr "el día {day} a las {time}"
-
-#: packages/i18n/src/phone-call.ts
-msgid "On hold · {clock}"
-msgstr "En espera · {clock}"
 
 #: packages/i18n/src/cron.ts
 msgid "on the 1st at {time}"
@@ -10455,10 +10381,6 @@ msgstr "Valorar Rakazo"
 #: apps/web/src/pages/shell/chat/products-block.tsx
 msgid "Rated {0} out of 5"
 msgstr "Valorado con {0} de 5"
-
-#: packages/i18n/src/phone-call.ts
-msgid "Reached the time limit"
-msgstr "Se alcanzó el límite de tiempo"
 
 #: apps/mobile/components/thread/message-row.tsx
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
@@ -11879,10 +11801,8 @@ msgid "Self-hosting guide"
 msgstr "Guía de autoalojamiento"
 
 #: apps/mobile/components/cards/OutgoingDraftCard.tsx
-#: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/mobile/components/composer/thread-composer.tsx
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
 msgid "Send"
 msgstr "Enviar"
@@ -12259,9 +12179,7 @@ msgstr "Mostrar seleccionados"
 msgid "Show tool activity"
 msgstr "Mostrar actividad de herramientas"
 
-#: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/call/VoiceChatCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 msgid "Show transcript"
 msgstr "Mostrar la transcripción"
 
@@ -13173,11 +13091,6 @@ msgstr "El navegador del bot sigue con la sesión iniciada para todos en este es
 msgid "The browser keeps dropping the microphone. Start dictation again to retry."
 msgstr "El navegador pierde el micrófono una y otra vez. Vuelve a iniciar el dictado para intentarlo de nuevo."
 
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
-msgid "The caller needs:"
-msgstr "La persona que llama necesita:"
-
 #: apps/web/src/components/computers/ComputerHomeVersions.tsx
 msgid "The computer gets the files from the chosen time when it next starts. Its current files stay restorable."
 msgstr "La computadora recibe los archivos del momento elegido en su próximo inicio. Sus archivos actuales se podrán seguir restaurando."
@@ -13309,10 +13222,6 @@ msgstr "La diferencia no utilizada se acredita en tu próxima factura."
 #: apps/mobile/components/settings/space-bots-model.tsx
 msgid "Their own model is cleared. You can pick one again in each bot."
 msgstr "Se quitará su modelo propio. Puedes volver a elegir uno en cada bot."
-
-#: packages/i18n/src/phone-call.ts
-msgid "Them"
-msgstr "Interlocutor"
 
 #: apps/web/src/pages/shell/bots/use-agent-import-source.ts
 msgid "These files are too large to import."
@@ -13870,7 +13779,6 @@ msgstr "Transcribiendo…"
 #: apps/mobile/app/meeting-transcript.tsx
 #: apps/mobile/components/calls/CallCard.tsx
 #: apps/web/src/components/call/CallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 #: apps/web/src/pages/shell/meetings/meetings-dialog.tsx
 msgid "Transcript"
 msgstr "Transcripción"
@@ -14913,7 +14821,6 @@ msgstr "Ayer"
 #: apps/web/src/pages/shell/chat/message-view.tsx
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
 #: apps/web/src/pages/shell/sidebar/shell-sidebar.tsx
-#: packages/i18n/src/phone-call.ts
 msgid "You"
 msgstr "Tú"
 
@@ -14933,10 +14840,6 @@ msgstr "Puedes mantener la sesión iniciada en hasta {MAX_SIGNED_IN_ACCOUNTS} cu
 #: apps/web/src/components/call/VoiceChatCard.tsx
 msgid "You declined"
 msgstr "Has rechazado la llamada"
-
-#: packages/i18n/src/phone-call.ts
-msgid "You ended the call"
-msgstr "Finalizaste la llamada"
 
 #: apps/mobile/app/invite.tsx
 #: apps/web/src/components/spaces/InviteDialog.tsx

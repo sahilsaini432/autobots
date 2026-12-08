@@ -91,8 +91,6 @@ import type {
 } from "./stores.js";
 import type { AdapterContext, AdapterDescriptor } from "./types.js";
 import type {
-  RealtimeVoiceSession,
-  RealtimeVoiceSessionRequest,
   SpeechClip,
   VoiceCapabilities,
   VoiceInfo,
@@ -653,19 +651,9 @@ export interface RealtimeFanout {
   close(): Promise<void>;
 }
 
-export type IncomingCallNotification = {
-  callId: string;
-  botId: string;
-  botName: string;
-  expiresAt: string;
-  /** Stops a ring that is still going on Android devices for a call settled elsewhere. */
-  ended?: true;
-};
-
 export interface NotificationProvider {
   describe(): AdapterDescriptor<{ push: boolean; email: boolean }>;
   send(message: NotificationMessage, context: AdapterContext): Promise<void>;
-  incomingCall?(userId: string, call: IncomingCallNotification): Promise<void>;
 }
 
 /** Outbound account and security email. Product code owns content; adapters own delivery. */
@@ -771,11 +759,6 @@ export interface VoiceProvider {
     request: VoiceTranscribeRequest,
     context: AdapterContext,
   ): Promise<{ text: string; usage?: VoiceUsage; providerRequestId?: string }>;
-  /** Opens a live speech-to-speech session, for providers whose capabilities set `realtime`. */
-  openRealtimeSession?(
-    request: RealtimeVoiceSessionRequest,
-    context: AdapterContext,
-  ): Promise<RealtimeVoiceSession>;
 }
 
 /**

@@ -66,7 +66,7 @@ volume `pgdata` ของ source checkout ที่มีอยู่จะค�
 | `EXPO_ACCESS_TOKEN`                                            | push บนมือถือเมื่อโปรเจกต์ Expo เปิด enhanced push security                                                 |
 | token ของแอปแชท (Slack, Telegram, …)                           | เฉพาะเมื่อเปิดช่องทางเหล่านั้น                                                                               |
 
-`APNS_VOIP_KEY_ID`, `APNS_VOIP_TEAM_ID` และ `APNS_VOIP_PRIVATE_KEY` ที่ไม่บังคับ จะเปิด [การเรียกเข้าแบบ VoIP บน iOS](../self-host-clients.md#mobile-incoming-calls) เก็บเนื้อหาไฟล์ `.p8` ไว้ใน secret manager
+`APNS_VOIP_KEY_ID`, `APNS_VOIP_TEAM_ID` และ `APNS_VOIP_PRIVATE_KEY` ที่ไม่บังคับ จะเปิด [Live Activities บน iOS](../self-host-clients.md#ios-live-activities) เก็บเนื้อหาไฟล์ `.p8` ไว้ใน secret manager
 
 คีย์ไม่บังคับที่ว่างเป็นเรื่องปกติสำหรับการบูต published images แบบขั้นต่ำ คีย์ Pipedream Connect มีเฉพาะใน `.env.example` ของ source/Compose ไม่มีในตัวอย่างของ images
 
