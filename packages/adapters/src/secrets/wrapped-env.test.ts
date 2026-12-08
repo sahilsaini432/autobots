@@ -42,11 +42,4 @@ describe("wrapped environment values", () => {
     );
     await expect(unwrapEnv({ PLAIN_KEY: "fake-plain-value" }, undefined)).resolves.toBeUndefined();
   });
-
-  it("refuses to wrap the settings that build the key manager", async () => {
-    const wrapped = await wrapEnvValue(provider, "AWS_KMS_SECRET_ACCESS_KEY", "fake");
-    await expect(unwrapEnvFromKeyManager({ AWS_KMS_SECRET_ACCESS_KEY: wrapped })).rejects.toThrow(
-      "Key manager settings cannot be wrapped: AWS_KMS_SECRET_ACCESS_KEY",
-    );
-  });
 });

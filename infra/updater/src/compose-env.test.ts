@@ -58,13 +58,11 @@ const NOT_PASSED: Record<string, string> = {
   RAKAZO_CLAUDE_CODE_SETUP_TOKEN:
     "the Claude Code CLI runs only from a source checkout; the images do not include it",
   EMAIL_EMULATOR: "ignored when NODE_ENV=production",
-  BILLING_EMULATOR: "ignored when NODE_ENV=production",
   NODE_USE_ENV_PROXY:
     "Node's own proxy switch, read to match it; Compose sends proxied traffic through HTTP_PROXY",
   NODE_OPTIONS: "Node's own startup flags, read to match its proxy switch; never set by Compose",
   NODE_TLS_REJECT_UNAUTHORIZED:
     "Node's own switch, read so a hostname CONNECT stays off while verification is disabled",
-  AWS_KMS_PROFILE: "for maintainer laptops; servers use AWS_KMS_ACCESS_KEY_ID and its secret",
   GIT_SHA: "baked into the image at build time; a pass-through entry would unset it",
   SHELL: "host shell for the desktop computer, which only the Electron app runs",
   CLOUDFLARE_ACCOUNT_ID: "written into Pi's environment from stored gateway settings",
@@ -135,7 +133,14 @@ const INDIRECT = {
     // core/secrets-guard.ts resolves these by name.
     "SCREEN_PROXY_SECRET",
   ],
-  worker: [],
+  worker: [
+    // The shared environment block also passes the API's email settings; the worker sends no email.
+    "EMAIL_API_KEY",
+    "EMAIL_FROM",
+    "EMAIL_PROVIDER",
+    "EMAIL_REPLY_TO",
+    "SMTP_URL",
+  ],
 } as const;
 
 const ENV_NAME = "[A-Z][A-Z0-9_]+";
@@ -290,7 +295,6 @@ describe("api and worker environment allowlists", () => {
         "OIDC_CLIENT_SECRET",
         "SCREEN_PROXY_SECRET",
         "RAKAZO_UPDATER_TOKEN",
-        "STRIPE_SECRET_KEY",
         "POSTGRES_PASSWORD",
       ]) {
         expect(worker).not.toHaveProperty(key);

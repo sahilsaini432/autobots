@@ -30,18 +30,18 @@ function reader(dir: string | undefined) {
   return { reports, copy: emailCopyReader(dir, (report) => reports.push(report)) };
 }
 
-const referral = fakeEmailStrings("referral");
+const approved = fakeEmailStrings("plugin-approved");
 
 describe("deployment email copy", () => {
   it.each([undefined, join(tmpdir(), "email-copy-absent")])(
     "turns an email off, and says so once, without copy at %s",
     (dir) => {
       const { copy, reports } = reader(dir);
-      expect(copy.available("referral")).toBe(false);
-      expect(copy.available("referral")).toBe(false);
-      expect(() => copy.copy("referral", "en")("subject")).toThrow("no copy");
+      expect(copy.available("plugin-approved")).toBe(false);
+      expect(copy.available("plugin-approved")).toBe(false);
+      expect(() => copy.copy("plugin-approved", "en")("subject")).toThrow("no copy");
       expect(reports).toEqual([
-        { email: "referral", off: "missing", problems: [expect.any(String)] },
+        { email: "plugin-approved", off: "missing", problems: [expect.any(String)] },
       ]);
     },
   );
@@ -49,15 +49,22 @@ describe("deployment email copy", () => {
   it("sends an email whose English is complete, in its language, else that English", () => {
     const { copy, reports } = reader(
       copyDir({
-        referral: { ...everyLanguage(referral), de: fakeEmailStrings("referral", "Test de") },
+        "plugin-approved": {
+          ...everyLanguage(approved),
+          de: fakeEmailStrings("plugin-approved", "Test de"),
+        },
       }),
     );
-    expect(copy.available("referral")).toBe(true);
+    expect(copy.available("plugin-approved")).toBe(true);
     expect(copy.available("welcome")).toBe(false);
-    expect(copy.copy("referral", "de")("body", { weeks: 3 })).toBe("Test de body 3");
-    expect(copy.copy("referral", "fr")("body", { weeks: 3 })).toBe("Test body 3");
+    expect(copy.copy("plugin-approved", "de")("thanks", { plugin_name: "X" })).toBe(
+      "Test de thanks X",
+    );
+    expect(copy.copy("plugin-approved", "fr")("thanks", { plugin_name: "X" })).toBe(
+      "Test thanks X",
+    );
     expect(reports).toEqual([
-      { email: "referral", problems: [] },
+      { email: "plugin-approved", problems: [] },
       { email: "welcome", off: "missing", problems: [expect.any(String)] },
     ]);
   });
@@ -65,43 +72,50 @@ describe("deployment email copy", () => {
   it("falls back to the file's English string by string and names each problem", () => {
     const { copy, reports } = reader(
       copyDir({
-        referral: { en: referral, de: { ...referral, subject: 3, body: "Test no weeks" } },
+        "plugin-approved": {
+          en: approved,
+          de: { ...approved, subject: 3, thanks: "Test no name" },
+        },
       }),
     );
-    const de = copy.copy("referral", "de");
-    expect(de("subject")).toBe("Test subject");
-    expect(de("body", { weeks: 2 })).toBe("Test body 2");
-    expect(de("link")).toBe("Test link");
+    const de = copy.copy("plugin-approved", "de");
+    expect(de("subject", { plugin_name: "Y" })).toBe("Test subject Y");
+    expect(de("thanks", { plugin_name: "Y" })).toBe("Test thanks Y");
+    expect(de("about")).toBe("Test about");
     expect(reports).toHaveLength(1);
     expect(reports[0]?.off).toBeUndefined();
     expect(reports[0]?.problems).toEqual(
       expect.arrayContaining([
-        "referral.fr: missing",
-        "referral.de.subject: not a non-empty string",
-        "referral.de.body: placeholders none, expected weeks",
+        "plugin-approved.fr: missing",
+        "plugin-approved.de.subject: not a non-empty string",
+        "plugin-approved.de.thanks: placeholders none, expected plugin_name",
       ]),
     );
   });
 
   it.each([
-    ["an English string is missing", { en: { ...referral, link: undefined } }],
-    ["an English string has the wrong placeholders", { en: { ...referral, body: "Test" } }],
-    ["the file has no English", { de: referral }],
+    ["an English string is missing", { en: { ...approved, about: undefined } }],
+    ["an English string has the wrong placeholders", { en: { ...approved, thanks: "Test" } }],
+    ["the file has no English", { de: approved }],
     ["the file is not JSON", "{not json"],
   ])("turns an email off when %s", (_case, file) => {
-    const { copy, reports } = reader(copyDir({ referral: file }));
-    expect(copy.available("referral")).toBe(false);
+    const { copy, reports } = reader(copyDir({ "plugin-approved": file }));
+    expect(copy.available("plugin-approved")).toBe(false);
     expect(reports).toEqual([
-      { email: "referral", off: "invalid", problems: expect.arrayContaining([expect.any(String)]) },
+      {
+        email: "plugin-approved",
+        off: "invalid",
+        problems: expect.arrayContaining([expect.any(String)]),
+      },
     ]);
   });
 
   it("lists copy this release does not use without failing", () => {
-    const file = { ...everyLanguage(referral), "pt-br": referral };
-    const read = readCopyFile(EMAIL_COPY_KEYS, EMAIL_LOCALES, "referral", file);
+    const file = { ...everyLanguage(approved), "pt-br": approved };
+    const read = readCopyFile(EMAIL_COPY_KEYS, EMAIL_LOCALES, "plugin-approved", file);
     expect(read.problems).toEqual([]);
     expect(read.complete).toBe(true);
-    expect(read.unused).toEqual(["referral.pt-br: no such language"]);
+    expect(read.unused).toEqual(["plugin-approved.pt-br: no such language"]);
     expect(readCopyFile(EMAIL_COPY_KEYS, EMAIL_LOCALES, "later", {}).unused).toEqual([
       "later: no such email",
     ]);

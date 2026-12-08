@@ -61,7 +61,6 @@ export async function sendAsUser(
         ? {
             secrets: deps.secrets,
             deployment,
-            hostedProvider: setup.creditsAvailable ? deployment?.provider : undefined,
             codexCatalog: deps.codexCatalog,
           }
         : undefined,

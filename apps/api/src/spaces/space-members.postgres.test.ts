@@ -14,8 +14,6 @@ import {
   installAuditEventStore,
   leaveInvitedSpaces,
   MAX_OPEN_SPACE_INVITES,
-  organizationForMember,
-  organizationSeatCount,
   personalOrganizationIds,
   recordAuditEvent,
   runAsTenant,
@@ -838,19 +836,11 @@ describePostgres("shared spaces: invites and membership (PostgreSQL)", () => {
       userId: owner.id,
     });
   });
-  it("bills, seats and audits a guest under their own organization", async () => {
+  it("audits a guest under their own organization", async () => {
     const owner = await person("owner");
     const invitee = await person("invitee");
     const home = await sharedSpace(owner, "Home");
     await call(invitee.actor, "spaces/invites/accept", { token: await invite(owner, home) });
-
-    await expect(
-      organizationForMember(system, { spaceId: home, userId: invitee.id }),
-    ).resolves.toEqual({ organizationId: invitee.organizationId, isOwner: true });
-    await expect(
-      organizationForMember(system, { spaceId: home, userId: owner.id }),
-    ).resolves.toEqual({ organizationId: owner.organizationId, isOwner: true });
-    await expect(organizationSeatCount(system, owner.organizationId)).resolves.toBe(1);
 
     await recordAuditEvent({ action: "auth.sign_in", actor: { type: "user", id: invitee.id } });
     await expect(

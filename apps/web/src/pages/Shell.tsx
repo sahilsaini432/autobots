@@ -179,7 +179,7 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
     messagingProviders,
     voiceStatus,
   } = useShellStatus(queries, Boolean(session.data?.user));
-  const { call, callBot, openCall } = useBotCall({
+  const { call, openCall } = useBotCall({
     phoneCallsEnabled: Boolean(bootstrapMe?.phoneCallsEnabled),
     voiceStatus,
     openVoiceSettings: () => openSettings("voice"),
@@ -475,7 +475,6 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
     sandboxProvider: bootstrapMe?.sandboxProvider,
     refreshThread,
     refreshGroupThread: (id) => refreshGroupThreadRef.current(id),
-    onUpgrade: () => openSettings("billing"),
     onSendError: (message) => composer.setSendError(message),
   });
   const { computerBot, openComputer } = computerControls;

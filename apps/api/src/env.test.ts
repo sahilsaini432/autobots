@@ -97,23 +97,6 @@ describe("loadEnv", () => {
     },
   );
 
-  it("reads credit codes case-insensitively, with an optional account limit", () => {
-    expect(
-      loadEnv({ ...base, CREDIT_CODES: "gift-code:10, LAUNCH2027:2.50:100" }).creditCodes,
-    ).toEqual(
-      new Map([
-        ["GIFT-CODE", { code: "GIFT-CODE", creditCents: 1000, maxClaims: null }],
-        ["LAUNCH2027", { code: "LAUNCH2027", creditCents: 250, maxClaims: 100 }],
-      ]),
-    );
-  });
-  it.each(["SHORT:10", "GIFT-CODE:0", "GIFT-CODE:10:0", "GIFT-CODE:10,gift-code:5"])(
-    "rejects credit codes %s",
-    (value) => {
-      expect(() => loadEnv({ ...base, CREDIT_CODES: value })).toThrow("CREDIT_CODES");
-    },
-  );
-
   it("accepts an inbound email domain with an internationalized ending", () => {
     const secret = "fake-inbound-email-secret-0000000000";
     const source = {
@@ -176,13 +159,6 @@ describe("loadEnv", () => {
     expect(() =>
       loadEnv({ ...base, RAKAZO_NAV_LINKS: '[{"id":"x","label":"X","path":"/api/me"}]' }),
     ).toThrow("RAKAZO_NAV_LINKS");
-  });
-  it("keeps Crisp chat off unless a valid website ID is set", () => {
-    expect(loadEnv(base).crispWebsiteId).toBeNull();
-    expect(
-      loadEnv({ ...base, CRISP_WEBSITE_ID: "c2c27ea6-4fdb-4350-a9fc-4b5b052dc5ec" }).crispWebsiteId,
-    ).toBe("c2c27ea6-4fdb-4350-a9fc-4b5b052dc5ec");
-    expect(() => loadEnv({ ...base, CRISP_WEBSITE_ID: "nope" })).toThrow("CRISP_WEBSITE_ID");
   });
   it("defaults the product path to Pi, Docker, and Graphile Worker", () => {
     const env = loadEnv(base);

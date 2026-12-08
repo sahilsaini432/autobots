@@ -782,10 +782,6 @@ async function main() {
         PI_DEFAULT_MODEL: connection.modelId,
         PI_DEFAULT_CREDENTIALS: "host",
       }),
-      // A developer .env with Stripe keys would put the disposable app behind billing.
-      STRIPE_SECRET_KEY: "",
-      STRIPE_WEBHOOK_SECRET: "",
-      STRIPE_PRICE_ID: "",
     });
     execFileSync("pnpm", ["--filter", "@rakazo/db", "generate"], {
       stdio: "pipe",

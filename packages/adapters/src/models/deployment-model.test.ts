@@ -176,12 +176,11 @@ describe("an admin's default for everyone", () => {
     deploymentModelProvider: "anthropic",
     deploymentModelId: "claude-sonnet-5",
     deploymentModelCredentialCipher: "sealed-admin-key",
-    modelCreditsEnabled: false,
   };
   beforeEach(() => vi.stubEnv("RAKAZO_LOCAL_MODELS", "example-local-model"));
   afterEach(() => vi.unstubAllEnvs());
 
-  it("applies only with its key, without credits and while the allowlist offers it", () => {
+  it("applies only with its key and while the allowlist offers it", () => {
     expect(adminDeploymentModel(saved)).toEqual({
       provider: "anthropic",
       modelId: "claude-sonnet-5",
@@ -189,12 +188,6 @@ describe("an admin's default for everyone", () => {
     });
     // A default saved without a key is the environment's own.
     expect(adminDeploymentModel({ ...saved, deploymentModelCredentialCipher: null })).toBeNull();
-    expect(adminDeploymentModel({ ...saved, modelCreditsEnabled: true })).toBeNull();
-    expect(
-      adminDeploymentModel(saved, {
-        MODEL_CREDIT_OFFERINGS: JSON.stringify({ defaultOfferingId: null, offerings: [] }),
-      }),
-    ).toBeNull();
     vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "openrouter");
     expect(adminDeploymentModel(saved)).toBeNull();
   });

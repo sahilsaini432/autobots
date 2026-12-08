@@ -27,7 +27,7 @@ describe("experiments", () => {
 
   it("uses the same assignment for signup and worker run events during the test", () => {
     const capture = vi.fn();
-    const analytics = { capture, setPersonProperties: vi.fn(), flush: async () => {} };
+    const analytics = { capture, flush: async () => {} };
     const experiments = createExperiments("signup-survey-order");
     const tagged = addExperimentTags(analytics, experiments);
     const signup = { name: "account_created", surface: "web" } as const;

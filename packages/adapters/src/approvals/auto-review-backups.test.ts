@@ -2,10 +2,6 @@ import type { AutoReviewResult } from "@rakazo/adapter-kit";
 import { DecisionProviderError } from "@rakazo/adapter-kit";
 import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  HostedModelCreditsRequiredError,
-  ModelCreditAccountUnavailableError,
-} from "../models/credits/model-credit-observer.js";
 import { DataRetentionRefusedError } from "../models/endpoints/data-retention.js";
 import {
   ModelConnectionGoneError,
@@ -101,7 +97,7 @@ describe("approval model backups", () => {
   it("keeps the member's failure cause when the included reviewer also fails", async () => {
     const review = vi
       .fn<() => Promise<AutoReviewResult>>()
-      .mockRejectedValueOnce(new HostedModelCreditsRequiredError("fake detail"))
+      .mockRejectedValueOnce(new CheckerConnectionUnavailableError())
       .mockResolvedValue({ decision: "error", model: "included", reason: "Checker timed out." });
     const result = await reviewWithBackups(
       [
@@ -112,7 +108,7 @@ describe("approval model backups", () => {
       new AbortController().signal,
     );
     expect(review).toHaveBeenCalledTimes(2);
-    expect(result.reason).toBe(AUTO_REVIEW_FAILURE_REASONS.credits_required);
+    expect(result.reason).toBe(AUTO_REVIEW_FAILURE_REASONS.connection_unavailable);
   });
   it("logs the included fallback apart from the default reviewer", async () => {
     const sink = createTestSink();
@@ -167,8 +163,6 @@ describe("reviewer failure reasons", () => {
   });
 
   it.each<[AutoReviewFailureCode, () => unknown]>([
-    ["credits_required", () => new HostedModelCreditsRequiredError("fake detail")],
-    ["credits_required", () => new ModelCreditAccountUnavailableError()],
     ["connection_unavailable", () => new CheckerConnectionUnavailableError()],
     ["connection_unavailable", () => new ModelConnectionGoneError("fake detail")],
     ["model_unavailable", () => new UnavailableModelForAuthError("fake detail")],

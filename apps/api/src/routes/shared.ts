@@ -4,10 +4,8 @@ import {
   adminDeploymentModel,
   deploymentModelRole,
   findConnectedModelCredential,
-  hasHostedModelCredits,
   hostCredentialSource,
   mcpStdioAvailable,
-  memberHoldsUnspentCreditGrant,
   resolveMemberMainModel,
   sandboxKindCapabilities,
   selectConfiguredModel,
@@ -19,7 +17,6 @@ import {
   attachmentMaxCount,
   canonicalPiProviderId,
   LAB_FEATURES,
-  modelCreditsUsd,
   resolveBotAvatarSet,
   resolveLabs,
 } from "@rakazo/contracts";
@@ -49,9 +46,6 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
         ...chatPreferencesSelect,
         notificationSounds: true,
         labs: true,
-        signupSurvey: { select: { userId: true } },
-        signupSurface: true,
-        billingTrialUsedAt: true,
       },
     }),
     modelSetup(deps, actor),
@@ -106,15 +100,6 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
     chatPreferences: AccountChatPreferencesSchema.parse(user),
     timezone: user.timezone ?? null,
     locale: user.locale ?? null,
-    billingEnabled: Boolean(deps.billing),
-    // Only billing deployments ask; self-hosted installs never see the survey.
-    needsSignupSurvey: Boolean(deps.billing) && !user.signupSurvey,
-    signupSurveyBeforePayment:
-      Boolean(deps.billing) &&
-      !user.signupSurvey &&
-      !user.billingTrialUsedAt &&
-      (user.signupSurface === "web" || user.signupSurface === "desktop") &&
-      deps.experiments?.variant("signup-survey-order", actor.userId) === "survey-first",
     paymentWalletProvider: deps.paymentWallet
       ? { id: deps.paymentWallet.describe().id, name: deps.paymentWallet.displayName }
       : null,
@@ -131,19 +116,11 @@ function computerHostFor(
   return null;
 }
 
-/** Whether this member can use the deployment's model under the current funding mode. */
-export async function deploymentModelAccess(
-  deps: RouterDeps,
-  actor: Actor,
-  settings: SavedDeploymentModel | null,
-) {
-  const funding = deps.billing ? await deps.billing.status(actor) : null;
-  const creditsAvailable = modelCreditsUsd(funding) !== null;
+/** Whether the deployment supplies a model this member can use. */
+export function deploymentModelAccess(deps: RouterDeps, settings: SavedDeploymentModel | null) {
   return {
-    creditsAvailable,
     hasDeployment:
-      (Boolean(deps.env.deploymentModelConfigured) || Boolean(adminDeploymentModel(settings))) &&
-      (!funding?.creditPurchasesEnabled || creditsAvailable),
+      Boolean(deps.env.deploymentModelConfigured) || Boolean(adminDeploymentModel(settings)),
   };
 }
 
@@ -153,15 +130,8 @@ export async function modelSetup(deps: RouterDeps, actor: Actor) {
     resolveMemberMainModel({ prisma: deps.prisma, secretStore: deps.secrets }, actor),
     deps.prisma.deploymentSettings.findUnique({ where: { id: "default" } }),
   ]);
-  const main =
-    member &&
-    (member.credential ||
-      member.organizationConnectionId ||
-      (deps.billing?.modelCreditsEnabled &&
-        (await hasHostedModelCredits(deps.prisma, actor, member.provider))))
-      ? member
-      : null;
-  const deploymentAccess = await deploymentModelAccess(deps, actor, settings);
+  const main = member && (member.credential || member.organizationConnectionId) ? member : null;
+  const deploymentAccess = deploymentModelAccess(deps, settings);
   return {
     main,
     model:
@@ -169,9 +139,6 @@ export async function modelSetup(deps: RouterDeps, actor: Actor) {
       deploymentModelRole("main", {
         settings,
         deployment: { provider: deps.env.defaultProvider, model: deps.env.defaultModel },
-        unspentCreditGrant:
-          deps.billing?.modelCreditsEnabled === true &&
-          (await memberHoldsUnspentCreditGrant(deps.prisma, actor)),
       }).primary,
     settings,
     ...deploymentAccess,

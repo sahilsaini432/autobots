@@ -36,7 +36,6 @@ import {
   lockSpaceSettings,
   newestVoiceCredentialOrder,
   Prisma,
-  remainingSpeechAllowance,
   runAsSystemInTransaction,
   runAsTenant,
   saveVoicePreference,
@@ -247,7 +246,7 @@ export function speechModelValue(speechModel: string): string | null {
   return trimmed;
 }
 
-/** A configured service is available while the organization's plan has speech allowance left. */
+/** A configured deployment voice service is available to every account. */
 export async function includedVoice(
   deps: VoiceDeps,
   actor: Pick<Actor, "userId" | "spaceId">,
@@ -257,14 +256,10 @@ export async function includedVoice(
   if (!deployment) return undefined;
   const target = await voicePreferenceTarget(deps.prisma, actor, scope);
   if (target.scope !== "account") return undefined;
-  const remaining = await remainingSpeechAllowance(deps.prisma, actor.spaceId);
-  const affords = (micros: number) => remaining === null || remaining >= BigInt(micros);
   return {
     deployment,
-    synthesize: affords(deployment.pricing.synthesize.maxRequestMicros),
-    transcribe:
-      Boolean(catalogEntry(deployment.provider)?.transcribe) &&
-      affords(deployment.pricing.transcribe.maxRequestMicros),
+    synthesize: true,
+    transcribe: Boolean(catalogEntry(deployment.provider)?.transcribe),
   };
 }
 

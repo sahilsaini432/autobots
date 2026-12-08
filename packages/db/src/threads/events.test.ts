@@ -4479,7 +4479,6 @@ describe("sendUserMessage", () => {
     let committed = false;
     const analytics = {
       capture: vi.fn(() => expect(committed).toBe(true)),
-      setPersonProperties: vi.fn(),
       flush: async () => undefined,
     };
     const fanout = new TestFanout();
@@ -4602,7 +4601,6 @@ describe("sendUserMessage", () => {
     } as unknown as PrismaClient;
     const analytics = {
       capture: vi.fn(),
-      setPersonProperties: vi.fn(),
       flush: async () => undefined,
     };
     await expect(
@@ -5850,7 +5848,6 @@ describe("appendEvent", () => {
     } as unknown as PrismaClient;
     const analytics = {
       capture: vi.fn(),
-      setPersonProperties: vi.fn(),
       flush: async () => undefined,
     };
     const input = {

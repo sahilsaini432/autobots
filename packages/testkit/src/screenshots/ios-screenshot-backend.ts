@@ -3,7 +3,6 @@ import { rm } from "node:fs/promises";
 import type { Server } from "node:http";
 import { serve } from "@hono/node-server";
 import {
-  BillingEmulator,
   ComposioConnector,
   EmailEmulator,
   FakeComposioClient,
@@ -17,7 +16,7 @@ import { createModelConnectionFixtureFetch } from "../model-connection-fixture.j
 import { PluginMarketplaceFixture } from "../plugin-marketplace-fixture.js";
 
 /**
- * An isolated API for the iOS catalog: scripted models, a fake sandbox, and offline billing
+ * An isolated API for the iOS catalog: scripted models and a fake sandbox
  * and wallet, so every screen renders without a hosted provider.
  */
 export async function startIosScreenshotBackend(input: {
@@ -59,7 +58,6 @@ export async function startIosScreenshotBackend(input: {
   // The same offline marketplace, app catalog, and model list the web end-to-end tests use.
   const thirdParties = new ThirdPartyConnectorEmulator();
   const marketplace = new PluginMarketplaceFixture(thirdParties.fetch);
-  const billing = new BillingEmulator({ modelCredits: true });
   const handles = await createApp({
     databaseUrl,
     dataDir: input.dataDir,
@@ -67,7 +65,6 @@ export async function startIosScreenshotBackend(input: {
     apiUrl,
     composio: new ComposioConnector({ client: new FakeComposioClient() }),
     email: new EmailEmulator(),
-    billing,
     // A chat app, so Messaging and its conversations appear.
     messaging: new MessagingTeamChatEmulator({ provider: "slack" }),
     modelConnectionFetch: createModelConnectionFixtureFetch(listPiCatalog()),
@@ -86,9 +83,6 @@ export async function startIosScreenshotBackend(input: {
   return {
     apiUrl,
     databaseUrl,
-    completeCheckout: (customerId: string) => {
-      billing.completeByokCheckout(customerId);
-    },
     async stop() {
       await new Promise<void>((resolve) => {
         server.close(() => resolve());

@@ -5,11 +5,9 @@ import {
   credentialProviderOriginsFor,
   deviceWorkScope,
   effectiveModelRole,
-  hasHostedModelCredits,
   isAutoReviewCheckerConfigured,
   nativeCalendarScope,
   PushSessionEndedError,
-  validateCreditOfferingChoice,
 } from "@rakazo/adapters";
 import type {
   ActionApprovalRule,
@@ -57,9 +55,7 @@ import {
 } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { aiConsentStatus, allowAiConsent, declineAiConsent } from "../account/ai-consent.js";
-import { createAccessGrant, listAccessGrants, revokeAccessGrant } from "../auth/access-grants.js";
 import { requireAdmin } from "../auth/admins.js";
-import type { BillingService } from "../billing/billing.js";
 import {
   disconnectVoiceCredential,
   effectiveVoiceStatus,
@@ -76,11 +72,7 @@ import {
   withVoiceConnection,
 } from "../calls/voice.js";
 import { accountVoiceCatalog, voiceCredentialLink } from "../calls/voice-model-connection.js";
-import {
-  recordCreditsChoice,
-  recordSignInStep,
-  startModelConnect,
-} from "../models/model-connect-analytics.js";
+import { recordSignInStep } from "../models/model-connect-analytics.js";
 import type { RouterDeps } from "../router.js";
 import type { RouterContext } from "./context.js";
 import { HEARTBEAT, meDto, mergeStreams, withHeartbeats } from "./shared.js";
@@ -142,118 +134,6 @@ export function accountRoutes(ctx: RouterContext) {
     },
     health: os.health.handler(async () => ({ ok: true as const, version: "0.1.0" })),
     me: authed.me.handler(async ({ context }): Promise<Me> => meDto(deps, context.actor)),
-    cloudComputers: {
-      size: {
-        get: authed.cloudComputers.size.get.handler(
-          async ({ context, input }) =>
-            (await deps.billing?.computerSizeSetting(context.actor, input.scope)) ?? null,
-        ),
-        set: authed.cloudComputers.size.set.handler(async ({ context, input }) => {
-          const billing = requireBilling(deps);
-          await billing.saveComputerSizeSetting(context.actor, input.scope, input.size);
-          return { ok: true as const };
-        }),
-      },
-    },
-    billing: {
-      selectFunding: authed.billing.selectFunding.handler(async ({ context, input }) => {
-        const billing = requireBilling(deps);
-        const started =
-          input.funding === "credits"
-            ? await startModelConnect(deps, context.actor, "credits", undefined, {
-                surface: input.surface,
-                appVersion: input.appVersion,
-              })
-            : undefined;
-        const selected = await billing.selectFunding(
-          context.actor,
-          input.funding,
-          input.client,
-          input.interval,
-          input.tier,
-        );
-        if (started) await recordCreditsChoice(deps, context.actor, started);
-        return selected;
-      }),
-      purchaseCredits: authed.billing.purchaseCredits.handler(async ({ context, input }) =>
-        requireBilling(deps).purchaseCredits(context.actor, input),
-      ),
-      setMonthlyCredits: authed.billing.setMonthlyCredits.handler(async ({ context, input }) =>
-        requireBilling(deps).setMonthlyCredits(
-          context.actor,
-          input.amountCents,
-          input.expectedAmountCents,
-        ),
-      ),
-      status: authed.billing.status.handler(async ({ context, input }) => {
-        const billing = requireBilling(deps);
-        // A failed claim fails the request, so the client keeps the code and sends it again.
-        if (input?.referralCode) await billing.claimReferral(context.actor, input.referralCode);
-        return billing.status(context.actor);
-      }),
-      computerUsage: authed.billing.computerUsage.handler(async ({ context }) =>
-        requireBilling(deps).computerUsage(context.actor),
-      ),
-      refresh: authed.billing.refresh.handler(async ({ context }) => {
-        const billing = requireBilling(deps);
-        await billing.syncForActor(context.actor);
-        return billing.status(context.actor);
-      }),
-      checkout: authed.billing.checkout.handler(async ({ context, input }) =>
-        requireBilling(deps).checkout(context.actor, input?.client, input?.interval, input?.tier),
-      ),
-      portal: authed.billing.portal.handler(async ({ context, input }) =>
-        requireBilling(deps).portal(context.actor, input?.client),
-      ),
-      endTrial: authed.billing.endTrial.handler(async ({ context }) => {
-        const billing = requireBilling(deps);
-        await billing.endTrial(context.actor);
-        return billing.status(context.actor);
-      }),
-      switchToYearly: authed.billing.switchToYearly.handler(async ({ context, input }) => {
-        const billing = requireBilling(deps);
-        await billing.switchToYearly(context.actor, input?.quote);
-        return billing.status(context.actor);
-      }),
-      changeTier: authed.billing.changeTier.handler(async ({ context, input }) => {
-        const billing = requireBilling(deps);
-        await billing.changeTier(context.actor, input.tier, input.quote);
-        return billing.status(context.actor);
-      }),
-      renewTrial: authed.billing.renewTrial.handler(async ({ context, input }) => {
-        const billing = requireBilling(deps);
-        await billing.renewTrial(context.actor, input.tier, input.interval, input.quote);
-        return billing.status(context.actor);
-      }),
-      claimReferral: authed.billing.claimReferral.handler(async ({ context, input }) => {
-        await requireBilling(deps).claimReferral(context.actor, input.code);
-        return { ok: true as const };
-      }),
-      redeemCreditCode: authed.billing.redeemCreditCode.handler(async ({ context, input }) => {
-        const billing = requireBilling(deps);
-        const code = billing.modelCreditsEnabled
-          ? deps.env.creditCodes?.get(input.code.toUpperCase())
-          : undefined;
-        if (!code)
-          throw new ClientError("NOT_FOUND", "That code isn't valid", "CREDIT_CODE_INVALID");
-        await billing.redeemCreditCode(context.actor, code);
-        return { creditCents: code.creditCents };
-      }),
-    },
-    accessGrants: {
-      list: authed.accessGrants.list.handler(async ({ context }) => {
-        await requireGrantAdmin(deps, context.actor);
-        return listAccessGrants(deps.prisma);
-      }),
-      create: authed.accessGrants.create.handler(async ({ context, input }) => {
-        await requireGrantAdmin(deps, context.actor);
-        return createAccessGrant(deps.prisma, context.actor.userId, input);
-      }),
-      revoke: authed.accessGrants.revoke.handler(async ({ context, input }) => {
-        await requireGrantAdmin(deps, context.actor);
-        return revokeAccessGrant(deps.prisma, input.id);
-      }),
-    },
     preferences: {
       update: authed.preferences.update.handler(async ({ context, input }): Promise<Me> => {
         const userId = context.actor.userId;
@@ -768,7 +648,7 @@ async function loadAutoReviewSettings(deps: RouterDeps, actor: Actor, scope?: Se
       deps.prisma,
       actor,
       "approval",
-      { env: process.env, includedApproval: deps.billing?.modelCreditsEnabled === true },
+      { env: process.env },
       scope === "account" ? "account" : undefined,
     ),
     findAutoReviewPreference(deps.prisma, actor, scope),
@@ -808,41 +688,6 @@ async function loadAutoReviewSettings(deps: RouterDeps, actor: Actor, scope?: Se
     ),
   );
   const checkerAvailable =
-    connections.some(Boolean) ||
-    (
-      await Promise.all(
-        memberChoices.map((choice) =>
-          choice.creditOfferingId
-            ? validateCreditOfferingChoice(
-                deps.prisma,
-                deps.secrets,
-                actor,
-                choice.provider,
-                choice.modelId,
-                choice.creditOfferingId,
-              )
-            : false,
-        ),
-      )
-    ).some(Boolean) ||
-    (deploymentChecker !== null && environmentAvailable) ||
-    (
-      await Promise.all(
-        [...new Set(memberChoices.map((choice) => choice.provider))].map((provider) =>
-          hasHostedModelCredits(deps.prisma, actor, provider),
-        ),
-      )
-    ).some(Boolean);
+    connections.some(Boolean) || (deploymentChecker !== null && environmentAvailable);
   return { ...settings, checkerAvailable };
-}
-
-function requireBilling(deps: RouterDeps): BillingService {
-  if (!deps.billing) throw new ORPCError("NOT_FOUND", { message: "Billing is not enabled" });
-  return deps.billing;
-}
-
-async function requireGrantAdmin(deps: RouterDeps, actor: Actor) {
-  await requireAdmin(deps, actor.userId);
-  if (!deps.billing?.modelCreditsEnabled)
-    throw new ORPCError("NOT_FOUND", { message: "Model credits are not enabled" });
 }

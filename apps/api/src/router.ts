@@ -47,8 +47,6 @@ import { computerProviderRegistry, computerSignInClient } from "@rakazo/adapters
 import type { Auth } from "@rakazo/auth";
 import type { LabFeature, ModelCredential, NavLink } from "@rakazo/contracts";
 import type { BoardEvents, PrismaClient, ThreadEvents } from "@rakazo/db";
-import type { BillingService } from "./billing/billing.js";
-import type { CreditCode } from "./billing/credit-codes.js";
 import { apiKeysRoutes } from "./bot-access/api-key-routes.js";
 import type { VoiceDeps } from "./calls/voice.js";
 import type { AppEnv } from "./env.js";
@@ -158,7 +156,6 @@ export interface RouterDeps {
     openSignup: boolean;
   };
   /** Present only when the deployment bills; self-hosted installs leave it unset. */
-  billing?: BillingService;
   email?: TransactionalEmailProvider;
   onEmailError?: (error: unknown) => void;
   speechSummary?: VoiceDeps["speechSummary"];
@@ -170,7 +167,6 @@ export interface RouterDeps {
     publishedInboundOrigin?: string;
     navLinks?: NavLink[];
     adminEmails?: string[];
-    creditCodes?: Map<string, CreditCode>;
     /** Labs features this deployment turns on for every account. */
     deploymentLabs?: LabFeature[];
     phoneCallsEnabled?: boolean;
@@ -248,7 +244,6 @@ export function routerEnv(env: AppEnv): RouterDeps["env"] {
     phoneCallsEnabled: env.phoneCallsEnabled,
     navLinks: env.navLinks,
     adminEmails: env.adminEmails,
-    creditCodes: env.creditCodes,
     maxUploadSizeBytes: env.maxUploadSizeBytes,
     maxAttachmentsPerMessage: env.maxAttachmentsPerMessage,
     maxApiKeysPerAccount: env.maxApiKeysPerAccount,

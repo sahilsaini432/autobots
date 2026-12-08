@@ -125,9 +125,7 @@ export function createBackgroundJobHandlers(deps: {
   notifications?: ExpoPushProvider;
   mediaGeneration?: MediaGenerationProvider;
   maxUploadSizeBytes?: number;
-  /** Sends a lifecycle mail; absent where account mail is not configured, and the job is dropped. */
   pageRevisionWork?: (requestId: string, attempt?: BackgroundJobAttempt) => Promise<void>;
-  lifecycleEmail?: (job: BackgroundJobPayloads["email.lifecycle"]) => Promise<void>;
   /** Derives each task callback's signing secret; see `taskCallbackRootKey`. Absent sends none. */
   taskCallbackRootKey?: string;
 }): BackgroundJobHandlers {
@@ -439,9 +437,6 @@ export function createBackgroundJobHandlers(deps: {
       await runAsSystem("check a push receipt", () => deps.notifications?.checkReceipt(payload));
     },
     // The mail belongs to an account, not to a Space.
-    "email.lifecycle": async (payload) => {
-      await runAsSystem("send a lifecycle email", async () => deps.lifecycleEmail?.(payload));
-    },
     "history.compact": spaceWork(thread, async (payload) => {
       // Retrieval policies use stored context without paid message-count compaction.
       // Skip legacy backlog work after a policy change.

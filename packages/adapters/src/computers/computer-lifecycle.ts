@@ -10,7 +10,6 @@ import type {
 import {
   computerControlExpireJobKey,
   machineCleanupJobKey,
-  SandboxAllowanceUsedError,
   SandboxRateLimitError,
   SandboxSizeUnavailableError,
   SandboxUnavailableError,
@@ -38,10 +37,10 @@ import {
   expireComputerExecutionLeases,
   isUniqueViolation,
   parseComputerMode,
-  planComputerSize,
   recordComputerRunEnd,
   recordComputerRunStart,
   spaceTakesWork,
+  startComputerSize,
   withTransactionRetry,
 } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
@@ -54,7 +53,6 @@ import {
   removeDeletedBotWorkspaces,
   restoreComputerWorkspace,
 } from "./computer-workspace.js";
-import { sandboxAllowanceUsedUp } from "./sandbox/sandbox-allowance.js";
 import {
   isSandboxDamagedError,
   isSandboxGoneError,
@@ -288,7 +286,7 @@ export async function provisionComputer(
     }
   }
   const homePath = resolveAgentHomePath(deps.home, existing.homeKey, deps.dataDir ?? "./data");
-  const size = await planComputerSize(deps.prisma, computerId);
+  const size = await startComputerSize(deps.prisma, computerId);
 
   // Re-provisioning a live computer enters booting and revokes its screen URLs.
   // A provider-confirmed live reference needs setup, not a new lifecycle claim.
@@ -344,18 +342,6 @@ export async function provisionComputer(
       context.signal.throwIfAborted();
     }
   }
-
-  // A computer that bills starts only while its organization has allowance left this period.
-  const startKind = (await deps.sandbox.provisionKind?.(existing.homeKey)) ?? existing.kind;
-  const ownConnection = (await deps.sandbox.ownConnection?.(existing.homeKey)) ?? false;
-  if (
-    await sandboxAllowanceUsedUp(deps, {
-      spaceId: existing.spaceId,
-      kind: startKind,
-      ownConnection,
-    })
-  )
-    throw new SandboxAllowanceUsedError();
 
   // If we first observe abandoned "booting", remember that stamp before waiting. A concurrent
   // reclaim bumps updatedAt while state stays "booting"; fencing the claim on the pre-wait
@@ -584,17 +570,6 @@ export async function provisionComputer(
     };
     let ref = await provision();
     provisioned = ref;
-    // The account may have disconnected its own connection since the allowance check above.
-    if (
-      ownConnection &&
-      ref.ownConnection !== true &&
-      (await sandboxAllowanceUsedUp(deps, {
-        spaceId: existing.spaceId,
-        kind: ref.kind,
-        ownConnection: false,
-      }))
-    )
-      throw new SandboxAllowanceUsedError();
     await markReplacement(ref);
     let replacement: boolean;
     try {

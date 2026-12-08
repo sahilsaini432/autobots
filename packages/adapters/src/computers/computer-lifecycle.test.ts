@@ -12,7 +12,6 @@ import type {
 } from "@rakazo/adapter-kit";
 import {
   machineCleanupJobKey,
-  SandboxAllowanceUsedError,
   SandboxDamagedError,
   SandboxSizeUnavailableError,
   SandboxUnresponsiveError,
@@ -20,7 +19,7 @@ import {
 import { deferred } from "@rakazo/core/test-async";
 import type * as Db from "@rakazo/db";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
-import { clearThread, computerLeaseTopic, planComputerSize } from "@rakazo/db";
+import { clearThread, computerLeaseTopic, startComputerSize } from "@rakazo/db";
 import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
 import { describe, expect, it, vi } from "vitest";
 import { InMemoryRealtimeFanout } from "../notifications/realtime.js";
@@ -44,7 +43,7 @@ import { SandboxUnsafeStopError, sandboxNotFoundError } from "./sandbox/sandbox-
 // The plan's size is read from billing, which these Prisma doubles do not model.
 vi.mock("@rakazo/db", async (importOriginal) => ({
   ...(await importOriginal<typeof Db>()),
-  planComputerSize: vi.fn(async () => "standard"),
+  startComputerSize: vi.fn(async () => "standard"),
 }));
 
 /**
@@ -2379,69 +2378,13 @@ describe("Team Computer wake", () => {
     return calls.map(([args]) => args).find((args) => args.data.state === "running")?.data;
   }
 
-  it("does not start a billed computer once its organization spent the month's allowance", async () => {
-    const harness = wakeHarness("stopped");
-    Object.assign(harness.sandbox, { billsWhileRunning: () => true });
-    Object.assign(harness.prisma, {
-      space: { findUnique: vi.fn().mockResolvedValue({ organizationId: "organization-1" }) },
-      deploymentSettings: { findUnique: vi.fn().mockResolvedValue({ modelCreditsEnabled: true }) },
-      organization: {
-        findUnique: vi.fn().mockResolvedValue({
-          modelCredits: { mode: "credits" },
-          billing: { creditAmountCents: 5000 },
-        }),
-      },
-      computerAllowanceGrant: {
-        aggregate: vi.fn().mockResolvedValue({ _sum: { amountCents: null } }),
-      },
-      // $10 of a $50 plan, at the default $0.10 an hour.
-      $queryRaw: vi.fn().mockResolvedValue([{ kind: "e2b", hours: 100 }]),
-    });
-
-    await expect(boot(harness)).rejects.toBeInstanceOf(SandboxAllowanceUsedError);
-
-    expect(harness.prisma.computer.updateMany).not.toHaveBeenCalled();
-    expect(harness.sandbox.provision).not.toHaveBeenCalled();
-  });
-
-  it("does not start on the deployment's account past the allowance when the owner disconnects mid-start", async () => {
-    // The deployment's connection cannot reach the owner's sandbox, so it makes a new one.
-    const harness = wakeHarness("stopped", undefined, { fresh: true });
-    Object.assign(harness.sandbox, {
-      billsWhileRunning: () => true,
-      // Checked as the owner's own account, then provisioned after they disconnected.
-      ownConnection: vi.fn().mockResolvedValue(true),
-      destroy: vi.fn().mockResolvedValue(undefined),
-    });
-    Object.assign(harness.prisma, {
-      space: { findUnique: vi.fn().mockResolvedValue({ organizationId: "organization-1" }) },
-      deploymentSettings: { findUnique: vi.fn().mockResolvedValue({ modelCreditsEnabled: true }) },
-      organization: {
-        findUnique: vi.fn().mockResolvedValue({
-          modelCredits: { mode: "credits" },
-          billing: { creditAmountCents: 5000 },
-        }),
-      },
-      computerAllowanceGrant: {
-        aggregate: vi.fn().mockResolvedValue({ _sum: { amountCents: null } }),
-      },
-      $queryRaw: vi.fn().mockResolvedValue([{ kind: "e2b", hours: 100 }]),
-    });
-
-    await expect(boot(harness)).rejects.toBeInstanceOf(SandboxAllowanceUsedError);
-
-    expect(harness.sandbox.provision).toHaveBeenCalledOnce();
-    expect(harness.sandbox.destroy).toHaveBeenCalled();
-    expect(activation(harness)).toBeUndefined();
-  });
-
   it("starts the computer at the size its plan provides", async () => {
     const harness = wakeHarness("stopped");
-    vi.mocked(planComputerSize).mockResolvedValueOnce("large");
+    vi.mocked(startComputerSize).mockResolvedValueOnce("large");
 
     await boot(harness);
 
-    expect(planComputerSize).toHaveBeenLastCalledWith(harness.prisma, expect.any(String));
+    expect(startComputerSize).toHaveBeenLastCalledWith(harness.prisma, expect.any(String));
     expect(harness.sandbox.provision).toHaveBeenCalledOnce();
     expect(vi.mocked(harness.sandbox.provision).mock.calls[0]![0].size).toBe("large");
   });
@@ -2596,7 +2539,7 @@ describe("Team Computer wake", () => {
 
   it("hands back a reference that wakes the computer at its planned size", async () => {
     const harness = wakeHarness("stopped");
-    vi.mocked(planComputerSize).mockResolvedValueOnce("large");
+    vi.mocked(startComputerSize).mockResolvedValueOnce("large");
 
     await expect(boot(harness)).resolves.toMatchObject({ startSize: "large" });
   });
@@ -2604,7 +2547,7 @@ describe("Team Computer wake", () => {
   it("wakes a reused running computer at its planned size", async () => {
     const harness = wakeHarness("running", undefined, { kind: "boat" }, { kind: "boat" });
     Object.assign(harness.sandbox, { isRunning: vi.fn().mockResolvedValue(true) });
-    vi.mocked(planComputerSize).mockResolvedValueOnce("large");
+    vi.mocked(startComputerSize).mockResolvedValueOnce("large");
 
     await expect(boot(harness)).resolves.toMatchObject({
       providerRef: "sandbox-1",

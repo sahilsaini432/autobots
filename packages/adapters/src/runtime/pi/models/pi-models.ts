@@ -16,10 +16,6 @@ import {
   MODEL_KEY_REJECTED_ERROR,
   trimEndChars,
 } from "@rakazo/contracts";
-import {
-  approvedModelCreditOffering,
-  modelCreditOfferings,
-} from "../../../model-credits/offerings.js";
 import { cloudflareRoutingFields } from "../../../models/endpoints/cloudflare-ai-gateway.js";
 import {
   COMPATIBLE_ENDPOINT_PRESETS,
@@ -31,7 +27,6 @@ import {
 } from "../../../models/model-provider-allowlist.js";
 import { modelProviderDefinition } from "../../../models/model-provider-registry.js";
 import { MODEL_CONNECT_TIMEOUT_MS } from "../pi-runtime-limits.js";
-import { maximumModelCallCost } from "../usage/pi-usage.js";
 import { LOCAL_PROVIDER_ID, registerLocalProvider } from "./pi-local-provider.js";
 import { applyPiModelCompatibility } from "./pi-model-compat.js";
 import { loadProviderOAuth } from "./pi-oauth.js";
@@ -114,14 +109,6 @@ export function hiddenCatalogModel(entry: { provider: string; id: string }): boo
 }
 
 const hiddenCatalogKeys = new Set<string>();
-const pricedCatalogKeys = new Set<string>();
-
-/** Rakazo credits reserve a call's price before sending it, so they only run a model with one. */
-export function creditsCanPriceModel(entry: { provider: string; id: string }): boolean {
-  if (modelCreditOfferings()) return Boolean(approvedModelCreditOffering(entry.provider, entry.id));
-  listPiCatalog();
-  return pricedCatalogKeys.has(`${canonicalPiProviderId(entry.provider)}:${entry.id}`);
-}
 
 const catalogProbeBaseUrls = new Map<string, string>();
 const catalogBaseUrls = new Map<string, Set<string>>();
@@ -251,7 +238,6 @@ function buildPiCatalog(): PiCatalogEntry[] {
   catalogProbeBaseUrls.clear();
   catalogBaseUrls.clear();
   hiddenCatalogKeys.clear();
-  pricedCatalogKeys.clear();
   const models = registerOpenAiCompatibleCatalog(
     registerLocalProvider(applyPiModelCompatibility(builtinModels())),
   );
@@ -283,8 +269,6 @@ function buildPiCatalog(): PiCatalogEntry[] {
     const routingFields = definition?.routingFields ?? cloudflareRoutingFields(provider.id);
     for (const model of providerModels) {
       if (!catalogModelServesAgents(model)) hiddenCatalogKeys.add(`${provider.id}:${model.id}`);
-      if (maximumModelCallCost(model.cost, 0, 0) !== undefined)
-        pricedCatalogKeys.add(`${provider.id}:${model.id}`);
       const thinkingLevels = getSupportedThinkingLevels(model) as ThinkingLevel[];
       entries.push({
         provider: provider.id,

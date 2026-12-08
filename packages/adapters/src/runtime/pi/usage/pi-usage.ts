@@ -687,7 +687,7 @@ function receivedText(message: AssistantMessage): string {
 }
 
 /** Includes higher context tiers and long-lived cache writes before any request can spend. */
-export function maximumModelCallCost(
+function maximumModelCallCost(
   cost: Model<Api>["cost"],
   inputTokens: number,
   outputTokens: number,

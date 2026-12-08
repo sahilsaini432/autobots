@@ -1757,7 +1757,6 @@ describe("sendThreadMessage", () => {
       const enqueue = vi.fn().mockResolvedValue(undefined);
       const analytics = {
         capture: vi.fn(),
-        setPersonProperties: vi.fn(),
         flush: async () => undefined,
       };
 
@@ -2075,7 +2074,6 @@ describe("sendThreadMessage", () => {
     } as ThreadTarget;
     const analytics = {
       capture: vi.fn(),
-      setPersonProperties: vi.fn(),
       flush: async () => undefined,
     };
 

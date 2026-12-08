@@ -1,6 +1,4 @@
-import { bestEffort } from "@rakazo/logging";
 import { resolveRunMediaSources } from "../../media/media-sources.js";
-import { hostedMediaWithinAllowance } from "../../media/media-usage.js";
 import type { RunExecutorServices, RunHold } from "../lifecycle/run-attempt.js";
 import { mayOpenModelStream, requeueComputerRun } from "../lifecycle/run-lifecycle.js";
 import { takeoverCheckpointOf } from "../turn/takeover-resume.js";
@@ -37,13 +35,7 @@ export async function assembleRunTurn(services: RunExecutorServices, hold: RunHo
   });
   const media = hold.deps.artifacts
     ? await resolveRunMediaSources(
-        {
-          ...hold.deps,
-          mediaGeneration: await hostedMediaWithinAllowance(
-            hold.deps.prisma,
-            services.mediaGeneration,
-          ),
-        },
+        { ...hold.deps, mediaGeneration: services.mediaGeneration },
         hold.run,
       )
     : {};

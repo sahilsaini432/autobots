@@ -6,7 +6,6 @@ import {
   claimOrganizationForDeletion,
   deleteClaimedSpace,
   recordAuditEvent,
-  releaseOrganizationDeletionClaim,
   setOrganizationDeletionLease,
 } from "@rakazo/db";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

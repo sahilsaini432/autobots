@@ -1,7 +1,7 @@
 import type { JobPublisher, SandboxProvider } from "@rakazo/adapter-kit";
 import { expireComputerControl, stopCancelledGroupRuns, wakeRun } from "@rakazo/adapters";
 import type { PrismaClient, SpaceDeparture, ThreadEvents } from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+import { getLogger } from "@rakazo/logging";
 
 /**
  * After someone leaves a Space, is removed, or deletes their account: tell clients their runs
@@ -18,7 +18,7 @@ export async function afterSpaceDeparture(
   },
   actor: { spaceId: string; userId: string },
   departure: SpaceDeparture,
-  departedUserId = actor.userId,
+  _departedUserId = actor.userId,
 ): Promise<void> {
   await Promise.all(departure.events.map(({ threadId, seq }) => deps.events.notify(threadId, seq)));
   // Their routines pass to the owner, paused.

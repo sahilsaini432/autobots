@@ -30,10 +30,8 @@ export function ModelStep({ model, fieldId }: { model: OnboardingModel; fieldId:
     canSaveModel,
     compatibleKeyRequired,
     chooseProvider,
-    credits,
     endpointPreset,
     error,
-    fundWithCredits,
     gatewayId,
     projectId,
     region,
@@ -215,11 +213,7 @@ export function ModelStep({ model, fieldId }: { model: OnboardingModel; fieldId:
         </>
       ) : null}
       {error ? <p className="mt-3 text-body text-destructive">{error}</p> : null}
-      <Button
-        className="mt-6"
-        disabled={!credits && !canSaveModel}
-        onClick={() => void (credits ? fundWithCredits() : saveModel())}
-      >
+      <Button className="mt-6" disabled={!canSaveModel} onClick={() => void saveModel()}>
         <Trans>Continue</Trans>
       </Button>
     </div>

@@ -1,9 +1,8 @@
 import { RPCHandler } from "@orpc/server/fetch";
 import { SecretStoreUnavailableError } from "@rakazo/adapter-kit";
 import { listPiCatalog } from "@rakazo/adapters";
-import type { Actor, BillingStatus } from "@rakazo/contracts";
+import type { Actor } from "@rakazo/contracts";
 import { MAX_MODEL_SETTINGS_PER_CONNECTION, REPLY_QUOTE_MAX_LENGTH } from "@rakazo/contracts";
-import { MODEL_REQUIRED_SEND_ERROR } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
@@ -20,9 +19,8 @@ describe("model setup gate", () => {
     deploymentModelHostCredentials?: boolean;
     deploymentModelCredentialCipher?: string;
     savedDeploymentModel?: boolean;
-    /** A default an admin saved with its key; "credits" saves it where credits ignore it. */
-    adminDeploymentModel?: boolean | "credits";
-    funding?: Pick<BillingStatus, "creditPurchasesEnabled" | "funding" | "balanceUsd">;
+    /** A default an admin saved with its key. */
+    adminDeploymentModel?: boolean;
   }) {
     const prisma = {
       user: {
@@ -48,7 +46,6 @@ describe("model setup gate", () => {
                 deploymentModelProvider: "anthropic",
                 deploymentModelId: "claude-sonnet-5",
                 deploymentModelCredentialCipher: "sealed-admin-key",
-                modelCreditsEnabled: options.adminDeploymentModel === "credits",
               }
             : options.deploymentModelCredentialCipher
               ? { deploymentModelCredentialCipher: options.deploymentModelCredentialCipher }
@@ -60,7 +57,6 @@ describe("model setup gate", () => {
     } as unknown as PrismaClient;
     const deps = {
       prisma,
-      billing: options.funding && { status: vi.fn().mockResolvedValue(options.funding) },
       env: {
         agentRuntime: options.agentRuntime,
         maxUploadSizeBytes: options.maxUploadSizeBytes,
@@ -166,23 +162,6 @@ describe("model setup gate", () => {
     });
   });
 
-  it("keeps an unfunded deployment model out of Settings and offers to connect one from chat", async () => {
-    const { actor, handler } = modelGateDeps({
-      agentRuntime: "pi",
-      deploymentModelConfigured: true,
-      funding: { creditPurchasesEnabled: true, funding: "byok", balanceUsd: 0 },
-    });
-    const role = await call(handler, actor, "models/role", { role: "main", scope: "account" });
-    expect(role.status).toBe(200);
-    await expect(role.json()).resolves.toMatchObject({ json: { deploymentPrimary: null } });
-
-    const send = await call(handler, actor, "threads/send", { botId: "bot-1", text: "hello" });
-    expect(send.status).toBe(400);
-    await expect(send.json()).resolves.toMatchObject({
-      json: { message: MODEL_REQUIRED_SEND_ERROR },
-    });
-  });
-
   it.each([false, true])(
     "shows a saved deployment model only while the deployment can run it (%s)",
     async (deploymentModelConfigured) => {
@@ -239,22 +218,6 @@ describe("model setup gate", () => {
     const role = await call(handler, actor, "models/role", { role: "main", scope: "account" });
     await expect(role.json()).resolves.toMatchObject({
       json: { deploymentPrimary: { provider: "anthropic", modelId: "claude-sonnet-5" } },
-    });
-  });
-
-  it("names host credentials while an admin's ignored model leaves the environment's running", async () => {
-    const { actor, handler } = modelGateDeps({
-      agentRuntime: "pi",
-      deploymentModelConfigured: true,
-      deploymentModelHostCredentials: true,
-      adminDeploymentModel: "credits",
-    });
-    const me = await call(handler, actor, "me", null);
-    await expect(me.json()).resolves.toEqual({
-      json: expect.objectContaining({
-        defaultProvider: "openrouter",
-        hostCredentialProvider: "openrouter",
-      }),
     });
   });
 

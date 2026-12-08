@@ -7,7 +7,7 @@
 
 ![Rakazo — AI teammates you actually own](./docs/readme-hero.png)
 
-Rakazo là AI agent mã nguồn mở cho các trợ lý chạy liên tục, tự lưu trữ trên máy của bạn. Rakazo có trên web, ứng dụng desktop Electron và di động. Bạn có thể dùng mô hình và nhà cung cấp máy tính của riêng mình, hoặc chạy toàn bộ hệ thống trên máy cục bộ.
+Rakazo là AI agent mã nguồn mở cho các trợ lý chạy liên tục, tự lưu trữ trên máy của bạn. Rakazo có trên web và di động. Bạn có thể dùng mô hình và nhà cung cấp máy tính của riêng mình, hoặc chạy toàn bộ hệ thống trên máy cục bộ.
 
 Tài liệu này là bản dịch tiếng Việt của [README tiếng Anh](./README.md). Các tài liệu được liên kết hiện chỉ có tiếng Anh. Xem thêm tại [rakazo.com](https://rakazo.com).
 
@@ -29,7 +29,7 @@ Bản cài mới dùng image `latest` (bản phát hành ổn định). Chi ti�
 
 ## Chạy trên máy chủ
 
-Trợ lý chạy liên tục khi backend nằm trên máy chủ. Dùng cùng trình cài đặt trên một VPS có 2 vCPU và 4 GB RAM, rồi kết nối từ ứng dụng desktop, di động hoặc trình duyệt.
+Trợ lý chạy liên tục khi backend nằm trên máy chủ. Dùng cùng trình cài đặt trên một VPS có 2 vCPU và 4 GB RAM, rồi kết nối từ ứng dụng di động hoặc trình duyệt.
 
 ```bash
 bash install-images.sh --prepare-only
@@ -37,11 +37,11 @@ bash install-images.sh --prepare-only
 bash install-images.sh
 ```
 
-Đặt HTTPS trước cổng 5173 (xem [self-host-production.md](./docs/self-host-production.md#public-single-vm-deployment)). Trong ứng dụng desktop, chọn **Existing instance** rồi nhập địa chỉ `https://`.
+Đặt HTTPS trước cổng 5173 (xem [self-host-production.md](./docs/self-host-production.md#public-single-vm-deployment)). Trong ứng dụng di động, chọn **Use a custom server** rồi nhập địa chỉ `https://`.
 
 ## Ngôn ngữ giao diện
 
-Để dùng tiếng Việt trên web hoặc ứng dụng desktop, chọn **Tiếng Việt** trong **Cài đặt (Settings) → Ngôn ngữ (Language)**. Trên ứng dụng di động, chọn trong **Tài khoản (Account) → Ngôn ngữ (Language)**.
+Để dùng tiếng Việt trên web, chọn **Tiếng Việt** trong **Cài đặt (Settings) → Ngôn ngữ (Language)**. Trên ứng dụng di động, chọn trong **Tài khoản (Account) → Ngôn ngữ (Language)**.
 
 ## Tài liệu
 

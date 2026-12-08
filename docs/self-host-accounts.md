@@ -53,8 +53,7 @@ The owner and admins invite people, change roles and remove members; the owner c
 removed member's spaces that nobody else uses pass to whoever removed them.
 
 SSO and SCIM create accounts but don't add anyone to an organization: invite them after their first
-sign-in. A self-hosted server has no seats or billing unless you
-[set it up](./self-host-billing.md).
+sign-in. A self-hosted server has no seats or billing.
 
 ## Email verification and sign-in codes
 

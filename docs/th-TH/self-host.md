@@ -142,7 +142,6 @@ home ของ bot ใน Compose mount เฉพาะไดเรกทอร�
 - [Log และการเฝ้าระวัง](../self-host-observability.md): log รายงานข้อผิดพลาด trace เหตุการณ์ความปลอดภัย และการแจ้งเตือน
 - [Audit log](../self-host-audit-log.md): ใครทำอะไรในแต่ละองค์กร ระยะเก็บรักษา การ export และการส่งต่อไป SIEM
 - [แอปและไคลเอนต์](../self-host-clients.md): แอปมือถือและเดสก์ท็อป push การอัปเดตไคลเอนต์ และการตั้งค่าหน้าเว็บ
-- [Billing](../self-host-billing.md): แพ็กเกจ Stripe และเครดิตโมเดลแบบไม่บังคับ
 - [เครือข่ายที่ถูกจำกัด](../self-host-restricted-network.md): mirror เมื่อการดาวน์โหลดถูกบล็อก
 
 ## คำสั่งผู้ดูแล

@@ -636,48 +636,6 @@ describePages("pages", () => {
     expect(revisionCalls).toHaveBeenCalledTimes(dispatched);
 
     await allow(reviewer);
-    const { id: creditCommentId } = await rpc<{ id: string }>(
-      app,
-      reviewer,
-      "pageReviews/comment",
-      {
-        pageId,
-        submissionId: randomUUID(),
-        version: 1,
-        section: "Consent fixture",
-        body: "Check the timing.",
-      },
-    );
-    const creditRequest = await db().pageRevisionRequest.create({
-      data: {
-        commentId: creditCommentId,
-        requesterId: reviewerId,
-        consentSpaceId: stored.spaceId,
-        grantId: grant.id,
-      },
-    });
-    const { modelCreditsEnabled } = await db().deploymentSettings.findUniqueOrThrow({
-      where: { id: "default" },
-    });
-    try {
-      await db().deploymentSettings.update({
-        where: { id: "default" },
-        data: { modelCreditsEnabled: true },
-      });
-      await jobs.enqueue(pageRevisionJob(creditRequest.id));
-      await vi.waitFor(async () => {
-        const row = await db().pageRevisionRequest.findUniqueOrThrow({
-          where: { id: creditRequest.id },
-        });
-        expect(row.status).toBe("failed");
-      });
-      expect(revisionCalls).toHaveBeenCalledTimes(dispatched);
-    } finally {
-      await db().deploymentSettings.update({
-        where: { id: "default" },
-        data: { modelCreditsEnabled },
-      });
-    }
     revisionCalls.mockResolvedValueOnce(page("Consented revision"));
     expect(
       (

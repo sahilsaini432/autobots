@@ -16,25 +16,6 @@ export const EMAIL_COPY_KEYS = {
     closing: [],
     signature: [],
   },
-  referral: {
-    subject: [],
-    body: ["weeks"],
-    link: [],
-    afterLink: [],
-    signature: [],
-  },
-  "model-credit": {
-    subject: [],
-    intro: [],
-    button: [],
-    connect: [],
-  },
-  "agent-import": {
-    subject: [],
-    intro: ["assistants"],
-    other: [],
-    button: [],
-  },
   "plugin-approved": {
     subject: ["plugin_name"],
     thanks: ["plugin_name"],

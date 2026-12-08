@@ -187,7 +187,7 @@ describe("paid service search", () => {
       if (name === "unreachable") throw new Error("Service unavailable");
       return name === "maps.places" ? maps : null;
     });
-    const paid = paidServiceSource(provider, context, async () => false);
+    const paid = paidServiceSource(provider, context);
     const { result } = await findTools(
       { deferred: [], search: (request) => searchToolSources([paid], request) },
       { names: ["maps.places", "absent", "unreachable"] },
@@ -234,7 +234,6 @@ describe("paid service search", () => {
         },
       },
       context,
-      async () => false,
     );
     expect((await source.find(["Page Capture"])).hits).toMatchObject([
       { id: "route-17", name: "Page Capture", next: "service_call" },

@@ -14,7 +14,7 @@ Rakazo is an open source, self-hosted alternative to Grok Bot.
 Give each AI bot a job. Each one has its own memory, routines, apps, and computer. Run it on your
 own machine, with the model you choose.
 
-Use it on the [web](https://app.rakazo.com), [desktop](https://rakazo.com/download/), [iPhone](https://apps.apple.com/app/rakazo/id6801531099), and
+Use it on the [web](https://app.rakazo.com), [iPhone](https://apps.apple.com/app/rakazo/id6801531099), and
 [Android](https://play.google.com/store/apps/details?id=com.rakazo.app).
 
 It is also an alternative to Meta Muse, OpenAI Dots, Instinct, OpenClaw, Hermes Agent, and Claude
@@ -32,7 +32,7 @@ Learn more at [rakazo.com](https://rakazo.com).
 - Group chats
 - Delegation and subagents
 - Builds dashboards and docs you can share by link
-- Voice chat and calls
+- Voice chat
 - Any model, with your own keys
 - Thousands of app integrations, plus MCP
 
@@ -91,7 +91,7 @@ Gmail, Slack, GitHub, Notion, Linear and thousands more, plus your own MCP serve
 
 ### On every device
 
-Web, desktop, iPhone, iPad, and Android, all talking to the same server.
+Web, iPhone, iPad, and Android, all talking to the same server.
 
 <img src="./docs/screenshots/readme/mobile.png" alt="The bot list and a chat on iPhone" width="100%">
 
@@ -131,7 +131,7 @@ For an agent-assisted install, use [SETUP_PROMPT.md](./SETUP_PROMPT.md).
 ## Run on a server
 
 Bots stay on when the backend runs on a server. Use the same installer on a VPS with 2 vCPUs and
-4 GB of RAM, then connect from the desktop app, the mobile app, or a browser.
+4 GB of RAM, then connect from the mobile app or a browser.
 
 ```bash
 bash install-images.sh --prepare-only
@@ -140,7 +140,7 @@ bash install-images.sh
 ```
 
 Put HTTPS in front of port 5173; [docs/self-host-production.md](./docs/self-host-production.md#public-single-vm-deployment)
-covers the Caddy setup and host hardening. In the desktop app choose **Existing instance** and enter
+covers the Caddy setup and host hardening. In the mobile app choose **Use a custom server** and enter
 the `https://` address.
 
 Or [deploy on Railway](https://railway.com/new/template/rakazo-template) ([setup guide](./infra/railway/README.md))
@@ -179,9 +179,7 @@ returned by the API.
 
 Paid data services (map places, search results, work emails, profiles, SEO data) are optional too.
 Set `PAID_SERVICES_PROVIDER=treg` and `PAID_SERVICES_API_KEY` to an org-scoped
-[Treg](https://treg.to) token, and bots can find and call them on the deployment's account. When
-model credits are on, each call is charged to the organization's credits at the provider's cost
-plus 20%.
+[Treg](https://treg.to) token, and bots can find and call them on the deployment's account.
 
 ```bash
 pnpm install
@@ -259,6 +257,7 @@ Workspace exports reject files above 64 MiB without truncating them. Set `RAILWA
 ## Mobile
 
 The Expo app is a client of the same Rakazo API used by the web app.
+Mobile build and release instructions live in [docs/mobile-release.md](./docs/mobile-release.md).
 
 ## UI language
 
@@ -271,7 +270,7 @@ Português (Brasil), 简体中文, 繁體中文, Español, Русский, Fran�
 ## Development
 
 ```text
-apps/       web, api, worker, mobile, and public website
+apps/       web, api, worker, mobile, and cli
 packages/   domain, contracts, persistence, adapters, UI, and test tooling
 infra/      local services and computer images
 docs/       architecture, operations, and release guides
@@ -311,7 +310,6 @@ Chinese guides cover [self-hosting](./docs/zh-CN/self-host.md), [models](./docs/
 - [Logs and monitoring](./docs/self-host-observability.md)
 - [Audit log](./docs/self-host-audit-log.md)
 - [Apps and clients](./docs/self-host-clients.md)
-- [Billing](./docs/self-host-billing.md)
 - [Computer runtime and isolation](./docs/computer-runtime.md)
 - [Mobile releases](./docs/mobile-release.md)
 - [Bots that manage bots](./docs/fleet-management.md)
@@ -342,7 +340,7 @@ Chinese guides cover [self-hosting](./docs/zh-CN/self-host.md), [models](./docs/
 
 - TypeScript
 - React 19, Vite, and Tailwind CSS
-- Electron and Expo
+- Expo
 - Hono and oRPC
 - PostgreSQL and Prisma
 - Better Auth

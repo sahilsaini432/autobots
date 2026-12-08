@@ -297,9 +297,6 @@ dbTests("moving Spaces between installs", { timeout: 180_000 }, () => {
         acceptedByUserId: ids.b,
       },
     });
-    await old.billingAccount.create({
-      data: { organizationId, customerId: `customer-${organizationId}` },
-    });
     const task = await current.task.create({
       data: {
         spaceId: seeded.team,
@@ -808,19 +805,14 @@ dbTests("moving Spaces between installs", { timeout: 180_000 }, () => {
       await source.space.count({ where: { id: { in: [seeded.team, seeded.defaultSpace] } } }),
     ).toBe(0);
     expect(await source.spaceInvite.count({ where: { spaceId: seeded.team } })).toBe(0);
-    // Its billing record keeps the organization, with its members, on the source.
-    expect(await source.organization.count({ where: { id: seeded.organization } })).toBe(1);
-    expect(
-      await source.billingAccount.count({ where: { organizationId: seeded.organization } }),
-    ).toBe(1);
+    // Nothing the source keeps names the organization, so it leaves with its Spaces.
+    expect(await source.organization.count({ where: { id: seeded.organization } })).toBe(0);
     expect(
       await source.organizationModelConnection.count({ where: { id: seeded.modelConnection } }),
-    ).toBe(1);
-    expect(end.followUps).toMatchObject({
-      "Organizations `delete-source` keeps on the source, because its billing records name them": [
-        seeded.organization,
-      ],
-    });
+    ).toBe(0);
+    expect(Object.keys(end.followUps ?? {})).not.toContain(
+      "Organizations `delete-source` keeps on the source, because its billing records name them",
+    );
     expect(await source.space.count({ where: { id: seeded.elsewhere } })).toBe(1);
     expect(await source.user.count({ where: { id: { in: Object.values(ids) } } })).toBe(6);
     expect(await source.paymentWallet.count({ where: { userId: ids.a } })).toBe(1);

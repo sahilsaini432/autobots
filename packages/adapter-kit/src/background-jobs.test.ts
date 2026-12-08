@@ -60,22 +60,14 @@ function handlers(): BackgroundJobHandlers {
     "purchase.poll": vi.fn(async () => undefined),
     "media.poll": vi.fn(async () => undefined),
     "push.receipt": vi.fn(async () => undefined),
-    "email.lifecycle": vi.fn(async () => undefined),
   };
 }
 
 describe("background job contracts", () => {
-  it("acknowledges a queued reminder retired by a newer release without sending it", async () => {
-    const target = handlers();
+  it("acknowledges a queued email job retired by a newer release", async () => {
     await expect(
-      dispatchBackgroundJob(target, "email.lifecycle", {
-        kind: "model-connection",
-        organizationId: "organization-1",
-        userId: "user-1",
-        message: { subject: "Test subject", text: "Test body" },
-      }),
+      dispatchBackgroundJob(handlers(), "email.lifecycle", { kind: "model-connection" }),
     ).resolves.toBeUndefined();
-    expect(target["email.lifecycle"]).not.toHaveBeenCalled();
   });
 
   it("validates and dispatches captured memory cleanup with native retry limits", async () => {

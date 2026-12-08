@@ -13,7 +13,7 @@ Rakazo は、Grok Bot のオープンソースかつセルフホスト可能な�
 
 AI ボットごとに仕事を任せましょう。それぞれがメモリ、ルーティン、アプリ、コンピューターを持ちます。自分のマシンで、好きなモデルを使って動かせます。
 
-[Web](https://app.rakazo.com)、[デスクトップ](https://rakazo.com/download/)、[iPhone](https://apps.apple.com/app/rakazo/id6801531099)、
+[Web](https://app.rakazo.com)、[iPhone](https://apps.apple.com/app/rakazo/id6801531099)、
 [Android](https://play.google.com/store/apps/details?id=com.rakazo.app) で利用できます。
 
 Meta Muse、OpenAI Dots、Instinct、OpenClaw、Hermes Agent、Claude Duet の代替ツールでもあります。
@@ -32,7 +32,7 @@ Meta Muse、OpenAI Dots、Instinct、OpenClaw、Hermes Agent、Claude Duet の�
 - グループチャット
 - 委任とサブエージェント
 - リンクで共有できるダッシュボードやドキュメントの作成
-- 音声チャットと通話
+- 音声チャット
 - 任意のモデルを自分のキーで利用
 - 数千のアプリ連携と MCP
 
@@ -91,7 +91,7 @@ Gmail、Slack、GitHub、Notion、Linear など数千のアプリに加え、自
 
 ### すべてのデバイスで
 
-Web、デスクトップ、iPhone、iPad、Android が同じサーバーにつながります。
+Web、iPhone、iPad、Android が同じサーバーにつながります。
 
 <img src="./docs/screenshots/readme/mobile.png" alt="iPhone のボット一覧とチャット" width="100%">
 
@@ -129,7 +129,7 @@ bash install-images.sh
 ## サーバーで動かす
 
 バックエンドをサーバーで動かすと、ボットは常に稼働し続けます。VPS でも同じインストーラーを使い、
-デスクトップアプリ、モバイルアプリ、またはブラウザーから接続します。
+モバイルアプリまたはブラウザーから接続します。
 
 ```bash
 bash install-images.sh --prepare-only
@@ -138,8 +138,8 @@ bash install-images.sh
 ```
 
 ポート 5173 の前段に HTTPS を置いてください。Caddy の設定とホストの堅牢化については
-[docs/self-host-production.md](./docs/self-host-production.md#public-single-vm-deployment) で説明しています。デスクトップアプリでは
-**Existing instance**（既存のインスタンス）を選び、`https://` のアドレスを入力します。
+[docs/self-host-production.md](./docs/self-host-production.md#public-single-vm-deployment) で説明しています。モバイルアプリでは
+**Use a custom server**（カスタムサーバーを使う）を選び、`https://` のアドレスを入力します。
 
 または [Railway にデプロイ](https://railway.com/new/template/rakazo-template)することもできます。[Railway セットアップガイド](./infra/railway/README.md)を参照してください。
 
@@ -174,8 +174,7 @@ API から返されることはありません。
 
 有料データサービス（地図の店舗情報、検索結果、勤務先メールアドレス、プロフィール、SEO データ）も任意です。
 `PAID_SERVICES_PROVIDER=treg` と、組織用の [Treg](https://treg.to) トークンを入れた `PAID_SERVICES_API_KEY` を設定すると、
-ボットがデプロイ側のアカウントでそれらを検索して呼び出せます。モデルクレジットが有効な場合、各呼び出しは
-提供元の費用に 20% を加えた額が組織のクレジットから差し引かれます。
+ボットがデプロイ側のアカウントでそれらを検索して呼び出せます。
 
 ```bash
 docker compose --env-file .env \
@@ -228,66 +227,22 @@ Railway のサンドボックス利用は従量課金です。
 `asia-southeast1-eqsg3a`）を設定してください。稼働中のコンピューターは次回の起動時に移動します。
 ワークスペースのエクスポートでは、64 MiB を超えるファイルは切り詰めずに拒否します。この上限は `RAILWAY_MAX_WORKSPACE_FILE_BYTES` で変更できます。
 
-## デスクトップとモバイル
+## モバイル
 
-Electron アプリと Expo アプリは、Web アプリと同じ Rakazo API を使うクライアントです。
-
-開発用スタックを起動した状態で、次のコマンドで Electron を起動します。
-
-```bash
-pnpm --filter @rakazo/desktop dev
-```
-
-初回起動時、デスクトップアプリは Rakazo をこのコンピューターで動かすか、既存のサーバーに接続するかを
-尋ねます。**This computer**（このコンピューター）は、macOS 26 以降の Apple シリコン搭載 Mac で、
-ビルドにサーバーバンドルが含まれていれば Docker なしで動作します。新規セットアップではこの方式を使い、
-必要なサーバーとコンピューターランタイムをアプリがダウンロードします。既存の Docker スタックがある場合は、
-Docker の稼働中に移行を提案します。**Keep Docker** を選ぶと Docker を使い続けます。
-
-その他のビルドやプラットフォームでは、アプリのデータディレクトリに Docker Compose で公開イメージを
-インストールして起動します（`infra/compose/install-images.sh` と同じファイルを使います）。この方式には Docker Desktop、
-OrbStack、Docker Engine のいずれかが必要です。未インストールの場合はダウンロードリンクを案内します。
-インストール済みのビルドはイメージタグを自身のバージョンに固定し、パッケージ化されていないビルドは `edge` を取得します。
-
-`pnpm dev` を実行している開発者は、代わりに **Existing instance**（既存のインスタンス）を選び `http://127.0.0.1:5173` を指定してください。公開サーバーは
-HTTPS を使う必要があります。HTTP はループバックとプライベート LAN のアドレスでのみ受け付けます（リンクローカルは除く）。
-アプリは保存前に Rakazo のヘルスチェックエンドポイントを確認し、以降の起動ではそのインスタンスに直接接続します。
-Docker スタックはアプリを終了しても動き続けますが、Docker を使わないサーバーはアプリとともに停止します。
-アプリケーションメニューの **Quit and Stop Bots**（終了してボットを停止）は管理対象のスタックを停止してアプリを終了します。別のサーバーに切り替えた場合もスタックは停止します。
-
-Linux では、デスクトップアプリは AppImage として配布されており、FUSE 2（`libfuse.so.2`）が必要です。Fedora Silverblue や
-Ubuntu 24.04 など、FUSE 3 しか含まないディストリビューションでは
-`dlopen(): error loading libfuse.so.2` と表示されます。FUSE 2 ライブラリ（Fedora では `fuse-libs`、
-Ubuntu 24.04 では `libfuse2t64`、それ以前の Ubuntu や Debian では `libfuse2`）をインストールするか、FUSE を使わずに
-AppImage を実行してください。
-
-```bash
-chmod +x Rakazo-*.AppImage
-./Rakazo-*.AppImage --appimage-extract-and-run
-```
-
-**This computer** の Docker 方式は `docker` CLI を探し、Podman は検出しません。`compose` コマンドに対応した別の
-Docker 互換 CLI を試すには、アプリを起動する前に `RAKAZO_DOCKER_BINARY` にそのパスを設定してください。
-
-接続先を変えるには、アプリケーションメニューの **Change Rakazo Server…**（Rakazo サーバーを変更）を使います。保存せずに
-そのウィンドウを閉じると、以前のインスタンスに戻ります。開発の自動化では、`RAKAZO_WEB_URL` を設定すると
-保存済みのインスタンスを変えずにシェルの接続先を変更でき、`RAKAZO_FORCE_SETUP=1` を設定するとセットアップを
-再実行できます。
-
+Expo アプリは、Web アプリと同じ Rakazo API を使うクライアントです。
 モバイルのビルドとリリースの手順は [docs/mobile-release.md](./docs/mobile-release.md) にあります。
 
 ## UI の言語
 
-Web（および Electron 内）の UI は、**Settings → Language**（設定 → 言語）で English、Deutsch、한국어、Türkçe、हिन्दी、
+Web の UI は、**Settings → Language**（設定 → 言語）で English、Deutsch、한국어、Türkçe、हिन्दी、
 Português (Brasil)、简体中文、繁體中文、Español、Русский、Français、עברית、Nederlands、日本語、Polski、ไทย、Tiếng Việtに対応しています。
 Expo アプリでも **Account → Language**（アカウント → 言語）で同じ 17 言語を選べます。
 保存された選択がない場合は、デバイスの言語または `EXPO_PUBLIC_DEFAULT_UI_LOCALE` が最初のカタログを決めます。
-Electron ネイティブのセットアップ画面とメニューも Web UI と同じ言語に対応し、アプリで保存した言語（初回起動時はシステムの言語）を使います。
 
 ## 開発
 
 ```text
-apps/       web, api, worker, desktop, mobile, and public website
+apps/       web, api, worker, mobile, and cli
 packages/   domain, contracts, persistence, adapters, UI, and test tooling
 infra/      local services and computer images
 docs/       architecture, operations, and release guides
@@ -311,7 +266,6 @@ pnpm test:e2e
 - [セルフホストのシークレット](./docs/self-host-secrets.md)
 - [コンピューターのランタイムと分離](./docs/computer-runtime.md)
 - [モバイルのリリース](./docs/mobile-release.md)
-- [パフォーマンステスト](./docs/performance.md)
 - [ボットを管理するボット](./docs/fleet-management.md)
 
 ## Rakazo と他製品の比較
@@ -337,7 +291,7 @@ pnpm test:e2e
 
 - TypeScript
 - React 19、Vite、Tailwind CSS
-- Electron、Expo
+- Expo
 - Hono、oRPC
 - PostgreSQL、Prisma
 - Better Auth

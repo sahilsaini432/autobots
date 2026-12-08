@@ -14,7 +14,7 @@ import {
   toComputerRef,
 } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
-import { ClientError, stoppedComputer } from "@rakazo/core";
+import { stoppedComputer } from "@rakazo/core";
 import type { HeldLease, PrismaClient } from "@rakazo/db";
 import {
   assertLeaseHeld,
@@ -28,14 +28,12 @@ import {
   recordComputerRunEnd,
   releaseSpaceDeletionClaim,
   renewSpaceDeletionClaim,
-  runAsSystem,
   SPACE_DELETION_CLAIM_TIMEOUT_MS,
   SpaceDeletionInProgressError,
   withLease,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { rehomeItemsLeaving } from "./name-claims.js";
-import type { afterSpaceDeparture } from "./space-departure.js";
 
 /** Bound for one bot or sandbox teardown. Providers may ignore the abort signal, so without a
  * deadline a hung destroy would keep the lease renewed forever and block recovery. */

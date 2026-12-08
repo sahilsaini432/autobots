@@ -2,7 +2,6 @@ import { hostname } from "node:os";
 import type {
   AgentRuntime,
   ArtifactStore,
-  BackgroundJobPayloads,
   ConnectorProvider,
   JobPublisher,
   JobQueueOrder,
@@ -49,12 +48,7 @@ import { createMessagingContextLoader } from "../../messaging/messaging-context.
 import { MessagingDelivery } from "../../messaging/messaging-delivery.js";
 import { TeamChat } from "../../messaging/team-chat/team-chat.js";
 import { ModelTeamChatEngagementJudge } from "../../messaging/team-chat/team-chat-judge.js";
-import { modelCreditUsageLookup } from "../../model-credits/routing.js";
-import { createModelCreditReconciler } from "../../models/credits/model-credit-reconciler.js";
-import {
-  deploymentModelUsageLookup,
-  resolveDeploymentModel,
-} from "../../models/deployment-model.js";
+import { resolveDeploymentModel } from "../../models/deployment-model.js";
 import { ExpoPushProvider } from "../../notifications/expo-push.js";
 import { createPageRevisions } from "../../pages/page-revision.js";
 import { reconcilePurchases } from "../../payments/purchase-poll.js";
@@ -298,17 +292,9 @@ export function createRunRuntime(
     messaging?: MessagingSurface;
     /** Whether a connected workspace still has its bot installed. */
     isMessagingInstallationActive?: (installationId: string) => Promise<boolean>;
-    /** Answers the lifecycle-mail job where account mail is configured. */
-    lifecycleEmail?: (job: BackgroundJobPayloads["email.lifecycle"]) => Promise<void>;
   },
 ) {
-  const {
-    messaging,
-    isMessagingInstallationActive,
-    lifecycleEmail,
-    pageRevisionRuntime,
-    ...executorDeps
-  } = deps;
+  const { messaging, isMessagingInstallationActive, pageRevisionRuntime, ...executorDeps } = deps;
   const runtime = cliModelRuntime(env, deps.runtime, deps);
   const messagingDelivery = messaging
     ? new MessagingDelivery({
@@ -411,7 +397,6 @@ export function createRunRuntime(
     paymentWallet: deps.paymentWallet,
     mediaGeneration: deps.mediaGeneration,
     maxUploadSizeBytes: env.maxUploadSizeBytes,
-    lifecycleEmail,
     taskCallbackRootKey: taskCallbackRootKey(env.encryptionKey),
   });
   return { runtime, executor, jobHandlers, messagingDelivery, teamChat, pageRevisions };
@@ -457,16 +442,7 @@ export function createRunReconciler(
             await teamChat.sweepStalled();
           }
         : undefined,
-    reconcileModelCredits: createModelCreditReconciler({
-      prisma,
-      lookup: deploymentModelUsageLookup(),
-      lookupForOffering: (offering) => modelCreditUsageLookup(prisma, deps.secretStore, offering),
-    }),
-    reconcileStrategicInitiatives: createStrategicInitiativeReconciler({
-      prisma,
-      jobs,
-      billingEnabled: deps.billingEnabled,
-    }),
+    reconcileStrategicInitiatives: createStrategicInitiativeReconciler({ prisma, jobs }),
     reconcileCloudAgents: () =>
       reconcileCloudAgents({ prisma, jobs, cloudAgent, userCloudAgents: deps.userCloudAgents }),
     reconcilePurchases: () => reconcilePurchases({ prisma, jobs, paymentWallet }),

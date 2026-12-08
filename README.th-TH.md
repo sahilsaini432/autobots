@@ -7,7 +7,7 @@
 
 ![Rakazo — AI teammates you actually own](./docs/readme-hero.png)
 
-Rakazo เป็น AI agent โอเพนซอร์สสำหรับ bot ที่ทำงานต่อเนื่องและผู้ช่วยที่ self-host บนเครื่องคุณ มีบนเว็บ เดสก์ท็อป Electron และมือถือ นำโมเดลและ computer provider มาเองหรือรันทั้งสแต็ก local ได้
+Rakazo เป็น AI agent โอเพนซอร์สสำหรับ bot ที่ทำงานต่อเนื่องและผู้ช่วยที่ self-host บนเครื่องคุณ มีบนเว็บและมือถือ นำโมเดลและ computer provider มาเองหรือรันทั้งสแต็ก local ได้
 
 รายละเอียดเพิ่มที่ [rakazo.com](https://rakazo.com)
 
@@ -29,7 +29,7 @@ bash install-images.sh
 
 ## รันบนเซิร์ฟเวอร์
 
-bot ทำงานต่อเมื่อ backend รันบนเซิร์ฟเวอร์ ใช้ installer เดียวกันบน VPS แล้วเชื่อมจากเดสก์ท็อป มือถือ หรือเบราว์เซอร์
+bot ทำงานต่อเมื่อ backend รันบนเซิร์ฟเวอร์ ใช้ installer เดียวกันบน VPS แล้วเชื่อมจากมือถือหรือเบราว์เซอร์
 
 ```bash
 bash install-images.sh --prepare-only
@@ -37,11 +37,11 @@ bash install-images.sh --prepare-only
 bash install-images.sh
 ```
 
-ใส่ HTTPS หน้า port 5173 ในแอปเดสก์ท็อปเลือก **Existing instance** แล้วใส่ที่อยู่ `https://`
+ใส่ HTTPS หน้า port 5173 ในแอปมือถือเลือก **Use a custom server** แล้วใส่ที่อยู่ `https://`
 
 ## ภาษา UI
 
-หากต้องการใช้ภาษาไทยบนเว็บหรือในแอปเดสก์ท็อป ให้เลือก **ไทย** ใน **ตั้งค่า (Settings) → Language**
+หากต้องการใช้ภาษาไทยบนเว็บ ให้เลือก **ไทย** ใน **ตั้งค่า (Settings) → Language**
 
 ## เอกสาร
 

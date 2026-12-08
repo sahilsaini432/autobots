@@ -3,7 +3,6 @@
 import type * as CoreModule from "@rakazo/core";
 import { CALL_HANG_UP_WAIT_MS } from "@rakazo/core";
 import type { ReactNode } from "react";
-import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
