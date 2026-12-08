@@ -236,9 +236,6 @@ importers:
       '@types/node':
         specifier: 24.19.2
         version: 24.19.2
-      cross-env:
-        specifier: 10.1.0
-        version: 10.1.0
       esbuild:
         specifier: 0.28.2
         version: 0.28.2
@@ -533,9 +530,6 @@ importers:
       '@lingui/babel-plugin-lingui-macro':
         specifier: 6.12.0
         version: 6.12.0(@babel/core@7.29.13(supports-color@8.1.1))
-      '@lingui/cli':
-        specifier: 6.12.0
-        version: 6.12.0(esbuild@0.28.2)(rolldown@1.2.19)(supports-color@8.1.1)
       '@lingui/conf':
         specifier: 6.12.0
         version: 6.12.0
@@ -844,9 +838,6 @@ importers:
       '@alicloud/openapi-core':
         specifier: 1.0.9
         version: 1.0.9(supports-color@8.1.1)
-      '@aws-sdk/client-kms':
-        specifier: 3.1164.0
-        version: 3.1164.0
       '@aws-sdk/client-s3':
         specifier: 3.1164.0
         version: 3.1164.0
@@ -1006,9 +997,6 @@ importers:
       sharp:
         specifier: 0.35.5
         version: 0.35.5(@types/node@24.19.2)
-      smol-toml:
-        specifier: 1.9.1
-        version: 1.9.1
       typebox:
         specifier: 1.4.6
         version: 1.4.6
@@ -1670,10 +1658,6 @@ packages:
 
   '@aws-sdk/client-bedrock-runtime@3.1127.0':
     resolution: {integrity: sha512-IDl/lrPb90aH+pZFHGNDmgH9nAUQj5PlZH1sJ3w7RikctyjHSnY3oNjZhrLoaBoQn/rNK0zsP6OHEqEhj2tdLA==}
-    engines: {node: '>=20.0.0'}
-
-  '@aws-sdk/client-kms@3.1164.0':
-    resolution: {integrity: sha512-NNkfK3LPd9KeL5leHFq7pGCt1x2wziz9iGs8fSy5eA/jsgFFHADJJitRoLChtOwZFx7hpjxZNTqtn4YO9LIFyQ==}
     engines: {node: '>=20.0.0'}
 
   '@aws-sdk/client-s3@3.1164.0':
@@ -11052,10 +11036,6 @@ packages:
     resolution: {integrity: sha512-94hK0Hh8rPqQl2xXc3HsaBoOXKV20MToPkcXvwbISWLEs+64sBq5kFgn2kJDHb1Pry9yrP0dxrCI9RRci7RXKg==}
     engines: {node: '>= 6.0.0', npm: '>= 3.0.0'}
 
-  smol-toml@1.9.1:
-    resolution: {integrity: sha512-j7WyPdf0CJoutMzMoPLF/bVXHtKZIT9Rb4eGeEbWw8X2t5oirjPgpL+OpaENZrILYaXqYwnVH+qgUwVbl+pUJQ==}
-    engines: {node: '>= 18'}
-
   socket.io-adapter@2.5.8:
     resolution: {integrity: sha512-6Oy52pbg+kvdCVvjcN+FnY7BvxZ7cIHNScbvztT/It5d0vbwoJoVZmF2gjJmnV0/4WlXRfG15zc45ySk9Ah8bw==}
 
@@ -12260,17 +12240,6 @@ snapshots:
       '@smithy/core': 3.38.1
       '@smithy/fetch-http-handler': 5.8.0
       '@smithy/node-http-handler': 4.12.1
-      '@smithy/types': 4.19.0
-      tslib: 2.8.1
-
-  '@aws-sdk/client-kms@3.1164.0':
-    dependencies:
-      '@aws-sdk/core': 3.980.1
-      '@aws-sdk/credential-provider-node': 3.972.94
-      '@aws-sdk/types': 3.975.0
-      '@smithy/core': 3.38.1
-      '@smithy/fetch-http-handler': 5.8.0
-      '@smithy/node-http-handler': 4.14.1
       '@smithy/types': 4.19.0
       tslib: 2.8.1
 
@@ -23339,8 +23308,6 @@ snapshots:
   sm3@1.0.3: {}
 
   smart-buffer@4.2.0: {}
-
-  smol-toml@1.9.1: {}
 
   socket.io-adapter@2.5.8(supports-color@8.1.1):
     dependencies:
