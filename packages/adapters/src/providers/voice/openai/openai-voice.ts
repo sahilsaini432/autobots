@@ -1,8 +1,6 @@
 import type {
   AdapterContext,
   AdapterDescriptor,
-  RealtimeVoiceSession,
-  RealtimeVoiceSessionRequest,
   SpeechClip,
   VoiceCapabilities,
   VoiceInfo,
@@ -23,7 +21,6 @@ import {
   voiceRequestError,
 } from "../../../voice/voice-http.js";
 import type { VoiceProviderDefinition } from "../../../voice/voice-provider-descriptor.js";
-import { openOpenAIRealtimeSession } from "./openai-realtime.js";
 
 const API = "https://api.openai.com/v1";
 const TTS_MODEL = "gpt-4o-mini-tts";
@@ -51,7 +48,7 @@ export class OpenAIVoiceProvider implements VoiceProvider {
       id: "openai",
       contractVersion: "1",
       adapterVersion: "0.1.0",
-      capabilities: { catalog: true, synthesize: true, transcribe: true, realtime: true },
+      capabilities: { catalog: true, synthesize: true, transcribe: true },
     };
   }
 
@@ -155,13 +152,6 @@ export class OpenAIVoiceProvider implements VoiceProvider {
           }
         : {}),
     };
-  }
-
-  openRealtimeSession(
-    request: RealtimeVoiceSessionRequest,
-    context: AdapterContext,
-  ): Promise<RealtimeVoiceSession> {
-    return openOpenAIRealtimeSession(request, context);
   }
 }
 

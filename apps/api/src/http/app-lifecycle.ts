@@ -6,10 +6,8 @@ type UpgradeListener = (request: IncomingMessage, socket: Duplex, head: Buffer) 
 export interface AppLifecycle {
   awaitIdle?: () => Promise<void>;
   backgroundFailures?: () => Array<{ name: string; count: number }>;
-  /** Node `upgrade` listener for desktop device and phone call sockets; absent when both are off. */
+  /** Node `upgrade` listener for desktop device sockets; absent when user devices are off. */
   handleUpgrade?: UpgradeListener;
-  /** The same for the inbound-only listener: phone call audio alone. */
-  handleInboundUpgrade?: UpgradeListener;
   /**
    * Stops this process. With `letRunsFinish`, the runs it is executing first end their turn, for
    * up to RUN_DRAIN_MS, while it claims nothing new; otherwise, or when a later stop arrives

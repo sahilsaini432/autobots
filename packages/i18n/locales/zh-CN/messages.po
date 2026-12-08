@@ -2059,10 +2059,6 @@ msgstr "休眠中"
 msgid "Assign an MCP server to this bot first"
 msgstr "请先为此 Bot 分配 MCP 服务器"
 
-#: packages/i18n/src/phone-call.ts
-msgid "Assistant"
-msgstr "助手"
-
 #: packages/i18n/src/cron.ts
 msgid "at {time}"
 msgstr "{time}"
@@ -2550,22 +2546,6 @@ msgstr "通话"
 msgid "Call back"
 msgstr "回拨"
 
-#: packages/i18n/src/phone-call.ts
-msgid "Call ended"
-msgstr "通话已结束"
-
-#: packages/i18n/src/phone-call.ts
-msgid "Call ended · {minutes} min"
-msgstr "通话已结束 · {minutes} 分钟"
-
-#: packages/i18n/src/phone-call.ts
-msgid "Call ended · {total} sec"
-msgstr "通话已结束 · {total} 秒"
-
-#: packages/i18n/src/phone-call.ts
-msgid "Call failed"
-msgstr "通话失败"
-
 #: apps/mobile/app/(settings)/voice.tsx
 msgid "Call greeting"
 msgstr "通话问候语"
@@ -2573,12 +2553,6 @@ msgstr "通话问候语"
 #: apps/mobile/app/(settings)/voice.tsx
 msgid "Call sounds"
 msgstr "通话提示音"
-
-#. placeholder {0}: block.toLabel
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
-msgid "Call to {0}"
-msgstr "呼叫 {0}"
 
 #. placeholder {0}: call.botName
 #: apps/web/src/components/call/CallCard.tsx
@@ -2590,7 +2564,6 @@ msgid "Calling you…"
 msgstr "正在呼叫你…"
 
 #: apps/web/src/components/call/CallCard.tsx
-#: packages/i18n/src/phone-call.ts
 msgid "Calling…"
 msgstr "正在呼叫…"
 
@@ -2659,7 +2632,6 @@ msgstr "无法读取图像"
 #: apps/mobile/app/space-members.tsx
 #: apps/mobile/components/bots/profile-edit-dialog.tsx
 #: apps/mobile/components/cards/AskActions.tsx
-#: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/mobile/components/computers/computer-home-versions.tsx
 #: apps/mobile/components/computers/computer-maintenance-actions.tsx
 #: apps/mobile/components/computers/computer-size-row.tsx
@@ -4277,11 +4249,6 @@ msgstr "无法复制 Bot"
 msgid "Could not enable tools"
 msgstr "无法启用工具"
 
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
-msgid "Could not end the call"
-msgstr "无法结束通话"
-
 #: apps/mobile/lib/thread/chat-export.ts
 #: apps/web/src/pages/shell/chat/chat-context-menu.tsx
 msgid "Could not export chat"
@@ -4565,8 +4532,6 @@ msgstr "无法加载此文件。"
 msgid "Could not load this page."
 msgstr "无法加载此页面。"
 
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 #: apps/web/src/pages/shell/meetings/meeting-transcript.tsx
 msgid "Could not load transcript"
 msgstr "无法加载文字记录"
@@ -5001,11 +4966,6 @@ msgstr "无法发送重置邮件"
 #: apps/web/src/lib/calls/call-session.ts
 msgid "Could not send that"
 msgstr "无法发送"
-
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
-msgid "Could not send the message"
-msgstr "无法发送消息"
 
 #: apps/mobile/components/media/audio-attachment.tsx
 #: apps/mobile/components/media/video-attachment.tsx
@@ -6299,19 +6259,9 @@ msgstr "已启用的模型"
 msgid "Enabled routine \"{name}\""
 msgstr "已启用例行任务“{name}”"
 
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
-msgid "End call"
-msgstr "结束通话"
-
 #: apps/mobile/components/routines/routine-end-date.tsx
 msgid "End date"
 msgstr "结束日期"
-
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
-msgid "End this call?"
-msgstr "结束此通话？"
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "End user ID"
@@ -7123,9 +7073,7 @@ msgstr "隐藏键盘"
 msgid "Hide password"
 msgstr "隐藏密码"
 
-#: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/call/VoiceChatCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 msgid "Hide transcript"
 msgstr "隐藏文字记录"
 
@@ -7319,10 +7267,6 @@ msgstr "已导入"
 #: apps/web/src/pages/shell/bots/bot-export-picker.tsx
 msgid "Importing…"
 msgstr "正在导入…"
-
-#: packages/i18n/src/phone-call.ts
-msgid "In call · {clock}"
-msgstr "通话中 · {clock}"
 
 #: apps/mobile/lib/board/board.ts
 #: apps/web/src/pages/space/ticket-status.ts
@@ -7823,10 +7767,6 @@ msgstr "浅色"
 msgid "Limit"
 msgstr "限额"
 
-#: packages/i18n/src/phone-call.ts
-msgid "Line busy"
-msgstr "对方忙线"
-
 #: packages/i18n/src/search.ts
 msgid "Link"
 msgstr "链接"
@@ -7967,7 +7907,6 @@ msgid "Loading tool permissions…"
 msgstr "正在加载工具权限…"
 
 #: apps/mobile/app/meeting-transcript.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 #: apps/web/src/pages/shell/meetings/meeting-transcript.tsx
 msgid "Loading transcript…"
 msgstr "正在加载文字记录…"
@@ -8403,11 +8342,6 @@ msgstr "来自 {peer} 的消息"
 #: packages/i18n/src/activity-preview.ts
 msgid "Message from another agent"
 msgstr "来自其他智能体的消息"
-
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
-msgid "Message the AI on the call"
-msgstr "给通话中的 AI 发消息"
 
 #: apps/mobile/components/thread/thread-screen.tsx
 #: apps/web/src/pages/shell/composer/composer.tsx
@@ -8986,10 +8920,6 @@ msgstr "否"
 msgid "No AI services configured."
 msgstr "未配置 AI 服务。"
 
-#: packages/i18n/src/phone-call.ts
-msgid "No answer"
-msgstr "无人接听"
-
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/components/integrations/integration-catalog-search.tsx
 #: apps/web/src/pages/plugins/plugin-browse.tsx
@@ -9455,10 +9385,6 @@ msgstr "按计划"
 #: packages/i18n/src/cron.ts
 msgid "on day {day} at {time}"
 msgstr "{day}日 {time}"
-
-#: packages/i18n/src/phone-call.ts
-msgid "On hold · {clock}"
-msgstr "保持中 · {clock}"
 
 #: packages/i18n/src/cron.ts
 msgid "on the 1st at {time}"
@@ -10455,10 +10381,6 @@ msgstr "为 Rakazo 评分"
 #: apps/web/src/pages/shell/chat/products-block.tsx
 msgid "Rated {0} out of 5"
 msgstr "评分 {0} 分（满分 5 分）"
-
-#: packages/i18n/src/phone-call.ts
-msgid "Reached the time limit"
-msgstr "已达到时长上限"
 
 #: apps/mobile/components/thread/message-row.tsx
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
@@ -11879,10 +11801,8 @@ msgid "Self-hosting guide"
 msgstr "自托管指南"
 
 #: apps/mobile/components/cards/OutgoingDraftCard.tsx
-#: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/mobile/components/composer/thread-composer.tsx
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
 msgid "Send"
 msgstr "发送"
@@ -12259,9 +12179,7 @@ msgstr "显示已选"
 msgid "Show tool activity"
 msgstr "显示工具活动"
 
-#: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/call/VoiceChatCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 msgid "Show transcript"
 msgstr "显示文字记录"
 
@@ -13173,11 +13091,6 @@ msgstr "Bot 的浏览器会对此空间的所有成员保持登录状态"
 msgid "The browser keeps dropping the microphone. Start dictation again to retry."
 msgstr "浏览器反复断开麦克风连接。请重新启动语音输入。"
 
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
-msgid "The caller needs:"
-msgstr "来电方需要："
-
 #: apps/web/src/components/computers/ComputerHomeVersions.tsx
 msgid "The computer gets the files from the chosen time when it next starts. Its current files stay restorable."
 msgstr "电脑下次启动时会获得所选时间的文件。它当前的文件仍可恢复。"
@@ -13309,10 +13222,6 @@ msgstr "未使用的差额将抵扣到你的下一张账单。"
 #: apps/mobile/components/settings/space-bots-model.tsx
 msgid "Their own model is cleared. You can pick one again in each bot."
 msgstr "将清除它们各自的模型。你可以在每个 Bot 里重新选择。"
-
-#: packages/i18n/src/phone-call.ts
-msgid "Them"
-msgstr "对方"
 
 #: apps/web/src/pages/shell/bots/use-agent-import-source.ts
 msgid "These files are too large to import."
@@ -13870,7 +13779,6 @@ msgstr "正在转写…"
 #: apps/mobile/app/meeting-transcript.tsx
 #: apps/mobile/components/calls/CallCard.tsx
 #: apps/web/src/components/call/CallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 #: apps/web/src/pages/shell/meetings/meetings-dialog.tsx
 msgid "Transcript"
 msgstr "文字记录"
@@ -14913,7 +14821,6 @@ msgstr "昨天"
 #: apps/web/src/pages/shell/chat/message-view.tsx
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
 #: apps/web/src/pages/shell/sidebar/shell-sidebar.tsx
-#: packages/i18n/src/phone-call.ts
 msgid "You"
 msgstr "你"
 
@@ -14933,10 +14840,6 @@ msgstr "你最多可以同时登录 {MAX_SIGNED_IN_ACCOUNTS} 个账户。再添�
 #: apps/web/src/components/call/VoiceChatCard.tsx
 msgid "You declined"
 msgstr "你已拒接"
-
-#: packages/i18n/src/phone-call.ts
-msgid "You ended the call"
-msgstr "你结束了通话"
 
 #: apps/mobile/app/invite.tsx
 #: apps/web/src/components/spaces/InviteDialog.tsx

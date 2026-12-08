@@ -2059,10 +2059,6 @@ msgstr "स्लीप में"
 msgid "Assign an MCP server to this bot first"
 msgstr "पहले इस बॉट को एक MCP सर्वर असाइन करें"
 
-#: packages/i18n/src/phone-call.ts
-msgid "Assistant"
-msgstr "असिस्टेंट"
-
 #: packages/i18n/src/cron.ts
 msgid "at {time}"
 msgstr "{time} बजे"
@@ -2550,22 +2546,6 @@ msgstr "कॉल करें"
 msgid "Call back"
 msgstr "वापस कॉल करें"
 
-#: packages/i18n/src/phone-call.ts
-msgid "Call ended"
-msgstr "कॉल समाप्त"
-
-#: packages/i18n/src/phone-call.ts
-msgid "Call ended · {minutes} min"
-msgstr "कॉल समाप्त · {minutes} मिनट"
-
-#: packages/i18n/src/phone-call.ts
-msgid "Call ended · {total} sec"
-msgstr "कॉल समाप्त · {total} सेकंड"
-
-#: packages/i18n/src/phone-call.ts
-msgid "Call failed"
-msgstr "कॉल विफल"
-
 #: apps/mobile/app/(settings)/voice.tsx
 msgid "Call greeting"
 msgstr "कॉल अभिवादन"
@@ -2573,12 +2553,6 @@ msgstr "कॉल अभिवादन"
 #: apps/mobile/app/(settings)/voice.tsx
 msgid "Call sounds"
 msgstr "कॉल ध्वनियाँ"
-
-#. placeholder {0}: block.toLabel
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
-msgid "Call to {0}"
-msgstr "{0} को कॉल"
 
 #. placeholder {0}: call.botName
 #: apps/web/src/components/call/CallCard.tsx
@@ -2590,7 +2564,6 @@ msgid "Calling you…"
 msgstr "आपको कॉल कर रहा है…"
 
 #: apps/web/src/components/call/CallCard.tsx
-#: packages/i18n/src/phone-call.ts
 msgid "Calling…"
 msgstr "कॉल हो रही है…"
 
@@ -2659,7 +2632,6 @@ msgstr "तस्वीरें नहीं पढ़ सकता"
 #: apps/mobile/app/space-members.tsx
 #: apps/mobile/components/bots/profile-edit-dialog.tsx
 #: apps/mobile/components/cards/AskActions.tsx
-#: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/mobile/components/computers/computer-home-versions.tsx
 #: apps/mobile/components/computers/computer-maintenance-actions.tsx
 #: apps/mobile/components/computers/computer-size-row.tsx
@@ -4277,11 +4249,6 @@ msgstr "बॉट डुप्लिकेट नहीं किया जा �
 msgid "Could not enable tools"
 msgstr "टूल सक्षम नहीं हो सके"
 
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
-msgid "Could not end the call"
-msgstr "कॉल समाप्त नहीं की जा सकी"
-
 #: apps/mobile/lib/thread/chat-export.ts
 #: apps/web/src/pages/shell/chat/chat-context-menu.tsx
 msgid "Could not export chat"
@@ -4565,8 +4532,6 @@ msgstr "यह फ़ाइल लोड नहीं हो सकी।"
 msgid "Could not load this page."
 msgstr "यह पेज लोड नहीं हो सका।"
 
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 #: apps/web/src/pages/shell/meetings/meeting-transcript.tsx
 msgid "Could not load transcript"
 msgstr "ट्रांसक्रिप्ट लोड नहीं हो सका"
@@ -5001,11 +4966,6 @@ msgstr "रीसेट ईमेल नहीं भेजा जा सका"
 #: apps/web/src/lib/calls/call-session.ts
 msgid "Could not send that"
 msgstr "वह भेजा नहीं जा सका"
-
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
-msgid "Could not send the message"
-msgstr "संदेश नहीं भेजा जा सका"
 
 #: apps/mobile/components/media/audio-attachment.tsx
 #: apps/mobile/components/media/video-attachment.tsx
@@ -6299,19 +6259,9 @@ msgstr "सक्षम मॉडल्स"
 msgid "Enabled routine \"{name}\""
 msgstr "रूटीन \"{name}\" सक्षम किया गया"
 
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
-msgid "End call"
-msgstr "कॉल समाप्त करें"
-
 #: apps/mobile/components/routines/routine-end-date.tsx
 msgid "End date"
 msgstr "समाप्ति तिथि"
-
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
-msgid "End this call?"
-msgstr "यह कॉल समाप्त करें?"
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "End user ID"
@@ -7123,9 +7073,7 @@ msgstr "कीबोर्ड छिपाएँ"
 msgid "Hide password"
 msgstr "पासवर्ड छिपाएँ"
 
-#: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/call/VoiceChatCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 msgid "Hide transcript"
 msgstr "ट्रांसक्रिप्ट छिपाएँ"
 
@@ -7319,10 +7267,6 @@ msgstr "इम्पोर्ट किया गया"
 #: apps/web/src/pages/shell/bots/bot-export-picker.tsx
 msgid "Importing…"
 msgstr "इम्पोर्ट हो रहा है…"
-
-#: packages/i18n/src/phone-call.ts
-msgid "In call · {clock}"
-msgstr "कॉल पर · {clock}"
 
 #: apps/mobile/lib/board/board.ts
 #: apps/web/src/pages/space/ticket-status.ts
@@ -7823,10 +7767,6 @@ msgstr "लाइट"
 msgid "Limit"
 msgstr "सीमा"
 
-#: packages/i18n/src/phone-call.ts
-msgid "Line busy"
-msgstr "लाइन व्यस्त है"
-
 #: packages/i18n/src/search.ts
 msgid "Link"
 msgstr "लिंक"
@@ -7967,7 +7907,6 @@ msgid "Loading tool permissions…"
 msgstr "टूल अनुमतियाँ लोड हो रही हैं…"
 
 #: apps/mobile/app/meeting-transcript.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 #: apps/web/src/pages/shell/meetings/meeting-transcript.tsx
 msgid "Loading transcript…"
 msgstr "ट्रांसक्रिप्ट लोड हो रहा है…"
@@ -8403,11 +8342,6 @@ msgstr "{peer} का संदेश"
 #: packages/i18n/src/activity-preview.ts
 msgid "Message from another agent"
 msgstr "दूसरे एजेंट का संदेश"
-
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
-msgid "Message the AI on the call"
-msgstr "कॉल पर AI को संदेश भेजें"
 
 #: apps/mobile/components/thread/thread-screen.tsx
 #: apps/web/src/pages/shell/composer/composer.tsx
@@ -8986,10 +8920,6 @@ msgstr "नहीं"
 msgid "No AI services configured."
 msgstr "कोई AI सेवा कॉन्फ़िगर नहीं है।"
 
-#: packages/i18n/src/phone-call.ts
-msgid "No answer"
-msgstr "कोई जवाब नहीं"
-
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/components/integrations/integration-catalog-search.tsx
 #: apps/web/src/pages/plugins/plugin-browse.tsx
@@ -9455,10 +9385,6 @@ msgstr "शेड्यूल पर"
 #: packages/i18n/src/cron.ts
 msgid "on day {day} at {time}"
 msgstr "{day} तारीख को {time} पर"
-
-#: packages/i18n/src/phone-call.ts
-msgid "On hold · {clock}"
-msgstr "होल्ड पर · {clock}"
 
 #: packages/i18n/src/cron.ts
 msgid "on the 1st at {time}"
@@ -10455,10 +10381,6 @@ msgstr "Rakazo को रेट करें"
 #: apps/web/src/pages/shell/chat/products-block.tsx
 msgid "Rated {0} out of 5"
 msgstr "5 में से {0} रेटिंग"
-
-#: packages/i18n/src/phone-call.ts
-msgid "Reached the time limit"
-msgstr "समय सीमा पूरी हो गई"
 
 #: apps/mobile/components/thread/message-row.tsx
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
@@ -11879,10 +11801,8 @@ msgid "Self-hosting guide"
 msgstr "सेल्फ़-होस्टिंग गाइड"
 
 #: apps/mobile/components/cards/OutgoingDraftCard.tsx
-#: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/mobile/components/composer/thread-composer.tsx
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
 msgid "Send"
 msgstr "भेजें"
@@ -12259,9 +12179,7 @@ msgstr "चुने हुए दिखाएँ"
 msgid "Show tool activity"
 msgstr "टूल गतिविधि दिखाएँ"
 
-#: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/call/VoiceChatCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 msgid "Show transcript"
 msgstr "ट्रांसक्रिप्ट दिखाएँ"
 
@@ -13173,11 +13091,6 @@ msgstr "बॉट का ब्राउज़र इस स्पेस मे�
 msgid "The browser keeps dropping the microphone. Start dictation again to retry."
 msgstr "ब्राउज़र बार-बार माइक्रोफ़ोन छोड़ रहा है। फिर कोशिश करने के लिए डिक्टेशन दोबारा शुरू करें।"
 
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
-msgid "The caller needs:"
-msgstr "कॉल करने वाले को चाहिए:"
-
 #: apps/web/src/components/computers/ComputerHomeVersions.tsx
 msgid "The computer gets the files from the chosen time when it next starts. Its current files stay restorable."
 msgstr "अगली बार शुरू होने पर कंप्यूटर को चुने गए समय की फ़ाइलें मिलेंगी। उसकी मौजूदा फ़ाइलें बाद में भी बहाल की जा सकेंगी।"
@@ -13309,10 +13222,6 @@ msgstr "बिना इस्तेमाल का अंतर आपके �
 #: apps/mobile/components/settings/space-bots-model.tsx
 msgid "Their own model is cleared. You can pick one again in each bot."
 msgstr "उनका अपना मॉडल हटा दिया गया है। आप हर बॉट में फिर से एक चुन सकते हैं।"
-
-#: packages/i18n/src/phone-call.ts
-msgid "Them"
-msgstr "सामने वाला"
 
 #: apps/web/src/pages/shell/bots/use-agent-import-source.ts
 msgid "These files are too large to import."
@@ -13870,7 +13779,6 @@ msgstr "लिप्यंतरण हो रहा है…"
 #: apps/mobile/app/meeting-transcript.tsx
 #: apps/mobile/components/calls/CallCard.tsx
 #: apps/web/src/components/call/CallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 #: apps/web/src/pages/shell/meetings/meetings-dialog.tsx
 msgid "Transcript"
 msgstr "ट्रांसक्रिप्ट"
@@ -14913,7 +14821,6 @@ msgstr "कल"
 #: apps/web/src/pages/shell/chat/message-view.tsx
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
 #: apps/web/src/pages/shell/sidebar/shell-sidebar.tsx
-#: packages/i18n/src/phone-call.ts
 msgid "You"
 msgstr "आप"
 
@@ -14933,10 +14840,6 @@ msgstr "आप अधिकतम {MAX_SIGNED_IN_ACCOUNTS} खातों म�
 #: apps/web/src/components/call/VoiceChatCard.tsx
 msgid "You declined"
 msgstr "आपने कॉल अस्वीकार की"
-
-#: packages/i18n/src/phone-call.ts
-msgid "You ended the call"
-msgstr "आपने कॉल समाप्त की"
 
 #: apps/mobile/app/invite.tsx
 #: apps/web/src/components/spaces/InviteDialog.tsx

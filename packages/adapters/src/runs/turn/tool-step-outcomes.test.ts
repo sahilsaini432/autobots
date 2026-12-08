@@ -245,7 +245,6 @@ describe("tool step outcomes", () => {
       tickets: false,
       helper: false,
       helper_result: false,
-      phone_call: false,
     };
     expect(Object.keys(expected).sort()).toEqual([...RUN_TRIGGERS].sort());
     for (const trigger of RUN_TRIGGERS)

@@ -19,7 +19,6 @@ describe.skipIf(!databaseUrl)("raw routes", () => {
   const stubFeatureEnv = () => {
     vi.stubEnv("MEETING_PROVIDER", "emulator");
     vi.stubEnv("MEETING_PUBLIC_ORIGIN", "https://meetings.example.test");
-    vi.stubEnv("TELEPHONY_PROVIDER", "emulator");
   };
   beforeEach(stubFeatureEnv);
 

@@ -2059,10 +2059,6 @@ msgstr "절전 중"
 msgid "Assign an MCP server to this bot first"
 msgstr "먼저 이 봇에 MCP 서버를 할당하세요"
 
-#: packages/i18n/src/phone-call.ts
-msgid "Assistant"
-msgstr "어시스턴트"
-
 #: packages/i18n/src/cron.ts
 msgid "at {time}"
 msgstr "{time}에"
@@ -2550,22 +2546,6 @@ msgstr "통화"
 msgid "Call back"
 msgstr "다시 전화하기"
 
-#: packages/i18n/src/phone-call.ts
-msgid "Call ended"
-msgstr "통화 종료됨"
-
-#: packages/i18n/src/phone-call.ts
-msgid "Call ended · {minutes} min"
-msgstr "통화 종료됨 · {minutes}분"
-
-#: packages/i18n/src/phone-call.ts
-msgid "Call ended · {total} sec"
-msgstr "통화 종료됨 · {total}초"
-
-#: packages/i18n/src/phone-call.ts
-msgid "Call failed"
-msgstr "통화 실패"
-
 #: apps/mobile/app/(settings)/voice.tsx
 msgid "Call greeting"
 msgstr "통화 인사말"
@@ -2573,12 +2553,6 @@ msgstr "통화 인사말"
 #: apps/mobile/app/(settings)/voice.tsx
 msgid "Call sounds"
 msgstr "통화 효과음"
-
-#. placeholder {0}: block.toLabel
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
-msgid "Call to {0}"
-msgstr "{0}에게 건 전화"
 
 #. placeholder {0}: call.botName
 #: apps/web/src/components/call/CallCard.tsx
@@ -2590,7 +2564,6 @@ msgid "Calling you…"
 msgstr "전화가 오는 중…"
 
 #: apps/web/src/components/call/CallCard.tsx
-#: packages/i18n/src/phone-call.ts
 msgid "Calling…"
 msgstr "전화 거는 중…"
 
@@ -2659,7 +2632,6 @@ msgstr "이미지를 읽을 수 없음"
 #: apps/mobile/app/space-members.tsx
 #: apps/mobile/components/bots/profile-edit-dialog.tsx
 #: apps/mobile/components/cards/AskActions.tsx
-#: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/mobile/components/computers/computer-home-versions.tsx
 #: apps/mobile/components/computers/computer-maintenance-actions.tsx
 #: apps/mobile/components/computers/computer-size-row.tsx
@@ -4277,11 +4249,6 @@ msgstr "봇을 복제하지 못했습니다"
 msgid "Could not enable tools"
 msgstr "도구를 켜지 못했습니다"
 
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
-msgid "Could not end the call"
-msgstr "통화를 종료하지 못했습니다"
-
 #: apps/mobile/lib/thread/chat-export.ts
 #: apps/web/src/pages/shell/chat/chat-context-menu.tsx
 msgid "Could not export chat"
@@ -4565,8 +4532,6 @@ msgstr "파일을 불러오지 못했습니다."
 msgid "Could not load this page."
 msgstr "이 페이지를 불러오지 못했습니다."
 
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 #: apps/web/src/pages/shell/meetings/meeting-transcript.tsx
 msgid "Could not load transcript"
 msgstr "대화 기록을 불러오지 못했습니다"
@@ -5001,11 +4966,6 @@ msgstr "재설정 이메일을 보낼 수 없습니다"
 #: apps/web/src/lib/calls/call-session.ts
 msgid "Could not send that"
 msgstr "메시지를 보내지 못했습니다."
-
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
-msgid "Could not send the message"
-msgstr "메시지를 보내지 못했습니다"
 
 #: apps/mobile/components/media/audio-attachment.tsx
 #: apps/mobile/components/media/video-attachment.tsx
@@ -6299,19 +6259,9 @@ msgstr "사용 중인 모델"
 msgid "Enabled routine \"{name}\""
 msgstr "\"{name}\" 자동 실행을 활성화했습니다"
 
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
-msgid "End call"
-msgstr "통화 종료"
-
 #: apps/mobile/components/routines/routine-end-date.tsx
 msgid "End date"
 msgstr "종료일"
-
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
-msgid "End this call?"
-msgstr "이 통화를 종료할까요?"
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "End user ID"
@@ -7123,9 +7073,7 @@ msgstr "키보드 숨기기"
 msgid "Hide password"
 msgstr "비밀번호 숨기기"
 
-#: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/call/VoiceChatCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 msgid "Hide transcript"
 msgstr "대화 기록 숨기기"
 
@@ -7319,10 +7267,6 @@ msgstr "가져옴"
 #: apps/web/src/pages/shell/bots/bot-export-picker.tsx
 msgid "Importing…"
 msgstr "가져오는 중…"
-
-#: packages/i18n/src/phone-call.ts
-msgid "In call · {clock}"
-msgstr "통화 중 · {clock}"
 
 #: apps/mobile/lib/board/board.ts
 #: apps/web/src/pages/space/ticket-status.ts
@@ -7823,10 +7767,6 @@ msgstr "라이트"
 msgid "Limit"
 msgstr "한도"
 
-#: packages/i18n/src/phone-call.ts
-msgid "Line busy"
-msgstr "통화 중"
-
 #: packages/i18n/src/search.ts
 msgid "Link"
 msgstr "링크"
@@ -7967,7 +7907,6 @@ msgid "Loading tool permissions…"
 msgstr "도구 권한을 불러오는 중…"
 
 #: apps/mobile/app/meeting-transcript.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 #: apps/web/src/pages/shell/meetings/meeting-transcript.tsx
 msgid "Loading transcript…"
 msgstr "대화 기록 불러오는 중…"
@@ -8403,11 +8342,6 @@ msgstr "{peer}의 메시지"
 #: packages/i18n/src/activity-preview.ts
 msgid "Message from another agent"
 msgstr "다른 Agent의 메시지"
-
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
-msgid "Message the AI on the call"
-msgstr "통화 중인 AI에게 메시지 보내기"
 
 #: apps/mobile/components/thread/thread-screen.tsx
 #: apps/web/src/pages/shell/composer/composer.tsx
@@ -8986,10 +8920,6 @@ msgstr "아니요"
 msgid "No AI services configured."
 msgstr "구성된 AI 서비스가 없습니다."
 
-#: packages/i18n/src/phone-call.ts
-msgid "No answer"
-msgstr "응답 없음"
-
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/components/integrations/integration-catalog-search.tsx
 #: apps/web/src/pages/plugins/plugin-browse.tsx
@@ -9455,10 +9385,6 @@ msgstr "일정에 따라"
 #: packages/i18n/src/cron.ts
 msgid "on day {day} at {time}"
 msgstr "{day}일 {time}"
-
-#: packages/i18n/src/phone-call.ts
-msgid "On hold · {clock}"
-msgstr "대기 중 · {clock}"
 
 #: packages/i18n/src/cron.ts
 msgid "on the 1st at {time}"
@@ -10455,10 +10381,6 @@ msgstr "Rakazo 평가하기"
 #: apps/web/src/pages/shell/chat/products-block.tsx
 msgid "Rated {0} out of 5"
 msgstr "5점 만점에 {0}점"
-
-#: packages/i18n/src/phone-call.ts
-msgid "Reached the time limit"
-msgstr "시간 제한에 도달함"
 
 #: apps/mobile/components/thread/message-row.tsx
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
@@ -11879,10 +11801,8 @@ msgid "Self-hosting guide"
 msgstr "자체 호스팅 가이드"
 
 #: apps/mobile/components/cards/OutgoingDraftCard.tsx
-#: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/mobile/components/composer/thread-composer.tsx
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
 msgid "Send"
 msgstr "보내기"
@@ -12259,9 +12179,7 @@ msgstr "선택 항목 표시"
 msgid "Show tool activity"
 msgstr "도구 활동 표시"
 
-#: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/call/VoiceChatCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 msgid "Show transcript"
 msgstr "대화 기록 표시"
 
@@ -13173,11 +13091,6 @@ msgstr "봇의 브라우저는 이 스페이스의 모든 사람에게 로그인
 msgid "The browser keeps dropping the microphone. Start dictation again to retry."
 msgstr "브라우저에서 마이크 연결이 계속 끊깁니다. 다시 시도하려면 받아쓰기를 다시 시작하세요."
 
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
-msgid "The caller needs:"
-msgstr "발신자의 요청:"
-
 #: apps/web/src/components/computers/ComputerHomeVersions.tsx
 msgid "The computer gets the files from the chosen time when it next starts. Its current files stay restorable."
 msgstr "컴퓨터가 다음에 시작할 때 선택한 시점의 파일을 받습니다. 현재 파일도 계속 복원할 수 있습니다."
@@ -13309,10 +13222,6 @@ msgstr "사용하지 않은 차액은 다음 청구서에 적립됩니다."
 #: apps/mobile/components/settings/space-bots-model.tsx
 msgid "Their own model is cleared. You can pick one again in each bot."
 msgstr "자체 모델 설정이 해제되었습니다. 각 봇에서 다시 선택할 수 있습니다."
-
-#: packages/i18n/src/phone-call.ts
-msgid "Them"
-msgstr "상대방"
 
 #: apps/web/src/pages/shell/bots/use-agent-import-source.ts
 msgid "These files are too large to import."
@@ -13870,7 +13779,6 @@ msgstr "텍스트로 변환 중…"
 #: apps/mobile/app/meeting-transcript.tsx
 #: apps/mobile/components/calls/CallCard.tsx
 #: apps/web/src/components/call/CallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 #: apps/web/src/pages/shell/meetings/meetings-dialog.tsx
 msgid "Transcript"
 msgstr "대화 기록"
@@ -14913,7 +14821,6 @@ msgstr "어제"
 #: apps/web/src/pages/shell/chat/message-view.tsx
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
 #: apps/web/src/pages/shell/sidebar/shell-sidebar.tsx
-#: packages/i18n/src/phone-call.ts
 msgid "You"
 msgstr "나"
 
@@ -14933,10 +14840,6 @@ msgstr "최대 {MAX_SIGNED_IN_ACCOUNTS}개 계정에 로그인된 상태를 유�
 #: apps/web/src/components/call/VoiceChatCard.tsx
 msgid "You declined"
 msgstr "거절함"
-
-#: packages/i18n/src/phone-call.ts
-msgid "You ended the call"
-msgstr "통화를 종료했습니다"
 
 #: apps/mobile/app/invite.tsx
 #: apps/web/src/components/spaces/InviteDialog.tsx

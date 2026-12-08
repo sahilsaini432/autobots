@@ -2053,10 +2053,6 @@ msgstr "Tidur"
 msgid "Assign an MCP server to this bot first"
 msgstr "Tetapkan server MCP ke bot ini terlebih dahulu"
 
-#: packages/i18n/src/phone-call.ts
-msgid "Assistant"
-msgstr "Asisten"
-
 #: packages/i18n/src/cron.ts
 msgid "at {time}"
 msgstr "pukul {time}"
@@ -2544,22 +2540,6 @@ msgstr "Panggil"
 msgid "Call back"
 msgstr "Panggil balik"
 
-#: packages/i18n/src/phone-call.ts
-msgid "Call ended"
-msgstr "Panggilan berakhir"
-
-#: packages/i18n/src/phone-call.ts
-msgid "Call ended · {minutes} min"
-msgstr "Panggilan berakhir · {minutes} mnt"
-
-#: packages/i18n/src/phone-call.ts
-msgid "Call ended · {total} sec"
-msgstr "Panggilan berakhir · {total} dtk"
-
-#: packages/i18n/src/phone-call.ts
-msgid "Call failed"
-msgstr "Panggilan gagal"
-
 #: apps/mobile/app/(settings)/voice.tsx
 msgid "Call greeting"
 msgstr "Sapaan panggilan"
@@ -2567,12 +2547,6 @@ msgstr "Sapaan panggilan"
 #: apps/mobile/app/(settings)/voice.tsx
 msgid "Call sounds"
 msgstr "Suara panggilan"
-
-#. placeholder {0}: block.toLabel
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
-msgid "Call to {0}"
-msgstr "Panggilan ke {0}"
 
 #. placeholder {0}: call.botName
 #: apps/web/src/components/call/CallCard.tsx
@@ -2584,7 +2558,6 @@ msgid "Calling you…"
 msgstr "Memanggil Anda…"
 
 #: apps/web/src/components/call/CallCard.tsx
-#: packages/i18n/src/phone-call.ts
 msgid "Calling…"
 msgstr "Memanggil…"
 
@@ -2653,7 +2626,6 @@ msgstr "Tidak dapat membaca gambar"
 #: apps/mobile/app/space-members.tsx
 #: apps/mobile/components/bots/profile-edit-dialog.tsx
 #: apps/mobile/components/cards/AskActions.tsx
-#: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/mobile/components/computers/computer-home-versions.tsx
 #: apps/mobile/components/computers/computer-maintenance-actions.tsx
 #: apps/mobile/components/computers/computer-size-row.tsx
@@ -4271,11 +4243,6 @@ msgstr "Tidak dapat menduplikasi bot"
 msgid "Could not enable tools"
 msgstr "Tidak dapat mengaktifkan alat"
 
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
-msgid "Could not end the call"
-msgstr "Tidak dapat mengakhiri panggilan"
-
 #: apps/mobile/lib/thread/chat-export.ts
 #: apps/web/src/pages/shell/chat/chat-context-menu.tsx
 msgid "Could not export chat"
@@ -4559,8 +4526,6 @@ msgstr "Tidak dapat memuat file ini."
 msgid "Could not load this page."
 msgstr "Tidak dapat memuat halaman ini."
 
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 #: apps/web/src/pages/shell/meetings/meeting-transcript.tsx
 msgid "Could not load transcript"
 msgstr "Tidak dapat memuat transkrip"
@@ -4995,11 +4960,6 @@ msgstr "Tidak dapat mengirim email pengaturan ulang"
 #: apps/web/src/lib/calls/call-session.ts
 msgid "Could not send that"
 msgstr "Tidak dapat mengirimkannya"
-
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
-msgid "Could not send the message"
-msgstr "Tidak dapat mengirim pesan"
 
 #: apps/mobile/components/media/audio-attachment.tsx
 #: apps/mobile/components/media/video-attachment.tsx
@@ -6293,19 +6253,9 @@ msgstr "Model yang diaktifkan"
 msgid "Enabled routine \"{name}\""
 msgstr "Rutinitas \"{name}\" diaktifkan"
 
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
-msgid "End call"
-msgstr "Akhiri panggilan"
-
 #: apps/mobile/components/routines/routine-end-date.tsx
 msgid "End date"
 msgstr "Tanggal berakhir"
-
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
-msgid "End this call?"
-msgstr "Akhiri panggilan ini?"
 
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 msgid "End user ID"
@@ -7117,9 +7067,7 @@ msgstr "Sembunyikan keyboard"
 msgid "Hide password"
 msgstr "Sembunyikan kata sandi"
 
-#: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/call/VoiceChatCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 msgid "Hide transcript"
 msgstr "Sembunyikan transkrip"
 
@@ -7313,10 +7261,6 @@ msgstr "Diimpor"
 #: apps/web/src/pages/shell/bots/bot-export-picker.tsx
 msgid "Importing…"
 msgstr "Mengimpor…"
-
-#: packages/i18n/src/phone-call.ts
-msgid "In call · {clock}"
-msgstr "Dalam panggilan · {clock}"
 
 #: apps/mobile/lib/board/board.ts
 #: apps/web/src/pages/space/ticket-status.ts
@@ -7817,10 +7761,6 @@ msgstr "Terang"
 msgid "Limit"
 msgstr "Batas"
 
-#: packages/i18n/src/phone-call.ts
-msgid "Line busy"
-msgstr "Saluran sibuk"
-
 #: packages/i18n/src/search.ts
 msgid "Link"
 msgstr "Tautan"
@@ -7961,7 +7901,6 @@ msgid "Loading tool permissions…"
 msgstr "Memuat izin alat…"
 
 #: apps/mobile/app/meeting-transcript.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 #: apps/web/src/pages/shell/meetings/meeting-transcript.tsx
 msgid "Loading transcript…"
 msgstr "Memuat transkrip…"
@@ -8397,11 +8336,6 @@ msgstr "Pesan dari {peer}"
 #: packages/i18n/src/activity-preview.ts
 msgid "Message from another agent"
 msgstr "Pesan dari agen lain"
-
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
-msgid "Message the AI on the call"
-msgstr "Kirim pesan ke AI dalam panggilan"
 
 #: apps/mobile/components/thread/thread-screen.tsx
 #: apps/web/src/pages/shell/composer/composer.tsx
@@ -8980,10 +8914,6 @@ msgstr "Tidak"
 msgid "No AI services configured."
 msgstr "Tidak ada layanan AI yang dikonfigurasi."
 
-#: packages/i18n/src/phone-call.ts
-msgid "No answer"
-msgstr "Tidak ada jawaban"
-
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/components/integrations/integration-catalog-search.tsx
 #: apps/web/src/pages/plugins/plugin-browse.tsx
@@ -9449,10 +9379,6 @@ msgstr "Sesuai jadwal"
 #: packages/i18n/src/cron.ts
 msgid "on day {day} at {time}"
 msgstr "pada tanggal {day} pukul {time}"
-
-#: packages/i18n/src/phone-call.ts
-msgid "On hold · {clock}"
-msgstr "Ditahan · {clock}"
 
 #: packages/i18n/src/cron.ts
 msgid "on the 1st at {time}"
@@ -10449,10 +10375,6 @@ msgstr "Beri nilai Rakazo"
 #: apps/web/src/pages/shell/chat/products-block.tsx
 msgid "Rated {0} out of 5"
 msgstr "Dinilai {0} dari 5"
-
-#: packages/i18n/src/phone-call.ts
-msgid "Reached the time limit"
-msgstr "Mencapai batas waktu"
 
 #: apps/mobile/components/thread/message-row.tsx
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
@@ -11873,10 +11795,8 @@ msgid "Self-hosting guide"
 msgstr "Panduan host mandiri"
 
 #: apps/mobile/components/cards/OutgoingDraftCard.tsx
-#: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/mobile/components/composer/thread-composer.tsx
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 #: apps/web/src/pages/shell/composer/composer-parts.tsx
 msgid "Send"
 msgstr "Kirim"
@@ -12253,9 +12173,7 @@ msgstr "Tampilkan yang dipilih"
 msgid "Show tool activity"
 msgstr "Tampilkan aktivitas alat"
 
-#: apps/mobile/components/cards/PhoneCallCard.tsx
 #: apps/web/src/components/call/VoiceChatCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 msgid "Show transcript"
 msgstr "Tampilkan transkrip"
 
@@ -13167,11 +13085,6 @@ msgstr "Browser bot tetap dalam status masuk untuk semua orang di ruang ini"
 msgid "The browser keeps dropping the microphone. Start dictation again to retry."
 msgstr "Browser terus memutus mikrofon. Mulai dikte lagi untuk mencoba kembali."
 
-#: apps/mobile/components/cards/PhoneCallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
-msgid "The caller needs:"
-msgstr "Pemanggil memerlukan:"
-
 #: apps/web/src/components/computers/ComputerHomeVersions.tsx
 msgid "The computer gets the files from the chosen time when it next starts. Its current files stay restorable."
 msgstr "Komputer akan mendapatkan file dari waktu yang dipilih saat dimulai lagi nanti. File saat ini tetap dapat dipulihkan."
@@ -13303,10 +13216,6 @@ msgstr "Selisih yang tidak terpakai akan dikreditkan ke tagihan Anda berikutnya.
 #: apps/mobile/components/settings/space-bots-model.tsx
 msgid "Their own model is cleared. You can pick one again in each bot."
 msgstr "Model masing-masing telah dihapus. Anda dapat memilihnya lagi di setiap bot."
-
-#: packages/i18n/src/phone-call.ts
-msgid "Them"
-msgstr "Mereka"
 
 #: apps/web/src/pages/shell/bots/use-agent-import-source.ts
 msgid "These files are too large to import."
@@ -13864,7 +13773,6 @@ msgstr "Mentranskripsikan…"
 #: apps/mobile/app/meeting-transcript.tsx
 #: apps/mobile/components/calls/CallCard.tsx
 #: apps/web/src/components/call/CallCard.tsx
-#: apps/web/src/components/phone-calls/PhoneCallCard.tsx
 #: apps/web/src/pages/shell/meetings/meetings-dialog.tsx
 msgid "Transcript"
 msgstr "Transkrip"
@@ -14907,7 +14815,6 @@ msgstr "Kemarin"
 #: apps/web/src/pages/shell/chat/message-view.tsx
 #: apps/web/src/pages/shell/composer/chat-composer-area.tsx
 #: apps/web/src/pages/shell/sidebar/shell-sidebar.tsx
-#: packages/i18n/src/phone-call.ts
 msgid "You"
 msgstr "Anda"
 
@@ -14927,10 +14834,6 @@ msgstr "Anda dapat tetap masuk ke hingga {MAX_SIGNED_IN_ACCOUNTS} akun. Menambah
 #: apps/web/src/components/call/VoiceChatCard.tsx
 msgid "You declined"
 msgstr "Anda menolak"
-
-#: packages/i18n/src/phone-call.ts
-msgid "You ended the call"
-msgstr "Anda mengakhiri panggilan"
 
 #: apps/mobile/app/invite.tsx
 #: apps/web/src/components/spaces/InviteDialog.tsx

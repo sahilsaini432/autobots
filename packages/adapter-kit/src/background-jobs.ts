@@ -24,11 +24,6 @@ export interface BackgroundJobPayloads {
   "device.invocation-expire": { invocationId: string };
   /** Expire a call which rang out or a pickup which was never confirmed. */
   "call.expire": { threadId: string; callId: string; releaseAnswerKey?: string };
-  /**
-   * A placed phone call whose process stopped renewing its lease: point its audio at a live
-   * process, or settle it when the call already ended.
-   */
-  "phone_call.recover": { callId: string };
   "history.compact": { threadId: string; userId?: string };
   /** Retry a failed post-clear purge without relying on deleted thread/run rows. */
   "memory.purge-history": {
@@ -288,7 +283,6 @@ const payloadSchemas = {
     callId: z.string().min(1),
     releaseAnswerKey: z.uuid().optional(),
   }),
-  "phone_call.recover": z.object({ callId: z.uuid() }),
   // The member whose turn asked for it, who pays; older jobs name only the thread.
   "history.compact": z.object({
     threadId: z.string().min(1),
@@ -633,20 +627,6 @@ export function callExpireJob(
     replaceKey: releaseAnswerKey
       ? callPickupBackupKey(callId, releaseAnswerKey)
       : `call.expire:${callId}`,
-  };
-}
-
-export function phoneCallRecoverJobKey(callId: string): string {
-  return `phone_call.recover:${callId}`;
-}
-
-/** Recovers a phone call once its lease would have lapsed without renewal. */
-export function phoneCallRecoverJob(callId: string, availableAt: Date): BackgroundJob {
-  return {
-    name: "phone_call.recover",
-    payload: { callId },
-    availableAt,
-    replaceKey: phoneCallRecoverJobKey(callId),
   };
 }
 

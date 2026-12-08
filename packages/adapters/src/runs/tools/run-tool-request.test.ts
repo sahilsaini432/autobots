@@ -860,7 +860,7 @@ describe("the user's computer after a routine or webhook joined the run", () => 
 });
 
 describe("the user's phone after a routine or webhook joined the run", () => {
-  function phoneCall(originTrigger: "routine" | null, ownerComputerRoutine = false) {
+  function phoneUsageRun(originTrigger: "routine" | null, ownerComputerRoutine = false) {
     const ctx = {
       deps: {
         prisma: {
@@ -888,21 +888,21 @@ describe("the user's phone after a routine or webhook joined the run", () => {
   }
 
   it("refuses once the run has read a handed-over routine task", async () => {
-    const { ctx, request } = phoneCall("routine");
+    const { ctx, request } = phoneUsageRun("routine");
     await expect(prepareToolRequest(ctx as never, request)).resolves.toEqual({
       error: "A routine joined this run, so the user's phone is off until the run ends.",
     });
   });
 
   it("refuses a routine whose permission was turned off mid-run", async () => {
-    const { ctx, request } = phoneCall(null, true);
+    const { ctx, request } = phoneUsageRun(null, true);
     await expect(prepareToolRequest(ctx as never, request)).resolves.toEqual({
       error: "This routine no longer has permission to use the user's phone.",
     });
   });
 
   it("names the granted phone in the owner's own run", async () => {
-    const { ctx, request } = phoneCall(null);
+    const { ctx, request } = phoneUsageRun(null);
     await expect(prepareToolRequest(ctx as never, request)).resolves.toBeUndefined();
     expect(request.args).toEqual({ phone: "phone-1" });
   });
