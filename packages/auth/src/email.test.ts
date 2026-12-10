@@ -17,12 +17,6 @@ import {
   organizationInvitationEmail,
   spaceInvitationEmail,
 } from "./organization-invitation-email.js";
-import {
-  integrationClaimConfirmEmail,
-  pluginSubmissionAdminEmail,
-  pluginSubmissionReceivedEmail,
-  pluginSubmissionReviewedEmail,
-} from "./plugin-submission-email.js";
 import { welcomeEmail } from "./welcome-email.js";
 
 const copyDir = writeEmailCopyDir({
@@ -77,25 +71,6 @@ it("shares the layout across account, product and marketplace emails", async () 
       organizationName: "Acme",
       inviterName: "Sam",
       url,
-    }),
-    pluginSubmissionReceivedEmail(user.email),
-    integrationClaimConfirmEmail(user.email, url),
-    pluginSubmissionAdminEmail(
-      user.email,
-      { name: "Example plugin", source: "https://example.com/plugin", email: user.email },
-      url,
-    ),
-    pluginSubmissionReviewedEmail({
-      email: user.email,
-      name: "Example plugin",
-      status: "approved",
-      reason: null,
-    }),
-    pluginSubmissionReviewedEmail({
-      email: user.email,
-      name: "Example plugin",
-      status: "rejected",
-      reason: "Example reason",
     }),
   ]);
   for (const message of messages) {
@@ -199,12 +174,7 @@ describe("email languages", () => {
     const deletionDate = new Date("2030-01-15T00:00:00Z");
     const deletion = await homeDeletionEmail(user, deletionDate, "plan-ended", url, "pl");
     const welcome = await welcomeEmail(user, unsubscribeUrl, "pl");
-    const name = "Example <Plugin>";
-    const plugin = await pluginSubmissionReviewedEmail(
-      { email: user.email, name, status: "approved", reason: null },
-      "pl",
-    );
-    for (const message of [deletion, welcome, plugin]) {
+    for (const message of [deletion, welcome]) {
       expect(message.html).toContain('lang="pl"');
       expect(message.html).toContain('dir="ltr"');
       expect(message.text).not.toMatch(/\{\w+\}/);
@@ -214,9 +184,6 @@ describe("email languages", () => {
       timeZone: "UTC",
     }).format(deletionDate);
     expect(deletion.text).toContain(formattedDate);
-    expect(plugin.subject).toContain(name);
-    expect(plugin.text).toContain(name);
-    expect(plugin.html).toContain("Example &lt;Plugin&gt;");
     for (const message of [welcome]) {
       expect(message.text).toContain(user.name);
       expect(message.text).toContain(unsubscribeUrl);
@@ -230,24 +197,6 @@ describe("email languages", () => {
     expect(message.html).toContain('lang="es"');
     expect(message.text).toContain("Introduce este código para iniciar sesión en Autobots:");
     expect(message.html).toContain('dir="ltr"');
-  });
-
-  it("renders configured plugin approval copy without adding it to other review emails", async () => {
-    vi.stubEnv("EMAIL_COPY_DIR", writeEmailCopyDir({ "plugin-approved": true }));
-    const submission = {
-      email: "user@example.test",
-      name: "Example <Plugin>",
-      status: "approved",
-      reason: null,
-      integrationUrl: "https://app.example.test/integrations/example/",
-    } as const;
-    const approved = await pluginSubmissionReviewedEmail(submission);
-    expect(approved.subject).toBe("Test subject Example <Plugin>");
-    expect(approved.html).toContain("Example &lt;Plugin&gt;");
-    expect(approved.text).toContain(`Test prompt ${submission.name} ${submission.integrationUrl}`);
-    const rejected = await pluginSubmissionReviewedEmail({ ...submission, status: "rejected" });
-    const claim = await pluginSubmissionReviewedEmail({ ...submission, claim: true });
-    for (const email of [rejected, claim]) expect(email.text).not.toContain("Test prompt");
   });
 
   it("lays a right-to-left language out right to left", async () => {

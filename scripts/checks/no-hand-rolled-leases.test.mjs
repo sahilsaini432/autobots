@@ -9,7 +9,6 @@ const SCHEMA = new URL("../../packages/db/prisma/schema.prisma", import.meta.url
 const EXISTING = new Set([
   "ScimConnectionBinding.decommissionLeaseId",
   "ScimConnectionBinding.decommissionLeaseExpiresAt",
-  "PluginSubmission.claim",
   "Space.deletionClaimId",
   "Space.deletionAttemptId",
   "AuditEventForwarding.nextAttemptAt",

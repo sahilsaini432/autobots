@@ -1749,14 +1749,9 @@ msgid "Approvals"
 msgstr "Onaylar"
 
 #: apps/mobile/components/cards/McpApprovalCard.tsx
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 msgid "Approve"
 msgstr "Onayla"
-
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Approve claim"
-msgstr "Talebi onayla"
 
 #: packages/i18n/src/routine-approval.ts
 msgid "Approve once"
@@ -1774,13 +1769,8 @@ msgstr "Agent'ının bu sunucunun araçlarını kullanabilmesi için sunucuyu on
 
 #: apps/mobile/components/cards/OutgoingDraftCard.tsx
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
 msgid "Approved"
 msgstr "Onaylandı"
-
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Approving…"
-msgstr "Onaylanıyor…"
 
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/mobile/components/integrations/connected-apps.tsx
@@ -2010,7 +2000,6 @@ msgstr "Avatar Stüdyosu"
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 #: apps/web/src/pages/NavLinkPage.tsx
-#: apps/web/src/pages/plugins/AdminPluginsPage.tsx
 #: apps/web/src/pages/plugins/connector-detail.tsx
 #: apps/web/src/pages/plugins/parts.tsx
 #: apps/web/src/pages/routines/RoutineEditor.tsx
@@ -2446,7 +2435,6 @@ msgstr "Görselleri okuyamaz"
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 #: apps/web/src/pages/auth/Auth.tsx
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 #: apps/web/src/pages/settings/OrganizationModelsSettings.tsx
@@ -3567,10 +3555,6 @@ msgstr "Beceriler eklenemedi"
 msgid "Could not add source"
 msgstr "Kaynak eklenemedi"
 
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Could not approve plugin"
-msgstr "Eklenti onaylanamadı"
-
 #: apps/mobile/components/cards/McpApprovalCard.tsx
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 msgid "Could not approve this server"
@@ -4309,10 +4293,6 @@ msgstr "Bu dosyalar okunamadı"
 msgid "Could not refresh the board. {detail}"
 msgstr "Pano yenilenemedi. {detail}"
 
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Could not reject plugin"
-msgstr "Eklenti reddedilemedi"
-
 #: apps/mobile/app/(settings)/computers.tsx
 #: apps/mobile/lib/account/user-devices.ts
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
@@ -4814,10 +4794,6 @@ msgstr "Mesajlaşma ayarları yüklenemedi"
 #: apps/web/src/components/pages/PagesList.tsx
 msgid "Couldn't load pages."
 msgstr "Sayfalar yüklenemedi."
-
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Couldn't load submissions"
-msgstr "Gönderimler yüklenemedi"
 
 #: apps/web/src/pages/SharedPage.tsx
 msgid "Couldn't load this page. Try again."
@@ -7309,7 +7285,6 @@ msgstr "Ses sağlayıcıları yükleniyor…"
 #: apps/web/src/pages/auth/Invite.tsx
 #: apps/web/src/pages/auth/JoinOrganization.tsx
 #: apps/web/src/pages/integrations/IntegrationSetup.tsx
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
 #: apps/web/src/pages/routines/RoutineRunHistory.tsx
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
 #: apps/web/src/pages/settings/PeerMessagesOverlay.tsx
@@ -8418,10 +8393,6 @@ msgstr "Aramanla eşleşen beceri yok."
 msgid "No skills yet"
 msgstr "Henüz beceri yok"
 
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "No submissions"
-msgstr "Gönderim yok"
-
 #: apps/web/src/pages/space/Board.tsx
 msgid "No tickets yet"
 msgstr "Henüz talep yok"
@@ -9052,22 +9023,6 @@ msgstr "Sayfa {page} / {count}"
 msgid "Page actions"
 msgstr "Sayfa işlemleri"
 
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Page claim approved"
-msgstr "Sayfa talebi onaylandı"
-
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Page claim awaiting email confirmation"
-msgstr "Sayfa talebi e-posta onayı bekliyor"
-
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Page claim awaiting review"
-msgstr "Sayfa talebi inceleme bekliyor"
-
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Page claim rejected"
-msgstr "Sayfa talebi reddedildi"
-
 #: apps/web/src/components/pages/SharePopover.tsx
 msgid "Page link"
 msgstr "Sayfa bağlantısı"
@@ -9220,7 +9175,6 @@ msgid "Paused"
 msgstr "Duraklatıldı"
 
 #: apps/mobile/app/(settings)/messaging.tsx
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
 msgid "Pending"
 msgstr "Beklemede"
@@ -9360,11 +9314,6 @@ msgstr "Eklenti"
 #: apps/web/src/pages/plugins/github-import.tsx
 msgid "Plugin GitHub URL"
 msgstr "Eklenti GitHub URL'si"
-
-#: apps/web/src/pages/auth/AdminPage.tsx
-#: apps/web/src/pages/plugins/AdminPluginsPage.tsx
-msgid "Plugin submissions"
-msgstr "Eklenti gönderimleri"
 
 #: apps/mobile/app/(settings)/skills.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
@@ -9632,10 +9581,6 @@ msgstr "Okuma"
 msgid "Ready"
 msgstr "Hazır"
 
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Reason"
-msgstr "Neden"
-
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "Recall and write"
 msgstr "Hatırla ve yaz"
@@ -9812,27 +9757,6 @@ msgstr "Bölge"
 #: packages/i18n/src/user-error.ts
 msgid "Registration is closed"
 msgstr "Kayıt kapalı"
-
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Reject"
-msgstr "Reddet"
-
-#. placeholder {0}: rejecting?.name
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Reject {0}"
-msgstr "{0} reddet"
-
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Reject claim"
-msgstr "Talebi reddet"
-
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Rejected"
-msgstr "Reddedildi"
-
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Rejecting…"
-msgstr "Reddediliyor…"
 
 #: apps/web/src/lib/platform/client-update.ts
 #: apps/web/src/pages/shell/bots/instruction-settings.tsx
@@ -10362,7 +10286,6 @@ msgstr "Bildirimleri sürdür"
 #: apps/web/src/pages/plugins/manage-view.tsx
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 #: apps/web/src/pages/plugins/PluginsOverlay.tsx
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 #: apps/web/src/pages/settings/OrganizationModelsSettings.tsx
 #: apps/web/src/pages/settings/SpaceSettingOverrides.tsx
@@ -10397,10 +10320,6 @@ msgstr "{0} gözden geçir"
 #: apps/web/src/components/pages/PageViewHost.tsx
 msgid "Review page"
 msgstr "Sayfayı incele"
-
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Reviewer notes"
-msgstr "İnceleyici notları"
 
 #: apps/mobile/lib/bots/bot-template-copy.ts
 #: apps/web/src/components/bot-templates/bot-template-copy.ts

@@ -110,7 +110,7 @@ export interface AppEnv extends MessagingEnvironmentValues {
   computerSettingsEnabled: boolean;
   /** Operator menu links that frame a same-origin page (AUTOBOTS_NAV_LINKS). */
   navLinks?: NavLink[];
-  /** Verified accounts that review plugin submissions, add stdio MCP servers, and grant access
+  /** Verified accounts that add stdio MCP servers and grant access
    * (AUTOBOTS_ADMIN_EMAILS), lowercased. */
   adminEmails: string[];
   phoneCallsEnabled: boolean;

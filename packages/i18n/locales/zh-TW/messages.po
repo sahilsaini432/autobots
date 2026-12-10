@@ -1750,14 +1750,9 @@ msgid "Approvals"
 msgstr "核准"
 
 #: apps/mobile/components/cards/McpApprovalCard.tsx
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 msgid "Approve"
 msgstr "核准"
-
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Approve claim"
-msgstr "核准認領"
 
 #: packages/i18n/src/routine-approval.ts
 msgid "Approve once"
@@ -1775,13 +1770,8 @@ msgstr "核准此伺服器，讓代理程式使用它的工具。"
 
 #: apps/mobile/components/cards/OutgoingDraftCard.tsx
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
 msgid "Approved"
 msgstr "已核准"
-
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Approving…"
-msgstr "正在核准…"
 
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/mobile/components/integrations/connected-apps.tsx
@@ -2011,7 +2001,6 @@ msgstr "頭像工作室"
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 #: apps/web/src/pages/NavLinkPage.tsx
-#: apps/web/src/pages/plugins/AdminPluginsPage.tsx
 #: apps/web/src/pages/plugins/connector-detail.tsx
 #: apps/web/src/pages/plugins/parts.tsx
 #: apps/web/src/pages/routines/RoutineEditor.tsx
@@ -2447,7 +2436,6 @@ msgstr "無法讀取影像"
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 #: apps/web/src/pages/auth/Auth.tsx
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 #: apps/web/src/pages/settings/OrganizationModelsSettings.tsx
@@ -3568,10 +3556,6 @@ msgstr "無法新增技能"
 msgid "Could not add source"
 msgstr "無法新增來源"
 
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Could not approve plugin"
-msgstr "無法核准外掛"
-
 #: apps/mobile/components/cards/McpApprovalCard.tsx
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 msgid "Could not approve this server"
@@ -4310,10 +4294,6 @@ msgstr "無法讀取這些檔案"
 msgid "Could not refresh the board. {detail}"
 msgstr "無法重新整理看板。{detail}"
 
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Could not reject plugin"
-msgstr "無法拒絕外掛"
-
 #: apps/mobile/app/(settings)/computers.tsx
 #: apps/mobile/lib/account/user-devices.ts
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
@@ -4815,10 +4795,6 @@ msgstr "無法載入訊息設定"
 #: apps/web/src/components/pages/PagesList.tsx
 msgid "Couldn't load pages."
 msgstr "無法載入頁面。"
-
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Couldn't load submissions"
-msgstr "無法載入提交記錄"
 
 #: apps/web/src/pages/SharedPage.tsx
 msgid "Couldn't load this page. Try again."
@@ -7310,7 +7286,6 @@ msgstr "正在載入語音供應商…"
 #: apps/web/src/pages/auth/Invite.tsx
 #: apps/web/src/pages/auth/JoinOrganization.tsx
 #: apps/web/src/pages/integrations/IntegrationSetup.tsx
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
 #: apps/web/src/pages/routines/RoutineRunHistory.tsx
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
 #: apps/web/src/pages/settings/PeerMessagesOverlay.tsx
@@ -8419,10 +8394,6 @@ msgstr "沒有符合的技能。"
 msgid "No skills yet"
 msgstr "尚無技能"
 
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "No submissions"
-msgstr "沒有提交記錄"
-
 #: apps/web/src/pages/space/Board.tsx
 msgid "No tickets yet"
 msgstr "尚無工作項目"
@@ -9053,22 +9024,6 @@ msgstr "第 {page} 頁，共 {count} 頁"
 msgid "Page actions"
 msgstr "頁面動作"
 
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Page claim approved"
-msgstr "頁面認領已核准"
-
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Page claim awaiting email confirmation"
-msgstr "頁面認領等待電子郵件確認"
-
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Page claim awaiting review"
-msgstr "頁面認領等待審核"
-
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Page claim rejected"
-msgstr "頁面認領已拒絕"
-
 #: apps/web/src/components/pages/SharePopover.tsx
 msgid "Page link"
 msgstr "頁面連結"
@@ -9221,7 +9176,6 @@ msgid "Paused"
 msgstr "已暫停"
 
 #: apps/mobile/app/(settings)/messaging.tsx
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
 msgid "Pending"
 msgstr "待處理"
@@ -9361,11 +9315,6 @@ msgstr "外掛程式"
 #: apps/web/src/pages/plugins/github-import.tsx
 msgid "Plugin GitHub URL"
 msgstr "外掛 GitHub 網址"
-
-#: apps/web/src/pages/auth/AdminPage.tsx
-#: apps/web/src/pages/plugins/AdminPluginsPage.tsx
-msgid "Plugin submissions"
-msgstr "外掛提交"
 
 #: apps/mobile/app/(settings)/skills.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
@@ -9633,10 +9582,6 @@ msgstr "讀取"
 msgid "Ready"
 msgstr "就緒"
 
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Reason"
-msgstr "原因"
-
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "Recall and write"
 msgstr "回想與寫入"
@@ -9813,27 +9758,6 @@ msgstr "區域"
 #: packages/i18n/src/user-error.ts
 msgid "Registration is closed"
 msgstr "註冊已關閉"
-
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Reject"
-msgstr "拒絕"
-
-#. placeholder {0}: rejecting?.name
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Reject {0}"
-msgstr "拒絕 {0}"
-
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Reject claim"
-msgstr "拒絕認領"
-
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Rejected"
-msgstr "已拒絕"
-
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Rejecting…"
-msgstr "正在拒絕…"
 
 #: apps/web/src/lib/platform/client-update.ts
 #: apps/web/src/pages/shell/bots/instruction-settings.tsx
@@ -10363,7 +10287,6 @@ msgstr "恢復通知"
 #: apps/web/src/pages/plugins/manage-view.tsx
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 #: apps/web/src/pages/plugins/PluginsOverlay.tsx
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 #: apps/web/src/pages/settings/OrganizationModelsSettings.tsx
 #: apps/web/src/pages/settings/SpaceSettingOverrides.tsx
@@ -10398,10 +10321,6 @@ msgstr "審閱 {0}"
 #: apps/web/src/components/pages/PageViewHost.tsx
 msgid "Review page"
 msgstr "審閱頁面"
-
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Reviewer notes"
-msgstr "審核備註"
 
 #: apps/mobile/lib/bots/bot-template-copy.ts
 #: apps/web/src/components/bot-templates/bot-template-copy.ts

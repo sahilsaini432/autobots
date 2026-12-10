@@ -1744,14 +1744,9 @@ msgid "Approvals"
 msgstr "Схвалення"
 
 #: apps/mobile/components/cards/McpApprovalCard.tsx
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 msgid "Approve"
 msgstr "Схвалити"
-
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Approve claim"
-msgstr "Схвалити заявку"
 
 #: packages/i18n/src/routine-approval.ts
 msgid "Approve once"
@@ -1769,13 +1764,8 @@ msgstr "Схваліть цей сервер, щоб ваш агент міг к
 
 #: apps/mobile/components/cards/OutgoingDraftCard.tsx
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
 msgid "Approved"
 msgstr "Схвалено"
-
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Approving…"
-msgstr "Схвалюємо…"
 
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/mobile/components/integrations/connected-apps.tsx
@@ -2005,7 +1995,6 @@ msgstr "Студія аватарів"
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 #: apps/web/src/pages/NavLinkPage.tsx
-#: apps/web/src/pages/plugins/AdminPluginsPage.tsx
 #: apps/web/src/pages/plugins/connector-detail.tsx
 #: apps/web/src/pages/plugins/parts.tsx
 #: apps/web/src/pages/routines/RoutineEditor.tsx
@@ -2441,7 +2430,6 @@ msgstr "Не читає зображення"
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 #: apps/web/src/pages/auth/Auth.tsx
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 #: apps/web/src/pages/settings/OrganizationModelsSettings.tsx
@@ -3562,10 +3550,6 @@ msgstr "Не вдалося додати навички"
 msgid "Could not add source"
 msgstr "Не вдалося додати джерело"
 
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Could not approve plugin"
-msgstr "Не вдалося схвалити плагін"
-
 #: apps/mobile/components/cards/McpApprovalCard.tsx
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 msgid "Could not approve this server"
@@ -4304,10 +4288,6 @@ msgstr "Не вдалося прочитати ці файли"
 msgid "Could not refresh the board. {detail}"
 msgstr "Не вдалося оновити дошку. {detail}"
 
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Could not reject plugin"
-msgstr "Не вдалося відхилити плагін"
-
 #: apps/mobile/app/(settings)/computers.tsx
 #: apps/mobile/lib/account/user-devices.ts
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
@@ -4809,10 +4789,6 @@ msgstr "Не вдалося завантажити налаштування об
 #: apps/web/src/components/pages/PagesList.tsx
 msgid "Couldn't load pages."
 msgstr "Не вдалося завантажити сторінки."
-
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Couldn't load submissions"
-msgstr "Не вдалося завантажити подання"
 
 #: apps/web/src/pages/SharedPage.tsx
 msgid "Couldn't load this page. Try again."
@@ -7304,7 +7280,6 @@ msgstr "Завантажуємо постачальників голосу…"
 #: apps/web/src/pages/auth/Invite.tsx
 #: apps/web/src/pages/auth/JoinOrganization.tsx
 #: apps/web/src/pages/integrations/IntegrationSetup.tsx
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
 #: apps/web/src/pages/routines/RoutineRunHistory.tsx
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
 #: apps/web/src/pages/settings/PeerMessagesOverlay.tsx
@@ -8413,10 +8388,6 @@ msgstr "Жодна навичка не збігається з пошуком."
 msgid "No skills yet"
 msgstr "Навичок ще немає"
 
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "No submissions"
-msgstr "Немає подань"
-
 #: apps/web/src/pages/space/Board.tsx
 msgid "No tickets yet"
 msgstr "Заявок ще немає"
@@ -9047,22 +9018,6 @@ msgstr "Сторінка {page} з {count}"
 msgid "Page actions"
 msgstr "Дії зі сторінкою"
 
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Page claim approved"
-msgstr "Заявку на сторінку схвалено"
-
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Page claim awaiting email confirmation"
-msgstr "Заявка на сторінку очікує підтвердження пошти"
-
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Page claim awaiting review"
-msgstr "Заявка на сторінку очікує перевірки"
-
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Page claim rejected"
-msgstr "Заявку на сторінку відхилено"
-
 #: apps/web/src/components/pages/SharePopover.tsx
 msgid "Page link"
 msgstr "Посилання на сторінку"
@@ -9215,7 +9170,6 @@ msgid "Paused"
 msgstr "Призупинено"
 
 #: apps/mobile/app/(settings)/messaging.tsx
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
 msgid "Pending"
 msgstr "Очікує"
@@ -9355,11 +9309,6 @@ msgstr "Плагін"
 #: apps/web/src/pages/plugins/github-import.tsx
 msgid "Plugin GitHub URL"
 msgstr "URL плагіна на GitHub"
-
-#: apps/web/src/pages/auth/AdminPage.tsx
-#: apps/web/src/pages/plugins/AdminPluginsPage.tsx
-msgid "Plugin submissions"
-msgstr "Подання плагінів"
 
 #: apps/mobile/app/(settings)/skills.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
@@ -9627,10 +9576,6 @@ msgstr "Читає"
 msgid "Ready"
 msgstr "Готово"
 
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Reason"
-msgstr "Причина"
-
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "Recall and write"
 msgstr "Відтворювати й записувати"
@@ -9807,27 +9752,6 @@ msgstr "Регіон"
 #: packages/i18n/src/user-error.ts
 msgid "Registration is closed"
 msgstr "Реєстрацію закрито"
-
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Reject"
-msgstr "Відхилити"
-
-#. placeholder {0}: rejecting?.name
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Reject {0}"
-msgstr "Відхилити {0}"
-
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Reject claim"
-msgstr "Відхилити заявку"
-
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Rejected"
-msgstr "Відхилено"
-
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Rejecting…"
-msgstr "Відхиляємо…"
 
 #: apps/web/src/lib/platform/client-update.ts
 #: apps/web/src/pages/shell/bots/instruction-settings.tsx
@@ -10357,7 +10281,6 @@ msgstr "Відновити сповіщення"
 #: apps/web/src/pages/plugins/manage-view.tsx
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 #: apps/web/src/pages/plugins/PluginsOverlay.tsx
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 #: apps/web/src/pages/settings/OrganizationModelsSettings.tsx
 #: apps/web/src/pages/settings/SpaceSettingOverrides.tsx
@@ -10392,10 +10315,6 @@ msgstr "Переглянути {0}"
 #: apps/web/src/components/pages/PageViewHost.tsx
 msgid "Review page"
 msgstr "Сторінка перевірки"
-
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Reviewer notes"
-msgstr "Нотатки рев'юера"
 
 #: apps/mobile/lib/bots/bot-template-copy.ts
 #: apps/web/src/components/bot-templates/bot-template-copy.ts

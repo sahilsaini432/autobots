@@ -169,7 +169,7 @@ function parseManifest(text: string): z.infer<typeof manifestSchema> | undefined
   }
 }
 
-export function pluginDisplayName(name: string): string {
+function pluginDisplayName(name: string): string {
   return name
     .split(/[-_\s]+/)
     .filter(Boolean)

@@ -1749,14 +1749,9 @@ msgid "Approvals"
 msgstr "Zatwierdzenia"
 
 #: apps/mobile/components/cards/McpApprovalCard.tsx
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 msgid "Approve"
 msgstr "Zatwierdź"
-
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Approve claim"
-msgstr "Zatwierdź zgłoszenie"
 
 #: packages/i18n/src/routine-approval.ts
 msgid "Approve once"
@@ -1774,13 +1769,8 @@ msgstr "Zatwierdź ten serwer, aby agent mógł używać jego narzędzi."
 
 #: apps/mobile/components/cards/OutgoingDraftCard.tsx
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
 msgid "Approved"
 msgstr "Zatwierdzono"
-
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Approving…"
-msgstr "Zatwierdzanie…"
 
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/mobile/components/integrations/connected-apps.tsx
@@ -2010,7 +2000,6 @@ msgstr "Studio awatara"
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 #: apps/web/src/pages/NavLinkPage.tsx
-#: apps/web/src/pages/plugins/AdminPluginsPage.tsx
 #: apps/web/src/pages/plugins/connector-detail.tsx
 #: apps/web/src/pages/plugins/parts.tsx
 #: apps/web/src/pages/routines/RoutineEditor.tsx
@@ -2446,7 +2435,6 @@ msgstr "Nie odczytuje obrazów"
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 #: apps/web/src/pages/auth/Auth.tsx
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 #: apps/web/src/pages/settings/OrganizationModelsSettings.tsx
@@ -3567,10 +3555,6 @@ msgstr "Nie udało się dodać umiejętności"
 msgid "Could not add source"
 msgstr "Nie udało się dodać źródła"
 
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Could not approve plugin"
-msgstr "Nie udało się zatwierdzić wtyczki"
-
 #: apps/mobile/components/cards/McpApprovalCard.tsx
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 msgid "Could not approve this server"
@@ -4309,10 +4293,6 @@ msgstr "Nie udało się odczytać tych plików"
 msgid "Could not refresh the board. {detail}"
 msgstr "Nie udało się odświeżyć tablicy. {detail}"
 
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Could not reject plugin"
-msgstr "Nie udało się odrzucić wtyczki"
-
 #: apps/mobile/app/(settings)/computers.tsx
 #: apps/mobile/lib/account/user-devices.ts
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
@@ -4814,10 +4794,6 @@ msgstr "Nie udało się wczytać ustawień komunikacji"
 #: apps/web/src/components/pages/PagesList.tsx
 msgid "Couldn't load pages."
 msgstr "Nie udało się wczytać stron."
-
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Couldn't load submissions"
-msgstr "Nie udało się wczytać zgłoszeń"
 
 #: apps/web/src/pages/SharedPage.tsx
 msgid "Couldn't load this page. Try again."
@@ -7309,7 +7285,6 @@ msgstr "Wczytywanie dostawców głosu…"
 #: apps/web/src/pages/auth/Invite.tsx
 #: apps/web/src/pages/auth/JoinOrganization.tsx
 #: apps/web/src/pages/integrations/IntegrationSetup.tsx
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
 #: apps/web/src/pages/routines/RoutineRunHistory.tsx
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
 #: apps/web/src/pages/settings/PeerMessagesOverlay.tsx
@@ -8418,10 +8393,6 @@ msgstr "Żadna umiejętność nie pasuje do wyszukiwania."
 msgid "No skills yet"
 msgstr "Brak umiejętności"
 
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "No submissions"
-msgstr "Brak zgłoszeń"
-
 #: apps/web/src/pages/space/Board.tsx
 msgid "No tickets yet"
 msgstr "Brak zgłoszeń"
@@ -9052,22 +9023,6 @@ msgstr "Strona {page} z {count}"
 msgid "Page actions"
 msgstr "Działania strony"
 
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Page claim approved"
-msgstr "Zgłoszenie strony zatwierdzone"
-
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Page claim awaiting email confirmation"
-msgstr "Zgłoszenie strony czeka na potwierdzenie e-mailem"
-
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Page claim awaiting review"
-msgstr "Zgłoszenie strony czeka na weryfikację"
-
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Page claim rejected"
-msgstr "Zgłoszenie strony odrzucone"
-
 #: apps/web/src/components/pages/SharePopover.tsx
 msgid "Page link"
 msgstr "Link do strony"
@@ -9220,7 +9175,6 @@ msgid "Paused"
 msgstr "Wstrzymano"
 
 #: apps/mobile/app/(settings)/messaging.tsx
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
 msgid "Pending"
 msgstr "Oczekuje"
@@ -9360,11 +9314,6 @@ msgstr "Wtyczka"
 #: apps/web/src/pages/plugins/github-import.tsx
 msgid "Plugin GitHub URL"
 msgstr "Adres GitHub wtyczki"
-
-#: apps/web/src/pages/auth/AdminPage.tsx
-#: apps/web/src/pages/plugins/AdminPluginsPage.tsx
-msgid "Plugin submissions"
-msgstr "Zgłoszenia wtyczek"
 
 #: apps/mobile/app/(settings)/skills.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
@@ -9632,10 +9581,6 @@ msgstr "Odczyt"
 msgid "Ready"
 msgstr "Gotowe"
 
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Reason"
-msgstr "Powód"
-
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "Recall and write"
 msgstr "Odczyt i zapis"
@@ -9812,27 +9757,6 @@ msgstr "Region"
 #: packages/i18n/src/user-error.ts
 msgid "Registration is closed"
 msgstr "Rejestracja jest zamknięta"
-
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Reject"
-msgstr "Odrzuć"
-
-#. placeholder {0}: rejecting?.name
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Reject {0}"
-msgstr "Odrzuć {0}"
-
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Reject claim"
-msgstr "Odrzuć zgłoszenie"
-
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Rejected"
-msgstr "Odrzucono"
-
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Rejecting…"
-msgstr "Odrzucanie…"
 
 #: apps/web/src/lib/platform/client-update.ts
 #: apps/web/src/pages/shell/bots/instruction-settings.tsx
@@ -10362,7 +10286,6 @@ msgstr "Wznów powiadomienia"
 #: apps/web/src/pages/plugins/manage-view.tsx
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 #: apps/web/src/pages/plugins/PluginsOverlay.tsx
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
 #: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
 #: apps/web/src/pages/settings/OrganizationModelsSettings.tsx
 #: apps/web/src/pages/settings/SpaceSettingOverrides.tsx
@@ -10397,10 +10320,6 @@ msgstr "Przejrzyj {0}"
 #: apps/web/src/components/pages/PageViewHost.tsx
 msgid "Review page"
 msgstr "Przejrzyj stronę"
-
-#: apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx
-msgid "Reviewer notes"
-msgstr "Uwagi recenzenta"
 
 #: apps/mobile/lib/bots/bot-template-copy.ts
 #: apps/web/src/components/bot-templates/bot-template-copy.ts

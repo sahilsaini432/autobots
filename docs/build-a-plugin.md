@@ -105,7 +105,7 @@ each other and from Autobots's built-in skills.
 4. Sign in if needed. With a bot selected, choose **Use in this bot** for the server, then
    ask the bot to call a real tool. Verify a useful result and any companion skill.
 
-Fix skipped parts before submitting. A valid config does not prove that tool calls or
+Fix skipped parts before you share the plugin. A valid config does not prove that tool calls or
 sign-in work. Installed content is pinned to a commit; if files change during preview,
 preview again.
 
@@ -114,7 +114,6 @@ preview again.
 For a plugin without tools, copy the [hello world example](../examples/plugins/hello-world/README.md).
 Keep `plugin.json` and at least one `skills/<name>/SKILL.md`; omit `mcp.json`. Publish and
 preview it through the same GitHub flow, choose **Add**, then try the skill with a bot.
-Submit through the same marketplace form.
 
 Optional `commands/<name>.md` files become skills invoked with `/name`; `$ARGUMENTS` is the
 text after the command. Optional `agents/<name>.md` files use skill-style frontmatter and

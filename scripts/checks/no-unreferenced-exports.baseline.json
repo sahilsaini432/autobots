@@ -638,7 +638,6 @@
   "packages/contracts/src/integrations/mcp.ts:McpDefaultOAuthClientSchema",
   "packages/contracts/src/integrations/mcp.ts:McpServerHealthSchema",
   "packages/contracts/src/integrations/messaging.ts:MessagingInstallationSummarySchema",
-  "packages/contracts/src/integrations/plugins.ts:IntegrationClaimSchema",
   "packages/contracts/src/integrations/plugins.ts:PluginMarketplaceEntrySchema",
   "packages/contracts/src/integrations/plugins.ts:PluginPreviewMcpServerSchema",
   "packages/contracts/src/integrations/plugins.ts:PluginPreviewSkillSchema",

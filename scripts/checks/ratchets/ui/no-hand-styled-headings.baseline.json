@@ -14,8 +14,6 @@
   "apps/web/src/pages/auth/AdminPage.tsx": 1,
   "apps/web/src/pages/auth/Auth.tsx": 1,
   "apps/web/src/pages/onboarding/model-step.tsx": 1,
-  "apps/web/src/pages/plugins/AdminPluginsPage.tsx": 1,
-  "apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx": 1,
   "apps/web/src/pages/shell/bots/agent-import-plan.tsx": 3,
   "apps/web/src/pages/shell/bots/agent-import.tsx": 1,
   "apps/web/src/pages/shell/chat/chat-context.tsx": 1,

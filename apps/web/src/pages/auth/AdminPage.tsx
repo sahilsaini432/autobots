@@ -63,13 +63,6 @@ export function AdminPage() {
                     className="text-muted-foreground rtl:rotate-180"
                   />
                 </Link>
-                <Link to="/admin/plugins" className={linkClass}>
-                  <Trans>Plugin submissions</Trans>
-                  <ChevronRight
-                    aria-hidden="true"
-                    className="text-muted-foreground rtl:rotate-180"
-                  />
-                </Link>
                 <Link to="/admin/defaults" className={linkClass}>
                   <Trans>Server defaults</Trans>
                   <ChevronRight

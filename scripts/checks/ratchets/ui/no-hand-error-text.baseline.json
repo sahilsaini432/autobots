@@ -34,7 +34,6 @@
   "apps/web/src/pages/auth/McpConsent.tsx": 1,
   "apps/web/src/pages/onboarding/first-bot.tsx": 1,
   "apps/web/src/pages/onboarding/model-step.tsx": 2,
-  "apps/web/src/pages/plugins/PluginSubmissionsPanel.tsx": 2,
   "apps/web/src/pages/plugins/PluginsOverlay.tsx": 1,
   "apps/web/src/pages/plugins/connector-detail.tsx": 1,
   "apps/web/src/pages/plugins/domain-search.tsx": 1,

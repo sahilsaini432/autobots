@@ -721,40 +721,6 @@ model OrganizationModelConnection {
   @@map("organization_model_connections")
 }
 
-model PluginSubmission {
-  id           String    @id @default(cuid())
-  email        String
-  name         String
-  website      String?
-  logo         String?
-  claim        String?
-  pageSubmissionId String?
-  integrationClaim PluginSubmission? @relation("PluginPageClaim", fields: [pageSubmissionId], references: [id], onDelete: SetNull)
-  relatedPlugins PluginSubmission[] @relation("PluginPageClaim")
-  confirmToken     String?   @unique
-  confirmExpiresAt DateTime?
-  source       String?
-  endpoint     String?
-  description  String
-  testing      String?
-  status       String    @default("pending")
-  reason       String?
-  pinnedSource String?
-  hasConnector Boolean   @default(false)
-  skillCount   Int       @default(0)
-  reviewedAt   DateTime?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
-
-  @@index([status, createdAt])
-  @@index([source])
-  @@index([endpoint])
-  @@index([claim, status])
-  @@index([email])
-  @@index([pageSubmissionId])
-  @@map("plugin_submissions")
-}
-
 model ActionApprovalRule {
   id              String   @id @default(cuid())
   spaceId         String

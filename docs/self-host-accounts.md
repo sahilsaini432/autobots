@@ -19,7 +19,7 @@ The first account to sign up gets no special rights. Two kinds of admin exist, a
 change server configuration:
 
 - **Server admins** are the accounts named in `AUTOBOTS_ADMIN_EMAILS`, comma-separated, once their
-  email is verified. They review plugin submissions, add stdio MCP servers
+  email is verified. They add stdio MCP servers
   ([integrations](self-host-integrations.md)), choose the model for everyone
   ([models](self-host-models.md#default-for-everyone)), and, on deployments that sell model
   credits, give free access at `/admin/access`. Nothing else.

@@ -41,7 +41,6 @@ export function signInNext(next: string | null): string | null {
     next === ACCOUNT_IMPORT_PAGE_PATH ||
     next === API_KEYS_PAGE_PATH ||
     next === "/admin" ||
-    next === "/admin/plugins" ||
     next === "/admin/defaults" ||
     // The model-connection email opens the connect step.
     next === "/onboarding/model" ||

@@ -136,11 +136,6 @@ import { mountRpcRoute } from "./http/rpc-route.js";
 import { mountScriptAssets } from "./http/script-assets.js";
 import { SYSTEM_CONTEXT_PATHS } from "./http/system-context-routes.js";
 import { moveMcpArgsIntoSecrets } from "./integrations/mcp-args-migration.js";
-import {
-  isPublicPluginSubmissionPath,
-  pluginSubmissionRoutes,
-  withListedServers,
-} from "./integrations/plugin-submissions.js";
 import { startMessagingRuntime } from "./messaging/messaging-runtime.js";
 import { mountSlackInstallCallback } from "./messaging/messaging-webhook.js";
 import { settleWithTimeout } from "./messaging/team-chat-startup.js";
@@ -551,7 +546,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
           },
     analytics,
     experiments,
-    pluginRepoFetcher: withListedServers(prisma, pluginRepoFetcher ?? fetchGitHubRepo),
+    pluginRepoFetcher: pluginRepoFetcher ?? fetchGitHubRepo,
     pluginMarketplaceRead,
     cloudAgent,
     userCloudAgents,
@@ -610,8 +605,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   app.use(
     "*",
     cors({
-      origin: (origin, c) => {
-        if (isPublicPluginSubmissionPath(c.req.path)) return "*";
+      origin: (origin) => {
         if (!origin) return env.webOrigin;
         return isTrustedOrigin(origin, env) ? origin : "";
       },
@@ -644,17 +638,6 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     ),
   );
   app.route("/", cspReportRoutes(requestClientIp));
-  app.route(
-    "/",
-    pluginSubmissionRoutes({
-      prisma,
-      email,
-      adminEmails: env.adminEmails,
-      webOrigin: env.webOrigin,
-      clientIp: requestClientIp,
-      onEmailError,
-    }),
-  );
   app.route("/", marketingEmailRoutes(prisma, env.authSecret));
   mountApiRequestBodyLimits(app);
   mountScreenTarget(app, prisma, env.screenProxySecret);

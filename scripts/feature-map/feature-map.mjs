@@ -419,7 +419,7 @@ export const areas = [
       {
         id: "tool-servers",
         name: "Tool servers, plugins and tool sources",
-        web: ["overlay:mcp", "/admin/plugins"],
+        web: ["overlay:mcp"],
         mobile: ["(settings)/mcp-server", "(settings)/plugin", "(settings)/tool-source"],
       },
       {

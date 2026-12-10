@@ -22,9 +22,7 @@ test("server admins can open the admin tools from one page", async ({ page }, te
     "https://github.com/sahilsaini432/autobots/blob/HEAD/docs/self-host-upgrading.md",
   );
   const freeAccess = page.getByRole("link", { name: "Free access" });
-  const pluginSubmissions = page.getByRole("link", { name: "Plugin submissions" });
   await expect(freeAccess).toHaveAttribute("href", "/admin/access");
-  await expect(pluginSubmissions).toHaveAttribute("href", "/admin/plugins");
   await expect(page.getByRole("link", { name: "Server defaults" })).toHaveAttribute(
     "href",
     "/admin/defaults",
