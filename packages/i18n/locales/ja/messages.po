@@ -6214,10 +6214,6 @@ msgstr "メッセージ欄に移動"
 msgid "Forgot password?"
 msgstr "パスワードをお忘れですか？"
 
-#: apps/web/src/pages/auth/AdminPage.tsx
-msgid "Free access"
-msgstr "無料アクセス"
-
 #: packages/i18n/src/cron.ts
 msgid "Friday"
 msgstr "金曜日"

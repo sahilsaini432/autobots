@@ -6208,10 +6208,6 @@ msgstr "Fokus ke pesan"
 msgid "Forgot password?"
 msgstr "Lupa kata sandi?"
 
-#: apps/web/src/pages/auth/AdminPage.tsx
-msgid "Free access"
-msgstr "Akses gratis"
-
 #: packages/i18n/src/cron.ts
 msgid "Friday"
 msgstr "Jumat"

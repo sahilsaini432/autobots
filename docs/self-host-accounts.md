@@ -21,15 +21,9 @@ change server configuration:
 - **Server admins** are the accounts named in `AUTOBOTS_ADMIN_EMAILS`, comma-separated, once their
   email is verified. They add stdio MCP servers
   ([integrations](self-host-integrations.md)), choose the model for everyone
-  ([models](self-host-models.md#default-for-everyone)), and, on deployments that sell model
-  credits, give free access at `/admin/access`. Nothing else.
+  ([models](self-host-models.md#default-for-everyone)). Nothing else.
 - **Organization admins** manage the members of their own organization
   ([Set up a team](#set-up-a-team)). They have no rights over the server or other organizations.
-
-A free-access grant names an email and gives up to $1,000 of model credits, up to 12 free own-key
-months, or both. Whoever owns an organization with that verified email receives it the next time they
-open the app, whether they signed up before or after the grant. A grant can be revoked until it is
-received.
 
 ## Set up a team
 

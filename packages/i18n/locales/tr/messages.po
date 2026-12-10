@@ -6214,10 +6214,6 @@ msgstr "Mesaja git"
 msgid "Forgot password?"
 msgstr "Parolanızı mı unuttunuz?"
 
-#: apps/web/src/pages/auth/AdminPage.tsx
-msgid "Free access"
-msgstr "Ücretsiz erişim"
-
 #: packages/i18n/src/cron.ts
 msgid "Friday"
 msgstr "Cuma"

@@ -6214,10 +6214,6 @@ msgstr "Naar bericht"
 msgid "Forgot password?"
 msgstr "Wachtwoord vergeten?"
 
-#: apps/web/src/pages/auth/AdminPage.tsx
-msgid "Free access"
-msgstr "Gratis toegang"
-
 #: packages/i18n/src/cron.ts
 msgid "Friday"
 msgstr "vrijdag"

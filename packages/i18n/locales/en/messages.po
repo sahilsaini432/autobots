@@ -6214,10 +6214,6 @@ msgstr "Focus message"
 msgid "Forgot password?"
 msgstr "Forgot password?"
 
-#: apps/web/src/pages/auth/AdminPage.tsx
-msgid "Free access"
-msgstr "Free access"
-
 #: packages/i18n/src/cron.ts
 msgid "Friday"
 msgstr "Friday"

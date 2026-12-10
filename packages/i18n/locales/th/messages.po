@@ -6208,10 +6208,6 @@ msgstr "ไปที่ช่องข้อความ"
 msgid "Forgot password?"
 msgstr "ลืมรหัสผ่าน?"
 
-#: apps/web/src/pages/auth/AdminPage.tsx
-msgid "Free access"
-msgstr "การเข้าถึงฟรี"
-
 #: packages/i18n/src/cron.ts
 msgid "Friday"
 msgstr "วันศุกร์"

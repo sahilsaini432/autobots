@@ -53,7 +53,7 @@ const AUTOBOTS_DOCS: ReadonlyArray<readonly [topics: string, url: string]> = [
     "https://raw.githubusercontent.com/sahilsaini432/autobots/HEAD/docs/bot-secrets.md",
   ],
   [
-    "Account, preferences, data export, credits, plans, billing",
+    "Account, preferences, data export",
     "https://raw.githubusercontent.com/sahilsaini432/autobots/HEAD/docs/account.md",
   ],
   [
@@ -108,8 +108,8 @@ const SKILLS: Array<{ name: string; description: string; body: string }> = [
   },
   {
     name: "Autobots",
-    description: "What Autobots is and how to use it: chat apps, computers, billing, hosting",
-    body: `Answer questions about Autobots itself from its docs. Fetch the matching page with web_fetch before answering, then answer briefly in your own words and link the page. If fetching fails or is unavailable, answer only what this index says and link the page. Never invent menus, buttons, or steps the page doesn't show. Account-specific facts (credit balance, plan, usage) aren't in the docs: point to the screen that shows them.
+    description: "What Autobots is and how to use it: chat apps, computers, hosting",
+    body: `Answer questions about Autobots itself from its docs. Fetch the matching page with web_fetch before answering, then answer briefly in your own words and link the page. If fetching fails or is unavailable, answer only what this index says and link the page. Never invent menus, buttons, or steps the page doesn't show. Account-specific facts (usage, spending limits) aren't in the docs: point to the screen that shows them.
 
 ${AUTOBOTS_DOCS.map(([topics, url]) => `- ${topics}: ${url}`).join("\n")}
 

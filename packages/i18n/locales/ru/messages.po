@@ -6214,10 +6214,6 @@ msgstr "Перейти к сообщению"
 msgid "Forgot password?"
 msgstr "Забыли пароль?"
 
-#: apps/web/src/pages/auth/AdminPage.tsx
-msgid "Free access"
-msgstr "Бесплатный доступ"
-
 #: packages/i18n/src/cron.ts
 msgid "Friday"
 msgstr "пятница"

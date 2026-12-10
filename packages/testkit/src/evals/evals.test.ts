@@ -85,7 +85,7 @@ describe("eval web", () => {
       { url: "https://raw.githubusercontent.com/sahilsaini432/autobots/HEAD/docs/account.md" },
       {} as AdapterContext,
     );
-    expect(page.text).toContain("Settings → Billing");
+    expect(page.text).toContain("Settings → General");
     const home = await web.fetch(
       {
         url: "https://raw.githubusercontent.com/sahilsaini432/autobots/HEAD/docs/getting-started.md",

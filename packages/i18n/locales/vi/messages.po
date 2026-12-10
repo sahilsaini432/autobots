@@ -6214,10 +6214,6 @@ msgstr "Tập trung vào tin nhắn"
 msgid "Forgot password?"
 msgstr "Quên mật khẩu?"
 
-#: apps/web/src/pages/auth/AdminPage.tsx
-msgid "Free access"
-msgstr "Truy cập miễn phí"
-
 #: packages/i18n/src/cron.ts
 msgid "Friday"
 msgstr "Thứ Sáu"

@@ -6214,10 +6214,6 @@ msgstr "메시지 입력란으로 이동"
 msgid "Forgot password?"
 msgstr "비밀번호를 잊으셨나요?"
 
-#: apps/web/src/pages/auth/AdminPage.tsx
-msgid "Free access"
-msgstr "무료 이용"
-
 #: packages/i18n/src/cron.ts
 msgid "Friday"
 msgstr "금요일"

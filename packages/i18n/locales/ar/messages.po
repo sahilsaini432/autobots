@@ -6214,10 +6214,6 @@ msgstr "التركيز على الرسالة"
 msgid "Forgot password?"
 msgstr "هل نسيت كلمة المرور؟"
 
-#: apps/web/src/pages/auth/AdminPage.tsx
-msgid "Free access"
-msgstr "وصول مجاني"
-
 #: packages/i18n/src/cron.ts
 msgid "Friday"
 msgstr "الجمعة"
