@@ -9,7 +9,7 @@ import { mountBotsExportRoute } from "./bot-export.js";
 const actor: Actor = {
   userId: "user-1",
   spaceId: "space-1",
-  email: "grower@rakazo.test",
+  email: "grower@autobots.test",
   isDeploymentOwner: false,
 };
 

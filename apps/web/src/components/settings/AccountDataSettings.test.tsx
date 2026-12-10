@@ -138,7 +138,7 @@ it("uploads the chosen archive and refreshes spaces", async () => {
   );
   const onImported = vi.fn(async () => undefined);
   await render(onImported);
-  const file = new File(["zip"], "rakazo-export.zip", { type: "application/zip" });
+  const file = new File(["zip"], "autobots-export.zip", { type: "application/zip" });
 
   await chooseFile(file);
 
@@ -163,7 +163,7 @@ it("reports a failed refresh after a successful import without failing it", asyn
   const refreshError = new Error("refresh failed");
   await render(vi.fn(async () => Promise.reject(refreshError)));
 
-  await chooseFile(new File(["zip"], "rakazo-export.zip", { type: "application/zip" }));
+  await chooseFile(new File(["zip"], "autobots-export.zip", { type: "application/zip" }));
 
   expect(reportClientError).toHaveBeenCalledWith(refreshError, "account.import.refresh");
   expect(toast.success).toHaveBeenCalledWith("Imported");
@@ -180,7 +180,7 @@ it("shows the server's message when the import is rejected", async () => {
   const onImported = vi.fn(async () => undefined);
   await render(onImported);
 
-  await chooseFile(new File(["zip"], "rakazo-export.zip"));
+  await chooseFile(new File(["zip"], "autobots-export.zip"));
 
   expect(toast.error).toHaveBeenCalledWith("This archive is from a newer version.");
   expect(onImported).not.toHaveBeenCalled();

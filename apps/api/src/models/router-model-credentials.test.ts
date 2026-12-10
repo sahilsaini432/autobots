@@ -20,7 +20,7 @@ describe("model credential persistence", () => {
   const actor = {
     spaceId: "workspace-1",
     userId: "user-1",
-    email: "user@rakazo.test",
+    email: "user@autobots.test",
     isDeploymentOwner: true,
   } satisfies Actor;
 
@@ -968,7 +968,7 @@ describe("model disconnect", () => {
   const actor = {
     spaceId: "space-1",
     userId: "user-1",
-    email: "user@rakazo.test",
+    email: "user@autobots.test",
     isDeploymentOwner: true,
   } satisfies Actor;
   const connection = (id: string) => ({

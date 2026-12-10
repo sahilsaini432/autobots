@@ -4,7 +4,7 @@ kind: Job
 metadata:
   name: rakazo-migrate
   labels:
-    rakazo.example/phase: migrate
+    autobots.example/phase: migrate
   namespace: rakazo
 spec:
   backoffLimit: 1

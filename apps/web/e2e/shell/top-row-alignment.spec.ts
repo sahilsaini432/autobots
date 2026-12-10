@@ -59,12 +59,12 @@ async function expectIconButtons(controls: Locator[], centreY: number) {
 async function setUp(page: Page, shell: boolean) {
   if (shell) {
     await page.addInitScript(() => {
-      Object.defineProperty(window, "rakazoDesktop", {
+      Object.defineProperty(window, "autobotsDesktop", {
         value: { platform: "darwin", nativeWindowFrame: false, window: {} },
       });
     });
   }
-  await signup(page, `top-row-${Date.now()}@rakazo.test`, "password12", "Sample");
+  await signup(page, `top-row-${Date.now()}@autobots.test`, "password12", "Sample");
   await completeOnboarding(page);
   const botId = activeBotId(page);
   await rpc(page, "onboarding/dismissFocus", { botId });

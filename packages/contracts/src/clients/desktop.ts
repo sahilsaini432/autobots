@@ -26,7 +26,7 @@ export interface DesktopUpdateState {
   checkedAt: string | null;
 }
 
-export interface RakazoDesktopUpdate {
+export interface AutobotsDesktopUpdate {
   state: () => Promise<DesktopUpdateState>;
   check: () => Promise<DesktopUpdateState>;
   download: () => Promise<DesktopUpdateState>;
@@ -34,7 +34,7 @@ export interface RakazoDesktopUpdate {
   install: () => Promise<DesktopUpdateState>;
 }
 
-export interface RakazoDesktopOAuthCallback {
+export interface AutobotsDesktopOAuthCallback {
   code: string;
   state?: string;
 }
@@ -46,14 +46,14 @@ export interface RakazoDesktopOAuthCallback {
 export const MCP_SIGNIN_WINDOW_PREFIX = "rakazo-mcp-signin:";
 
 /** A code the app's own MCP callback page carried, captured before that page loads. */
-export interface RakazoDesktopMcpOAuthCallback {
+export interface AutobotsDesktopMcpOAuthCallback {
   serverId: string;
   /** Null when the provider refused or the user declined. */
   code: string | null;
   state: string;
 }
 
-interface RakazoDesktopDevice {
+interface AutobotsDesktopDevice {
   /** Null until paired. */
   deviceId: string | null;
   name: string;
@@ -65,7 +65,7 @@ interface RakazoDesktopDevice {
  * `result` carries the session's whole text so far, `error` a Web Speech error code,
  * and `end` always comes last.
  */
-export type RakazoDesktopSpeechEvent =
+export type AutobotsDesktopSpeechEvent =
   | { session: number; type: "result"; text: string }
   | { session: number; type: "error"; error: string }
   | { session: number; type: "end" };
@@ -93,13 +93,13 @@ export function isDesktopMenuCommand(value: unknown): value is DesktopMenuComman
   return (DESKTOP_MENU_COMMANDS as readonly unknown[]).includes(value);
 }
 
-export interface RakazoDesktopPageApp {
+export interface AutobotsDesktopPageApp {
   appId: string;
   pageId: string;
   title: string;
 }
 
-export interface RakazoDesktopPageAppInstall extends RakazoDesktopPageApp {
+export interface AutobotsDesktopPageAppInstall extends AutobotsDesktopPageApp {
   /** The app's own token from `pageApps.install`; only the desktop's main process keeps it. */
   token: string;
   abilities: PageAbility[];
@@ -117,7 +117,7 @@ export interface DesktopRecentBot {
   icon?: string;
 }
 
-export interface RakazoDesktop {
+export interface AutobotsDesktop {
   /** Optional for older desktop releases. Returns false when the native write is refused. */
   clipboard?: {
     writeText: (text: string) => Promise<boolean>;
@@ -142,9 +142,9 @@ export interface RakazoDesktop {
   /** Optional for compatibility with older desktop releases. */
   device?: {
     /** Null when the app shows its own local server. */
-    state: () => Promise<RakazoDesktopDevice | null>;
+    state: () => Promise<AutobotsDesktopDevice | null>;
     /** Turning it on asks with a native prompt the page cannot answer. */
-    setAllowed: (allowed: boolean) => Promise<RakazoDesktopDevice | null>;
+    setAllowed: (allowed: boolean) => Promise<AutobotsDesktopDevice | null>;
   };
   /** Absent on older desktop releases, whose menus carry no app commands. */
   menu?: {
@@ -165,8 +165,8 @@ export interface RakazoDesktop {
    */
   pageApps?: {
     /** False when the app could not be made; nothing is left behind then. */
-    install: (input: RakazoDesktopPageAppInstall) => Promise<boolean>;
-    installed: () => Promise<RakazoDesktopPageApp[]>;
+    install: (input: AutobotsDesktopPageAppInstall) => Promise<boolean>;
+    installed: () => Promise<AutobotsDesktopPageApp[]>;
     open: (appId: string) => Promise<boolean>;
     /** Removes the app and revokes its token. */
     uninstall: (appId: string) => Promise<boolean>;
@@ -200,7 +200,7 @@ export interface RakazoDesktop {
     /** Ends the utterance: its final text and `end` still arrive. */
     stop: (session: number) => Promise<void>;
     abort: (session: number) => Promise<void>;
-    onEvent: (listener: (event: RakazoDesktopSpeechEvent) => void) => () => void;
+    onEvent: (listener: (event: AutobotsDesktopSpeechEvent) => void) => () => void;
   };
   /**
    * The browser each MCP server signs in through. Every server gets its own
@@ -214,7 +214,7 @@ export interface RakazoDesktop {
      * Codes captured from that browser's redirect to the app callback, which has
      * no app session of its own. Returns an unsubscribe function.
      */
-    onOAuthCallback: (listener: (callback: RakazoDesktopMcpOAuthCallback) => void) => () => void;
+    onOAuthCallback: (listener: (callback: AutobotsDesktopMcpOAuthCallback) => void) => () => void;
   };
   platform: string;
   /** Absent on older frameless releases, which still need in-app controls. */
@@ -230,7 +230,7 @@ export interface RakazoDesktop {
     toggleMaximize: () => Promise<void>;
     state: () => Promise<{ minimized: boolean; maximized: boolean; fullScreen: boolean }>;
   };
-  update: RakazoDesktopUpdate;
+  update: AutobotsDesktopUpdate;
   oauth: {
     /**
      * Open system-browser auth. A redirect_uri must be HTTP loopback with state;
@@ -242,7 +242,7 @@ export interface RakazoDesktop {
      * Authorization codes captured from the system browser or a legacy popup.
      * Returns an unsubscribe function.
      */
-    onCallback: (listener: (callback: RakazoDesktopOAuthCallback) => void) => () => void;
+    onCallback: (listener: (callback: AutobotsDesktopOAuthCallback) => void) => () => void;
   };
 }
 

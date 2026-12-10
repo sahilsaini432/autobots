@@ -19,7 +19,7 @@ describePostgres("the Space of a linked chat (PostgreSQL)", () => {
   async function signup(): Promise<Actor> {
     const userId = `bot-space-${++sequence}-${suffix}`;
     users.push(userId);
-    const email = `${userId}@rakazo.test`;
+    const email = `${userId}@autobots.test`;
     await system.user.create({ data: { id: userId, name: userId, email, emailVerified: false } });
     const { spaceId } = await bootstrapUserSpace(system, { id: userId });
     return { userId, spaceId, email, isDeploymentOwner: false };

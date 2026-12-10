@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { RakazoDesktop } from "../../lib/platform/desktop";
+import type { AutobotsDesktop } from "../../lib/platform/desktop";
 import { createQueryRoot } from "../../lib/query/query-root.test-support";
 
 const toastError = vi.hoisted(() => vi.fn());
@@ -31,7 +31,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
-  delete window.rakazoDesktop;
+  delete window.autobotsDesktop;
   vi.unstubAllGlobals();
 });
 
@@ -41,9 +41,9 @@ function pressed() {
 
 it("goes back to the current icon when the desktop app refuses the change", async () => {
   const set = vi.fn(async () => false);
-  window.rakazoDesktop = {
+  window.autobotsDesktop = {
     appIcon: { get: async () => "default", set },
-  } as unknown as RakazoDesktop;
+  } as unknown as AutobotsDesktop;
   await act(async () => root.render(<AppIconPicker />));
   await vi.waitFor(() => expect(pressed()).toBe("default"));
 

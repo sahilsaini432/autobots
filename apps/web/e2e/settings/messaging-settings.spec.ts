@@ -168,7 +168,7 @@ test("messaging settings show linked chat apps, channels, connections, and team 
 
   const stamp = Date.now();
   const userName = `Messenger ${stamp}`;
-  await signup(page, `messaging-${stamp}@rakazo.test`, "password12", userName);
+  await signup(page, `messaging-${stamp}@autobots.test`, "password12", userName);
   await completeOnboarding(page);
   // A second Space with its own bot: chat apps link to the bots of every Space.
   const work = await rpc<{ id: string }>(page, "spaces/create", { name: "Work" });
@@ -299,7 +299,7 @@ test("Slack setup asks which bot answers, then opens workspace authorization", a
   });
   const stamp = Date.now();
   const name = `Slack setup ${stamp}`;
-  await signup(page, `slack-setup-${stamp}@rakazo.test`, "password12", name);
+  await signup(page, `slack-setup-${stamp}@autobots.test`, "password12", name);
   await completeOnboarding(page);
   // A second bot in the Space: connecting asks which one answers in the workspace.
   const scout = await rpc<{ id: string }>(page, "bots/create", {

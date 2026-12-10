@@ -20,7 +20,7 @@ test.afterEach(async ({ page }) => {
 test("an admin adds an OAuth client every user's MCP servers can sign in with", async ({
   page,
 }, testInfo) => {
-  await signup(page, `mcp-default-clients-${randomUUID()}@rakazo.test`, "password12", "Admin");
+  await signup(page, `mcp-default-clients-${randomUUID()}@autobots.test`, "password12", "Admin");
   await completeOnboarding(page);
   await page.route("**/rpc/me", asAdmin);
   await page.route("**/rpc/bootstrap", asAdmin);

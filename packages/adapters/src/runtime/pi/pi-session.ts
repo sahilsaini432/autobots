@@ -199,12 +199,12 @@ export class PiJsonlSessionRecorder implements PiSessionRecorder {
     }
     const handle = new BestEffortPiSession(file, input.runId);
 
-    await handle.appendCustomEntry("rakazo_context", {
-      rakazoUserId: input.userId,
-      rakazoBotId: input.botId,
-      rakazoRunId: input.runId,
-      rakazoThreadId: input.threadId,
-      ...(input.traceId ? { rakazoTraceId: input.traceId } : {}),
+    await handle.appendCustomEntry("autobots_context", {
+      autobotsUserId: input.userId,
+      autobotsBotId: input.botId,
+      autobotsRunId: input.runId,
+      autobotsThreadId: input.threadId,
+      ...(input.traceId ? { autobotsTraceId: input.traceId } : {}),
       model: input.model,
       provider: input.provider,
       thinkingLevel: input.thinkingLevel,

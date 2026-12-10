@@ -42,7 +42,7 @@ describe.skipIf(!enabled)("making a bot's webhook key (PostgreSQL)", () => {
     db = createDb(process.env.DATABASE_URL!);
     prisma = db.prisma;
     system = asSystem(prisma);
-    const email = `${userId}@rakazo.test`;
+    const email = `${userId}@autobots.test`;
     await system.user.create({ data: { id: userId, name: userId, email, emailVerified: false } });
     const { spaceId } = await bootstrapUserSpace(system, { id: userId });
     actor = { userId, spaceId, email, isDeploymentOwner: false };

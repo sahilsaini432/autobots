@@ -12,6 +12,7 @@ import {
   RAKAZO_BOT_EXPORT_PATH,
 } from "@autobots/contracts";
 import { AgentImportArchiveError } from "./archive.js";
+import { parseAutobotsBot, readAutobotsBotImportJson } from "./autobots-bot.js";
 import {
   AGENT_IMPORT_CONFIG_FILES,
   isAgentImportSecretFile,
@@ -35,7 +36,6 @@ import {
   OPENCLAW_RUNTIME_FILES,
   parseOpenClaw,
 } from "./openclaw.js";
-import { parseRakazoBot, readRakazoBotImportJson } from "./rakazo-bot.js";
 import type { AgentImportParse, SkillFiles } from "./types.js";
 import { freeName, isPrivatePath, isSkillPath, renameSkillMd } from "./types.js";
 
@@ -50,6 +50,17 @@ export {
 } from "./archive.js";
 export type { AgentImportAssistant } from "./assistants.js";
 export { AGENT_IMPORT_ASSISTANTS } from "./assistants.js";
+export type { AutobotsBotArchiveEntry } from "./autobots-bot.js";
+export {
+  autobotsBotExportPaths,
+  autobotsRoutineName,
+  autobotsRoutineSchedulable,
+  RAKAZO_BOTS_EXPORT_MAX,
+  readAutobotsBotArchive,
+  readAutobotsBotExport,
+  readAutobotsBotImportJson,
+  spendAutobotsReadBudget,
+} from "./autobots-bot.js";
 export {
   AGENT_IMPORT_PROVIDER_KEYS,
   hasAgentImportSecrets,
@@ -81,17 +92,6 @@ export {
 } from "./grok-bot.js";
 export { GROK_BOT_EXPORT_PROMPT } from "./grok-bot.prompt.js";
 export { bundledSkillNames } from "./hermes.js";
-export type { RakazoBotArchiveEntry } from "./rakazo-bot.js";
-export {
-  RAKAZO_BOTS_EXPORT_MAX,
-  rakazoBotExportPaths,
-  rakazoRoutineName,
-  rakazoRoutineSchedulable,
-  readRakazoBotArchive,
-  readRakazoBotExport,
-  readRakazoBotImportJson,
-  spendRakazoReadBudget,
-} from "./rakazo-bot.js";
 export { agentImportSelection, agentImportUncheckedByDefault } from "./selection.js";
 export type { AgentImportReader, SkillFiles } from "./types.js";
 export { agentImportLeftoverMessages, renameSkillMd } from "./types.js";
@@ -364,8 +364,10 @@ export function parseAgentImport(
     return plan("grok_bot", parsed);
   }
   if (only?.path === RAKAZO_BOT_EXPORT_PATH) {
-    const exported = readRakazoBotImportJson(only.content);
-    return exported ? plan("rakazo", parseRakazoBot(exported)) : { error: AGENT_IMPORT_NOT_FOUND };
+    const exported = readAutobotsBotImportJson(only.content);
+    return exported
+      ? plan("rakazo", parseAutobotsBot(exported))
+      : { error: AGENT_IMPORT_NOT_FOUND };
   }
   // A known agent file (SOUL.md, MEMORY.md, memories/…) is read as one even when its text
   // has the document's headings; only another file or the pasted reply is a document.

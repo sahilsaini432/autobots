@@ -4,7 +4,7 @@ kind: NetworkPolicy
 metadata:
   name: rakazo-default-deny
   labels:
-    rakazo.example/phase: foundation
+    autobots.example/phase: foundation
   namespace: rakazo
 spec:
   podSelector: {}
@@ -17,7 +17,7 @@ kind: NetworkPolicy
 metadata:
   name: rakazo-computers
   labels:
-    rakazo.example/phase: foundation
+    autobots.example/phase: foundation
   namespace: rakazo-sandboxes
 spec:
   podSelector: {}
@@ -91,7 +91,7 @@ kind: NetworkPolicy
 metadata:
   name: rakazo-postgres
   labels:
-    rakazo.example/phase: foundation
+    autobots.example/phase: foundation
   namespace: rakazo
 spec:
   podSelector:
@@ -123,7 +123,7 @@ kind: NetworkPolicy
 metadata:
   name: rakazo-web
   labels:
-    rakazo.example/phase: foundation
+    autobots.example/phase: foundation
   namespace: rakazo
 spec:
   podSelector:
@@ -177,7 +177,7 @@ kind: NetworkPolicy
 metadata:
   name: rakazo-api
   labels:
-    rakazo.example/phase: foundation
+    autobots.example/phase: foundation
   namespace: rakazo
 spec:
   podSelector:
@@ -262,7 +262,7 @@ kind: NetworkPolicy
 metadata:
   name: rakazo-worker
   labels:
-    rakazo.example/phase: foundation
+    autobots.example/phase: foundation
   namespace: rakazo
 spec:
   podSelector:
@@ -338,7 +338,7 @@ kind: NetworkPolicy
 metadata:
   name: rakazo-migrate
   labels:
-    rakazo.example/phase: foundation
+    autobots.example/phase: foundation
   namespace: rakazo
 spec:
   podSelector:
@@ -373,7 +373,7 @@ kind: NetworkPolicy
 metadata:
   name: rakazo-bootstrap
   labels:
-    rakazo.example/phase: foundation
+    autobots.example/phase: foundation
   namespace: rakazo
 spec:
   podSelector:

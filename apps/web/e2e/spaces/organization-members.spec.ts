@@ -21,7 +21,7 @@ test("an owner invites someone to the organization, who joins with a private Spa
   const ownerPage = await owner.newPage();
   const inviteePage = await invitee.newPage();
   const stamp = Date.now();
-  const inviteeEmail = `org-invitee-${stamp}@rakazo.test`;
+  const inviteeEmail = `org-invitee-${stamp}@autobots.test`;
   const emailApi = process.env.API_URL ?? "http://127.0.0.1:3110";
   // Workers share one outbox, so read only this address's mail.
   async function lastEmailTo(to: string, subject: RegExp) {
@@ -39,7 +39,7 @@ test("an owner invites someone to the organization, who joins with a private Spa
     return (await matching()).at(-1)!;
   }
 
-  const ownerEmail = `org-owner-${stamp}@rakazo.test`;
+  const ownerEmail = `org-owner-${stamp}@autobots.test`;
   await signup(ownerPage, ownerEmail, "password12", "Ada Owner");
   await completeOnboarding(ownerPage);
   // Invitations are emailed only by someone whose own address is verified.
@@ -156,7 +156,7 @@ test("an owner invites someone to the organization, who joins with a private Spa
   expect(JSON.stringify(await teamMembers.json())).toContain("Bob Invitee");
 
   // Someone from outside is invited by email, told first that they will see this Space alone.
-  const outsiderEmail = `space-guest-${stamp}@rakazo.test`;
+  const outsiderEmail = `space-guest-${stamp}@autobots.test`;
   await spaceSettings.getByRole("button", { name: "Invite", exact: true }).click();
   await ownerPage.getByRole("menuitem", { name: "Invite by email" }).click();
   await spaceSettings.getByRole("textbox", { name: "Email" }).fill(outsiderEmail);

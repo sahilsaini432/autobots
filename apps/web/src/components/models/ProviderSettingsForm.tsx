@@ -50,7 +50,7 @@ function useFieldText() {
     "MCP endpoint": t`MCP endpoint`,
     Medium: t`Medium`,
     "Organization API key": t`Organization API key`,
-    "rakazo-shared and IDs starting with bot- are reserved for Autobots.": t`rakazo-shared and IDs starting with bot- are reserved for Autobots.`,
+    "autobots-shared and IDs starting with bot- are reserved for Autobots.": t`autobots-shared and IDs starting with bot- are reserved for Autobots.`,
     "Recall and write": t`Recall and write`,
     "Recall automatically": t`Recall automatically`,
     "Recall depth": t`Recall depth`,

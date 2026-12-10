@@ -4,7 +4,7 @@ kind: ServiceAccount
 metadata:
   name: rakazo-controller
   labels:
-    rakazo.example/phase: foundation
+    autobots.example/phase: foundation
   namespace: rakazo
 automountServiceAccountToken: true
 ---
@@ -13,7 +13,7 @@ kind: Role
 metadata:
   name: rakazo-computers
   labels:
-    rakazo.example/phase: foundation
+    autobots.example/phase: foundation
   namespace: rakazo-sandboxes
 rules:
   - apiGroups:
@@ -37,7 +37,7 @@ kind: RoleBinding
 metadata:
   name: rakazo-computers
   labels:
-    rakazo.example/phase: foundation
+    autobots.example/phase: foundation
   namespace: rakazo-sandboxes
 roleRef:
   apiGroup: rbac.authorization.k8s.io

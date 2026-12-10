@@ -4,7 +4,7 @@ kind: Deployment
 metadata:
   name: rakazo-postgres
   labels:
-    rakazo.example/phase: foundation
+    autobots.example/phase: foundation
   namespace: rakazo
 spec:
   replicas: 1
@@ -74,7 +74,7 @@ kind: Service
 metadata:
   name: rakazo-postgres
   labels:
-    rakazo.example/phase: foundation
+    autobots.example/phase: foundation
   namespace: rakazo
 spec:
   selector:

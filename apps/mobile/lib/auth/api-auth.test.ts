@@ -149,7 +149,8 @@ describe("mobile API sign-in and account", () => {
   describe.each([
     {
       name: "password reset",
-      request: () => requestPasswordReset("ada@example.test", "https://rakazo.test/reset-password"),
+      request: () =>
+        requestPasswordReset("ada@example.test", "https://autobots.test/reset-password"),
       fallback: "Could not send reset email",
     },
     {
@@ -551,7 +552,7 @@ describe("mobile API sign-in and account", () => {
           passwordAuth: true,
           sso: null,
           passwordReset: true,
-          resetUrl: "https://rakazo.test/reset-password",
+          resetUrl: "https://autobots.test/reset-password",
         }),
       )
       .mockResolvedValueOnce(jsonResponse({ status: true }));
@@ -561,9 +562,9 @@ describe("mobile API sign-in and account", () => {
       passwordAuth: true,
       sso: null,
       passwordReset: true,
-      resetUrl: "https://rakazo.test/reset-password",
+      resetUrl: "https://autobots.test/reset-password",
     });
-    await requestPasswordReset("ada@example.test", "https://rakazo.test/reset-password");
+    await requestPasswordReset("ada@example.test", "https://autobots.test/reset-password");
 
     expect(fetchMock).toHaveBeenNthCalledWith(
       2,
@@ -572,7 +573,7 @@ describe("mobile API sign-in and account", () => {
         method: "POST",
         body: JSON.stringify({
           email: "ada@example.test",
-          redirectTo: "https://rakazo.test/reset-password",
+          redirectTo: "https://autobots.test/reset-password",
         }),
       }),
     );
@@ -584,7 +585,7 @@ describe("mobile API sign-in and account", () => {
       vi.fn(async () =>
         jsonResponse({
           passwordReset: true,
-          resetUrl: "https://rakazo.test/reset-password",
+          resetUrl: "https://autobots.test/reset-password",
           billing: false,
         }),
       ),
@@ -593,7 +594,7 @@ describe("mobile API sign-in and account", () => {
       passwordAuth: true,
       sso: null,
       passwordReset: true,
-      resetUrl: "https://rakazo.test/reset-password",
+      resetUrl: "https://autobots.test/reset-password",
       billing: false,
     });
   });

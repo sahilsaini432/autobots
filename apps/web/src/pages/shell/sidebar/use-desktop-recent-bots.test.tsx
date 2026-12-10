@@ -18,7 +18,7 @@ it("shows the five latest unsnoozed bots across Spaces and opens a bot in its ow
       this.dispatchEvent(new Event("error"));
     });
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  vi.stubGlobal("rakazoDesktop", {
+  vi.stubGlobal("autobotsDesktop", {
     tray: {
       setRecentBots: publish,
       onOpenBot: (listener: typeof choose) => {

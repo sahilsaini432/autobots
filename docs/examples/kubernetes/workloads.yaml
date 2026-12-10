@@ -4,7 +4,7 @@ kind: Deployment
 metadata:
   name: rakazo-api
   labels:
-    rakazo.example/phase: app
+    autobots.example/phase: app
   namespace: rakazo
 spec:
   replicas: 1
@@ -102,7 +102,7 @@ kind: Service
 metadata:
   name: rakazo-api
   labels:
-    rakazo.example/phase: foundation
+    autobots.example/phase: foundation
   namespace: rakazo
 spec:
   selector:
@@ -116,7 +116,7 @@ kind: Deployment
 metadata:
   name: rakazo-worker
   labels:
-    rakazo.example/phase: app
+    autobots.example/phase: app
   namespace: rakazo
 spec:
   replicas: 1
@@ -203,7 +203,7 @@ kind: Deployment
 metadata:
   name: rakazo-web
   labels:
-    rakazo.example/phase: app
+    autobots.example/phase: app
   namespace: rakazo
 spec:
   replicas: 1
@@ -280,7 +280,7 @@ kind: Service
 metadata:
   name: rakazo-web
   labels:
-    rakazo.example/phase: foundation
+    autobots.example/phase: foundation
   namespace: rakazo
 spec:
   selector:
@@ -295,7 +295,7 @@ metadata:
   name: rakazo-web-peers
   namespace: rakazo
   labels:
-    rakazo.example/phase: foundation
+    autobots.example/phase: foundation
 spec:
   clusterIP: None
   selector:
@@ -310,7 +310,7 @@ metadata:
   name: rakazo-ingress-peers
   namespace: kube-system
   labels:
-    rakazo.example/phase: foundation
+    autobots.example/phase: foundation
 spec:
   clusterIP: None
   selector:

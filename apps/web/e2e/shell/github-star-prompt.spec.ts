@@ -9,7 +9,7 @@ import {
 
 test("asks for a GitHub star after a few messages", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1280, height: 720 });
-  await signup(page, `star-prompt-${Date.now()}@rakazo.test`, "password12", "Sample");
+  await signup(page, `star-prompt-${Date.now()}@autobots.test`, "password12", "Sample");
   await completeOnboarding(page);
   await rpc(page, "onboarding/dismissFocus", { botId: activeBotId(page) });
   await page.evaluate(() => localStorage.setItem("rakazo.githubStarPrompt.sent", "5"));

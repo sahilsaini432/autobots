@@ -142,21 +142,21 @@ without a label selector: migration, account creation and app startup have depen
 
 ```sh
 # Namespaces, storage, credentials, policies, internal Services, and database.
-kubectl apply -k . -l rakazo.example/phase=foundation
+kubectl apply -k . -l autobots.example/phase=foundation
 kubectl -n rakazo rollout status deployment/rakazo-postgres --timeout=300s
 
 # Create schema, queue tables, and the restricted runtime database role.
-kubectl apply -k . -l rakazo.example/phase=migrate
+kubectl apply -k . -l autobots.example/phase=migrate
 kubectl -n rakazo wait --for=condition=complete job/rakazo-migrate --timeout=300s
 
 # Start the application against the prepared database.
-kubectl apply -k . -l rakazo.example/phase=app
+kubectl apply -k . -l autobots.example/phase=app
 kubectl -n rakazo rollout status deployment/rakazo-api --timeout=300s
 kubectl -n rakazo rollout status deployment/rakazo-worker --timeout=300s
 kubectl -n rakazo rollout status deployment/rakazo-web --timeout=300s
 
 # Create the private owner account and leave public signup closed.
-kubectl apply -k . -l rakazo.example/phase=bootstrap
+kubectl apply -k . -l autobots.example/phase=bootstrap
 kubectl -n rakazo wait --for=condition=complete job/rakazo-bootstrap --timeout=300s
 ```
 
@@ -416,7 +416,7 @@ migration records.
   esac
   kubectl -n rakazo logs job/rakazo-migrate > migration-previous.log
   kubectl -n rakazo delete job rakazo-migrate
-  kubectl apply -k . -l rakazo.example/phase=migrate
+  kubectl apply -k . -l autobots.example/phase=migrate
   kubectl -n rakazo wait --for=condition=complete job/rakazo-migrate --timeout=300s
 )
 ```

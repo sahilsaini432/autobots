@@ -25,7 +25,7 @@ function seenRunErrorCount(page: Page) {
 
 test("a failed run is visible once without returning after reload", async ({ page }, testInfo) => {
   const stamp = Date.now();
-  await signup(page, `run-failure-${stamp}@rakazo.test`, "password12", "Run Failure");
+  await signup(page, `run-failure-${stamp}@autobots.test`, "password12", "Run Failure");
   await completeOnboarding(page);
 
   // "fail this run" makes the scripted runtime throw, so the run fails the same way a
@@ -70,7 +70,7 @@ test("a failed run is visible once without returning after reload", async ({ pag
 
 test("a covered run error is not remembered until it is presented", async ({ page }, testInfo) => {
   const stamp = Date.now();
-  await signup(page, `covered-run-failure-${stamp}@rakazo.test`, "password12", "Covered Failure");
+  await signup(page, `covered-run-failure-${stamp}@autobots.test`, "password12", "Covered Failure");
   await completeOnboarding(page);
   await page.setViewportSize({ width: 390, height: 844 });
 
@@ -140,7 +140,7 @@ test("a covered run error is not remembered until it is presented", async ({ pag
 });
 
 test("a retryable failure offers Try again on the original message", async ({ page }, testInfo) => {
-  await signup(page, `run-retry-${Date.now()}@rakazo.test`, "password12", "Run Retry");
+  await signup(page, `run-retry-${Date.now()}@autobots.test`, "password12", "Run Retry");
   await completeOnboarding(page);
   // The normal failure fixture supplies the run and its sender. Simulate the worker's
   // eligibility flag so the scripted runtime need not emulate a transient model error.
@@ -178,7 +178,12 @@ test("a retryable failure offers Try again on the original message", async ({ pa
 test("a model server Autobots cannot reach says so, with what the check found", async ({
   page,
 }, testInfo) => {
-  await signup(page, `run-unreachable-${Date.now()}@rakazo.test`, "password12", "Run Unreachable");
+  await signup(
+    page,
+    `run-unreachable-${Date.now()}@autobots.test`,
+    "password12",
+    "Run Unreachable",
+  );
   await completeOnboarding(page);
   // What the worker records when the user's own server never took the connection.
   const runError = [

@@ -17,7 +17,7 @@ import { setPageImages } from "./kit/media.js";
 import { startPageState } from "./kit/page-state.js";
 import { PAGE_STYLES } from "./kit/styles.js";
 
-/** What the host's boot script passes to `RakazoPage.mount`; `code` comes from `pageViewerCode`. */
+/** What the host's boot script passes to `AutobotsPage.mount`; `code` comes from `pageViewerCode`. */
 type PageBoot = {
   code: string;
   theme: "light" | "dark";
@@ -34,7 +34,7 @@ type PageFactory = (exports: { default?: unknown }, ...globals: unknown[]) => vo
 
 declare global {
   interface Window {
-    RakazoPage?: { mount: (boot: PageBoot) => void };
+    AutobotsPage?: { mount: (boot: PageBoot) => void };
     __rakazoPageFactory?: PageFactory;
   }
 }
@@ -105,7 +105,7 @@ function reportHeight(host: HTMLElement) {
       )
         return;
       previous = { height, scrollHeight, width };
-      window.parent?.postMessage({ type: "rakazo-page:height", height, scrollHeight }, "*");
+      window.parent?.postMessage({ type: "autobots-page:height", height, scrollHeight }, "*");
     });
   };
   if (typeof ResizeObserver !== "undefined") new ResizeObserver(schedule).observe(body);
@@ -165,7 +165,7 @@ function reportSections(host: HTMLElement, anchor?: string, anchorOccurrence?: n
     previous = next;
     // Older clients read the label list; newer clients use the paired anchors.
     window.parent?.postMessage(
-      { type: "rakazo-page:sections", sections: anchors.map(({ section }) => section), anchors },
+      { type: "autobots-page:sections", sections: anchors.map(({ section }) => section), anchors },
       "*",
     );
   };
@@ -221,4 +221,4 @@ const style = document.createElement("style");
 style.textContent = PAGE_STYLES;
 document.head.append(style);
 
-window.RakazoPage = { mount };
+window.AutobotsPage = { mount };

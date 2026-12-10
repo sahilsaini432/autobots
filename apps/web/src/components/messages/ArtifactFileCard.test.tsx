@@ -527,7 +527,7 @@ it("closes the HTML preview dialog when Escape comes from the sandboxed viewer",
     window.dispatchEvent(
       new MessageEvent("message", {
         source: iframe?.contentWindow ?? null,
-        data: { type: "rakazo-page:escape" },
+        data: { type: "autobots-page:escape" },
       }),
     );
   });

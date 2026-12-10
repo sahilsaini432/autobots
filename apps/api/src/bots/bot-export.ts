@@ -10,11 +10,11 @@ import {
 } from "@autobots/contracts";
 import {
   AGENT_IMPORT_ARCHIVE_LIMITS,
+  autobotsBotExportPaths,
   ClientError,
   GrokBotExportError,
   RAKAZO_BOTS_EXPORT_MAX,
-  rakazoBotExportPaths,
-  readRakazoBotExport,
+  readAutobotsBotExport,
 } from "@autobots/core";
 import type { PrismaClient } from "@autobots/db";
 import {
@@ -143,7 +143,7 @@ function exportJson(manifest: ExportManifest): Uint8Array {
 function importable(json: Uint8Array): boolean {
   if (json.length > RAKAZO_EXPORT_MAX_BYTES) return false;
   try {
-    const sent = JSON.stringify(readRakazoBotExport(new TextDecoder().decode(json)));
+    const sent = JSON.stringify(readAutobotsBotExport(new TextDecoder().decode(json)));
     return sent.length <= GROK_BOT_EXPORT_MAX_LENGTH;
   } catch (error) {
     if (error instanceof GrokBotExportError) return false;
@@ -182,7 +182,7 @@ async function* botExports(
   bots: readonly ExportedBot[],
   signal: AbortSignal,
 ): AsyncGenerator<{ bot: ExportedBot; path: string; data: Uint8Array | BotExportTooLargeError }> {
-  const paths = rakazoBotExportPaths(bots.map((bot) => bot.name));
+  const paths = autobotsBotExportPaths(bots.map((bot) => bot.name));
   let room = AGENT_IMPORT_ARCHIVE_LIMITS.archiveBytes;
   for (const [index, bot] of bots.entries()) {
     const path = paths[index]!;

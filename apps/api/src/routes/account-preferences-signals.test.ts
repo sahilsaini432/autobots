@@ -12,7 +12,7 @@ vi.mock("./shared.js", async (importOriginal) => {
     meDto: vi.fn(async () => ({
       ticketBoardEnabled: true,
       userId: "user-1",
-      email: "user@rakazo.test",
+      email: "user@autobots.test",
       name: "User",
       spaceId: "space-1",
       isDeploymentOwner: true,
@@ -37,7 +37,7 @@ vi.mock("./shared.js", async (importOriginal) => {
 const actor: Actor = {
   spaceId: "space-1",
   userId: "user-1",
-  email: "user@rakazo.test",
+  email: "user@autobots.test",
   isDeploymentOwner: true,
 };
 

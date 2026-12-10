@@ -75,7 +75,7 @@ describe.skipIf(!enabled)("organization app connections (PostgreSQL)", () => {
         jobs: { enqueueIn, cancelIn: vi.fn() },
         events: { publishSpaceChange },
         messaging,
-        env: { webOrigin: "https://rakazo.example.test" },
+        env: { webOrigin: "https://autobots.example.test" },
       } as unknown as RouterDeps),
       { context: { actor: identity(role, spaceId) } },
     ).connections;

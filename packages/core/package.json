@@ -70,10 +70,10 @@
       "development": "./src/agent-import/document.ts",
       "default": "./src/agent-import/document.ts"
     },
-    "./agent-import-rakazo-export": {
-      "types": "./src/agent-import/rakazo-export.ts",
-      "development": "./src/agent-import/rakazo-export.ts",
-      "default": "./src/agent-import/rakazo-export.ts"
+    "./agent-import-autobots-export": {
+      "types": "./src/agent-import/autobots-export.ts",
+      "development": "./src/agent-import/autobots-export.ts",
+      "default": "./src/agent-import/autobots-export.ts"
     },
     "./import-setup": {
       "types": "./src/agent-import/setup.ts",

@@ -413,7 +413,7 @@ export class ExecComputer {
     try {
       const staged = await this.collect(
         computer,
-        ["bash", "-c", 'umask 077; cat > "$1"', "rakazo-export-list", listPath],
+        ["bash", "-c", 'umask 077; cat > "$1"', "autobots-export-list", listPath],
         context,
         1024 * 1024,
         Readable.from([list]),

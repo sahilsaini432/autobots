@@ -4,7 +4,7 @@ kind: Job
 metadata:
   name: rakazo-bootstrap
   labels:
-    rakazo.example/phase: bootstrap
+    autobots.example/phase: bootstrap
   namespace: rakazo
 spec:
   backoffLimit: 1

@@ -52,7 +52,7 @@ afterEach(() => {
   act(() => root.unmount());
   container.remove();
   writeText.mockClear();
-  delete window.rakazoDesktop;
+  delete window.autobotsDesktop;
   vi.unstubAllGlobals();
 });
 
@@ -81,7 +81,7 @@ function renderHeader({ inGroup = false } = {}) {
 const _gift = () => container.querySelector<HTMLButtonElement>('[aria-label="Invite a friend"]');
 
 it("clears the macOS traffic lights beside Open navigation on a narrow desktop window", () => {
-  window.rakazoDesktop = { platform: "darwin" } as never;
+  window.autobotsDesktop = { platform: "darwin" } as never;
   renderHeader();
   expect(container.querySelector('[aria-label="Open navigation"]')!.className).toContain(
     "md:hidden",
@@ -90,7 +90,7 @@ it("clears the macOS traffic lights beside Open navigation on a narrow desktop w
   expect(spacer?.className).toContain("md:hidden");
   expect(spacer?.style.width).toBe("72px");
 
-  delete window.rakazoDesktop;
+  delete window.autobotsDesktop;
   renderHeader();
   expect(container.querySelector(".app-drag")).toBeNull();
 });

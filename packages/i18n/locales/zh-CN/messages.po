@@ -10369,8 +10369,8 @@ msgid "Autobots is free to self-host. If you'd like to support it, subscribers c
 msgstr "Autobots 可免费自托管。如果你想支持 Autobots，订阅用户可发送邮件至 support@rakazo.com 获取帮助。"
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
-msgid "rakazo-shared and IDs starting with bot- are reserved for Autobots."
-msgstr "rakazo-shared 和以 bot- 开头的 ID 保留给 Autobots 使用。"
+msgid "autobots-shared and IDs starting with bot- are reserved for Autobots."
+msgstr "autobots-shared 和以 bot- 开头的 ID 保留给 Autobots 使用。"
 
 #: apps/mobile/app/(settings)/account.tsx
 msgid "Rate Autobots"

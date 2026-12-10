@@ -272,11 +272,11 @@ describe("memory provider descriptors", () => {
     });
     expect(connecting.ready()).toBe(true);
 
-    for (const peer of ["bot-123", "rakazo-shared"]) {
+    for (const peer of ["bot-123", "autobots-shared"]) {
       expect(isReservedHonchoPeerId(peer)).toBe(true);
       expect(connecting.fill({ userPeerId: peer }).ready()).toBe(false);
       expect(() => assertMemoryProviderSettings("honcho", connecting.sends().settings)).toThrow(
-        "rakazo-shared and IDs starting with bot- are reserved for Autobots.",
+        "autobots-shared and IDs starting with bot- are reserved for Autobots.",
       );
     }
     for (const value of ["has space", "slash/id", "a".repeat(513)]) {

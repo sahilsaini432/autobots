@@ -3,10 +3,10 @@ import type {
   AgentImportNeed,
   AgentImportStatus,
   AgentImportWarning,
+  AutobotsBotImport,
   BotAvatarSet,
   CreateRoutineInput,
   McpServerConfigInput,
-  RakazoBotImport,
 } from "@autobots/contracts";
 import {
   AGENT_IMPORT_MAX_FILE_LENGTH,
@@ -17,6 +17,8 @@ import {
 import type { GrokBot, RoutineTriggersAvailable } from "@autobots/core";
 import {
   AGENT_IMPORT_PROVIDER_KEYS,
+  autobotsRoutineName,
+  autobotsRoutineSchedulable,
   grokRoutineTrigger,
   grokSkillNames,
   isRecord,
@@ -25,11 +27,9 @@ import {
   nextCronDateAcrossStrict,
   normalizeImportProvider,
   parseDotEnv,
-  rakazoRoutineName,
-  rakazoRoutineSchedulable,
   readAgentImportConfig,
+  readAutobotsBotImportJson,
   readGrokBotExportJson,
-  readRakazoBotImportJson,
 } from "@autobots/core";
 import { isCatalogProviderBaseUrl, listPiCatalog } from "../runtime/pi/models/pi-models.js";
 
@@ -202,21 +202,21 @@ export function readBotExportImportSettings(
   triggers: RoutineTriggersAvailable,
 ): (AgentImportSettings & { keyValues: Map<string, string> }) | null {
   if (file.path === RAKAZO_BOT_EXPORT_PATH) {
-    const exported = readRakazoBotImportJson(file.content);
-    return exported ? readRakazoBotImportSettings(exported) : null;
+    const exported = readAutobotsBotImportJson(file.content);
+    return exported ? readAutobotsBotImportSettings(exported) : null;
   }
   const [bot] = readGrokBotExportJson(file.content);
   return bot ? readGrokBotImportSettings(bot, triggers) : null;
 }
 
 /** A Autobots bot's routines on schedules a save accepts; the others go to its chat. */
-function readRakazoBotImportSettings(
-  exported: RakazoBotImport,
+function readAutobotsBotImportSettings(
+  exported: AutobotsBotImport,
 ): AgentImportSettings & { keyValues: Map<string, string> } {
   const routines = exported.routines.flatMap((source, index): ImportedRoutine[] => {
-    if (!source.prompt.trim() || !rakazoRoutineSchedulable(source)) return [];
+    if (!source.prompt.trim() || !autobotsRoutineSchedulable(source)) return [];
     const timezone = isValidTimeZone(source.timezone) ? source.timezone : null;
-    const name = rakazoRoutineName(source, index);
+    const name = autobotsRoutineName(source, index);
     return [
       {
         id: `routine:${index}`,

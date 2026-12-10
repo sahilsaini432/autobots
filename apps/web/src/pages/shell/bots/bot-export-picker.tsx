@@ -12,9 +12,9 @@ import { Check, ChevronRight } from "lucide-react";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import {
   agentImportErrorText,
+  autobotsExportErrorText,
+  autobotsImportErrorText,
   grokBotErrorText,
-  rakazoExportErrorText,
-  rakazoImportErrorText,
 } from "../../../lib/bots/agent-import-errors";
 import { useSave } from "../../../lib/query/query";
 import type { ExportBatch, ExportedBot } from "./use-agent-import-source";
@@ -56,9 +56,9 @@ export function BotExportPicker({
   const first = bots.map(({ id }) => batch.created.get(id)).find(Boolean);
   function refusalText(result: { error: string; data?: Record<string, unknown> }): string {
     if (result.error === AGENT_IMPORT_NOT_FOUND) {
-      return (rakazo ? rakazoExportErrorText : grokBotErrorText)("not_export");
+      return (rakazo ? autobotsExportErrorText : grokBotErrorText)("not_export");
     }
-    return (rakazo ? rakazoImportErrorText : agentImportErrorText)(result) ?? result.error;
+    return (rakazo ? autobotsImportErrorText : agentImportErrorText)(result) ?? result.error;
   }
   const keyFor = (id: string) => {
     const known = keys.current.get(id);

@@ -32,7 +32,7 @@ vi.mock("../../lib/query/query", () => ({
             abilities: [],
             owner: { name: "" },
             visibility: "link",
-            shareUrl: input.link === true ? "https://rakazo.example/p/1" : null,
+            shareUrl: input.link === true ? "https://autobots.example/p/1" : null,
           }),
         }),
       },
@@ -113,7 +113,7 @@ it("shows the link when Share opens on a page that is already shared", async () 
   await act(flush);
   const share = document.querySelector('[data-testid="page-share"]');
   expect(share?.textContent).toContain("Open link");
-  expect(share?.querySelector("a")?.getAttribute("href")).toBe("https://rakazo.example/p/1");
+  expect(share?.querySelector("a")?.getAttribute("href")).toBe("https://autobots.example/p/1");
   root.unmount();
 });
 

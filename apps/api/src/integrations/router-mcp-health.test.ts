@@ -106,9 +106,9 @@ describe("MCP server health", () => {
       mcpServerSpace: { findMany: vi.fn(async () => []), count: vi.fn(async () => 0) },
       secret: { findFirst: vi.fn(), create: vi.fn(), deleteMany: vi.fn() },
       user: {
-        findUnique: vi.fn(async () => ({ email: "owner@rakazo.test", emailVerified: true })),
+        findUnique: vi.fn(async () => ({ email: "owner@autobots.test", emailVerified: true })),
         findUniqueOrThrow: vi.fn(async () => ({
-          email: "owner@rakazo.test",
+          email: "owner@autobots.test",
           name: "Owner",
           secrets: [],
         })),
@@ -142,7 +142,7 @@ describe("MCP server health", () => {
         sandboxProvider: "fake",
         mcpStdioEnabled: true,
         mcpStdioAllowedCommands: ["npx"],
-        adminEmails: ["owner@rakazo.test"],
+        adminEmails: ["owner@autobots.test"],
       },
       dataDir: "/tmp/rakazo-router-test",
     } as unknown as RouterDeps;
@@ -152,7 +152,7 @@ describe("MCP server health", () => {
           actor: {
             spaceId: "workspace-1",
             userId: "owner-1",
-            email: "owner@rakazo.test",
+            email: "owner@autobots.test",
             isDeploymentOwner: true,
             ...actor,
           },
@@ -171,7 +171,7 @@ describe("MCP server health", () => {
             actor: {
               spaceId: "workspace-1",
               userId: "owner-1",
-              email: "owner@rakazo.test",
+              email: "owner@autobots.test",
               isDeploymentOwner: true,
             },
           } as never,
@@ -219,7 +219,7 @@ describe("MCP server health", () => {
 
   it("lets only admins add or change stdio servers", async () => {
     const h = harness();
-    Object.assign(h.deps.env, { adminEmails: ["someone-else@rakazo.test"] });
+    Object.assign(h.deps.env, { adminEmails: ["someone-else@autobots.test"] });
     const refusal = { code: "FORBIDDEN", message: "Only admins can add local MCP servers" };
 
     expect((await h.client.me()).mcpStdioEnabled).toBe(false);
@@ -716,7 +716,7 @@ describe("MCP server health", () => {
               actor: {
                 spaceId: "workspace-1",
                 userId: "owner-1",
-                email: "owner@rakazo.test",
+                email: "owner@autobots.test",
                 isDeploymentOwner: true,
               },
             },
@@ -761,7 +761,7 @@ describe("MCP server health", () => {
           actor: {
             spaceId: "workspace-1",
             userId: "owner-1",
-            email: "owner@rakazo.test",
+            email: "owner@autobots.test",
             isDeploymentOwner: true,
           },
         } as never,
@@ -804,7 +804,7 @@ describe("MCP server health", () => {
           actor: {
             spaceId: "workspace-1",
             userId: "owner-1",
-            email: "owner@rakazo.test",
+            email: "owner@autobots.test",
             isDeploymentOwner: true,
           },
         } as never,
@@ -827,7 +827,7 @@ describe("MCP server health", () => {
           actor: {
             spaceId: "workspace-1",
             userId: "owner-1",
-            email: "owner@rakazo.test",
+            email: "owner@autobots.test",
             isDeploymentOwner: true,
           },
         } as never,
@@ -857,7 +857,7 @@ describe("MCP server health", () => {
           actor: {
             spaceId: "workspace-1",
             userId: "owner-1",
-            email: "owner@rakazo.test",
+            email: "owner@autobots.test",
             isDeploymentOwner: true,
           },
         } as never,
@@ -1135,7 +1135,7 @@ describe("private API connectors", () => {
     return {
       spaceId: "workspace-1",
       userId: isDeploymentOwner ? "owner-1" : "member-1",
-      email: "user@rakazo.test",
+      email: "user@autobots.test",
       isDeploymentOwner,
     };
   }

@@ -172,14 +172,14 @@ afterEach(() => {
 
 describe("useBrowserNotifications chat alerts", () => {
   it("keeps desktop alerts silent by default", async () => {
-    vi.stubGlobal("rakazoDesktop", {});
+    vi.stubGlobal("autobotsDesktop", {});
     await open({ botId: "bot-a" });
     await send({ kind: "help" });
     expect(FakeNotification.shown[0]?.options.silent).toBe(true);
   });
 
   it("plays only desktop attention alerts after the preference changes", async () => {
-    vi.stubGlobal("rakazoDesktop", {});
+    vi.stubGlobal("autobotsDesktop", {});
     await open({ botId: "bot-a" });
     await open({ botId: "bot-a", notificationSounds: true });
     await send({ kind: "completion" });
@@ -189,7 +189,7 @@ describe("useBrowserNotifications chat alerts", () => {
   });
 
   it("lets the server alert sound for a backgrounded desktop's open chat", async () => {
-    vi.stubGlobal("rakazoDesktop", {});
+    vi.stubGlobal("autobotsDesktop", {});
     visible = false;
     await open({ botId: "bot-b", notificationSounds: true });
     await send({ kind: "failure" });

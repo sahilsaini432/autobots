@@ -3,7 +3,7 @@
 Hand work to your bots from scripts and other agents. An API key acts as you: it can use the bots
 you can use, in every Space you belong to, and nothing else in your account.
 
-The examples use `https://rakazo.example.com` for the address you open Autobots at. Replace it with
+The examples use `https://autobots.example.com` for the address you open Autobots at. Replace it with
 yours.
 
 ## API keys
@@ -28,17 +28,17 @@ question with a follow-up message; approve or decline an action in the app.
 
 ## OpenAI-compatible endpoint
 
-`https://rakazo.example.com/api/v1/openapi.json` describes these endpoints and the task API for
+`https://autobots.example.com/api/v1/openapi.json` describes these endpoints and the task API for
 tools that read OpenAPI.
 
-Point any OpenAI SDK at `https://rakazo.example.com/api/v1` with your key. Models are your bots:
+Point any OpenAI SDK at `https://autobots.example.com/api/v1` with your key. Models are your bots:
 `GET /models` lists them, and `model` takes a bot's id or its exact name.
 
 ```ts
 import OpenAI from "openai";
 
 const client = new OpenAI({
-  baseURL: "https://rakazo.example.com/api/v1",
+  baseURL: "https://autobots.example.com/api/v1",
   apiKey: process.env.RAKAZO_API_KEY,
 });
 
@@ -108,7 +108,7 @@ and local addresses are refused.
 
 ## MCP server
 
-`https://rakazo.example.com/api/mcp` is a Streamable HTTP MCP server. Add that URL to an MCP client
+`https://autobots.example.com/api/mcp` is a Streamable HTTP MCP server. Add that URL to an MCP client
 that supports OAuth, then sign in to Autobots and approve access to your bots. OAuth is available on
 HTTPS and on HTTP loopback addresses for local development.
 
@@ -121,7 +121,7 @@ You can also use an API key. With a client that takes a JSON config:
   "mcpServers": {
     "rakazo": {
       "type": "http",
-      "url": "https://rakazo.example.com/api/mcp",
+      "url": "https://autobots.example.com/api/mcp",
       "headers": { "Authorization": "Bearer <your key>" }
     }
   }
@@ -141,7 +141,7 @@ npm install --global @rakazo/cli
 ```
 
 ```sh
-rakazo login --url https://rakazo.example.com   # asks for the key, saves both
+rakazo login --url https://autobots.example.com   # asks for the key, saves both
 rakazo bots
 rakazo chat Research "What changed on our pricing page this week?"
 rakazo task create Research "Watch for new model releases and report daily" --wait

@@ -17,7 +17,7 @@ export function execComputerShell() {
       files.set(command[write + 1]!, { content: input, executable: command[write + 2] === "700" });
       return {};
     }
-    if (command.includes("rakazo-export-list")) {
+    if (command.includes("autobots-export-list")) {
       exportedNames = input.toString().split("\0").filter(Boolean);
       return {};
     }

@@ -23,7 +23,7 @@ test("onboarding cannot continue with an empty or failed model catalog", async (
     unavailable === "failed" ? route.abort() : route.fulfill({ json: { json: [] } }),
   );
   const stamp = Date.now();
-  await signup(page, `catalog-${stamp}@rakazo.test`, "password12", "Model setup");
+  await signup(page, `catalog-${stamp}@autobots.test`, "password12", "Model setup");
 
   for (const next of ["empty", "failed"] as const) {
     if (next === "failed") {
@@ -51,7 +51,7 @@ test("hosted compatible providers appear in onboarding and require a key", async
     return route.fulfill({ json: { json: { models: ["first-model", "second-model"] } } });
   });
   const stamp = Date.now();
-  await signup(page, `hosted-models-${stamp}@rakazo.test`, "password12", "Model setup");
+  await signup(page, `hosted-models-${stamp}@autobots.test`, "password12", "Model setup");
   await expect(page.getByRole("heading", { name: "Connect a model" })).toBeVisible();
   const providerPicker = page.getByRole("combobox", { name: "Provider" });
   const continueButton = page.getByRole("button", { name: "Continue", exact: true });

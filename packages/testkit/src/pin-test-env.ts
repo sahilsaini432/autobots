@@ -8,7 +8,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 // Stand-ins for native modules (aliased in vitest.config.ts) start each test from their defaults.
-const stubResets = Symbol.for("rakazo.test-stub-resets");
+const stubResets = Symbol.for("autobots.test-stub-resets");
 beforeEach(() => {
   const resets = (globalThis as { [stubResets]?: Set<() => void> })[stubResets];
   for (const reset of resets ?? []) reset();

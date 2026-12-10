@@ -93,7 +93,7 @@ const fakes = [
 ];
 
 // pin-test-env.ts runs every registered reset before each test.
-const resets = Symbol.for("rakazo.test-stub-resets");
+const resets = Symbol.for("autobots.test-stub-resets");
 // A Set, so a copy loaded again after vi.resetModules() adds its reset instead of replacing one.
 const registry = globalThis as { [resets]?: Set<() => void> };
 registry[resets] ??= new Set();

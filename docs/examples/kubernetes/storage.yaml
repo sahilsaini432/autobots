@@ -4,7 +4,7 @@ kind: PersistentVolumeClaim
 metadata:
   name: rakazo-database
   labels:
-    rakazo.example/phase: foundation
+    autobots.example/phase: foundation
   namespace: rakazo
 spec:
   accessModes:
@@ -19,7 +19,7 @@ kind: PersistentVolumeClaim
 metadata:
   name: rakazo-data
   labels:
-    rakazo.example/phase: foundation
+    autobots.example/phase: foundation
   namespace: rakazo
 spec:
   accessModes:
@@ -34,7 +34,7 @@ kind: PersistentVolumeClaim
 metadata:
   name: rakazo-web-assets
   labels:
-    rakazo.example/phase: foundation
+    autobots.example/phase: foundation
   namespace: rakazo
 spec:
   accessModes:

@@ -262,10 +262,10 @@ function oauthServer(id: string) {
 
 it("disconnecting also empties the server's own sign-in browser", async () => {
   const clear = vi.fn().mockResolvedValue(undefined);
-  window.rakazoDesktop = {
+  window.autobotsDesktop = {
     platform: "darwin",
     mcpBrowser: { clear, onOAuthCallback: () => () => {} },
-  } as unknown as NonNullable<Window["rakazoDesktop"]>;
+  } as unknown as NonNullable<Window["autobotsDesktop"]>;
   mocks.list.mockReset().mockResolvedValue([oauthServer("Mobbin")]);
   api.mcp.oauth.disconnect.mockReset().mockResolvedValue({ ok: true });
   const host = document.createElement("div");
@@ -281,7 +281,7 @@ it("disconnecting also empties the server's own sign-in browser", async () => {
     expect(api.mcp.oauth.disconnect).toHaveBeenCalledWith({ serverId: "Mobbin" });
   } finally {
     await act(async () => root.unmount());
-    delete window.rakazoDesktop;
+    delete window.autobotsDesktop;
   }
 });
 

@@ -27,7 +27,7 @@ describe.skipIf(!databaseUrl)("raw routes", () => {
       firstAccountSetup: true,
       signupsEnabled: "false",
       scimBearerToken: "raw-routes-directory-token-0123456789",
-      inboundEmail: { domain: "bots.rakazo.test", secret: "raw-routes-inbound-email-secret" },
+      inboundEmail: { domain: "bots.autobots.test", secret: "raw-routes-inbound-email-secret" },
       slackClientId: "raw-routes-client-id",
       slackClientSecret: "raw-routes-client-secret",
       slackSigningSecret: "raw-routes-signing-secret",

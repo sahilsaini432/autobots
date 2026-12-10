@@ -26,7 +26,7 @@ describePostgres("ticket board app wiring", () => {
         method: "POST",
         headers: { "content-type": "application/json", origin: "http://127.0.0.1:5173" },
         body: JSON.stringify({
-          email: `board-${Date.now()}@rakazo.test`,
+          email: `board-${Date.now()}@autobots.test`,
           password: "test-password-123",
           name: "Board tester",
         }),

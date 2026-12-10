@@ -373,7 +373,8 @@ export class PiAgentRuntime implements AgentRuntime {
           restored
             ? (restored.historyMessageIds ??
                 history.flatMap((message) => {
-                  const id = (message as Message & { rakazoMessageId?: string }).rakazoMessageId;
+                  const id = (message as Message & { autobotsMessageId?: string })
+                    .autobotsMessageId;
                   return id ? [id] : [];
                 }))
             : [

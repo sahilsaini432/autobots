@@ -147,9 +147,9 @@ describe("Pi runtime attachments", () => {
           },
         ],
         timestamp: expect.any(Number),
-        rakazoHistory: true,
-        rakazoMessageId: "message-1",
-        rakazoCreatedAt: undefined,
+        autobotsHistory: true,
+        autobotsMessageId: "message-1",
+        autobotsCreatedAt: undefined,
       },
       {
         role: "assistant",
@@ -160,9 +160,9 @@ describe("Pi runtime attachments", () => {
         usage: expect.objectContaining({ totalTokens: 0 }),
         stopReason: "stop",
         timestamp: expect.any(Number),
-        rakazoHistory: true,
-        rakazoMessageId: "message-2",
-        rakazoCreatedAt: undefined,
+        autobotsHistory: true,
+        autobotsMessageId: "message-2",
+        autobotsCreatedAt: undefined,
       },
     ]);
     expect(promptCalls.images).toBeUndefined();

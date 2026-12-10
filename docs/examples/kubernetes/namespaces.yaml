@@ -4,7 +4,7 @@ kind: Namespace
 metadata:
   name: rakazo
   labels:
-    rakazo.example/phase: foundation
+    autobots.example/phase: foundation
     pod-security.kubernetes.io/enforce: baseline
     pod-security.kubernetes.io/enforce-version: v1.35
 ---
@@ -13,6 +13,6 @@ kind: Namespace
 metadata:
   name: rakazo-sandboxes
   labels:
-    rakazo.example/phase: foundation
+    autobots.example/phase: foundation
     pod-security.kubernetes.io/enforce: baseline
     pod-security.kubernetes.io/enforce-version: v1.35

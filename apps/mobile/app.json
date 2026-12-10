@@ -138,7 +138,7 @@
       "bundleIdentifier": "com.rakazo.app",
       "buildNumber": "1",
       "supportsTablet": true,
-      "icon": "../../packages/ui-tokens/assets/Rakazo.icon",
+      "icon": "../../packages/ui-tokens/assets/Autobots.icon",
       "config": {
         "usesNonExemptEncryption": false
       },

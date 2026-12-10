@@ -33,7 +33,7 @@ secretGenerator:
 generatorOptions:
   disableNameSuffixHash: true
   labels:
-    rakazo.example/phase: foundation
+    autobots.example/phase: foundation
 replacements:
   - source:
       kind: ConfigMap

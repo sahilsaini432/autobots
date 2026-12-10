@@ -6,7 +6,7 @@ import { captureScreenshot, completeOnboarding, rpc, signup } from "../helpers/h
 test("restores an account ZIP into the account shown on the import page", async ({
   page,
 }, testInfo) => {
-  const email = `account-import-${Date.now()}@rakazo.test`;
+  const email = `account-import-${Date.now()}@autobots.test`;
   const password = "password12";
   await signup(page, email, password, "Backup Owner");
   await completeOnboarding(page);

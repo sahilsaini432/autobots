@@ -20,7 +20,7 @@ describePostgres("work in a paused Space (PostgreSQL)", () => {
   let db: ReturnType<typeof createDb>;
   let system: PrismaClient;
   let identity: { userId: string; spaceId: string; botId: string; threadId: string };
-  const address = `space-pause-${randomUUID()}@rakazo.test`;
+  const address = `space-pause-${randomUUID()}@autobots.test`;
   const enqueued: BackgroundJob[] = [];
   const jobs = {
     enqueue: async (job: BackgroundJob) => {

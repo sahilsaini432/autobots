@@ -56,7 +56,7 @@ describePostgres("account export (PostgreSQL)", () => {
         data: [exporter, other, importer].map((id) => ({
           id,
           name: id,
-          email: `${id}@rakazo.test`,
+          email: `${id}@autobots.test`,
           emailVerified: false,
         })),
       });
@@ -333,7 +333,7 @@ describePostgres("account export (PostgreSQL)", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toBe("application/zip");
     expect(response.headers.get("content-disposition")).toMatch(
-      /^attachment; filename="rakazo-export-\d{4}-\d{2}-\d{2}\.zip"$/,
+      /^attachment; filename="autobots-export-\d{4}-\d{2}-\d{2}\.zip"$/,
     );
     const entries = unzipSync(new Uint8Array(await response.arrayBuffer()));
     const decode = (path: string) => new TextDecoder().decode(entries[path]);
@@ -501,7 +501,7 @@ describePostgres("account export (PostgreSQL)", () => {
     const actor: Actor = {
       userId: importer,
       spaceId: importerSpace,
-      email: `${importer}@rakazo.test`,
+      email: `${importer}@autobots.test`,
       isDeploymentOwner: false,
     };
     try {

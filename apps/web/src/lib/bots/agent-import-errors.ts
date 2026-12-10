@@ -56,12 +56,12 @@ export function grokBotErrorText(code: GrokBotExportErrorCode): string {
   }
 }
 
-export function rakazoExportErrorText(code: GrokBotExportErrorCode): string {
+export function autobotsExportErrorText(code: GrokBotExportErrorCode): string {
   return code === "not_export" ? t`That isn't a bot export from Autobots.` : grokBotErrorText(code);
 }
 
 /** A refused Autobots bot import, in words that fit its one block of instructions. */
-export function rakazoImportErrorText(error: unknown): string | undefined {
+export function autobotsImportErrorText(error: unknown): string | undefined {
   return agentImportErrorReason(error) === "instructions_too_long"
     ? t`Its instructions are longer than a bot can have.`
     : agentImportErrorText(error);

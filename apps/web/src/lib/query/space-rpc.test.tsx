@@ -14,7 +14,7 @@ vi.mock("./rpc", () => {
         calls.push(
           spaceId === undefined ? window.localStorage.getItem("rakazo:space-id") : spaceId,
         );
-        return { address: `${name}@bots.rakazo.test` };
+        return { address: `${name}@bots.autobots.test` };
       },
     },
   });

@@ -15,7 +15,7 @@ import { boatOAuthEmulator } from "./boat-oauth.test-support.js";
 const app = {
   clientId: "fake-boat-client",
   clientSecret: "fake-boat-client-secret",
-  redirectUri: "https://rakazo.example/computers/sign-in/callback",
+  redirectUri: "https://autobots.example/computers/sign-in/callback",
 };
 const client = computerSignInClient("boat", {
   boatOAuthClientId: app.clientId,

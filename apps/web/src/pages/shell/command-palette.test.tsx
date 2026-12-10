@@ -40,7 +40,7 @@ afterEach(async () => {
   await act(async () => root.unmount());
   document.body.innerHTML = "";
   vi.unstubAllGlobals();
-  delete window.rakazoDesktop;
+  delete window.autobotsDesktop;
 });
 
 async function open({
@@ -92,7 +92,7 @@ it("shows no number shortcut hints in a browser", async () => {
 });
 
 it("shows number shortcut hints in the desktop app", async () => {
-  window.rakazoDesktop = {} as never;
+  window.autobotsDesktop = {} as never;
   await open();
   expect(shortcutHints()).toHaveLength(2);
   expect(shortcutHints()[0]).toMatch(/1$/);
@@ -107,7 +107,7 @@ it("leaves Cmd/Ctrl+number to the browser", async () => {
 });
 
 it("selects the bot on Cmd/Ctrl+number in the desktop app", async () => {
-  window.rakazoDesktop = {} as never;
+  window.autobotsDesktop = {} as never;
   const onSelectBot = vi.fn();
   await open({ onSelectBot });
   expect(pressMod1().defaultPrevented).toBe(true);

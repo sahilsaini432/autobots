@@ -19,7 +19,7 @@ describe("BotAvatar", () => {
     expect(html).toContain("rakazo-shape-avatar");
     expect(html).toContain('data-working="true"');
     expect(html).toContain("rakazo-mascot-avatar-body-working");
-    expect(html).not.toContain("rakazo-bot-avatar-ring");
+    expect(html).not.toContain("autobots-bot-avatar-ring");
     expect(html).not.toContain("<animate");
   });
 
@@ -92,13 +92,13 @@ describe("BotAvatar", () => {
     const html = renderToString(
       <BotAvatar color="data:image/png;base64,abc" identity="maya" size={32} status="running" />,
     );
-    expect(html).toContain('class="rakazo-bot-avatar relative shrink-0 select-none"');
-    expect(html).toContain("rakazo-bot-avatar-picture");
-    expect(html).toContain("rakazo-bot-avatar-ring-working");
+    expect(html).toContain('class="autobots-bot-avatar relative shrink-0 select-none"');
+    expect(html).toContain("autobots-bot-avatar-picture");
+    expect(html).toContain("autobots-bot-avatar-ring-working");
     expect(html).toContain("stroke-status-working");
     expect(html).toContain('data-working="true"');
-    expect(html.indexOf("rakazo-bot-avatar-picture")).toBeLessThan(
-      html.indexOf("rakazo-bot-avatar-ring"),
+    expect(html.indexOf("autobots-bot-avatar-picture")).toBeLessThan(
+      html.indexOf("autobots-bot-avatar-ring"),
     );
   });
 
@@ -108,7 +108,7 @@ describe("BotAvatar", () => {
         <BotAvatar color="data:image/png;base64,abc" identity="maya" size={32} status={status} />,
       );
       expect(html).toContain('data-working="false"');
-      expect(html).not.toContain("rakazo-bot-avatar-ring");
+      expect(html).not.toContain("autobots-bot-avatar-ring");
     }
   });
 
@@ -116,9 +116,9 @@ describe("BotAvatar", () => {
     const html = renderToString(
       <BotAvatar color="data:image/png;base64,abc" identity="maya" size={32} status="idle" />,
     );
-    expect(html).toContain("rakazo-bot-avatar-picture");
+    expect(html).toContain("autobots-bot-avatar-picture");
     expect(html).toContain('data-working="false"');
-    expect(html).not.toContain("rakazo-bot-avatar-ring");
+    expect(html).not.toContain("autobots-bot-avatar-ring");
   });
 
   it("does not treat arbitrary http(s) color values as remote images", () => {
@@ -191,7 +191,7 @@ describe("BotAvatar", () => {
   it("draws every plain-colour bot with the organic body", () => {
     const html = renderToString(<BotAvatar color={DEFAULT_BOT_AVATAR_COLOR} identity="maya" />);
     expect(html).toContain("rakazo-organic-avatar");
-    expect(html).not.toContain("rakazo-bot-avatar-visor");
+    expect(html).not.toContain("autobots-bot-avatar-visor");
   });
 
   it("keeps uploaded images", () => {

@@ -88,10 +88,10 @@ describe("Pi JSONL sessions", () => {
       expect(records).toContainEqual(
         expect.objectContaining({
           kind: "entry",
-          customType: "rakazo_context",
+          customType: "autobots_context",
           data: expect.objectContaining({
-            rakazoThreadId: "thread-1",
-            rakazoTraceId: "trace-1",
+            autobotsThreadId: "thread-1",
+            autobotsTraceId: "trace-1",
           }),
         }),
       );
@@ -181,7 +181,7 @@ describe("Pi JSONL sessions", () => {
       expect(await readdir(botRoot)).toHaveLength(PI_SESSION_MAX_FILES_PER_BOT);
       const raw = await readFiles(botRoot);
       expect(raw).toContain('"kind":"header","id":"run-new"');
-      expect(raw).toContain('"customType":"rakazo_context"');
+      expect(raw).toContain('"customType":"autobots_context"');
     } finally {
       await rm(root, { recursive: true, force: true });
     }

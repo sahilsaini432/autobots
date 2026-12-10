@@ -91,7 +91,7 @@ afterEach(async () => {
   await act(async () => root.unmount());
   host.remove();
   vi.restoreAllMocks();
-  delete window.rakazoDesktop;
+  delete window.autobotsDesktop;
   localStorage.clear();
 });
 async function render(mode: "in" | "up" | "forgot" = "in", entry = "/") {
@@ -249,7 +249,7 @@ it("hides SSO in password recovery", async () => {
 
 it("selects a non-redirecting SSO request on desktop", async () => {
   vi.spyOn(window, "open").mockReturnValue({ close: vi.fn() } as unknown as Window);
-  window.rakazoDesktop = {} as NonNullable<Window["rakazoDesktop"]>;
+  window.autobotsDesktop = {} as NonNullable<Window["autobotsDesktop"]>;
   vi.mocked(fetchAuthCapabilities).mockResolvedValue(capabilities);
   vi.mocked(authClient.signIn.social).mockResolvedValue({
     data: null,
@@ -268,7 +268,9 @@ it("selects a non-redirecting SSO request on desktop", async () => {
 
 it("lets the desktop app change its server from sign in", async () => {
   const change = vi.fn(async () => undefined);
-  window.rakazoDesktop = { server: { change } } as unknown as NonNullable<Window["rakazoDesktop"]>;
+  window.autobotsDesktop = { server: { change } } as unknown as NonNullable<
+    Window["autobotsDesktop"]
+  >;
   vi.mocked(fetchAuthCapabilities).mockResolvedValue(capabilities);
   await render();
   const button = Array.from(host.querySelectorAll("button")).find(
@@ -341,7 +343,7 @@ it("waits for a click when storage cannot save that it started", async () => {
 });
 
 it("waits for a click on desktop, where sign-in opens a window", async () => {
-  window.rakazoDesktop = {} as NonNullable<Window["rakazoDesktop"]>;
+  window.autobotsDesktop = {} as NonNullable<Window["autobotsDesktop"]>;
   vi.mocked(fetchAuthCapabilities).mockResolvedValue(ssoOnly);
   await render();
   expect(authClient.signIn.social).not.toHaveBeenCalled();

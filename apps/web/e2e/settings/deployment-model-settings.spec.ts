@@ -37,7 +37,7 @@ test.afterEach(async ({ page }) => {
 test("an admin sets the model for everyone without a model of their own", async ({
   page,
 }, testInfo) => {
-  await signup(page, `deployment-model-${randomUUID()}@rakazo.test`, "password12", "Admin");
+  await signup(page, `deployment-model-${randomUUID()}@autobots.test`, "password12", "Admin");
   await completeOnboarding(page);
   await page.route("**/rpc/me", asAdmin);
   await page.route("**/rpc/bootstrap", asAdmin);

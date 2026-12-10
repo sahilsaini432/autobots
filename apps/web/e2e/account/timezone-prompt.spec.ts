@@ -10,7 +10,7 @@ async function accountZone(page: Page) {
 }
 
 async function openWithAccountIn(page: Page, prefix: string, zone: string) {
-  await signup(page, `${prefix}-${Date.now()}@rakazo.test`, "password12", "Traveller");
+  await signup(page, `${prefix}-${Date.now()}@autobots.test`, "password12", "Traveller");
   await completeOnboarding(page);
   await expect.poll(() => accountZone(page)).toBe("Asia/Tokyo");
   await expect(page.getByTestId("timezone-prompt")).toHaveCount(0);

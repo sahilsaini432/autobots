@@ -127,21 +127,21 @@ Pod 주소를 DNS로 알려 줍니다. selector를 클러스터에 맞추고, `1
 
 ```sh
 # 네임스페이스, 저장소, 비밀값, 정책, 내부 Service와 데이터베이스
-kubectl apply -k . -l rakazo.example/phase=foundation
+kubectl apply -k . -l autobots.example/phase=foundation
 kubectl -n rakazo rollout status deployment/rakazo-postgres --timeout=300s
 
 # 스키마, 작업 큐, 제한된 데이터베이스 실행 계정
-kubectl apply -k . -l rakazo.example/phase=migrate
+kubectl apply -k . -l autobots.example/phase=migrate
 kubectl -n rakazo wait --for=condition=complete job/rakazo-migrate --timeout=300s
 
 # 준비된 데이터베이스에 연결할 앱
-kubectl apply -k . -l rakazo.example/phase=app
+kubectl apply -k . -l autobots.example/phase=app
 kubectl -n rakazo rollout status deployment/rakazo-api --timeout=300s
 kubectl -n rakazo rollout status deployment/rakazo-worker --timeout=300s
 kubectl -n rakazo rollout status deployment/rakazo-web --timeout=300s
 
 # 공개 가입을 닫은 채 첫 계정 생성
-kubectl apply -k . -l rakazo.example/phase=bootstrap
+kubectl apply -k . -l autobots.example/phase=bootstrap
 kubectl -n rakazo wait --for=condition=complete job/rakazo-bootstrap --timeout=300s
 ```
 
@@ -376,7 +376,7 @@ ConfigMap이나 키가 없으면 보호장치 없이 진행하는 대신 Job이 
   esac
   kubectl -n rakazo logs job/rakazo-migrate > migration-previous.log
   kubectl -n rakazo delete job rakazo-migrate
-  kubectl apply -k . -l rakazo.example/phase=migrate
+  kubectl apply -k . -l autobots.example/phase=migrate
   kubectl -n rakazo wait --for=condition=complete job/rakazo-migrate --timeout=300s
 )
 ```

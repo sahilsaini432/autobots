@@ -16,7 +16,7 @@ describePostgres("page web app manifest and icons (PostgreSQL)", () => {
   const actorFor = (userId: string): Actor => ({
     userId,
     spaceId,
-    email: `${userId}@rakazo.test`,
+    email: `${userId}@autobots.test`,
     isDeploymentOwner: false,
   });
   let prisma: PrismaClient;
@@ -36,7 +36,7 @@ describePostgres("page web app manifest and icons (PostgreSQL)", () => {
     };
     const system = asSystem(prisma);
     await system.user.create({
-      data: { id: owner, name: owner, email: `${owner}@rakazo.test`, emailVerified: false },
+      data: { id: owner, name: owner, email: `${owner}@autobots.test`, emailVerified: false },
     });
     await system.organization.create({
       data: { id: organizationId, name: "Apps Org", slug: organizationId, createdAt: new Date() },

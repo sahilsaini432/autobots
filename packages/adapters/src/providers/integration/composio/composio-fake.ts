@@ -701,7 +701,7 @@ function seedMailbox(): Mailbox {
         messageId: "18c5f5d1a2b3c4d5",
         threadId: "18c5f5d1a2b3c4d5",
         subject: "Welcome to Autobots",
-        sender: "hello@rakazo.test",
+        sender: "hello@autobots.test",
         to: "me@example.test",
         snippet: "Your inbox is ready for agent workflows.",
         messageText: "Your inbox is ready for agent workflows.\n\n— Autobots",

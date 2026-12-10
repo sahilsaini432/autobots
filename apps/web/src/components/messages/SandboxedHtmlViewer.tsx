@@ -72,12 +72,12 @@ export function SandboxedHtmlViewer({
   useEventListener(onFrameMessage || onEscape || scrollable ? window : null, "message", (event) => {
     // Only this viewer's own frame speaks for its document.
     if (event.source !== frame.current?.contentWindow) return;
-    if (event.data?.type === "rakazo-page:escape") {
+    if (event.data?.type === "autobots-page:escape") {
       if (onEscape && document.activeElement === frame.current) onEscape();
       return;
     }
     // A newly mounted document may have missed the last scroll message during navigation.
-    if (previewScrollTop !== undefined && event.data?.type === "rakazo-page:height") {
+    if (previewScrollTop !== undefined && event.data?.type === "autobots-page:height") {
       sendPreviewScroll(frame.current, previewScrollTop);
     }
     onFrameMessage?.(

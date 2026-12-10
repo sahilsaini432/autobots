@@ -9,7 +9,7 @@ const unpausedSpace = { findUnique: async () => null };
 const actor: Actor = {
   spaceId: "space-1",
   userId: "user-1",
-  email: "user@rakazo.test",
+  email: "user@autobots.test",
   isDeploymentOwner: true,
 };
 
@@ -125,7 +125,7 @@ function meDeps(labs: string[], deploymentLabs: string[] = []) {
     space: unpausedSpace,
     user: {
       findUniqueOrThrow: vi.fn(async () => ({
-        email: "user@rakazo.test",
+        email: "user@autobots.test",
         name: "Test",
         avatarStyle: "robot",
         labs: saved,

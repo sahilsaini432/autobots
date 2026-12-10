@@ -24,7 +24,7 @@ const EXPORT_PATHS: ReadonlySet<string> = new Set([GROK_BOT_EXPORT_PATH, RAKAZO_
  * A bot's Export as an import sends it. Its workspace files and chat history never leave the
  * device; `leftOut` names which of them the export had.
  */
-export const RakazoBotImportSchema = ExportManifestSchema.pick({ version: true }).extend({
+export const AutobotsBotImportSchema = ExportManifestSchema.pick({ version: true }).extend({
   // As many as a create may tick.
   memory: ExportManifestSchema.shape.memory.max(AGENT_IMPORT_MAX_FILES),
   routines: ExportManifestSchema.shape.routines.max(AGENT_IMPORT_MAX_FILES),
@@ -34,7 +34,7 @@ export const RakazoBotImportSchema = ExportManifestSchema.pick({ version: true }
   }),
   leftOut: z.array(z.enum(["files", "history"])).max(2),
 });
-export type RakazoBotImport = z.infer<typeof RakazoBotImportSchema>;
+export type AutobotsBotImport = z.infer<typeof AutobotsBotImportSchema>;
 
 /** The only non-Markdown files an import may send, optionally under the chosen folder's name. */
 const AGENT_IMPORT_CONFIG_PATH =

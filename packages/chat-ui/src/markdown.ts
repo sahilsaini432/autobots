@@ -27,7 +27,7 @@ export function markdownPageId(href: string | undefined): string | undefined {
   return href ? PAGE_URL_PATTERN.exec(href)?.[1] : undefined;
 }
 
-const MENTION_URL_PREFIX = "rakazo-mention:";
+const MENTION_URL_PREFIX = "autobots-mention:";
 // Ends a mention the renderer put in front of text that doesn't name the bot. An encoded id
 // never holds a `#`, so the mark can't be part of one.
 const ADDED_MENTION_MARK = "#added";
@@ -108,7 +108,7 @@ function rewriteProse(
     return text;
   }
 }
-const MODEL_MENTION_LINK = /\[([^\]\n]*)\]\(\s*<?rakazo-mention:[^)\n]*\)/gi;
+const MODEL_MENTION_LINK = /\[([^\]\n]*)\]\(\s*<?autobots-mention:[^)\n]*\)/gi;
 const OPENS_WITH_BLOCK = /^\s*(#|>|\||```|~~~|[$]{2,}|\\\[|[-*+]\s|\d+[.)]\s)/;
 
 function linkFirstName(

@@ -5,7 +5,7 @@ import { captureScreenshot, completeOnboarding, rpc, signup } from "../helpers/h
 test("opens API keys for the signed-in account from the identity handoff", async ({
   page,
 }, testInfo) => {
-  const email = `account-keys-${Date.now()}@rakazo.test`;
+  const email = `account-keys-${Date.now()}@autobots.test`;
   await signup(page, email, "password12", "Key Owner");
   await completeOnboarding(page);
 

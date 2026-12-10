@@ -111,7 +111,7 @@ status=$(curl -s -o /dev/null -w '%{http_code}' --max-time 60 \
   -H "Authorization: Bearer $(cat /etc/rakazo/inbound-email-secret)" \
   -H "Content-Type: message/rfc822" \
   --data-binary @- \
-  "https://rakazo.example.com/api/v1/email/inbound?to=$recipient")
+  "https://autobots.example.com/api/v1/email/inbound?to=$recipient")
 case "$status" in
   2??) exit 0 ;;
   413) exit 69 ;;

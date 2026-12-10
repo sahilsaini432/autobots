@@ -66,7 +66,7 @@ export const honchoMemory: MemoryProviderDefinition = {
           {
             // Autobots writes to these peers, so they cannot be read as the user's own peer.
             pattern: UNRESERVED_HONCHO_PEER_PATTERN,
-            message: "rakazo-shared and IDs starting with bot- are reserved for Autobots.",
+            message: "autobots-shared and IDs starting with bot- are reserved for Autobots.",
           },
         ],
         advanced: true,

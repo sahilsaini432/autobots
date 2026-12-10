@@ -240,8 +240,8 @@ export function AgentImportForm({
     previewGrokReply,
     previewExport,
     pickGrokFiles,
-    rakazoBots,
-    pickRakazoFiles,
+    autobotsBots,
+    pickAutobotsFiles,
     exportBatch,
     setExportBatch,
     exportKeys,
@@ -251,7 +251,7 @@ export function AgentImportForm({
     ready,
   } = source;
   const [archiveInput, setArchiveInput] = useState<HTMLInputElement | null>(null);
-  const [rakazoInput, setRakazoInput] = useState<HTMLInputElement | null>(null);
+  const [autobotsInput, setAutobotsInput] = useState<HTMLInputElement | null>(null);
   useEventListener(folderInput, "cancel", stopReading);
   useEventListener(archiveInput, "cancel", stopReading);
   const grokRows = useMemo(
@@ -296,12 +296,12 @@ export function AgentImportForm({
         selection: agentImportSelection(plan, { unchecked, destinations, modelUsable }),
       });
       // Keep the list visible while it has any outstanding imports or refusals.
-      const left = rakazoBots.some(({ id }) => id !== reviewed && !exportBatch.created.has(id));
+      const left = autobotsBots.some(({ id }) => id !== reviewed && !exportBatch.created.has(id));
       if (
         origin === "rakazo" &&
         reviewed &&
         left &&
-        rakazoBots.some((row) => row.id === reviewed)
+        autobotsBots.some((row) => row.id === reviewed)
       ) {
         setExportBatch((current) => {
           // Created now, so whatever kept it out of the batch no longer holds.
@@ -400,32 +400,32 @@ export function AgentImportForm({
     }
     if (origin === "rakazo")
       return (
-        <section data-testid="agent-import-rakazo">
+        <section data-testid="agent-import-autobots">
           <input
-            ref={setRakazoInput}
+            ref={setAutobotsInput}
             type="file"
             multiple
             accept=".json,.zip,application/json,application/zip"
-            data-testid="agent-import-rakazo-file"
+            data-testid="agent-import-autobots-file"
             className="hidden"
             onChange={(event) => {
-              void pickRakazoFiles(event.target.files);
+              void pickAutobotsFiles(event.target.files);
               event.target.value = "";
             }}
           />
           <div className="flex items-center gap-2">
             <Button
-              variant={rakazoBots.length ? "outline" : "default"}
+              variant={autobotsBots.length ? "outline" : "default"}
               disabled={busy || creating}
-              onClick={() => rakazoInput?.click()}
+              onClick={() => autobotsInput?.click()}
             >
               <Trans>Choose bot exports</Trans>
             </Button>
             {busy ? <Reading /> : null}
           </div>
-          {rakazoBots.length > 0 ? (
+          {autobotsBots.length > 0 ? (
             <BotExportPicker
-              bots={rakazoBots}
+              bots={autobotsBots}
               path={RAKAZO_BOT_EXPORT_PATH}
               batch={exportBatch}
               setBatch={setExportBatch}

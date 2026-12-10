@@ -1,4 +1,4 @@
-import type { RakazoBotImport } from "@autobots/contracts";
+import type { AutobotsBotImport } from "@autobots/contracts";
 import {
   AGENT_IMPORT_MAX_PATH_LENGTH,
   BOT_DESCRIPTION_MAX_LENGTH,
@@ -21,16 +21,16 @@ import {
   AgentImportArchiveError,
   openExportArchive,
 } from "./archive.js";
+import { readAutobotsBotExport } from "./autobots-export.js";
 import { GrokBotExportError } from "./bot-export-error.js";
 import { looksLikeCredential } from "./credentials.js";
 import { routineLeftovers } from "./grok-bot.js";
-import { readRakazoBotExport } from "./rakazo-export.js";
 import type { AgentImportParse } from "./types.js";
 import { memoryItem } from "./types.js";
 
-export { readRakazoBotExport, readRakazoBotImportJson } from "./rakazo-export.js";
+export { readAutobotsBotExport, readAutobotsBotImportJson } from "./autobots-export.js";
 
-type RakazoRoutine = RakazoBotImport["routines"][number];
+type AutobotsRoutine = AutobotsBotImport["routines"][number];
 
 /** The most bots one .zip of exports is made of: more than an import takes at once. */
 export const RAKAZO_BOTS_EXPORT_MAX = 1000;
@@ -45,7 +45,7 @@ const SAVED_EXPORT_SUFFIX = "-export.json";
  * The file name each bot's export gets in a .zip of them, in order: one any system can save,
  * never a folder, hidden file or device, and none repeated however it is written or cased.
  */
-export function rakazoBotExportPaths(names: readonly string[]): string[] {
+export function autobotsBotExportPaths(names: readonly string[]): string[] {
   const encoder = new TextEncoder();
   const taken = new Set<string>();
   return names.map((name) => {
@@ -75,7 +75,7 @@ export function rakazoBotExportPaths(names: readonly string[]): string[] {
  * Takes `bytes` out of what the files chosen together may still decode, or refuses them all
  * as too large; checked before anything is read.
  */
-export function spendRakazoReadBudget(budget: { bytes: number }, bytes: number): void {
+export function spendAutobotsReadBudget(budget: { bytes: number }, bytes: number): void {
   if (bytes > budget.bytes) throw new AgentImportArchiveError("too_large");
   budget.bytes -= bytes;
 }
@@ -85,8 +85,8 @@ function isSavedExportName(path: string): boolean {
   return path.toLowerCase().endsWith(SAVED_EXPORT_SUFFIX);
 }
 
-export type RakazoBotArchiveEntry = { path: string } & (
-  | { hash: number; exported: RakazoBotImport }
+export type AutobotsBotArchiveEntry = { path: string } & (
+  | { hash: number; exported: AutobotsBotImport }
   | { error: GrokBotExportError | AgentImportArchiveError }
 );
 
@@ -97,10 +97,10 @@ export type RakazoBotArchiveEntry = { path: string } & (
  * by every file chosen with it. Only each export's hash is kept of its text, and the page gets a
  * turn while files are read.
  */
-export async function readRakazoBotArchive(
+export async function readAutobotsBotArchive(
   data: Uint8Array,
   budget: { bytes: number },
-): Promise<RakazoBotArchiveEntry[]> {
+): Promise<AutobotsBotArchiveEntry[]> {
   const archive = openExportArchive(data, {
     ...AGENT_IMPORT_ARCHIVE_LIMITS,
     fileBytes: RAKAZO_EXPORT_MAX_BYTES,
@@ -116,11 +116,11 @@ export async function readRakazoBotArchive(
   const sizes = archive.paths
     .map((path) => archive.size(path) ?? 0)
     .filter((size) => size <= RAKAZO_EXPORT_MAX_BYTES);
-  spendRakazoReadBudget(
+  spendAutobotsReadBudget(
     budget,
     sizes.reduce((sum, size) => sum + size, 0),
   );
-  const entries: RakazoBotArchiveEntry[] = [];
+  const entries: AutobotsBotArchiveEntry[] = [];
   let turn = Date.now();
   for (const path of archive.paths) {
     // A turn per file would take minutes for many small files, as timers are clamped.
@@ -143,7 +143,7 @@ export async function readRakazoBotArchive(
       continue;
     }
     try {
-      entries.push({ path, hash: textHash(text), exported: readRakazoBotExport(text) });
+      entries.push({ path, hash: textHash(text), exported: readAutobotsBotExport(text) });
     } catch (error) {
       if (!(error instanceof GrokBotExportError)) throw error;
       // Other JSON is not an export, but one saved as an export that cannot be read is damaged.
@@ -155,14 +155,14 @@ export async function readRakazoBotArchive(
 }
 
 /** A routine's name as shown and saved; one shaped like a key is never echoed. */
-export function rakazoRoutineName(routine: RakazoRoutine, index: number): string {
+export function autobotsRoutineName(routine: AutobotsRoutine, index: number): string {
   const name = routine.name.trim();
   if (!name || looksLikeCredential(name)) return `Routine ${index + 1}`;
   return name.slice(0, ROUTINE_NAME_MAX_LENGTH);
 }
 
 /** Passes the checks a routine save runs, so it can be created paused on these schedules. */
-export function rakazoRoutineSchedulable(routine: RakazoRoutine): boolean {
+export function autobotsRoutineSchedulable(routine: AutobotsRoutine): boolean {
   const { crons } = routine;
   if (!crons.length || crons.some(isOneShotRoutineCron)) return false;
   try {
@@ -177,7 +177,7 @@ export function rakazoRoutineSchedulable(routine: RakazoRoutine): boolean {
  * Imported text is data: nothing here follows it. Routines are added by the server; one
  * whose schedule cannot be created as it is goes to the new bot's chat to set up.
  */
-export function parseRakazoBot(exported: RakazoBotImport): AgentImportParse {
+export function parseAutobotsBot(exported: AutobotsBotImport): AgentImportParse {
   const { bot } = exported;
   const skipped: AgentImportParse["skipped"] = [];
   const memory: AgentImportParse["memory"] = [];
@@ -202,14 +202,14 @@ export function parseRakazoBot(exported: RakazoBotImport): AgentImportParse {
     // A save refuses a routine with nothing to do.
     if (!routine.prompt.trim()) {
       skipped.push({
-        path: `routines: ${rakazoRoutineName(routine, index)}`,
+        path: `routines: ${autobotsRoutineName(routine, index)}`,
         reason: "unsupported",
       });
     }
   }
   const toSetUp = exported.routines
-    .map((routine, index) => ({ ...routine, name: rakazoRoutineName(routine, index) }))
-    .filter((routine) => routine.prompt.trim() && !rakazoRoutineSchedulable(routine))
+    .map((routine, index) => ({ ...routine, name: autobotsRoutineName(routine, index) }))
+    .filter((routine) => routine.prompt.trim() && !autobotsRoutineSchedulable(routine))
     .map((routine) => ({
       name: routine.name,
       instruction: routine.prompt,

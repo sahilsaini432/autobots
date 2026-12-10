@@ -39,7 +39,7 @@ function computer(overrides: Partial<ComputerStatus> = {}): ComputerStatus {
 describe("embeddableScreenUrl", () => {
   it("leaves a public stream URL alone", () => {
     const url = "https://sandbox.e2b.app/stream?authKey=abc&view_only=true";
-    expect(embeddableScreenUrl(url, "https://api.rakazo.test")).toBe(url);
+    expect(embeddableScreenUrl(url, "https://api.autobots.test")).toBe(url);
   });
 
   it.each(["screen.example", "8.8.8.8", "172.32.0.1", "100.63.255.255", "100.128.0.1"])(
@@ -76,8 +76,8 @@ describe("embeddableScreenUrl", () => {
       "http://127.0.0.1:5173/novnc/session/view/1.t/embed.html?view_only=true",
       "https://192.168.1.20/novnc/session/view/1.t/embed.html?view_only=true",
     ]) {
-      expect(embeddableScreenUrl(sealed, "https://rakazo.example.test")).toBe(
-        "https://rakazo.example.test/novnc/session/view/1.t/embed.html?view_only=true",
+      expect(embeddableScreenUrl(sealed, "https://autobots.example.test")).toBe(
+        "https://autobots.example.test/novnc/session/view/1.t/embed.html?view_only=true",
       );
     }
   });
@@ -302,10 +302,10 @@ describe("readScreenUrl", () => {
 
 describe("screen page states", () => {
   it("takes only the exact state message a screen page posts", () => {
-    expect(screenPageState('{"rakazoScreen":"connected"}')).toBe("connected");
-    expect(screenPageState('{"rakazoScreen":"disconnected"}')).toBe("disconnected");
-    expect(screenPageState('{"rakazoScreen":"connected","detail":"text"}')).toBeNull();
-    expect(screenPageState('{"rakazoScreen":"reconnect"}')).toBeNull();
+    expect(screenPageState('{"autobotsScreen":"connected"}')).toBe("connected");
+    expect(screenPageState('{"autobotsScreen":"disconnected"}')).toBe("disconnected");
+    expect(screenPageState('{"autobotsScreen":"connected","detail":"text"}')).toBeNull();
+    expect(screenPageState('{"autobotsScreen":"reconnect"}')).toBeNull();
     expect(screenPageState('["connected"]')).toBeNull();
     expect(screenPageState('"connected"')).toBeNull();
     expect(screenPageState("null")).toBeNull();

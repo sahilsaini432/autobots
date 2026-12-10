@@ -17,7 +17,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root.unmount());
   host.remove();
-  delete window.rakazoDesktop;
+  delete window.autobotsDesktop;
   vi.restoreAllMocks();
 });
 async function render(
@@ -27,7 +27,7 @@ async function render(
   onBoard?: () => void,
   logos?: Array<{ name: string; logo?: string }>,
 ) {
-  const email = "account@rakazo.test";
+  const email = "account@autobots.test";
   await act(async () =>
     root.render(
       <DesktopUpdatesProvider>
@@ -68,7 +68,7 @@ function bridge(phase: DesktopUpdateState["phase"]) {
     checkedAt: null,
   };
   const install = vi.fn(async () => state);
-  window.rakazoDesktop = {
+  window.autobotsDesktop = {
     platform: "darwin",
     window: {
       close: async () => {},
@@ -182,7 +182,7 @@ it.each(["throw", "state"] as const)(
     if (failure === "throw") install.mockRejectedValueOnce(new Error("offline"));
     else
       install.mockResolvedValueOnce({
-        ...(await window.rakazoDesktop!.update.state()),
+        ...(await window.autobotsDesktop!.update.state()),
         phase: "error",
         message: "Update could not be installed",
       });
@@ -264,7 +264,7 @@ async function renderOrganizations(
         <SidebarFooter
           name="Demo User"
           initials="DU"
-          email="account@rakazo.test"
+          email="account@autobots.test"
           open
           onOpenChange={() => {}}
           onIntegrations={() => {}}
@@ -316,7 +316,7 @@ it("lists organizations in a submenu with the active one checked, then New organ
 });
 
 it("switches to another signed-in account or adds one from the account row", async () => {
-  const other = { id: "user-other", name: "Other", email: "other@rakazo.test", image: null };
+  const other = { id: "user-other", name: "Other", email: "other@autobots.test", image: null };
   const onSwitchAccount = vi.fn();
   const onAddAccount = vi.fn();
   await act(async () =>
@@ -325,7 +325,7 @@ it("switches to another signed-in account or adds one from the account row", asy
         <SidebarFooter
           name="Demo User"
           initials="DU"
-          email="account@rakazo.test"
+          email="account@autobots.test"
           open
           onOpenChange={() => {}}
           onIntegrations={() => {}}
@@ -349,8 +349,8 @@ it("switches to another signed-in account or adds one from the account row", asy
   const menus = document.querySelectorAll('[data-slot="popover-content"]');
   const items = [...menus[menus.length - 1]!.querySelectorAll("button")];
   expect(items.map((item) => item.textContent)).toEqual([
-    "Demo Useraccount@rakazo.test",
-    "Otherother@rakazo.test",
+    "Demo Useraccount@autobots.test",
+    "Otherother@autobots.test",
     "Add another account",
   ]);
   expect(items[0]!.getAttribute("aria-current")).toBe("true");
@@ -368,7 +368,7 @@ it("lists the desktop app's other servers even where accounts cannot be switched
         <SidebarFooter
           name="Demo User"
           initials="DU"
-          email="account@rakazo.test"
+          email="account@autobots.test"
           open
           onOpenChange={() => {}}
           onIntegrations={() => {}}
@@ -378,7 +378,7 @@ it("lists the desktop app's other servers even where accounts cannot be switched
           onLogOut={() => {}}
           signingOut={false}
           logOutError={null}
-          servers={["https://rakazo.example.test"]}
+          servers={["https://autobots.example.test"]}
           onSwitchServer={onSwitchServer}
         />
       </DesktopUpdatesProvider>,
@@ -390,9 +390,9 @@ it("lists the desktop app's other servers even where accounts cannot be switched
   const menus = document.querySelectorAll('[data-slot="popover-content"]');
   const items = [...menus[menus.length - 1]!.querySelectorAll("button")];
   expect(items.map((item) => item.textContent)).toEqual([
-    "Demo Useraccount@rakazo.test",
-    "rakazo.example.test",
+    "Demo Useraccount@autobots.test",
+    "autobots.example.test",
   ]);
   await act(async () => items[1]!.click());
-  expect(onSwitchServer).toHaveBeenCalledWith("https://rakazo.example.test");
+  expect(onSwitchServer).toHaveBeenCalledWith("https://autobots.example.test");
 });

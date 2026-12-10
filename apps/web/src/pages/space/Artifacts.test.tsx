@@ -724,7 +724,7 @@ it("closes an HTML artifact when Escape arrives from its focused sandboxed ifram
       window.dispatchEvent(
         new MessageEvent("message", {
           source: iframe.contentWindow,
-          data: { type: "rakazo-page:escape" },
+          data: { type: "autobots-page:escape" },
         }),
       ),
     );
@@ -736,7 +736,7 @@ it("closes an HTML artifact when Escape arrives from its focused sandboxed ifram
       window.dispatchEvent(
         new MessageEvent("message", {
           source: iframe.contentWindow,
-          data: { type: "rakazo-page:escape" },
+          data: { type: "autobots-page:escape" },
         }),
       ),
     );

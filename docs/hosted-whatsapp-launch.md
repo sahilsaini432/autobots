@@ -63,7 +63,7 @@ iMessage, not evidence of working WhatsApp support; leave that separate adapter 
 through its console. It requires an upgraded account, a Meta business portfolio with administrator
 access, and a compatible number that can receive the ownership OTP. Its guide requires business
 verification before production. Onboarding customer-owned businesses instead requires its Tech
-Provider program/integration. For the proposed Rakazo-owned number, this is operator setup once,
+Provider program/integration. For the proposed Autobots-owned number, this is operator setup once,
 not signup work for every Autobots user. Do not register with Twilio and expect its sender credentials
 to work with the direct adapter.
 

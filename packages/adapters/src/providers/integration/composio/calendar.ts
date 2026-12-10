@@ -288,7 +288,7 @@ async function google(
           `RRULE:FREQ=${recurrence.frequency.toUpperCase()};INTERVAL=${recurrence.interval}${recurrence.count ? `;COUNT=${recurrence.count}` : ""}`,
         ],
       }),
-      extendedProperties: { private: { rakazoRequest: eventId } },
+      extendedProperties: { private: { autobotsRequest: eventId } },
     },
   });
   const saved =
@@ -297,12 +297,12 @@ async function google(
       : response;
   if (!okay(saved)) return response.status === 409 ? { status: "uncertain" } : failure(saved, true);
   const result = z
-    .object({ id, extendedProperties: z.object({ private: z.object({ rakazoRequest: text }) }) })
+    .object({ id, extendedProperties: z.object({ private: z.object({ autobotsRequest: text }) }) })
     .safeParse(saved.data);
   if (
     !result.success ||
     result.data.id !== eventId ||
-    result.data.extendedProperties.private.rakazoRequest !== eventId
+    result.data.extendedProperties.private.autobotsRequest !== eventId
   )
     return { status: "uncertain" };
   return okayResult(operation.action, { id: eventId, calendar });

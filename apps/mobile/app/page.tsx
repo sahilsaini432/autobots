@@ -133,7 +133,7 @@ export default function PageScreen() {
         return;
       }
       if (!allowed) return;
-      const reply = message?.type === "rakazo-page:reply" ? pageReplyText(message.text) : null;
+      const reply = message?.type === "autobots-page:reply" ? pageReplyText(message.text) : null;
       const chat = reply && page ? pageChat(page) : null;
       const url = pageLinkRequest(message);
       const copy = pageCopyRequest(message);

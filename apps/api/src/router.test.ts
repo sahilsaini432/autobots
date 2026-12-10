@@ -22,7 +22,7 @@ import { appHandler, createRouter, handle } from "./router-test-support.js";
 describe("account preferences", () => {
   function preferencesDeps(avatarStyle: string, timezone: string | null = null) {
     const user = {
-      email: "user@rakazo.test",
+      email: "user@autobots.test",
       name: "Test User",
       avatarStyle,
       timezone,
@@ -104,7 +104,7 @@ describe("account preferences", () => {
     const actor = {
       spaceId: "workspace-1",
       userId: "user-1",
-      email: "user@rakazo.test",
+      email: "user@autobots.test",
       isDeploymentOwner: true,
     } satisfies Actor;
     return {
@@ -688,7 +688,7 @@ describe("signup survey", () => {
     const prisma = {
       user: {
         findUniqueOrThrow: vi.fn().mockResolvedValue({
-          email: "user@rakazo.test",
+          email: "user@autobots.test",
           name: "Test User",
           avatarStyle: "robot",
           signupSurvey,
@@ -714,7 +714,7 @@ describe("signup survey", () => {
     const actor = {
       spaceId: "workspace-1",
       userId: "user-1",
-      email: "user@rakazo.test",
+      email: "user@autobots.test",
       isDeploymentOwner,
     } satisfies Actor;
     return createRouterClient(createRouter(deps), { context: { actor } });
@@ -793,7 +793,7 @@ describe("updater owner gate", () => {
     const prisma = {
       user: {
         findUniqueOrThrow: vi.fn().mockResolvedValue({
-          email: "user@rakazo.test",
+          email: "user@autobots.test",
           name: "Test User",
           avatarStyle: "robot",
           secrets: [],
@@ -822,7 +822,7 @@ describe("updater owner gate", () => {
     const actor = {
       spaceId: "workspace-1",
       userId: "user-2",
-      email: "member@rakazo.test",
+      email: "member@autobots.test",
       isDeploymentOwner: false,
     } satisfies Actor;
 
@@ -844,7 +844,7 @@ describe("updater owner gate", () => {
     const actor = {
       spaceId: "workspace-1",
       userId: "user-1",
-      email: "owner@rakazo.test",
+      email: "owner@autobots.test",
       isDeploymentOwner: true,
     } satisfies Actor;
 
@@ -866,7 +866,7 @@ describe("updater owner gate", () => {
     const actor = {
       spaceId: "workspace-1",
       userId: "user-1",
-      email: "owner@rakazo.test",
+      email: "owner@autobots.test",
       isDeploymentOwner: true,
     } satisfies Actor;
 
@@ -938,7 +938,7 @@ describe("link favicons", () => {
   const reader = {
     spaceId: "workspace-1",
     userId: "user-1",
-    email: "user@rakazo.test",
+    email: "user@autobots.test",
     isDeploymentOwner: false,
   } satisfies Actor;
 
@@ -985,7 +985,7 @@ describe("adapter refusals answered by type", () => {
   const actor = {
     spaceId: "workspace-1",
     userId: "user-1",
-    email: "user@rakazo.test",
+    email: "user@autobots.test",
     isDeploymentOwner: true,
   } satisfies Actor;
   const call = (deps: RouterDeps, path: string, body: unknown) =>
@@ -1091,7 +1091,7 @@ describe("export.bot", () => {
   const actor = {
     spaceId: "workspace-1",
     userId: "user-1",
-    email: "user@rakazo.test",
+    email: "user@autobots.test",
     isDeploymentOwner: true,
   } satisfies Actor;
   const roots: string[] = [];
@@ -1101,7 +1101,7 @@ describe("export.bot", () => {
   });
 
   async function homeWith(files: Record<string, string | Uint8Array>) {
-    const root = await mkdtemp(path.join(tmpdir(), "rakazo-export-"));
+    const root = await mkdtemp(path.join(tmpdir(), "autobots-export-"));
     roots.push(root);
     const home = new LocalAgentHomeStore(root);
     for (const [file, content] of Object.entries(files)) {
@@ -1243,7 +1243,7 @@ describe("export.bot", () => {
 });
 
 describe("memory documents", () => {
-  const actor = { userId: "user-1", spaceId: "space-1", email: "user@rakazo.test" };
+  const actor = { userId: "user-1", spaceId: "space-1", email: "user@autobots.test" };
 
   function memoryClient(
     doc: { id: string; path: string; scope: string; botId: string | null } | null,
@@ -1317,7 +1317,7 @@ describe("a paused Space", () => {
     const actor = {
       spaceId: "space-paused",
       userId: "user-1",
-      email: "user@rakazo.test",
+      email: "user@autobots.test",
       isDeploymentOwner: false,
     } satisfies Actor;
     const write = vi.fn();

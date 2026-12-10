@@ -446,7 +446,7 @@ for (const mode of ["development", "preview"] as const) {
           await page.evaluate(
             () => (window as unknown as { screenReports: unknown[] }).screenReports,
           ),
-        ).toEqual([{ rakazoScreen: "loading" }]);
+        ).toEqual([{ autobotsScreen: "loading" }]);
         expect(JSON.parse(await body.innerText())).toEqual({
           asset: "module loaded",
           socket: "ok",

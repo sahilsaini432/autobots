@@ -670,7 +670,7 @@ describe("choosing a Autobots bot's export", () => {
   };
   const choose = (...files: File[]) =>
     act(async () => {
-      const input = field<HTMLInputElement>('[data-testid="agent-import-rakazo-file"]');
+      const input = field<HTMLInputElement>('[data-testid="agent-import-autobots-file"]');
       Object.defineProperty(input, "files", { configurable: true, value: files });
       input.dispatchEvent(new Event("change", { bubbles: true }));
     });
@@ -762,7 +762,7 @@ describe("choosing a Autobots bot's export", () => {
     Object.defineProperty(file, "text", { value: () => Promise.resolve(text) });
     return file;
   };
-  const rakazoBoxes = () => [
+  const autobotsBoxes = () => [
     ...container!.querySelectorAll<HTMLElement>(
       '[data-testid="agent-import-grok-bots"] [role="checkbox"]:not([data-disabled])',
     ),
@@ -783,7 +783,7 @@ describe("choosing a Autobots bot's export", () => {
     importMany.mockResolvedValue([{ bot: { id: "a" } }, { bot: { id: "b" } }]);
     await press("Import 2 bots");
     await choose(fileOf("export.json", later), fileOf("other.json", named("Finch")));
-    expect(rakazoBoxes()).toHaveLength(1);
+    expect(autobotsBoxes()).toHaveLength(1);
     importMany.mockResolvedValue([{ bot: { id: "c" } }]);
     await press("Import 1 bot");
     expect(sentKeys(1)).toHaveLength(1);
@@ -803,7 +803,7 @@ describe("choosing a Autobots bot's export", () => {
       fileOf("heron.json", named("Heron")),
       fileOf("finch.json", named("Finch")),
     );
-    await act(async () => rakazoBoxes()[2]!.click());
+    await act(async () => autobotsBoxes()[2]!.click());
     importMany.mockResolvedValue([
       { bot: { id: "a" } },
       { error: "Server text", data: { reason: "instructions_too_long" } },
@@ -815,7 +815,7 @@ describe("choosing a Autobots bot's export", () => {
     expect(container!.textContent).not.toContain(
       "Its instructions are longer than a bot can have.",
     );
-    await act(async () => rakazoBoxes()[0]!.click());
+    await act(async () => autobotsBoxes()[0]!.click());
     importMany.mockResolvedValue([{ bot: { id: "c" } }]);
     await press("Import 1 bot");
     expect(made).toEqual(["a"]);
@@ -839,16 +839,16 @@ describe("choosing a Autobots bot's export", () => {
     );
     const big = withJournal(900_000);
     await choose(...Array.from({ length: 10 }, (_, index) => fileOf(`bot-${index}.json`, big)));
-    for (const box of rakazoBoxes().slice(4)) await act(async () => box.click());
+    for (const box of autobotsBoxes().slice(4)) await act(async () => box.click());
     importMany.mockResolvedValue(["a", "b", "c", "d"].map((id) => ({ bot: { id } })));
     await press("Import 4 bots");
     expect(made).toEqual([]);
-    expect(rakazoBoxes()).toHaveLength(6);
-    for (const box of rakazoBoxes().slice(0, 4)) await act(async () => box.click());
+    expect(autobotsBoxes()).toHaveLength(6);
+    for (const box of autobotsBoxes().slice(0, 4)) await act(async () => box.click());
     importMany.mockResolvedValue(["e", "f", "g", "h"].map((id) => ({ bot: { id } })));
     await press("Import 4 bots");
     expect(made).toEqual([]);
-    expect(rakazoBoxes()).toHaveLength(2);
+    expect(autobotsBoxes()).toHaveLength(2);
     await press("Done");
     expect(made).toEqual(["a"]);
   });

@@ -10,7 +10,7 @@ import { createRouter } from "../router.js";
 const actor = {
   spaceId: "space-1",
   userId: "user-1",
-  email: "user@rakazo.test",
+  email: "user@autobots.test",
   isDeploymentOwner: false,
 } satisfies Actor;
 

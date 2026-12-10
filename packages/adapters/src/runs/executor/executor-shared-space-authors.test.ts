@@ -287,7 +287,7 @@ describe("message authors in the prompt", () => {
     expect(toHistory(request.history, request.prompt, request.sourceMessageId)).toContainEqual(
       expect.objectContaining({
         role: "user",
-        rakazoMessageId: "current",
+        autobotsMessageId: "current",
         content: "Book the table",
       }),
     );
