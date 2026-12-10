@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 import { captureScreenshot, completeOnboarding, rpc, signup } from "../helpers/helpers";
 
 async function openBotInSpace(page: Page, spaceId: string, botId: string, name: string) {
-  await page.evaluate((id) => localStorage.setItem("rakazo:space-id", id), spaceId);
+  await page.evaluate((id) => localStorage.setItem("autobots:space-id", id), spaceId);
   await page.goto(`/app/${botId}`);
   await expect(page.getByPlaceholder(`Message ${name}`)).toBeVisible();
 }
@@ -100,7 +100,7 @@ test("an owner invites someone by link and both see the space's members", async 
   await captureScreenshot(inviteePage, testInfo, "space-members-member");
 
   // Both people talk to one bot in the shared space; each sees who wrote what.
-  const inHome = { "x-rakazo-space-id": home.id };
+  const inHome = { "x-autobots-space-id": home.id };
   const post = async <T>(path: string, json: unknown) =>
     ownerPage.request
       .post(`/rpc/${path}`, { headers: inHome, data: { json } })
@@ -154,7 +154,7 @@ test("an owner invites someone by link and both see the space's members", async 
     name: "Household",
     botIds: [bot.id, planner.id],
   });
-  await inviteePage.evaluate((id) => localStorage.setItem("rakazo:space-id", id), home.id);
+  await inviteePage.evaluate((id) => localStorage.setItem("autobots:space-id", id), home.id);
   await inviteePage.goto(`/app/g/${group.id}`);
   await send(inviteePage, "@everyone what should we cook tonight?");
   await expect(inviteePage.getByTestId("message-bot-bubble")).toHaveCount(2, { timeout: 30_000 });

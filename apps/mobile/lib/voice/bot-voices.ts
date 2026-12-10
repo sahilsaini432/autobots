@@ -10,7 +10,7 @@ import { getActiveUiLocale } from "../i18n/i18n";
 
 // Assignments stay on this device.
 function assignmentsFile(): File {
-  return new File(Paths.document, "rakazo-bot-voices.json");
+  return new File(Paths.document, "autobots-bot-voices.json");
 }
 
 async function loadAssignments(): Promise<Record<string, string>> {

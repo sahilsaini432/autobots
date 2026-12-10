@@ -334,7 +334,7 @@ it("folds open work behind its heading with a count of the unparked items, and k
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(list.hidden).toBe(true);
     expect(toggle.textContent).toBe("Open work2");
-    expect(localStorage.getItem("rakazo.openWorkFolded")).toBe("folded");
+    expect(localStorage.getItem("autobots.openWorkFolded")).toBe("folded");
   } finally {
     await act(async () => root.unmount());
     host.remove();

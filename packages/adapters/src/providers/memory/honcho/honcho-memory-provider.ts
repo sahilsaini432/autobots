@@ -63,7 +63,7 @@ export function honchoRequiresPrivateEndpoint(settings: Record<string, string>):
 /** Spaces do not share memory implicitly, so each Space gets its own Honcho workspace by default. */
 export function honchoWorkspaceId(settings: Record<string, string>, spaceId: string): string {
   const configured = settings.workspaceId?.trim();
-  return honchoResourceId(configured || `rakazo-${spaceId}`);
+  return honchoResourceId(configured || `autobots-${spaceId}`);
 }
 
 export function honchoBotPeerId(botId: string): string {

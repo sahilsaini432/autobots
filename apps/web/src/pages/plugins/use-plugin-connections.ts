@@ -184,7 +184,7 @@ export function usePluginConnections({
         const result = await connectCatalogItem(item, connections, {
           begin: catalogConnectionBegin(item, target, client.connections),
           complete: (input) => client.connections.complete(input),
-          openUrl: (url) => window.open(url, "rakazo-plugin-connect", "noopener,noreferrer"),
+          openUrl: (url) => window.open(url, "autobots-plugin-connect", "noopener,noreferrer"),
           signal: controller.signal,
         });
         if (result.status === "connected" && activeBotId)

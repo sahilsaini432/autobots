@@ -136,7 +136,7 @@ describe.skipIf(!databaseAvailable)("routine silence eval through the product", 
           : []),
       ]);
       const model = await startModelEmulator({ apiKey: "offline-silence-key", steps });
-      const dataDir = await mkdtemp(path.join(tmpdir(), "rakazo-silence-eval-"));
+      const dataDir = await mkdtemp(path.join(tmpdir(), "autobots-silence-eval-"));
       let evidence: Evidence | undefined;
       try {
         const { createApp } = await import("@autobots/api/app");

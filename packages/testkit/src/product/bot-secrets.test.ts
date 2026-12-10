@@ -50,7 +50,7 @@ describeIntegration("reusable credential lifecycle", () => {
   });
 
   beforeAll(async () => {
-    dataDir = mkdtempSync(path.join(tmpdir(), "rakazo-secret-lifecycle-"));
+    dataDir = mkdtempSync(path.join(tmpdir(), "autobots-secret-lifecycle-"));
     const { createApp } = await import("@autobots/api/app");
     handles = await createApp({
       databaseUrl: process.env.DATABASE_URL!,
@@ -1397,7 +1397,7 @@ describeIntegration("reusable credential lifecycle", () => {
         "content-type": "application/json",
         origin: "http://127.0.0.1:5173",
         cookie,
-        ...(space ? { "x-rakazo-space-id": space } : {}),
+        ...(space ? { "x-autobots-space-id": space } : {}),
       },
       body: JSON.stringify({ json: body }),
     });

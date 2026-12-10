@@ -347,7 +347,7 @@ test("the sidebar displays a saved photo from its avatar file", async ({ page },
   await page.reload();
   await failedImage;
   const chief = page.getByTestId("bots-sidebar").getByRole("button", { name: /^Chief/ });
-  await expect(chief.locator(".rakazo-organic-avatar, .autobots-logo-avatar")).toBeVisible();
+  await expect(chief.locator(".autobots-organic-avatar, .autobots-logo-avatar")).toBeVisible();
   await expect(portrait).toHaveCount(0);
   await captureScreenshot(page, testInfo, "sidebar-avatar-file-fallback");
 });

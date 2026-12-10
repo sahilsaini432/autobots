@@ -26,7 +26,7 @@ export class EvalSandboxProvider extends FakeSandboxProvider {
     request: CommandRequest,
     context: AdapterContext,
   ): AsyncIterable<ProcessEvent> {
-    if (request.argv[3] === "rakazo-background-launch") {
+    if (request.argv[3] === "autobots-background-launch") {
       const command = request.argv.at(-1) ?? "";
       const result = this.script && scriptedShell(this.script, command);
       if (result) {

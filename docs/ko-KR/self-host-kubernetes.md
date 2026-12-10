@@ -72,7 +72,7 @@ cp migration.env.example migration.env
 기본값은 메일 발송을 끈 상태입니다(`EMAIL_PROVIDER=none`).
 [계정 안내](../self-host-accounts.md)에 따라 SMTP를 켜더라도 인증값만 넣으면
 메일이 나가지 않습니다. API와 worker의 외부 통신 규칙은 SMTP를 허용하지 않기 때문입니다.
-먼저 `network-policy.yaml`의 `rakazo-api`와 `rakazo-worker` 모두에 메일 서버의 목적지 IP/CIDR과
+먼저 `network-policy.yaml`의 `autobots-api`와 `autobots-worker` 모두에 메일 서버의 목적지 IP/CIDR과
 `SMTP_URL`의 TCP 포트(예: 465)를 함께 지정하는 별도 egress 규칙을 추가하세요.
 클러스터 API 치환 경로 `spec.egress.5`를 유지하도록 기존 규칙 뒤에 덧붙입니다.
 기존 사설망 차단을 없애거나 모든 포트를 열지 않습니다. 클러스터 내부 메일 서버라면
@@ -128,21 +128,21 @@ Pod 주소를 DNS로 알려 줍니다. selector를 클러스터에 맞추고, `1
 ```sh
 # 네임스페이스, 저장소, 비밀값, 정책, 내부 Service와 데이터베이스
 kubectl apply -k . -l autobots.example/phase=foundation
-kubectl -n rakazo rollout status deployment/rakazo-postgres --timeout=300s
+kubectl -n autobots rollout status deployment/autobots-postgres --timeout=300s
 
 # 스키마, 작업 큐, 제한된 데이터베이스 실행 계정
 kubectl apply -k . -l autobots.example/phase=migrate
-kubectl -n rakazo wait --for=condition=complete job/rakazo-migrate --timeout=300s
+kubectl -n autobots wait --for=condition=complete job/autobots-migrate --timeout=300s
 
 # 준비된 데이터베이스에 연결할 앱
 kubectl apply -k . -l autobots.example/phase=app
-kubectl -n rakazo rollout status deployment/rakazo-api --timeout=300s
-kubectl -n rakazo rollout status deployment/rakazo-worker --timeout=300s
-kubectl -n rakazo rollout status deployment/rakazo-web --timeout=300s
+kubectl -n autobots rollout status deployment/autobots-api --timeout=300s
+kubectl -n autobots rollout status deployment/autobots-worker --timeout=300s
+kubectl -n autobots rollout status deployment/autobots-web --timeout=300s
 
 # 공개 가입을 닫은 채 첫 계정 생성
 kubectl apply -k . -l autobots.example/phase=bootstrap
-kubectl -n rakazo wait --for=condition=complete job/rakazo-bootstrap --timeout=300s
+kubectl -n autobots wait --for=condition=complete job/autobots-bootstrap --timeout=300s
 ```
 
 마이그레이션 성공은 데이터베이스가 준비됐다는 뜻입니다. 컴퓨터 화면까지
@@ -152,7 +152,7 @@ kubectl -n rakazo wait --for=condition=complete job/rakazo-bootstrap --timeout=3
 고칠 수는 없습니다.
 
 예제에는 공개 Ingress를 넣지 않았습니다. 먼저 외부 입구에서 Traefik을 거쳐
-`rakazo-web` Service의 5173 포트로 가는 **비공개 경로**를 준비하세요.
+`autobots-web` Service의 5173 포트로 가는 **비공개 경로**를 준비하세요.
 비공개 터널·방화벽 또는 출처 인증 게이트로 그 입구만 접근할 수 있게 해야 합니다.
 호스트 이름을 확인하는 것만으로는 접근을 제한할 수 없습니다.
 데이터베이스, API Service, Kubernetes API, 컴퓨터 Pod 포트를 인터넷에 열지 마세요.
@@ -185,14 +185,14 @@ kubectl -n rakazo wait --for=condition=complete job/rakazo-bootstrap --timeout=3
 [Caddy 예제](../examples/kubernetes/Caddyfile.edge.example)의 프로세스 환경에는
 다음 세 값을 넣습니다.
 
-| 값                        | 의미                                                    |
-| ------------------------- | ------------------------------------------------------- |
-| `RAKAZO_PUBLIC_HOST`      | `app.example.com` 같은 공개 도메인                      |
-| `RAKAZO_PRIVATE_UPSTREAM` | 외부 입구만 접근 가능한 ingress 주소와 포트             |
-| `RAKAZO_AUTH_UPSTREAM`    | 같은 ingress로 전달하는 비공개 oauth2-proxy 주소와 포트 |
+| 값                          | 의미                                                    |
+| --------------------------- | ------------------------------------------------------- |
+| `AUTOBOTS_PUBLIC_HOST`      | `app.example.com` 같은 공개 도메인                      |
+| `AUTOBOTS_PRIVATE_UPSTREAM` | 외부 입구만 접근 가능한 ingress 주소와 포트             |
+| `AUTOBOTS_AUTH_UPSTREAM`    | 같은 ingress로 전달하는 비공개 oauth2-proxy 주소와 포트 |
 
 서로 배타적인 세 `handle` 경로(화면, 선택적 네이티브 키, 기본 로그인)가 요청을 받습니다.
-선택적 `RAKAZO_NATIVE_ACCESS_KEY` 설정은 아래 네이티브 클라이언트 절을 참고하세요. 화면 경로도 전체 URL을
+선택적 `AUTOBOTS_NATIVE_ACCESS_KEY` 설정은 아래 네이티브 클라이언트 절을 참고하세요. 화면 경로도 전체 URL을
 유지하며 WebSocket을 전달합니다. 예외를 `/novnc/*`, `/api/*`, 도메인 전체로
 넓히지 마세요. 생략하는 것은 외부 쿠키 검사뿐이며 Autobots 화면 권한 검사는 남습니다.
 
@@ -243,7 +243,7 @@ Google 인증 입구가 필요하다면
 비밀 관리 도구로 무작위 32바이트를 소문자 16진수 64자로 생성하세요.
 비공개 터미널에서는 `python3 -c 'import secrets; print(secrets.token_hex(32))'`로도
 만들 수 있습니다. 값을 안전하게 보관하고 **Caddy 프로세스 환경변수**
-`RAKAZO_NATIVE_ACCESS_KEY`에 넣은 뒤 설정을 검증·적용합니다.
+`AUTOBOTS_NATIVE_ACCESS_KEY`에 넣은 뒤 설정을 검증·적용합니다.
 컨테이너의 env-file을 바꾼 경우에는 보통 Caddy 컨테이너를 재생성해야 프로세스
 환경이 바뀝니다. 설정 reload만으로 외부 env-file 변경까지 반영되지는 않습니다.
 연결 중단을 고려해 적용하세요. 화면·앱 인증·비공개 원본용 키와 재사용하지 마세요.
@@ -253,7 +253,7 @@ Google 인증 입구가 필요하다면
 로그인합니다. 앱은 헤더를 안전한 저장소에 보관하고 해당 서버에만 전송하며,
 헤더를 실은 요청의 리다이렉트를 거부합니다. 외부 입구는 키를 검사한 뒤 제거해서
 전달하고, Autobots는 별도의 앱 세션과 접근 권한을 확인합니다.
-`X-Rakazo-*`는 앱이 예약한 이름이므로 사용자 헤더 이름으로 쓰지 마세요.
+`X-Autobots-*`는 앱이 예약한 이름이므로 사용자 헤더 이름으로 쓰지 마세요.
 
 네 가지 결과를 구분해 확인하세요. 키 없음→Google, 틀린 키→Google,
 올바른 키→JSON 상태 응답, 올바른 키만 있고 앱 세션 없음→보호된 RPC 거절입니다.
@@ -289,10 +289,10 @@ Google 인증 입구가 필요하다면
 
 ## 봇에게 준 컴퓨터가 넘지 못할 경계
 
-예제는 API와 worker에 `rakazo-sandboxes` 안의 Pod 생성·조회·삭제와 명령 실행만
+예제는 API와 worker에 `autobots-sandboxes` 안의 Pod 생성·조회·삭제와 명령 실행만
 허용합니다. 별도의 생성 심사 정책은 고정한 컴퓨터 이미지, 호스트 볼륨 없음,
 추가 컨테이너 없음, 서비스 계정 토큰 없음, Secret 환경변수 참조 없음 등을
-확인합니다. Kustomize가 API·worker와 같은 `rakazo-config` 설정으로 허용 이미지를
+확인합니다. Kustomize가 API·worker와 같은 `autobots-config` 설정으로 허용 이미지를
 정책에 채웁니다. 컴퓨터를 만들 때 별도 ConfigMap 매개변수를 조회하거나 컨트롤러에
 ConfigMap 읽기 권한을 추가할 필요가 없습니다. 정책 템플릿만 적용하지 말고
 렌더링된 설치 구성을 적용하세요.
@@ -329,8 +329,8 @@ ConfigMap과 Secret 이름은 고정되어 있습니다. 값을 적용해도 실
 그래서 다음 시도에는 단순한 DB 실행 이력과 별개로 **마지막으로 배포를 완료한
 릴리스의 마이그레이션 목록**을 전달해야 합니다.
 
-예제 Job은 `migration.env`에서 만든 `rakazo-migration-state` ConfigMap의
-`RAKAZO_DEPLOYED_MIGRATIONS`를 반드시 읽습니다. 초기 빈 값도 명시적인 값입니다.
+예제 Job은 `migration.env`에서 만든 `autobots-migration-state` ConfigMap의
+`AUTOBOTS_DEPLOYED_MIGRATIONS`를 반드시 읽습니다. 초기 빈 값도 명시적인 값입니다.
 이미 데이터가 있는 DB에서는 지연된 삭제를 보수적으로 계속 보류합니다.
 ConfigMap이나 키가 없으면 보호장치 없이 진행하는 대신 Job이 시작되지 않습니다.
 매 업그레이드마다 예제 파일로 덮어쓰지 마세요.
@@ -369,15 +369,15 @@ ConfigMap이나 키가 없으면 보호장치 없이 진행하는 대신 Job이 
 (
   set -eu
   # Proceed only when the Job is terminal; never delete a running Job.
-  complete=$(kubectl -n rakazo get job rakazo-migrate -o jsonpath='{.status.conditions[?(@.type=="Complete")].status}')
+  complete=$(kubectl -n autobots get job autobots-migrate -o jsonpath='{.status.conditions[?(@.type=="Complete")].status}')
   case "$complete" in
     True) ;;
     *) echo "Stop: inspect and recover the migration before replacing this Job."; exit 1 ;;
   esac
-  kubectl -n rakazo logs job/rakazo-migrate > migration-previous.log
-  kubectl -n rakazo delete job rakazo-migrate
+  kubectl -n autobots logs job/autobots-migrate > migration-previous.log
+  kubectl -n autobots delete job autobots-migrate
   kubectl apply -k . -l autobots.example/phase=migrate
-  kubectl -n rakazo wait --for=condition=complete job/rakazo-migrate --timeout=300s
+  kubectl -n autobots wait --for=condition=complete job/autobots-migrate --timeout=300s
 )
 ```
 

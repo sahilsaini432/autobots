@@ -26,7 +26,7 @@ describeWithDatabase("structured @ mention targets", () => {
   let dataDir = "";
 
   beforeAll(async () => {
-    dataDir = mkdtempSync(path.join(tmpdir(), "rakazo-mention-targets-"));
+    dataDir = mkdtempSync(path.join(tmpdir(), "autobots-mention-targets-"));
     const { createApp } = await import("@autobots/api/app");
     handles = await createApp({
       databaseUrl: process.env.DATABASE_URL!,

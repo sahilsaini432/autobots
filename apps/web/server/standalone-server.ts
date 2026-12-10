@@ -169,7 +169,7 @@ function forwardUpgrade(api: string, req: IncomingMessage, socket: Duplex, head:
 export function createWebServer(root: string, env: NodeJS.ProcessEnv): http.Server {
   const settings = webServerSettings(
     (name) => env[name],
-    createServiceLogger({ service: "rakazo-web" }),
+    createServiceLogger({ service: "autobots-web" }),
   );
   const dist = path.join(root, "dist");
   const chain: Middleware[] = [];

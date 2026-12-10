@@ -35,7 +35,7 @@ type PageFactory = (exports: { default?: unknown }, ...globals: unknown[]) => vo
 declare global {
   interface Window {
     AutobotsPage?: { mount: (boot: PageBoot) => void };
-    __rakazoPageFactory?: PageFactory;
+    __autobotsPageFactory?: PageFactory;
   }
 }
 
@@ -47,11 +47,11 @@ declare global {
  */
 function loadPage(code: string): ComponentType {
   const script = document.createElement("script");
-  script.text = `window.__rakazoPageFactory=function(exports,require,${PAGE_GLOBALS.join(",")}){(function(){${code}\n})()};`;
+  script.text = `window.__autobotsPageFactory=function(exports,require,${PAGE_GLOBALS.join(",")}){(function(){${code}\n})()};`;
   document.head.append(script);
   script.remove();
-  const factory = window.__rakazoPageFactory;
-  delete window.__rakazoPageFactory;
+  const factory = window.__autobotsPageFactory;
+  delete window.__autobotsPageFactory;
   if (typeof factory !== "function") throw new Error("The page's code could not be run.");
   const exports: { default?: unknown } = {};
   const modules: Record<string, unknown> = {

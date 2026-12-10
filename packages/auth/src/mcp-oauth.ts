@@ -21,7 +21,7 @@ import type { McpOAuthConfig } from "./mcp-oauth-config.js";
 import { MCP_SCOPE } from "./mcp-oauth-config.js";
 
 const SCOPES = [MCP_SCOPE, "offline_access"];
-const CONSENT_CLAIM = "rakazo_mcp_consent";
+const CONSENT_CLAIM = "autobots_mcp_consent";
 const MCP_OAUTH_ENDPOINTS = new Set([
   "/oauth2/authorize",
   "/oauth2/consent",

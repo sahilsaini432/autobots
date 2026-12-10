@@ -56,7 +56,7 @@ import {
 import { readBodyCapped } from "../../../web/web-ssrf.js";
 
 const DISPLAY_START = 1;
-const WORKSPACE = "/home/rakazo";
+const WORKSPACE = "/home/autobots";
 const SCREEN_PORT = 6080;
 const RAILWAY_API = "https://backboard.railway.com/graphql/v2";
 const MAX_RESPONSE_BYTES = 16 * 1024 * 1024;
@@ -748,7 +748,7 @@ function railwayErrorCode(error: unknown) {
 
 const PREPARE_RAILWAY_DESKTOP = [
   "set -eu",
-  "exec 9>/tmp/rakazo-prepare.lock; flock -w 300 9",
+  "exec 9>/tmp/autobots-prepare.lock; flock -w 300 9",
   PREPARE_LINUX_DESKTOP,
   INSTALL_LINUX_BROWSER,
   PREPARE_COMPUTER_PROXY,

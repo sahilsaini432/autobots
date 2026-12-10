@@ -26,7 +26,7 @@ it("clears iOS share metadata without clearing staged attachments", () => {
 });
 
 function withTemplateProject(run) {
-  const directory = mkdtempSync(join(tmpdir(), "rakazo-share-extension-"));
+  const directory = mkdtempSync(join(tmpdir(), "autobots-share-extension-"));
   try {
     const file = join(directory, "project.pbxproj");
     writeFileSync(

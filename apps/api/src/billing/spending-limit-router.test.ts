@@ -65,7 +65,7 @@ function spendingDeps({ card = false, payments = [] as Array<typeof paid> } = {}
       screenProxySecret: "fake-test-secret",
       sandboxProvider: "fake",
     },
-    dataDir: "/tmp/rakazo-router-test",
+    dataDir: "/tmp/autobots-router-test",
   } as unknown as RouterDeps;
   const handler = new RPCHandler(createRouter(deps));
   async function call(path: "get" | "set" | "payments", json: unknown = {}) {

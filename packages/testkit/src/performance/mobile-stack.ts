@@ -32,7 +32,7 @@ const interrupted = new AbortController();
 process.once("SIGINT", () => interrupted.abort());
 process.once("SIGTERM", () => interrupted.abort());
 
-const dataDir = await mkdtemp(path.join(os.tmpdir(), "rakazo-mobile-perf-"));
+const dataDir = await mkdtemp(path.join(os.tmpdir(), "autobots-mobile-perf-"));
 const stops: Array<[label: string, stop: () => Promise<unknown>]> = [
   ["remove the data directory", () => rm(dataDir, { recursive: true, force: true })],
 ];
@@ -95,7 +95,7 @@ async function seed(backend: Awaited<ReturnType<typeof startIosScreenshotBackend
       ...["Alpha", "Bravo", ...numbered("Same")].map((name) => ({ name, headers })),
       ...numbered("Other").map((name) => ({
         name,
-        headers: { ...headers, "x-rakazo-space-id": second.id },
+        headers: { ...headers, "x-autobots-space-id": second.id },
       })),
     ];
     for (const chat of chats) {

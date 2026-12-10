@@ -148,7 +148,7 @@ it("draws an ordinary avatar static while its bot writes, so it stays a picture"
 });
 
 it("draws a Autobots logo avatar static while its bot writes, so its clock never starts", () => {
-  const logoBot = { ...helper, color: "#10B981", avatarSet: "rakazo" } as MobileBot;
+  const logoBot = { ...helper, color: "#10B981", avatarSet: "autobots" } as MobileBot;
   setSearchInbox([space("space-1", [logoBot], true)]);
   render(undefined, { status: "running", composing: true });
   expect(avatar()?.getAttribute("data-motion")).toBe("static");

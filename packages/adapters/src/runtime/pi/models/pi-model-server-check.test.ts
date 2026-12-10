@@ -12,7 +12,7 @@ const closers: Array<() => void> = [];
 afterEach(() => {
   for (const close of closers.splice(0)) close();
   vi.restoreAllMocks();
-  delete process.env.RAKAZO_LOCAL_MODELS_URL;
+  delete process.env.AUTOBOTS_LOCAL_MODELS_URL;
 });
 
 async function listen(server: Server): Promise<string> {
@@ -130,7 +130,7 @@ describe("model server check", () => {
     const { host, paths } = await answeringServer(302, {
       location: `http://${elsewhere.host}/v1/models`,
     });
-    process.env.RAKAZO_LOCAL_MODELS_URL = `http://${host}/v1`;
+    process.env.AUTOBOTS_LOCAL_MODELS_URL = `http://${host}/v1`;
     expect(
       await withModelServerCheck(
         connectTimeout(host),

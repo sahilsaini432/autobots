@@ -182,7 +182,7 @@ export function setupModelSettings(
       sandboxProvider: "fake",
       mcpAllowPrivateEndpoint: options.allowPrivateEndpoint ?? true,
     },
-    dataDir: "C:/scratch/rakazo-model-backups",
+    dataDir: "C:/scratch/autobots-model-backups",
   } as unknown as RouterDeps;
   const actor = options.actor ?? owner;
   const handler = new RPCHandler(createRouter(deps), {

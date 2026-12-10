@@ -61,7 +61,7 @@ function cleanupJob(connector: Record<string, unknown> | undefined) {
     connectors: { managed: () => connector },
   } as unknown as Parameters<typeof createBackgroundJobHandlers>[0]);
   const sink = createTestSink();
-  installLogger(createLogger({ service: "rakazo-worker", sinks: [sink] }));
+  installLogger(createLogger({ service: "autobots-worker", sinks: [sink] }));
   const errors = () => sink.events.filter((event) => event.level === "error");
   return { run: handlers["connection.cleanup"], connection, tx, prisma, jobs, errors };
 }
@@ -500,7 +500,7 @@ describe("a connection cleanup that runs out of attempts", () => {
 
   it("is reported with what to remove by hand, and never with the provider's raw error", () => {
     const sink = createTestSink();
-    installLogger(createLogger({ service: "rakazo-worker", sinks: [sink] }));
+    installLogger(createLogger({ service: "autobots-worker", sinks: [sink] }));
     const failed = (task_identifier: string, payload: unknown) =>
       recordConnectionCleanupAttemptsExhausted(
         { task_identifier, payload: wrapJobPayload(payload), attempts: 125 },

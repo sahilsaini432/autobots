@@ -126,7 +126,7 @@ async function main() {
   const urls = databaseUrls(process.env);
   // The owner login reads past row-level security and may turn triggers off while rows land.
   const pool = createPool(urls.migrationUrl, {
-    applicationName: "rakazo-space-transfer",
+    applicationName: "autobots-space-transfer",
     poolMax: 2,
   });
   const storage = createObjectStorage(process.env);
@@ -207,7 +207,7 @@ async function run(
   }
 
   const db = createDb(databaseUrl, {
-    applicationName: "rakazo-space-transfer",
+    applicationName: "autobots-space-transfer",
     keyProvider: contentKeyProviderFromEnv(),
   });
   const secrets = createSecretStore(resolveEncryptionKey(process.env));

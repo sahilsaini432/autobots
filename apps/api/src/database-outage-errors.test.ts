@@ -22,7 +22,7 @@ beforeEach(() => {
   const failed = vi.spyOn(databaseOutage, "failed").mockImplementation(outage.failed.bind(outage));
   const previousLogger = getLogger();
   sink = createTestSink();
-  installLogger(createLogger({ service: "rakazo-api", sinks: [sink] }));
+  installLogger(createLogger({ service: "autobots-api", sinks: [sink] }));
   return () => {
     failed.mockRestore();
     installLogger(previousLogger);

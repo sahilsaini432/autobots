@@ -16,8 +16,8 @@ Tài liệu này là bản dịch tiếng Việt của [README tiếng Anh](./RE
 Cần có Docker Engine, Compose plugin, curl và OpenSSL. Không cần clone mã nguồn hay cài Node. Trên Linux, trình cài đặt tự cài Docker khi chạy với quyền root.
 
 ```bash
-mkdir -p rakazo && cd rakazo &&
-curl -fsSLO https://raw.githubusercontent.com/elie222/rakazo/main/infra/compose/install-images.sh &&
+mkdir -p autobots && cd autobots &&
+curl -fsSLO https://raw.githubusercontent.com/sahilsaini432/autobots/main/infra/compose/install-images.sh &&
 bash install-images.sh
 ```
 
@@ -33,7 +33,7 @@ Trợ lý chạy liên tục khi backend nằm trên máy chủ. Dùng cùng tr�
 
 ```bash
 bash install-images.sh --prepare-only
-# edit .env: SANDBOX_PROVIDER=boat (or e2b / daytona / createos) with its API key, RAKAZO_HOST=your.domain
+# edit .env: SANDBOX_PROVIDER=boat (or e2b / daytona / createos) with its API key, AUTOBOTS_HOST=your.domain
 bash install-images.sh
 ```
 

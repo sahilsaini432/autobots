@@ -70,7 +70,7 @@ function renameHarness(
       screenProxySecret: "fake-test-secret",
       sandboxProvider: "fake",
     },
-    dataDir: "/tmp/rakazo-space-rename-test",
+    dataDir: "/tmp/autobots-space-rename-test",
   } as unknown as RouterDeps;
   // As the app does, so a domain error answers with its own status.
   const handler = new RPCHandler(createRouter(deps), {

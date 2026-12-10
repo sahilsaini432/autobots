@@ -3,7 +3,7 @@ import type { McpServer } from "@autobots/db";
 import { MAX_GROUP_LENGTH } from "../tools/lazy-tool-catalog.tool-definition.js";
 
 /** Route name of the stand-in tool for an assigned server whose discovery failed. */
-export const UNAVAILABLE_TOOL = "__rakazo_unavailable";
+export const UNAVAILABLE_TOOL = "__autobots_unavailable";
 
 /** Source label in the lazy catalog. A generated slug can be an opaque id, so the server's name is what the model sees. */
 export function mcpCatalogGroup(server: { name?: string | null; slug: string }): string {

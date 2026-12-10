@@ -106,7 +106,7 @@ describe("resolveVoiceKey", () => {
   });
 
   it("refuses a model connection the deployment allowlist leaves out", async () => {
-    vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "openrouter");
+    vi.stubEnv("AUTOBOTS_MODEL_PROVIDER_ALLOWLIST", "openrouter");
     try {
       const { prisma, deps: d } = deps({
         credentials: [credential("new", 2_000)],

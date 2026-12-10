@@ -3346,7 +3346,7 @@ describe("mobile call on a session change", () => {
     // organization's Space, which changes no session generation.
     vi.mocked(captureApiRequestContext).mockImplementation(async () => ({
       apiBase: "https://api.example.test",
-      headers: { "x-rakazo-space-id": "space-b" },
+      headers: { "x-autobots-space-id": "space-b" },
       sessionGeneration: currentSessionGeneration(),
     }));
     const fake = fakes();
@@ -3358,7 +3358,7 @@ describe("mobile call on a session change", () => {
         botName: "Ada",
         requestContext: {
           apiBase: "https://api.example.test",
-          headers: { "x-rakazo-space-id": "space-a" },
+          headers: { "x-autobots-space-id": "space-a" },
           sessionGeneration: currentSessionGeneration(),
         },
       },
@@ -3380,7 +3380,7 @@ describe("mobile call on a session change", () => {
       .mocked(rpc)
       .mock.calls.map(([path, , options]) => [
         path,
-        options?.requestContext?.headers["x-rakazo-space-id"],
+        options?.requestContext?.headers["x-autobots-space-id"],
       ]);
     expect(sent).toEqual([
       ["threads/send", "space-a"],

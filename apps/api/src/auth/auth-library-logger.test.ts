@@ -6,9 +6,9 @@ import { authLibraryLogger, withAuthLibraryFailures } from "./auth-library-failu
 let sink: TestSink;
 beforeEach(() => {
   sink = createTestSink();
-  installLogger(createLogger({ service: "rakazo-api", sinks: [sink] }));
+  installLogger(createLogger({ service: "autobots-api", sinks: [sink] }));
 });
-afterEach(() => installLogger(createLogger({ service: "rakazo-api", level: "off", sinks: [] })));
+afterEach(() => installLogger(createLogger({ service: "autobots-api", level: "off", sinks: [] })));
 
 const logger = authLibraryLogger("auth.request.failed");
 const answer = (status: number) => async () => {

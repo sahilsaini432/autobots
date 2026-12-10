@@ -8,7 +8,7 @@ import { ClientError } from "@autobots/core";
  * the behavior without it.
  */
 export function modelProviderAllowlist(): ReadonlySet<string> | null {
-  const raw = process.env.RAKAZO_MODEL_PROVIDER_ALLOWLIST?.trim();
+  const raw = process.env.AUTOBOTS_MODEL_PROVIDER_ALLOWLIST?.trim();
   if (!raw) return null;
   const ids = new Set(
     raw

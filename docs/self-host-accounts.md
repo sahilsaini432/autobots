@@ -18,7 +18,7 @@ server integration credentials, or deployment updates, and cannot read deploymen
 The first account to sign up gets no special rights. Two kinds of admin exist, and neither can
 change server configuration:
 
-- **Server admins** are the accounts named in `RAKAZO_ADMIN_EMAILS`, comma-separated, once their
+- **Server admins** are the accounts named in `AUTOBOTS_ADMIN_EMAILS`, comma-separated, once their
   email is verified. They review plugin submissions, add stdio MCP servers
   ([integrations](self-host-integrations.md)), choose the model for everyone
   ([models](self-host-models.md#default-for-everyone)), and, on deployments that sell model
@@ -79,7 +79,7 @@ address) and set these values before starting the stack:
 
 ```dotenv
 SIGNUPS_ENABLED=false
-RAKAZO_FIRST_ACCOUNT_SETUP=true
+AUTOBOTS_FIRST_ACCOUNT_SETUP=true
 ```
 
 Open the application's address to see the setup screen. On the server, run this command privately
@@ -94,11 +94,11 @@ If you imported the standalone Docker Compose file, use the filename and project
 running stack. For the default file and project name:
 
 ```sh
-docker compose -f docker-compose.standalone.yml exec -T api sh /run/rakazo-secrets/start node dist/cli/first-account-link.js
+docker compose -f docker-compose.standalone.yml exec -T api sh /run/autobots-secrets/start node dist/cli/first-account-link.js
 ```
 
 If your hosting panel has a terminal for the `api` container, run
-`sh /run/rakazo-secrets/start node dist/cli/first-account-link.js` there.
+`sh /run/autobots-secrets/start node dist/cli/first-account-link.js` there.
 
 Open the link in your browser and set your email and password. The link grants permission to create
 the first account. Keep it private and out of shared logs. It expires after 15 minutes. Running the
@@ -247,8 +247,8 @@ https://app.example.com/api/auth/callback/oidc
 
 Web, Electron and mobile use the same provider redirect URI. Electron completes SSO in a
 sandboxed in-app popup sharing the app's session, then returns to the main window. Mobile completes the callback
-on the API, then returns to `rakazo://sign-in` (or `rakazo://account` for linking and reauthentication) through Better Auth's Expo authorization proxy
-and a native auth browser session. The `rakazo` app scheme is trusted by the auth server;
+on the API, then returns to `autobots://sign-in` (or `autobots://account` for linking and reauthentication) through Better Auth's Expo authorization proxy
+and a native auth browser session. The `autobots` app scheme is trusted by the auth server;
 never register a client secret in the mobile app. Mobile stores the resulting session with
 SecureStore, like password sign-in. Native builds need the Expo WebBrowser module.
 
@@ -467,21 +467,21 @@ associated with (`app.rakazo.com`), so it hides passkeys for other servers.
 
 Native apps can use a domain's passkeys only when the domain vouches for them and the app was
 built for that domain. The iOS app's associated domain comes from `EXPO_PUBLIC_API_URL` at build
-time. A macOS desktop build takes it from `RAKAZO_PASSKEY_RP_ID` (default `app.rakazo.com`): set
+time. A macOS desktop build takes it from `AUTOBOTS_PASSKEY_RP_ID` (default `app.rakazo.com`): set
 it to the same domain for `pnpm build` and for `apps/desktop/scripts/passkey-entitlements.ts`, then package with
 electron-builder's `-c.mac.entitlements` set to that script's output and `-c.mac.provisioningProfile`
 set to a profile for your App ID with the Associated Domains capability, as the release workflow
 does. Without both, macOS ignores the association and the app hides passkeys. When Apple's CDN
 cannot reach the server (a private network or a VPN such as Tailscale), also set
-`RAKAZO_PASSKEY_DEVELOPER_MODE=1` for either build: a development-signed app then fetches the
+`AUTOBOTS_PASSKEY_DEVELOPER_MODE=1` for either build: a development-signed app then fetches the
 association file itself, once associated-domains developer mode is on (Settings > Developer on
 iOS, `sudo swcutil developer-mode -e true` on macOS, where the app must also live in
 `/Applications`). To let a build use this server's passkeys, set:
 
 ```bash
-# iOS and the macOS desktop app (dev.rakazo.desktop): <Apple Team ID>.<bundle id>, comma-separated.
+# iOS and the macOS desktop app (dev.autobots.desktop): <Apple Team ID>.<bundle id>, comma-separated.
 # Served as /.well-known/apple-app-site-association.
-PASSKEY_APPLE_APP_IDS=ABCDE12345.com.rakazo.app,ABCDE12345.dev.rakazo.desktop
+PASSKEY_APPLE_APP_IDS=ABCDE12345.io.github.sahilsaini432.autobots,ABCDE12345.dev.autobots.desktop
 # Android: SHA-256 fingerprints of the app signing certificates, comma-separated.
 # Served as /.well-known/assetlinks.json and accepted as passkey origins.
 PASSKEY_ANDROID_CERT_SHA256=AA:BB:...:FF

@@ -136,7 +136,7 @@ describe("resolveDeploymentModel", () => {
         PI_DEFAULT_PROVIDER: " local ",
         PI_DEFAULT_MODEL: " example-model ",
         PI_DEFAULT_CREDENTIALS: " host ",
-        RAKAZO_LOCAL_MODELS: "other-model, , example-model ,",
+        AUTOBOTS_LOCAL_MODELS: "other-model, , example-model ,",
         OPENROUTER_API_KEY: "or-key",
       }),
     ).toEqual({
@@ -149,10 +149,10 @@ describe("resolveDeploymentModel", () => {
   });
 
   it.each([
-    { RAKAZO_LOCAL_MODELS: undefined },
-    { RAKAZO_LOCAL_MODELS: " , , " },
-    { RAKAZO_LOCAL_MODELS: "example-model-extra,other-example-model" },
-    { RAKAZO_LOCAL_MODELS: "EXAMPLE-MODEL" },
+    { AUTOBOTS_LOCAL_MODELS: undefined },
+    { AUTOBOTS_LOCAL_MODELS: " , , " },
+    { AUTOBOTS_LOCAL_MODELS: "example-model-extra,other-example-model" },
+    { AUTOBOTS_LOCAL_MODELS: "EXAMPLE-MODEL" },
     { PI_DEFAULT_MODEL: undefined },
     { PI_DEFAULT_MODEL: " " },
     { PI_DEFAULT_CREDENTIALS: undefined },
@@ -164,7 +164,7 @@ describe("resolveDeploymentModel", () => {
         PI_DEFAULT_PROVIDER: "local",
         PI_DEFAULT_MODEL: "example-model",
         PI_DEFAULT_CREDENTIALS: "host",
-        RAKAZO_LOCAL_MODELS: "example-model",
+        AUTOBOTS_LOCAL_MODELS: "example-model",
         ...overrides,
       }),
     ).toMatchObject({ key: undefined, configured: false, hostCredentials: false });
@@ -177,7 +177,7 @@ describe("an admin's default for everyone", () => {
     deploymentModelId: "claude-sonnet-5",
     deploymentModelCredentialCipher: "sealed-admin-key",
   };
-  beforeEach(() => vi.stubEnv("RAKAZO_LOCAL_MODELS", "example-local-model"));
+  beforeEach(() => vi.stubEnv("AUTOBOTS_LOCAL_MODELS", "example-local-model"));
   afterEach(() => vi.unstubAllEnvs());
 
   it("applies only with its key and while the allowlist offers it", () => {
@@ -188,7 +188,7 @@ describe("an admin's default for everyone", () => {
     });
     // A default saved without a key is the environment's own.
     expect(adminDeploymentModel({ ...saved, deploymentModelCredentialCipher: null })).toBeNull();
-    vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "openrouter");
+    vi.stubEnv("AUTOBOTS_MODEL_PROVIDER_ALLOWLIST", "openrouter");
     expect(adminDeploymentModel(saved)).toBeNull();
   });
 

@@ -70,7 +70,7 @@ the first account without opening it temporarily.
 Account email is off by default (`EMAIL_PROVIDER=none`). If you enable SMTP using
 [sign-in and accounts](./self-host-accounts.md), credentials alone are not enough:
 the API and worker external egress rules do not allow SMTP. Before enabling it,
-append a separate egress rule to both `rakazo-api` and `rakazo-worker` in `network-policy.yaml` for your mail
+append a separate egress rule to both `autobots-api` and `autobots-worker` in `network-policy.yaml` for your mail
 server's destination IP/CIDR and the TCP port in `SMTP_URL` (for example, 465).
 Append after all existing rules so the cluster-API replacement at `spec.egress.5`
 keeps its position. Keep the destination and port in the same rule; do not remove the existing private
@@ -116,8 +116,8 @@ owner = secrets.token_hex(24)
 runtime = secrets.token_hex(24)
 values = {
     "POSTGRES_PASSWORD": owner,
-    "DATABASE_MIGRATION_URL": f"postgres://rakazo:{owner}@rakazo-postgres:5432/rakazo",
-    "DATABASE_URL": f"postgres://rakazo_app:{runtime}@rakazo-postgres:5432/rakazo",
+    "DATABASE_MIGRATION_URL": f"postgres://autobots:{owner}@autobots-postgres:5432/autobots",
+    "DATABASE_URL": f"postgres://autobots_app:{runtime}@autobots-postgres:5432/autobots",
     "ENCRYPTION_KEY": secrets.token_hex(32),
     "BETTER_AUTH_SECRET": secrets.token_hex(32),
     "SCREEN_PROXY_SECRET": secrets.token_hex(32),
@@ -143,21 +143,21 @@ without a label selector: migration, account creation and app startup have depen
 ```sh
 # Namespaces, storage, credentials, policies, internal Services, and database.
 kubectl apply -k . -l autobots.example/phase=foundation
-kubectl -n rakazo rollout status deployment/rakazo-postgres --timeout=300s
+kubectl -n autobots rollout status deployment/autobots-postgres --timeout=300s
 
 # Create schema, queue tables, and the restricted runtime database role.
 kubectl apply -k . -l autobots.example/phase=migrate
-kubectl -n rakazo wait --for=condition=complete job/rakazo-migrate --timeout=300s
+kubectl -n autobots wait --for=condition=complete job/autobots-migrate --timeout=300s
 
 # Start the application against the prepared database.
 kubectl apply -k . -l autobots.example/phase=app
-kubectl -n rakazo rollout status deployment/rakazo-api --timeout=300s
-kubectl -n rakazo rollout status deployment/rakazo-worker --timeout=300s
-kubectl -n rakazo rollout status deployment/rakazo-web --timeout=300s
+kubectl -n autobots rollout status deployment/autobots-api --timeout=300s
+kubectl -n autobots rollout status deployment/autobots-worker --timeout=300s
+kubectl -n autobots rollout status deployment/autobots-web --timeout=300s
 
 # Create the private owner account and leave public signup closed.
 kubectl apply -k . -l autobots.example/phase=bootstrap
-kubectl -n rakazo wait --for=condition=complete job/rakazo-bootstrap --timeout=300s
+kubectl -n autobots wait --for=condition=complete job/autobots-bootstrap --timeout=300s
 ```
 
 A completed migration Job means the database is prepared; it does not mean the
@@ -166,7 +166,7 @@ continuing. First image pulls can take minutes. Increasing the rollout timeout
 helps a slow download; it will not fix `ImagePullBackOff` or a denied Pod.
 
 No public Ingress is included deliberately. First arrange a **private** route from
-your edge to the `rakazo-web` Service on port 5173 through Traefik. Enforce that only
+your edge to the `autobots-web` Service on port 5173 through Traefik. Enforce that only
 the edge can reach that ingress (private tunnel/firewall or an authenticated origin
 gateway). A hostname check alone is not an access control. Never expose PostgreSQL,
 the API Service, Kubernetes API, or computer Pod ports on the internet.
@@ -200,10 +200,10 @@ The [Caddy example](./examples/kubernetes/Caddyfile.edge.example) uses three exc
 optional native key (see the native-client section below), and default login.
 Configure:
 
-- `RAKAZO_PRIVATE_UPSTREAM`: your edge-only ingress, including its port.
-- `RAKAZO_AUTH_UPSTREAM`: your local oauth2-proxy, forwarding to that same ingress.
-- `RAKAZO_NATIVE_ACCESS_KEY`: optional dedicated native key, described below.
-- `RAKAZO_PUBLIC_HOST`: the public domain, for example `app.example.com`.
+- `AUTOBOTS_PRIVATE_UPSTREAM`: your edge-only ingress, including its port.
+- `AUTOBOTS_AUTH_UPSTREAM`: your local oauth2-proxy, forwarding to that same ingress.
+- `AUTOBOTS_NATIVE_ACCESS_KEY`: optional dedicated native key, described below.
+- `AUTOBOTS_PUBLIC_HOST`: the public domain, for example `app.example.com`.
 
 Set these in the Caddy process environment. The matcher preserves the full path;
 Caddy's [reverse proxy supports WebSockets](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy).
@@ -255,7 +255,7 @@ features requires server association setup and public access to those exact file
 
 Generate 32 random bytes as 64 lowercase hex characters using your secret manager
 (or `python3 -c 'import secrets; print(secrets.token_hex(32))'` in a private terminal).
-Store it securely as `RAKAZO_NATIVE_ACCESS_KEY` in the **Caddy process environment**,
+Store it securely as `AUTOBOTS_NATIVE_ACCESS_KEY` in the **Caddy process environment**,
 then validate and reload Caddy. With containers, changing an env-file normally
 requires recreating the Caddy container to update its process environment; an
 in-process config reload alone does not import a changed external env-file. Plan
@@ -267,7 +267,7 @@ put the generated value in **Header value**, then save. Sign in with the existin
 Autobots account. The app stores configured headers securely, scopes them to that
 server, and refuses redirects on requests carrying them. The edge strips this key
 before forwarding; Autobots still checks the separate app session and permissions.
-Do not use an `X-Rakazo-*` name: the client reserves those headers for the app.
+Do not use an `X-Autobots-*` name: the client reserves those headers for the app.
 
 Verify four different results: no key → Google gate; wrong key → Google gate;
 correct key → JSON health response; correct key without an app session → protected
@@ -289,7 +289,7 @@ option in [sign-in and accounts](./self-host-accounts.md).
 
 | What you observe                                         | What to inspect                                             | What to do next                                                                                         |
 | -------------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Computer Pod is Pending                                  | `kubectl -n rakazo-sandboxes get pods` and Pod events       | Check image pulls, quota, scheduling and disk. Wait while progress continues.                           |
+| Computer Pod is Pending                                  | `kubectl -n autobots-sandboxes get pods` and Pod events     | Check image pulls, quota, scheduling and disk. Wait while progress continues.                           |
 | No computer Pod appears                                  | API/worker logs and admission events                        | Check scoped RBAC, API endpoint policy and image admission rule. Do not grant cluster-admin to the app. |
 | Pod runs, but no internal screen                         | Pod logs, ports 6080 and 6100–6199, web egress policy       | Check gateway startup and cross-namespace reachability. Pod Running alone is insufficient.              |
 | Internal screen works, public screen redirects to Google | Browser Network tab, without sharing the capability URL     | Correct only the `/novnc/session/*` edge route.                                                         |
@@ -307,10 +307,10 @@ Also verify a stopped/expired session cannot be reused. Avoid recording real tok
 ## Keep the bot's computer inside its boundary
 
 The example gives API and worker permission to create/get/delete Pods and execute
-commands only in `rakazo-sandboxes`. A separate admission policy limits what those
+commands only in `autobots-sandboxes`. A separate admission policy limits what those
 credentials can create: the pinned computer image, no host mounts, no extra
 containers, no service-account token, and no Secret-based environment variables.
-Kustomize renders the allowed image from the same `rakazo-config` setting used by the
+Kustomize renders the allowed image from the same `autobots-config` setting used by the
 API and worker. Admission does not need a runtime ConfigMap parameter lookup or extra
 ConfigMap permissions for the computer controller. Apply the rendered installation,
 not the standalone policy template.
@@ -347,8 +347,8 @@ seen the new migration, but the old app may still need the column it proposes to
 drop. Therefore the next attempt must know the **last fully deployed release**,
 not just which migrations have run.
 
-The migration Job always reads `RAKAZO_DEPLOYED_MIGRATIONS` from the dedicated
-`rakazo-migration-state` ConfigMap, generated from `migration.env`. The initial empty
+The migration Job always reads `AUTOBOTS_DEPLOYED_MIGRATIONS` from the dedicated
+`autobots-migration-state` ConfigMap, generated from `migration.env`. The initial empty
 value is explicit: on a nonempty database it conservatively keeps deferred drops
 held back. A missing ConfigMap/key stops the Job instead of omitting the safeguard.
 Do not replace this file with the empty example on each upgrade.
@@ -366,11 +366,11 @@ script = ('const fs=require("node:fs");'
           '{withFileTypes:true}).filter(e=>e.isDirectory())'
           '.map(e=>e.name).sort().join(","))')
 inventory = subprocess.check_output([
-    "kubectl", "-n", "rakazo", "exec", "deployment/rakazo-api", "--", "node", "-e", script
+    "kubectl", "-n", "autobots", "exec", "deployment/autobots-api", "--", "node", "-e", script
 ], text=True).strip()
 if not inventory or "\n" in inventory:
     raise SystemExit("No valid deployed inventory; existing migration.env was preserved")
-Path("migration.env.next").write_text("RAKAZO_DEPLOYED_MIGRATIONS=" + inventory + "\n")
+Path("migration.env.next").write_text("AUTOBOTS_DEPLOYED_MIGRATIONS=" + inventory + "\n")
 Path("migration.env.next").replace("migration.env")
 PYTHON
 ```
@@ -409,15 +409,15 @@ migration records.
 (
   set -eu
   # Proceed only when the Job is terminal; never delete a running Job.
-  complete=$(kubectl -n rakazo get job rakazo-migrate -o jsonpath='{.status.conditions[?(@.type=="Complete")].status}')
+  complete=$(kubectl -n autobots get job autobots-migrate -o jsonpath='{.status.conditions[?(@.type=="Complete")].status}')
   case "$complete" in
     True) ;;
     *) echo "Stop: inspect and recover the migration before replacing this Job."; exit 1 ;;
   esac
-  kubectl -n rakazo logs job/rakazo-migrate > migration-previous.log
-  kubectl -n rakazo delete job rakazo-migrate
+  kubectl -n autobots logs job/autobots-migrate > migration-previous.log
+  kubectl -n autobots delete job autobots-migrate
   kubectl apply -k . -l autobots.example/phase=migrate
-  kubectl -n rakazo wait --for=condition=complete job/rakazo-migrate --timeout=300s
+  kubectl -n autobots wait --for=condition=complete job/autobots-migrate --timeout=300s
 )
 ```
 

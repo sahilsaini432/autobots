@@ -17,7 +17,7 @@ SIGNUP_ALLOWLIST=you@example.com,@company.com
 
 บัญชีแรกที่สมัครไม่ได้สิทธิ์พิเศษใด ๆ admin มีสองแบบ และทั้งสองแบบเปลี่ยนการตั้งค่าเซิร์ฟเวอร์ไม่ได้:
 
-- **admin ของเซิร์ฟเวอร์** คือบัญชีที่ระบุใน `RAKAZO_ADMIN_EMAILS` (คั่นด้วยจุลภาค) เมื่อยืนยันอีเมลแล้ว ทำหน้าที่ตรวจ plugin ที่ส่งเข้ามา เพิ่ม MCP server แบบ stdio ([การเชื่อมต่อ](../self-host-integrations.md)) เลือกโมเดลให้ทุกคน ([โมเดล](./self-host-models.md#ค่าเริ่มต้นสำหรับทุกคน)) และบน deployment ที่ขายเครดิตโมเดล ให้สิทธิ์ใช้ฟรีที่ `/admin/access` ไม่มีสิทธิ์อื่นนอกจากนี้
+- **admin ของเซิร์ฟเวอร์** คือบัญชีที่ระบุใน `AUTOBOTS_ADMIN_EMAILS` (คั่นด้วยจุลภาค) เมื่อยืนยันอีเมลแล้ว ทำหน้าที่ตรวจ plugin ที่ส่งเข้ามา เพิ่ม MCP server แบบ stdio ([การเชื่อมต่อ](../self-host-integrations.md)) เลือกโมเดลให้ทุกคน ([โมเดล](./self-host-models.md#ค่าเริ่มต้นสำหรับทุกคน)) และบน deployment ที่ขายเครดิตโมเดล ให้สิทธิ์ใช้ฟรีที่ `/admin/access` ไม่มีสิทธิ์อื่นนอกจากนี้
 - **admin ขององค์กร** จัดการสมาชิกขององค์กรตัวเอง ([ตั้งค่าทีม](#ตั้งค่าทีม)) ไม่มีสิทธิ์ใด ๆ เหนือเซิร์ฟเวอร์หรือองค์กรอื่น
 
 สิทธิ์ใช้ฟรีระบุอีเมลหนึ่งรายการ และให้เครดิตโมเดลได้สูงสุด $1,000, ใช้คีย์ของตัวเองฟรีได้สูงสุด 12 เดือน หรือทั้งสองอย่าง ผู้ที่เป็นเจ้าขององค์กรที่มีอีเมลนั้นและยืนยันแล้วจะได้รับในครั้งถัดไปที่เปิดแอป ไม่ว่าจะสมัครก่อนหรือหลังการให้สิทธิ์ เพิกถอนสิทธิ์ได้จนกว่าจะมีคนรับไป
@@ -142,7 +142,7 @@ issuer ต้องเป็น HTTPS และตรงกับ issuer ใน 
 https://app.example.com/api/auth/callback/oidc
 ```
 
-เว็บ Electron และมือถือใช้ redirect URI เดียวกัน Electron ทำ SSO ให้เสร็จใน popup ภายในแอปแบบ sandbox ที่ใช้ session ร่วมกับแอป แล้วกลับไปที่หน้าต่างหลัก มือถือทำ callback ให้เสร็จบน API แล้วกลับไปที่ `rakazo://sign-in` (หรือ `rakazo://account` สำหรับการลิงก์และยืนยันตัวตนซ้ำ) ผ่าน Expo authorization proxy ของ Better Auth และ auth browser session แบบ native auth server เชื่อถือ app scheme `rakazo` ห้ามลงทะเบียน client secret ในแอปมือถือ มือถือเก็บ session ที่ได้ด้วย SecureStore เหมือนการลงชื่อเข้าใช้ด้วยรหัสผ่าน build แบบ native ต้องมีโมดูล Expo WebBrowser
+เว็บ Electron และมือถือใช้ redirect URI เดียวกัน Electron ทำ SSO ให้เสร็จใน popup ภายในแอปแบบ sandbox ที่ใช้ session ร่วมกับแอป แล้วกลับไปที่หน้าต่างหลัก มือถือทำ callback ให้เสร็จบน API แล้วกลับไปที่ `autobots://sign-in` (หรือ `autobots://account` สำหรับการลิงก์และยืนยันตัวตนซ้ำ) ผ่าน Expo authorization proxy ของ Better Auth และ auth browser session แบบ native auth server เชื่อถือ app scheme `autobots` ห้ามลงทะเบียน client secret ในแอปมือถือ มือถือเก็บ session ที่ได้ด้วย SecureStore เหมือนการลงชื่อเข้าใช้ด้วยรหัสผ่าน build แบบ native ต้องมีโมดูล Expo WebBrowser
 
 อีเมลจาก provider ถือว่ายืนยันแล้วเมื่อ `email_verified` เป็น boolean `true` หรือสตริง `true` ไม่ว่าตัวพิมพ์ใดก็ตาม ค่าอื่นทั้งหมด รวมถึง `false` และ claim ที่ไม่มี จะไม่ถือว่ายืนยันในทุกการลงชื่อเข้าใช้ และ claim ที่ไม่ยืนยันไม่เคยเปลี่ยนอีเมลของบัญชี ถ้า provider ของคุณไม่ส่ง `email_verified` แต่พิสูจน์อีเมลใน claim ของตัวเอง ให้ระบุชื่อ claim นั้นใน `OIDC_EMAIL_VERIFIED_CLAIM` ซึ่งจะอ่านแบบเดียวกัน เฉพาะเมื่อไม่มี `email_verified` สำหรับ Microsoft Entra ID ให้เพิ่ม optional ID token claim `email` และ `xms_edov` ใน **Token configuration** แล้วตั้ง `OIDC_EMAIL_VERIFIED_CLAIM=xms_edov`
 
@@ -238,12 +238,12 @@ docker compose --env-file .env -f docker-compose.images.yml exec api \
 
 passkey เปิดเมื่อ `WEB_ORIGIN` เป็นโดเมน HTTPS (หรือ `localhost` ตอนพัฒนา) relying party คือโฮสต์ของ origin นั้น passkey ที่มีอยู่จึงใช้ได้ต่อเฉพาะขณะที่ `WEB_ORIGIN` ยังอยู่บนโดเมนเดิม passkey ปิดเมื่อปิดการลงชื่อเข้าใช้ด้วยรหัสผ่านสำหรับ deployment ที่ใช้ SSO อย่างเดียว บนเว็บ เบราว์เซอร์จะเสนอ passkey เมื่อมี platform authenticator แอปเดสก์ท็อป macOS ใช้หน้าต่าง passkey ของระบบ ซึ่งให้บริการเฉพาะโดเมนที่ release ผูกไว้ (`app.rakazo.com`) จึงซ่อน passkey สำหรับเซิร์ฟเวอร์อื่น
 
-แอป native ใช้ passkey ของโดเมนได้เฉพาะเมื่อโดเมนรับรองแอปนั้น และแอปถูก build สำหรับโดเมนนั้น associated domain ของแอป iOS มาจาก `EXPO_PUBLIC_API_URL` ตอน build build ของเดสก์ท็อป macOS ใช้ค่าจาก `RAKAZO_PASSKEY_RP_ID` (ค่าเริ่มต้น `app.rakazo.com`): ตั้งเป็นโดเมนเดียวกันสำหรับ `pnpm build` และ `apps/desktop/scripts/passkey-entitlements.ts` แล้ว package ด้วย electron-builder โดยตั้ง `-c.mac.entitlements` เป็นผลลัพธ์ของสคริปต์นั้น และ `-c.mac.provisioningProfile` เป็น profile สำหรับ App ID ของคุณที่มี capability Associated Domains แบบเดียวกับ release workflow ถ้าขาดอย่างใดอย่างหนึ่ง macOS จะไม่สนการผูกโดเมนและแอปจะซ่อน passkey เมื่อ CDN ของ Apple เข้าถึงเซิร์ฟเวอร์ไม่ได้ (เครือข่ายส่วนตัวหรือ VPN อย่าง Tailscale) ให้ตั้ง `RAKAZO_PASSKEY_DEVELOPER_MODE=1` สำหรับ build ใดก็ได้ด้วย แอปที่ลงนามแบบ development จะดึงไฟล์ association เอง เมื่อเปิด associated-domains developer mode แล้ว (Settings > Developer บน iOS หรือ `sudo swcutil developer-mode -e true` บน macOS ซึ่งแอปต้องอยู่ใน `/Applications` ด้วย) ถ้าจะให้ build ใช้ passkey ของเซิร์ฟเวอร์นี้ ให้ตั้ง:
+แอป native ใช้ passkey ของโดเมนได้เฉพาะเมื่อโดเมนรับรองแอปนั้น และแอปถูก build สำหรับโดเมนนั้น associated domain ของแอป iOS มาจาก `EXPO_PUBLIC_API_URL` ตอน build build ของเดสก์ท็อป macOS ใช้ค่าจาก `AUTOBOTS_PASSKEY_RP_ID` (ค่าเริ่มต้น `app.rakazo.com`): ตั้งเป็นโดเมนเดียวกันสำหรับ `pnpm build` และ `apps/desktop/scripts/passkey-entitlements.ts` แล้ว package ด้วย electron-builder โดยตั้ง `-c.mac.entitlements` เป็นผลลัพธ์ของสคริปต์นั้น และ `-c.mac.provisioningProfile` เป็น profile สำหรับ App ID ของคุณที่มี capability Associated Domains แบบเดียวกับ release workflow ถ้าขาดอย่างใดอย่างหนึ่ง macOS จะไม่สนการผูกโดเมนและแอปจะซ่อน passkey เมื่อ CDN ของ Apple เข้าถึงเซิร์ฟเวอร์ไม่ได้ (เครือข่ายส่วนตัวหรือ VPN อย่าง Tailscale) ให้ตั้ง `AUTOBOTS_PASSKEY_DEVELOPER_MODE=1` สำหรับ build ใดก็ได้ด้วย แอปที่ลงนามแบบ development จะดึงไฟล์ association เอง เมื่อเปิด associated-domains developer mode แล้ว (Settings > Developer บน iOS หรือ `sudo swcutil developer-mode -e true` บน macOS ซึ่งแอปต้องอยู่ใน `/Applications` ด้วย) ถ้าจะให้ build ใช้ passkey ของเซิร์ฟเวอร์นี้ ให้ตั้ง:
 
 ```bash
-# iOS and the macOS desktop app (dev.rakazo.desktop): <Apple Team ID>.<bundle id>, comma-separated.
+# iOS and the macOS desktop app (dev.autobots.desktop): <Apple Team ID>.<bundle id>, comma-separated.
 # Served as /.well-known/apple-app-site-association.
-PASSKEY_APPLE_APP_IDS=ABCDE12345.com.rakazo.app,ABCDE12345.dev.rakazo.desktop
+PASSKEY_APPLE_APP_IDS=ABCDE12345.io.github.sahilsaini432.autobots,ABCDE12345.dev.autobots.desktop
 # Android: SHA-256 fingerprints of the app signing certificates, comma-separated.
 # Served as /.well-known/assetlinks.json and accepted as passkey origins.
 PASSKEY_ANDROID_CERT_SHA256=AA:BB:...:FF

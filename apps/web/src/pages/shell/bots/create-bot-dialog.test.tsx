@@ -94,7 +94,7 @@ describe("CreateBotDialog", () => {
     await render(onCreate);
     expect(document.querySelector('[role="tablist"]')).toBeNull();
     const family = Number(
-      document.querySelector(".rakazo-organic-avatar")?.getAttribute("data-shape-family"),
+      document.querySelector(".autobots-organic-avatar")?.getAttribute("data-shape-family"),
     );
     await typeName("Scout");
     await click(button("Create"));
@@ -105,7 +105,7 @@ describe("CreateBotDialog", () => {
 
   it("sends the Autobots preview id without an organic family", async () => {
     const onCreate = vi.fn(async (_input: CreateBotDialogInput) => undefined);
-    await render(onCreate, "rakazo");
+    await render(onCreate, "autobots");
     await typeName("Scout");
     await click(button("Create"));
     const input = onCreate.mock.lastCall![0];
@@ -120,7 +120,7 @@ describe("CreateBotDialog", () => {
     const onCreate = vi
       .fn(async (_input: CreateBotDialogInput) => undefined)
       .mockRejectedValueOnce(new Error("Try again"));
-    await render(onCreate, "rakazo");
+    await render(onCreate, "autobots");
     await click(button("Color #00C972"));
     await typeName("Scout");
     await click(button("Create"));
@@ -134,7 +134,7 @@ describe("CreateBotDialog", () => {
     await render(onCreate);
     await click(button("Shape 2"));
     await click(button("Color #00C972"));
-    const preview = document.querySelector(".rakazo-organic-avatar");
+    const preview = document.querySelector(".autobots-organic-avatar");
     const family = Number(preview?.getAttribute("data-shape-family"));
     await typeName("Scout");
     await click(button("Create"));
@@ -196,10 +196,10 @@ it("retains the preview identity and colour through rerenders and a retry", asyn
   const onCreate = vi
     .fn(async (_input: CreateBotDialogInput) => undefined)
     .mockRejectedValueOnce(new Error("Try again"));
-  await render(onCreate, "rakazo");
+  await render(onCreate, "autobots");
   const colour = document.querySelector(".autobots-logo-avatar")!.getAttribute("data-color");
   await typeName("First name");
-  await render(onCreate, "rakazo");
+  await render(onCreate, "autobots");
   expect(document.querySelector(".autobots-logo-avatar")!.getAttribute("data-color")).toBe(colour);
   await click(button("Create"));
   const first = onCreate.mock.lastCall![0];

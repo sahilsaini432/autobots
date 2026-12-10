@@ -8,7 +8,7 @@ async function chatRequestContext(
 ): Promise<ApiRequestContext | undefined> {
   if (!spaceId || spaceId === selectedSpaceId()) return undefined;
   const context = await captureApiRequestContext();
-  return { ...context, headers: { ...context.headers, "x-rakazo-space-id": spaceId } };
+  return { ...context, headers: { ...context.headers, "x-autobots-space-id": spaceId } };
 }
 
 export async function chatRpc<P extends RpcPath>(

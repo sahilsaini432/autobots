@@ -60,7 +60,7 @@ describe.skipIf(!databaseAvailable)("offline Pi product journey", () => {
         },
       ],
     });
-    const dataDir = await mkdtemp(path.join(tmpdir(), "rakazo-offline-product-"));
+    const dataDir = await mkdtemp(path.join(tmpdir(), "autobots-offline-product-"));
     let stop: (() => Promise<void>) | undefined;
     try {
       const { createApp } = await import("@autobots/api/app");

@@ -22,7 +22,7 @@ const databaseUrl = process.env.DATABASE_URL;
 const describePostgres = process.env.VERIFY_DATABASE && databaseUrl ? describe : describe.skip;
 
 describePostgres("a helper's widgets and cards in its parent chat (PostgreSQL)", () => {
-  const dataDir = mkdtempSync(path.join(tmpdir(), "rakazo-helper-widgets-"));
+  const dataDir = mkdtempSync(path.join(tmpdir(), "autobots-helper-widgets-"));
   const db = createDb(databaseUrl!);
   const system = asSystem(db.prisma);
   const artifacts = createArtifactStore(dataDir, db.prisma, {});

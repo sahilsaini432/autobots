@@ -30,7 +30,7 @@ export function mountBotAvatarFiles(
     if (!userId)
       return c.body(null, 401, {
         "cache-control": "no-store",
-        "www-authenticate": 'Bearer realm="rakazo"',
+        "www-authenticate": 'Bearer realm="autobots"',
       });
     const bot = await runAsTenant({ spaceId, userId }, () =>
       prisma.bot.findFirst({

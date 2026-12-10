@@ -25,7 +25,7 @@ Supermemory、Honcho 和 Hindsight 可以运行在你自己的网络中。在 **
 
 使用 [Honcho](https://github.com/plastic-labs/honcho) 时，在 Honcho 服务器启用 `AUTH_USE_AUTH`，并用 `scripts/generate_jwt.py --admin` 生成的管理员 JWT 作为密钥，让每个 Space 拥有独立 workspace。如果输入的是某个 workspace，也可以使用 workspace 范围 JWT。Honcho 需要自己的带 pgvector 的 PostgreSQL、LLM 提供商和 embedding 提供商；首次启动前设置 `EMBEDDING_VECTOR_DIMENSIONS`。Autobots 只把显式保存的事实存入 Honcho；会话摘要保留在 Autobots。Honcho v3.2 及以上支持机器人遗忘已保存事实。
 
-使用 [Hindsight](https://github.com/vectorize-io/hindsight) 1.0 及以上时，如果服务器没有认证，密钥可选。Hindsight 需要自己的 LLM 提供商来提取事实。Autobots 为每个机器人创建一个 bank；Shared 范围则为每个 Space 创建一个。Bank 名称使用保留的 `rakazo-` 前缀和固定长度标识符哈希，避免旧标识符冲突。Autobots 不配置 bank，因此如需提取任务请在 Hindsight 中设置。Autobots 会发送每个完成的回合（除非关闭 **Learn from conversations**）和机器人保存的事实；**Recall from banks** 下的 bank 只读。该列表中的 bank 必须在同一个 Hindsight 服务器或 Cloud 账号上；在自己机器上内嵌运行 Hindsight 的应用会把 bank 留在那里。所有以 `rakazo-` 开头的名称都保留，不能在那里列出，包括其他应用用该前缀创建的 bank。
+使用 [Hindsight](https://github.com/vectorize-io/hindsight) 1.0 及以上时，如果服务器没有认证，密钥可选。Hindsight 需要自己的 LLM 提供商来提取事实。Autobots 为每个机器人创建一个 bank；Shared 范围则为每个 Space 创建一个。Bank 名称使用保留的 `autobots-` 前缀和固定长度标识符哈希，避免旧标识符冲突。Autobots 不配置 bank，因此如需提取任务请在 Hindsight 中设置。Autobots 会发送每个完成的回合（除非关闭 **Learn from conversations**）和机器人保存的事实；**Recall from banks** 下的 bank 只读。该列表中的 bank 必须在同一个 Hindsight 服务器或 Cloud 账号上；在自己机器上内嵌运行 Hindsight 的应用会把 bank 留在那里。所有以 `autobots-` 开头的名称都保留，不能在那里列出，包括其他应用用该前缀创建的 bank。
 
 ## MCP 服务器
 
@@ -47,7 +47,7 @@ MCP_OAUTH_DEFAULT_CLIENTS='{"https://issuer.example.com":{"client_id":"your-clie
 
 另一些提供商会自行注册 client，但只接受它们已知的回调地址以及桌面应用使用的回环地址，并以 `invalid_redirect_uri` 拒绝 `<your web origin>/mcp/oauth/callback`。请从桌面应用连接这类服务器：它改为在回环地址上登录，并从自己的登录窗口读取结果。浏览器和移动应用无法这样做，会显示提供商的拒绝信息。
 
-Stdio MCP 服务器也可以使用 OAuth。它不能自行授权（MCP 规范要求从环境读取凭据），因此 Autobots 替它运行流程。只有在 API 和 worker 设置 `MCP_STDIO_ENABLED=true`，且命令列入 `MCP_STDIO_ALLOWED_COMMANDS` 时才启用。stdio 服务器在 API 和 worker 内部运行，拥有它们的访问权限，因此只有管理员（`RAKAZO_ADMIN_EMAILS` 中的已验证账号）能在 **Settings** 或智能体导入中添加或编辑；没有管理员时无人可以添加。机器人永远不能添加 stdio 服务器。所有人仍可添加远程服务器；管理员添加的 stdio 服务器对可用范围内的所有人继续工作。添加服务器时输入 OAuth client、其 **Authorization server**（issuer，例如 `https://accounts.google.com`）和 **Scopes**，然后像远程服务器一样点击 **Connect OAuth**。有些提供商只在额外参数要求下签发 refresh token：Google 请把 **Authorization parameters** 设为 `access_type=offline&prompt=consent`。通过环境变量把授权传给进程：
+Stdio MCP 服务器也可以使用 OAuth。它不能自行授权（MCP 规范要求从环境读取凭据），因此 Autobots 替它运行流程。只有在 API 和 worker 设置 `MCP_STDIO_ENABLED=true`，且命令列入 `MCP_STDIO_ALLOWED_COMMANDS` 时才启用。stdio 服务器在 API 和 worker 内部运行，拥有它们的访问权限，因此只有管理员（`AUTOBOTS_ADMIN_EMAILS` 中的已验证账号）能在 **Settings** 或智能体导入中添加或编辑；没有管理员时无人可以添加。机器人永远不能添加 stdio 服务器。所有人仍可添加远程服务器；管理员添加的 stdio 服务器对可用范围内的所有人继续工作。添加服务器时输入 OAuth client、其 **Authorization server**（issuer，例如 `https://accounts.google.com`）和 **Scopes**，然后像远程服务器一样点击 **Connect OAuth**。有些提供商只在额外参数要求下签发 refresh token：Google 请把 **Authorization parameters** 设为 `access_type=offline&prompt=consent`。通过环境变量把授权传给进程：
 
 - 值可以引用 `{{oauth.access_token}}`、`{{oauth.refresh_token}}`、`{{oauth.client_id}}`、`{{oauth.client_secret}}`、`{{oauth.expires_at}}`（epoch 毫秒）、`{{oauth.scope}}` 或 `{{oauth.token_type}}`，可以单独使用，也可以嵌入其他文本。
 - 变量也可以是 **File**：其模板（通常是 JSON，使用相同引用）会在进程启动时写入私有临时目录，变量收到该文件路径。适合需要凭据或 token 文件路径的包。

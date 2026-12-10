@@ -71,7 +71,7 @@ async function callTool(sessionId, name, args) {
   update(sessionId, {
     sessionUpdate: "tool_call",
     toolCallId: "call-1",
-    name: `rakazo_${name}`,
+    name: `autobots_${name}`,
     title: name,
     status: "pending",
   });

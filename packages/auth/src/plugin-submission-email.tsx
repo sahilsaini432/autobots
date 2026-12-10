@@ -107,7 +107,7 @@ export function pluginSubmissionReviewedEmail(
           <Text>
             {copy("prompt", {
               plugin_name: name,
-              rakazo_integration_url: submission.integrationUrl,
+              autobots_integration_url: submission.integrationUrl,
             })}
           </Text>
         </Section>

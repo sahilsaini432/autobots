@@ -29,7 +29,7 @@ import {
 import { GROUP_UNADDRESSED_REPLY_GUIDANCE, runReplyGuidance } from "./run-replies.prompt.js";
 
 // Replaced by the server bundler; development reads the same authored files once.
-declare const __RAKAZO_PROMPT_SOURCE_VERSION__: string;
+declare const __AUTOBOTS_PROMPT_SOURCE_VERSION__: string;
 
 /**
  * Everything we change when tuning a bot's behavior, rendered from fixed placeholders: the system
@@ -44,8 +44,8 @@ export function promptVersionParts() {
   const host = { home: "/home", shell: "sh", platform: "linux" };
   return {
     sources:
-      typeof __RAKAZO_PROMPT_SOURCE_VERSION__ === "string"
-        ? __RAKAZO_PROMPT_SOURCE_VERSION__
+      typeof __AUTOBOTS_PROMPT_SOURCE_VERSION__ === "string"
+        ? __AUTOBOTS_PROMPT_SOURCE_VERSION__
         : promptSourceVersion(fileURLToPath(new URL("../../../../../", import.meta.url))),
     historyFormat: HISTORY_FORMAT_VERSION,
     context: CONTEXT_POLICY_SETTINGS,

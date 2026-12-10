@@ -182,8 +182,8 @@ describe("noVNC key bridge", () => {
           Object.assign(this, init);
         }
       },
-      ...(options.nativeKeys === false ? {} : { __rakazoNativeKeys: true }),
-      ...(options.existing ? { rakazoComputerKeyboard: options.existing } : {}),
+      ...(options.nativeKeys === false ? {} : { __autobotsNativeKeys: true }),
+      ...(options.existing ? { autobotsComputerKeyboard: options.existing } : {}),
     };
     const document = {
       documentElement: {
@@ -208,7 +208,7 @@ describe("noVNC key bridge", () => {
       window,
       events,
       install,
-      bridge: () => window.rakazoComputerKeyboard as Bridge | undefined,
+      bridge: () => window.autobotsComputerKeyboard as Bridge | undefined,
       draw() {
         drawn = true;
         observed?.();
@@ -311,7 +311,7 @@ describe("noVNC key bridge", () => {
     const own = { run() {} };
     const p = page({ canvas: false });
     p.install(injectNovncStorageShim("<head>"));
-    p.window.rakazoComputerKeyboard = own;
+    p.window.autobotsComputerKeyboard = own;
     p.draw();
     expect(p.bridge()).toBe(own);
   });
@@ -526,11 +526,11 @@ describe("noVNC frame state report", () => {
 
   it("reports the embed page's failure attribute, with or without a reason", () => {
     const p = page();
-    p.attributes.set("data-rakazo-screen-error", "");
+    p.attributes.set("data-autobots-screen-error", "");
     p.mutate();
     expect(p.posted.at(-1)).toEqual({ autobotsScreen: "failed" });
     const reasoned = page();
-    reasoned.attributes.set("data-rakazo-screen-error", "Authentication failure");
+    reasoned.attributes.set("data-autobots-screen-error", "Authentication failure");
     reasoned.mutate();
     expect(reasoned.posted.at(-1)).toEqual({
       autobotsScreen: "failed",
@@ -541,7 +541,7 @@ describe("noVNC frame state report", () => {
   it("reports an empty embed failure without a status bar", () => {
     const p = page({ canvas: true, statusBar: false });
     expect(p.posted.at(-1)).toEqual({ autobotsScreen: "connecting" });
-    p.attributes.set("data-rakazo-screen-error", "");
+    p.attributes.set("data-autobots-screen-error", "");
     p.mutate();
     expect(p.posted.at(-1)).toEqual({ autobotsScreen: "failed" });
   });

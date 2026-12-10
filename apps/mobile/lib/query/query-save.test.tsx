@@ -23,7 +23,7 @@ vi.mock("../api/api", () => ({
     scope.pinned ?? {
       apiBase: "https://app.example.test",
       sessionGeneration: scope.generation,
-      headers: spaceId ? { "x-rakazo-space-id": spaceId } : {},
+      headers: spaceId ? { "x-autobots-space-id": spaceId } : {},
     },
   rpc: scope.rpc,
 }));
@@ -240,7 +240,7 @@ const pinnedTo = (spaceId: string, sessionGeneration = 1) => ({
   requestContext: {
     apiBase: "https://app.example.test",
     sessionGeneration,
-    headers: { "x-rakazo-space-id": spaceId },
+    headers: { "x-autobots-space-id": spaceId },
   },
 });
 

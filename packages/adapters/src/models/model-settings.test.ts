@@ -563,7 +563,7 @@ it("keeps legacy image settings aligned between runtime and the credential DTO",
 });
 
 it("preserves operator-enabled image input when saving a model's limits", () => {
-  vi.stubEnv("RAKAZO_OPENAI_COMPATIBLE_VISION_MODELS", "operator-vision-fixture");
+  vi.stubEnv("AUTOBOTS_OPENAI_COMPATIBLE_VISION_MODELS", "operator-vision-fixture");
   try {
     const modelId = "operator-vision-fixture";
     const row = {

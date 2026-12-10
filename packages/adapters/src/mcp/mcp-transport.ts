@@ -430,7 +430,10 @@ export class McpSession {
 
   private newClient(): Client {
     const client = createMcpClient(
-      { name: this.clientOptions.name ?? "rakazo", version: this.clientOptions.version ?? "0.1.0" },
+      {
+        name: this.clientOptions.name ?? "autobots",
+        version: this.clientOptions.version ?? "0.1.0",
+      },
       this.clientOptions.capabilities ?? {
         capabilities: mcpClientCapabilities(this.clientOptions.elicitation === true),
       },

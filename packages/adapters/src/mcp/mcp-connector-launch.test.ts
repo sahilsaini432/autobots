@@ -98,7 +98,7 @@ describe("MCP connector managed stdio launch", () => {
   );
 
   beforeEach(async () => {
-    root = await mkdtemp(join(tmpdir(), "rakazo-mcp-launch-"));
+    root = await mkdtemp(join(tmpdir(), "autobots-mcp-launch-"));
     env = {};
     args = undefined;
     updateMany.mockClear();

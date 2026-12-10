@@ -23,10 +23,10 @@ const urls = databaseUrls(process.env);
 const sourceDbPackageDir = fileURLToPath(new URL("../../../../packages/db/", import.meta.url));
 await deployMigrations({
   migrationUrl: urls.migrationUrl,
-  previousMigrations: process.env.RAKAZO_DEPLOYED_MIGRATIONS?.split(","),
+  previousMigrations: process.env.AUTOBOTS_DEPLOYED_MIGRATIONS?.split(","),
   // A packaged server has no pnpm, so it names the database package's folder itself.
-  dbPackageDir: process.env.RAKAZO_DB_PACKAGE_DIR
-    ? path.resolve(process.env.RAKAZO_DB_PACKAGE_DIR)
+  dbPackageDir: process.env.AUTOBOTS_DB_PACKAGE_DIR
+    ? path.resolve(process.env.AUTOBOTS_DB_PACKAGE_DIR)
     : existsSync(path.join(sourceDbPackageDir, "prisma", "migrations"))
       ? sourceDbPackageDir
       : execFileSync("pnpm", ["--filter", "@autobots/db", "exec", "pwd"], {

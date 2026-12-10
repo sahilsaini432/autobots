@@ -13,12 +13,12 @@ makes the login's codes, `authenticatorCode: true`.
 
 ## Turning it on
 
-Set `RAKAZO_CREDENTIAL_PROVIDER_ORIGINS` on the API and the worker. Entries are separated by
+Set `AUTOBOTS_CREDENTIAL_PROVIDER_ORIGINS` on the API and the worker. Entries are separated by
 commas or spaces; each is an origin (`http://` or `https://`, no path), optionally bound to
 people with `@userId+userId`:
 
 ```
-RAKAZO_CREDENTIAL_PROVIDER_ORIGINS=http://host.docker.internal:8080@user-id-1
+AUTOBOTS_CREDENTIAL_PROVIDER_ORIGINS=http://host.docker.internal:8080@user-id-1
 ```
 
 Unset or empty hides the feature. People see it only when an entry names them (or names no one).

@@ -382,7 +382,7 @@ test("an import and its MCP server stay in their tab's Space when another tab sw
   const other = await rpc<{ id: string }>(page, "spaces/create", { name: "Import Other" });
   const inSpace = async <T>(spaceId: string, procedure: string, json: unknown) => {
     const response = await page.request.post(`/rpc/${procedure}`, {
-      headers: { "x-rakazo-space-id": spaceId },
+      headers: { "x-autobots-space-id": spaceId },
       data: { json },
     });
     expect(response.ok()).toBe(true);
@@ -392,7 +392,7 @@ test("an import and its MCP server stay in their tab's Space when another tab sw
   const scout = await inSpace<Bot>(home.id, "bots/create", { ...newBot, name: "Scout" });
   const otherBot = await inSpace<Bot>(other.id, "bots/create", { ...newBot, name: "Other" });
 
-  await page.evaluate((id) => localStorage.setItem("rakazo:space-id", id), home.id);
+  await page.evaluate((id) => localStorage.setItem("autobots:space-id", id), home.id);
   await page.goto(`/app/${scout.id}`);
   await expect(page.getByPlaceholder("Message Scout")).toBeVisible();
   await page.getByTestId("create-menu-trigger").click();
@@ -409,7 +409,7 @@ test("an import and its MCP server stay in their tab's Space when another tab sw
   await preview.getByRole("textbox", { name: "Name" }).fill("Atlas");
 
   const otherTab = await page.context().newPage();
-  await otherTab.addInitScript((id) => localStorage.setItem("rakazo:space-id", id), other.id);
+  await otherTab.addInitScript((id) => localStorage.setItem("autobots:space-id", id), other.id);
   await otherTab.goto(`/app/${otherBot.id}`);
   await expect(otherTab.getByPlaceholder("Message Other")).toBeVisible();
 
@@ -709,14 +709,14 @@ test("imports bots from their Autobots exports", async ({ page, browser }, testI
   await captureScreenshot(other, testInfo, "export-bots-refused");
   await elsewhere.close();
 
-  await signup(page, `rakazo-import-${stamp}@autobots.test`, "password12", "Import User");
+  await signup(page, `autobots-import-${stamp}@autobots.test`, "password12", "Import User");
   await completeOnboarding(page);
   await page.goto("/app");
   await page.waitForURL(/\/app\/[^/]+$/);
   const panel = await openImport(page);
   await origin(panel, "Autobots").click();
-  const rakazo = panel.getByTestId("agent-import-autobots");
-  const chooser = rakazo.getByTestId("agent-import-autobots-file");
+  const autobots = panel.getByTestId("agent-import-autobots");
+  const chooser = autobots.getByTestId("agent-import-autobots-file");
   await chooser.setInputFiles(write("notes.json", { title: "Garden notes", items: [] }));
   await expect(panel.getByTestId("agent-import-error")).toHaveText(
     "That isn't a bot export from Autobots.",

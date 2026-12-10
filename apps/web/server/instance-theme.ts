@@ -155,7 +155,7 @@ export function withInstanceThemeLink(html: string): string {
 }
 
 /**
- * Serves `RAKAZO_THEME`'s stylesheet and font files. The file is re-read when it changes, so a
+ * Serves `AUTOBOTS_THEME`'s stylesheet and font files. The file is re-read when it changes, so a
  * self-hoster sees edits on reload; an unchanged file is parsed once, and a bad file is logged
  * and serves nothing.
  */

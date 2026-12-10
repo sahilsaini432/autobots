@@ -18,7 +18,7 @@ import { SubscriptionSignInSteps } from "../../components/models/SubscriptionSig
 import { CompatibleKeyField } from "../model-settings/compatible-key-field";
 import type { OnboardingModel } from "./use-onboarding-model";
 
-const CUSTOM_MODEL_OPTION = "__rakazo_custom_model__";
+const CUSTOM_MODEL_OPTION = "__autobots_custom_model__";
 
 export function ModelStep({ model, fieldId }: { model: OnboardingModel; fieldId: string }) {
   const { t } = useLingui();

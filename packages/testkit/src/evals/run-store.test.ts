@@ -261,7 +261,7 @@ describe("run store", () => {
   let dir: string;
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
   const store = () => {
-    dir = mkdtempSync(path.join(tmpdir(), "rakazo-run-store-"));
+    dir = mkdtempSync(path.join(tmpdir(), "autobots-run-store-"));
     return new RunStore(dir);
   };
   const plan = (s: RunStore, fingerprint = "f1", rubric = "meaning-v1") =>

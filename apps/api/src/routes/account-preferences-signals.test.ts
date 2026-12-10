@@ -27,7 +27,7 @@ vi.mock("./shared.js", async (importOriginal) => {
       avatarStyle: "robot",
       billingEnabled: false,
       labs: [],
-      botAvatarSet: "rakazo",
+      botAvatarSet: "autobots",
       timezone: null,
       locale: null,
     })),

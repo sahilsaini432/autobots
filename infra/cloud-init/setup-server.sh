@@ -5,10 +5,10 @@
 
 set -Eeuo pipefail
 
-readonly INSTALL_DIR="${RAKAZO_INSTALL_DIR:-/opt/rakazo}"
-readonly SETTINGS_FILE="${RAKAZO_SETTINGS_FILE:-/run/rakazo/settings.env}"
-readonly DOWNLOAD_BASE="${RAKAZO_DOWNLOAD_BASE:-https://raw.githubusercontent.com/elie222/rakazo/main/infra/compose}"
-readonly HTTPS_PROJECT="rakazo-https"
+readonly INSTALL_DIR="${AUTOBOTS_INSTALL_DIR:-/opt/autobots}"
+readonly SETTINGS_FILE="${AUTOBOTS_SETTINGS_FILE:-/run/autobots/settings.env}"
+readonly DOWNLOAD_BASE="${AUTOBOTS_DOWNLOAD_BASE:-https://raw.githubusercontent.com/sahilsaini432/autobots/main/infra/compose}"
+readonly HTTPS_PROJECT="autobots-https"
 # The same Caddy build as docker-compose.prod.yml.
 readonly CADDY_IMAGE="${CADDY_IMAGE:-caddy:2@sha256:df7f1c2fb114453b951de51a98efc010db1655a92c2e86be6706714e2417a78d}"
 
@@ -46,7 +46,7 @@ read_setting() {
   [[ -r "$SETTINGS_FILE" ]] || return 0
   sed -nE "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*[\"']?([^\"'[:space:]]*).*/\1/p" "$SETTINGS_FILE" | tail -n 1
 }
-[[ -n "$domain" ]] || domain="${RAKAZO_DOMAIN:-$(read_setting RAKAZO_DOMAIN)}"
+[[ -n "$domain" ]] || domain="${AUTOBOTS_DOMAIN:-$(read_setting AUTOBOTS_DOMAIN)}"
 model_key="${OPENROUTER_API_KEY:-$(read_setting OPENROUTER_API_KEY)}"
 
 domain="$(tr '[:upper:]' '[:lower:]' <<<"$domain")"
@@ -90,7 +90,7 @@ if [[ -n "$domain" ]]; then
   for key in BETTER_AUTH_URL WEB_ORIGIN API_URL; do
     set_env "$key" "https://${domain}"
   done
-  set_env RAKAZO_HOST "$domain"
+  set_env AUTOBOTS_HOST "$domain"
 fi
 if [[ "$close_signup" == true ]]; then
   set_env SIGNUPS_ENABLED false
@@ -101,15 +101,15 @@ rm -f -- "$SETTINGS_FILE"
 bash install-images.sh
 
 if [[ -n "$domain" ]]; then
-  web_bind="$(env_value RAKAZO_WEB_BIND)"
+  web_bind="$(env_value AUTOBOTS_WEB_BIND)"
   [[ -n "$web_bind" && "$web_bind" != 0.0.0.0 ]] || web_bind=127.0.0.1
-  web_port="$(env_value RAKAZO_WEB_PORT)"
+  web_port="$(env_value AUTOBOTS_WEB_PORT)"
   mkdir -p https
   cat >https/Caddyfile <<'CADDYFILE'
-{$RAKAZO_HOST} {
+{$AUTOBOTS_HOST} {
 	encode zstd gzip
 	header Strict-Transport-Security "max-age=31536000"
-	reverse_proxy {$RAKAZO_WEB_UPSTREAM}
+	reverse_proxy {$AUTOBOTS_WEB_UPSTREAM}
 }
 CADDYFILE
   # Host networking reaches the web port wherever .env binds it, loopback by default.
@@ -128,8 +128,8 @@ services:
     cap_add:
       - NET_BIND_SERVICE
     environment:
-      RAKAZO_HOST: ${domain}
-      RAKAZO_WEB_UPSTREAM: ${web_bind}:${web_port:-5173}
+      AUTOBOTS_HOST: ${domain}
+      AUTOBOTS_WEB_UPSTREAM: ${web_bind}:${web_port:-5173}
       GODEBUG: multipathtcp=0
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
@@ -149,7 +149,7 @@ YAML
   docker compose -f https/compose.yml up -d --force-recreate
 fi
 
-public_host="$(env_value RAKAZO_HOST)"
+public_host="$(env_value AUTOBOTS_HOST)"
 {
   if [[ "$public_host" == localhost ]]; then
     echo "Autobots answers only on this server. To open it, run this on your computer:"

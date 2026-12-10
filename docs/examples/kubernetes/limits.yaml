@@ -2,10 +2,10 @@
 apiVersion: v1
 kind: ResourceQuota
 metadata:
-  name: rakazo-computers
+  name: autobots-computers
   labels:
     autobots.example/phase: foundation
-  namespace: rakazo-sandboxes
+  namespace: autobots-sandboxes
 spec:
   hard:
     pods: "2"
@@ -17,10 +17,10 @@ spec:
 apiVersion: v1
 kind: LimitRange
 metadata:
-  name: rakazo-computers
+  name: autobots-computers
   labels:
     autobots.example/phase: foundation
-  namespace: rakazo-sandboxes
+  namespace: autobots-sandboxes
 spec:
   limits:
     - type: Container

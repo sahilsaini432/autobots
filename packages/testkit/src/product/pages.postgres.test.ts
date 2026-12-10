@@ -70,7 +70,7 @@ describePages("pages", () => {
   let dataDir = "";
 
   beforeAll(async () => {
-    dataDir = mkdtempSync(path.join(tmpdir(), "rakazo-pages-"));
+    dataDir = mkdtempSync(path.join(tmpdir(), "autobots-pages-"));
     const { createApp } = await import("@autobots/api/app");
     const handles = await createApp({
       databaseUrl: process.env.DATABASE_URL!,
@@ -2091,7 +2091,7 @@ async function raw(app: App, cookie: string, proc: string, body: unknown, spaceI
       "content-type": "application/json",
       cookie,
       origin: "http://127.0.0.1:5173",
-      ...(spaceId ? { "x-rakazo-space-id": spaceId } : {}),
+      ...(spaceId ? { "x-autobots-space-id": spaceId } : {}),
     },
     body: JSON.stringify({ json: body }),
   });

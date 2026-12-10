@@ -377,7 +377,7 @@ describe("composio tool mapping", () => {
     } as never;
     const connector = new ConnectorRegistry([destination, failing]);
     const sink = createTestSink();
-    installLogger(createLogger({ service: "rakazo-api", sinks: [sink] }));
+    installLogger(createLogger({ service: "autobots-api", sinks: [sink] }));
 
     try {
       await expect(connector.discoverTools({ userId: "u" } as AdapterContext)).resolves.toEqual([
@@ -391,7 +391,7 @@ describe("composio tool mapping", () => {
       expect(logged).toContain("[redacted]");
       expect(logged).not.toContain("ak_secretvaluehere");
     } finally {
-      installLogger(createLogger({ service: "rakazo-api", level: "off", sinks: [] }));
+      installLogger(createLogger({ service: "autobots-api", level: "off", sinks: [] }));
     }
   });
 
@@ -574,7 +574,9 @@ describe("composio tool mapping", () => {
         "connection-personal",
         "connection-work",
       ]);
-      expect(composioSdkState.created.map(({ userId }) => userId)).toEqual(["__rakazo_catalog__"]);
+      expect(composioSdkState.created.map(({ userId }) => userId)).toEqual([
+        "__autobots_catalog__",
+      ]);
 
       const work = tools[1]!;
       const events = [];
@@ -991,7 +993,7 @@ describe("composio tool mapping", () => {
         sessionPreset: config.sessionPreset,
       })),
     ).toEqual([
-      { userId: "__rakazo_catalog__", toolkits: undefined, sessionPreset: undefined },
+      { userId: "__autobots_catalog__", toolkits: undefined, sessionPreset: undefined },
       { userId: "user-1", toolkits: ["GITHUB"], sessionPreset: undefined },
     ]);
 

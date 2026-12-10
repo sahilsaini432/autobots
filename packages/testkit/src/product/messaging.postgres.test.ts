@@ -103,7 +103,7 @@ describeMessaging("messaging surface journeys", () => {
   };
 
   beforeAll(async () => {
-    dataDir = mkdtempSync(path.join(tmpdir(), "rakazo-messaging-"));
+    dataDir = mkdtempSync(path.join(tmpdir(), "autobots-messaging-"));
     const { createApp } = await import("@autobots/api/app");
     const handles = await createApp({
       databaseUrl: process.env.DATABASE_URL!,

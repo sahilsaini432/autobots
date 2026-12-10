@@ -68,7 +68,7 @@ function withCaller(
       };
     }
     return c.json(answer.body, answer.status as 400, {
-      ...(answer.status === 401 ? { "www-authenticate": 'Bearer realm="rakazo"' } : {}),
+      ...(answer.status === 401 ? { "www-authenticate": 'Bearer realm="autobots"' } : {}),
       ...(answer.retryAfterSeconds ? { "retry-after": String(answer.retryAfterSeconds) } : {}),
     });
   };
@@ -172,7 +172,7 @@ export function mountPublicApiRoutes(
       access.assertCanFollow(caller);
       const started = await access.createTask(caller, { bot: request.model, text });
       const created = Math.floor(Date.now() / 1000);
-      const headers = { "x-rakazo-task-id": started.task.id };
+      const headers = { "x-autobots-task-id": started.task.id };
       if (!request.stream) {
         // Past this, the answer so far is returned; the task goes on and the chat shows the rest.
         const task = await access.waitForTask(

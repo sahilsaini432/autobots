@@ -27,7 +27,7 @@ describeVoice("voice credentials and speech HTTP", () => {
   let dataDir = "";
 
   beforeAll(async () => {
-    dataDir = mkdtempSync(path.join(tmpdir(), "rakazo-voice-"));
+    dataDir = mkdtempSync(path.join(tmpdir(), "autobots-voice-"));
     const { createApp } = await import("@autobots/api/app");
     const handles = await createApp({
       databaseUrl: process.env.DATABASE_URL!,

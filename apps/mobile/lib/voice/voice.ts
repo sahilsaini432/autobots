@@ -697,7 +697,7 @@ async function renderUtterance(
           method: "POST",
           headers: {
             "content-type": "application/json",
-            origin: "rakazo://",
+            origin: "autobots://",
             ...requestContext.headers,
           },
           body: JSON.stringify({
@@ -858,7 +858,7 @@ async function playWithNativeAudio(bytes: Uint8Array, session?: HostedSession): 
   await enterReadAloudAudio();
   const file = new File(
     Paths.cache,
-    `rakazo-voice-${Date.now()}.${speechClipType(bytes).extension}`,
+    `autobots-voice-${Date.now()}.${speechClipType(bytes).extension}`,
   );
   file.create({ overwrite: true });
   file.writeSync(bytesToBase64(bytes), { encoding: "base64" });

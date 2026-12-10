@@ -29,7 +29,7 @@ describeAttachments("chat attachments", () => {
   );
 
   beforeAll(async () => {
-    dataDir = mkdtempSync(path.join(tmpdir(), "rakazo-attachments-"));
+    dataDir = mkdtempSync(path.join(tmpdir(), "autobots-attachments-"));
     const { createApp } = await import("@autobots/api/app");
     const handles = await createApp({
       databaseUrl: process.env.DATABASE_URL!,

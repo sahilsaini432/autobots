@@ -24,7 +24,7 @@ describeSearch("workspace search", () => {
   let dataDir = "";
 
   beforeAll(async () => {
-    dataDir = mkdtempSync(path.join(tmpdir(), "rakazo-search-"));
+    dataDir = mkdtempSync(path.join(tmpdir(), "autobots-search-"));
     const { createApp } = await import("@autobots/api/app");
     const handles = await createApp({
       databaseUrl: process.env.DATABASE_URL!,

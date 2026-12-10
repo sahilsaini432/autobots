@@ -7,14 +7,14 @@ import { afterEach, describe, expect, it } from "vitest";
 import { loadEnv, parseExtraAuthOrigins, withEnvOverrides } from "./env.js";
 
 const base = {
-  DATABASE_URL: "postgres://rakazo:rakazo@127.0.0.1:5433/rakazo",
+  DATABASE_URL: "postgres://autobots:autobots@127.0.0.1:5433/autobots",
   NODE_ENV: "test",
 };
 
 describe("loadEnv", () => {
   it("allows first-account setup when signups are disabled with 0", () => {
     expect(
-      loadEnv({ ...base, RAKAZO_FIRST_ACCOUNT_SETUP: "true", SIGNUPS_ENABLED: "0" })
+      loadEnv({ ...base, AUTOBOTS_FIRST_ACCOUNT_SETUP: "true", SIGNUPS_ENABLED: "0" })
         .firstAccountSetup,
     ).toBe(true);
   });
@@ -153,12 +153,12 @@ describe("loadEnv", () => {
     expect(
       loadEnv({
         ...base,
-        RAKAZO_NAV_LINKS: '[{"id":"clients","label":"Clients","path":"/ext/clients/"}]',
+        AUTOBOTS_NAV_LINKS: '[{"id":"clients","label":"Clients","path":"/ext/clients/"}]',
       }).navLinks,
     ).toEqual([{ id: "clients", label: "Clients", path: "/ext/clients/", trusted: false }]);
     expect(() =>
-      loadEnv({ ...base, RAKAZO_NAV_LINKS: '[{"id":"x","label":"X","path":"/api/me"}]' }),
-    ).toThrow("RAKAZO_NAV_LINKS");
+      loadEnv({ ...base, AUTOBOTS_NAV_LINKS: '[{"id":"x","label":"X","path":"/api/me"}]' }),
+    ).toThrow("AUTOBOTS_NAV_LINKS");
   });
   it("defaults the product path to Pi, Docker, and Graphile Worker", () => {
     const env = loadEnv(base);
@@ -334,16 +334,16 @@ describe("loadEnv", () => {
   it("exposes a deployed git revision when GIT_SHA is set", () => {
     expect(loadEnv(base).gitSha).toBeUndefined();
     expect(loadEnv({ ...base, GIT_SHA: "  3c6e209  " }).gitSha).toBe("3c6e209");
-    expect(loadEnv({ ...base, RAKAZO_GIT_SHA: "abc1234" }).gitSha).toBe("abc1234");
+    expect(loadEnv({ ...base, AUTOBOTS_GIT_SHA: "abc1234" }).gitSha).toBe("abc1234");
   });
 
   it("loads per-client minimum builds and refuses a malformed one", () => {
     expect(loadEnv(base).minimumClientBuilds).toEqual({});
     expect(
-      loadEnv({ ...base, RAKAZO_MIN_CLIENT_BUILD: "web=20261022093015" }).minimumClientBuilds,
+      loadEnv({ ...base, AUTOBOTS_MIN_CLIENT_BUILD: "web=20261022093015" }).minimumClientBuilds,
     ).toEqual({ web: "20261022093015" });
-    expect(() => loadEnv({ ...base, RAKAZO_MIN_CLIENT_BUILD: "latest" })).toThrow(
-      /RAKAZO_MIN_CLIENT_BUILD/,
+    expect(() => loadEnv({ ...base, AUTOBOTS_MIN_CLIENT_BUILD: "latest" })).toThrow(
+      /AUTOBOTS_MIN_CLIENT_BUILD/,
     );
   });
 
@@ -500,11 +500,11 @@ describe("OIDC environment", () => {
     );
   });
   it("refuses an Auto Review confidence floor it can't read at startup", () => {
-    expect(() => loadEnv({ ...base, RAKAZO_AUTO_REVIEW_MIN_CONFIDENCE: "90" })).toThrow(
-      "RAKAZO_AUTO_REVIEW_MIN_CONFIDENCE must be a number from 0 to 1",
+    expect(() => loadEnv({ ...base, AUTOBOTS_AUTO_REVIEW_MIN_CONFIDENCE: "90" })).toThrow(
+      "AUTOBOTS_AUTO_REVIEW_MIN_CONFIDENCE must be a number from 0 to 1",
     );
-    expect(() => loadEnv({ ...base, RAKAZO_AUTO_REVIEW_MIN_CONFIDENCE: "0.9" })).not.toThrow();
-    expect(() => loadEnv({ ...base, RAKAZO_AUTO_REVIEW_MIN_CONFIDENCE: "" })).not.toThrow();
+    expect(() => loadEnv({ ...base, AUTOBOTS_AUTO_REVIEW_MIN_CONFIDENCE: "0.9" })).not.toThrow();
+    expect(() => loadEnv({ ...base, AUTOBOTS_AUTO_REVIEW_MIN_CONFIDENCE: "" })).not.toThrow();
   });
   it("refuses a SIGNUPS_ENABLED value it can't read", () => {
     for (const value of ["false", "FALSE", " true ", "0", "1", ""]) {
@@ -516,12 +516,12 @@ describe("OIDC environment", () => {
       );
     }
   });
-  it("refuses a RAKAZO_LIVE_MODEL_CATALOG value it can't read at startup", () => {
+  it("refuses a AUTOBOTS_LIVE_MODEL_CATALOG value it can't read at startup", () => {
     for (const value of ["off", "false", "0", "no", "on", ""]) {
-      expect(() => loadEnv({ ...base, RAKAZO_LIVE_MODEL_CATALOG: value })).not.toThrow();
+      expect(() => loadEnv({ ...base, AUTOBOTS_LIVE_MODEL_CATALOG: value })).not.toThrow();
     }
-    expect(() => loadEnv({ ...base, RAKAZO_LIVE_MODEL_CATALOG: "disabled" })).toThrow(
-      "RAKAZO_LIVE_MODEL_CATALOG must be on or off",
+    expect(() => loadEnv({ ...base, AUTOBOTS_LIVE_MODEL_CATALOG: "disabled" })).toThrow(
+      "AUTOBOTS_LIVE_MODEL_CATALOG must be on or off",
     );
   });
   it("reads USER_DEVICES_ENABLED strictly and refuses a value it can't read", () => {
@@ -538,12 +538,12 @@ describe("OIDC environment", () => {
       );
     }
   });
-  it("refuses a RAKAZO_OPENAI_COMPAT_ALLOW_PUBLIC value it can't read", () => {
+  it("refuses a AUTOBOTS_OPENAI_COMPAT_ALLOW_PUBLIC value it can't read", () => {
     for (const value of ["", "0", "false", "1", "TRUE"]) {
-      expect(() => loadEnv({ ...base, RAKAZO_OPENAI_COMPAT_ALLOW_PUBLIC: value })).not.toThrow();
+      expect(() => loadEnv({ ...base, AUTOBOTS_OPENAI_COMPAT_ALLOW_PUBLIC: value })).not.toThrow();
     }
-    expect(() => loadEnv({ ...base, RAKAZO_OPENAI_COMPAT_ALLOW_PUBLIC: "no" })).toThrow(
-      "RAKAZO_OPENAI_COMPAT_ALLOW_PUBLIC must be true or false",
+    expect(() => loadEnv({ ...base, AUTOBOTS_OPENAI_COMPAT_ALLOW_PUBLIC: "no" })).toThrow(
+      "AUTOBOTS_OPENAI_COMPAT_ALLOW_PUBLIC must be true or false",
     );
   });
   it("defaults to SSO with no policy bypass", () => {
@@ -597,7 +597,7 @@ describe("social sign-in environment", () => {
   });
 
   it("reads the Apple private key from a file", () => {
-    const dir = mkdtempSync(join(tmpdir(), "rakazo-apple-"));
+    const dir = mkdtempSync(join(tmpdir(), "autobots-apple-"));
     const file = join(dir, "key.p8");
     try {
       writeFileSync(file, privateKey);
@@ -712,7 +712,7 @@ describe("directory provisioning environment", () => {
   );
 });
 
-describe("RAKAZO_EXTRA_AUTH_ORIGINS", () => {
+describe("AUTOBOTS_EXTRA_AUTH_ORIGINS", () => {
   it("is empty when unset or blank", () => {
     expect(loadEnv(base).extraAuthOrigins).toEqual([]);
     expect(parseExtraAuthOrigins(" , ")).toEqual([]);
@@ -734,7 +734,7 @@ describe("RAKAZO_EXTRA_AUTH_ORIGINS", () => {
   it("drops invalid entries", () => {
     expect(
       parseExtraAuthOrigins(
-        "http://example.com,ftp://host,rakazo://,not a url,https://host/path,https://u:p@host,*",
+        "http://example.com,ftp://host,autobots://,not a url,https://host/path,https://u:p@host,*",
       ),
     ).toEqual([]);
   });
@@ -742,12 +742,12 @@ describe("RAKAZO_EXTRA_AUTH_ORIGINS", () => {
 
 describe("SANDBOX_COMMAND_TIMEOUT_MS", () => {
   afterEach(() => {
-    installLogger(createLogger({ service: "rakazo-api", level: "off", sinks: [] }));
+    installLogger(createLogger({ service: "autobots-api", level: "off", sinks: [] }));
   });
 
   it("warns at startup when the value is above the maximum", () => {
     const sink = createTestSink();
-    installLogger(createLogger({ service: "rakazo-api", sinks: [sink] }));
+    installLogger(createLogger({ service: "autobots-api", sinks: [sink] }));
     loadEnv({ ...base, SANDBOX_COMMAND_TIMEOUT_MS: "7200000" });
     expect(sink.events).toHaveLength(1);
     expect(sink.events[0]).toMatchObject({ level: "warn", maximumMs: 3_600_000 });
@@ -755,7 +755,7 @@ describe("SANDBOX_COMMAND_TIMEOUT_MS", () => {
 
   it.each([undefined, "300000", "3600000", "0", "invalid"])("stays quiet for %s", (value) => {
     const sink = createTestSink();
-    installLogger(createLogger({ service: "rakazo-api", sinks: [sink] }));
+    installLogger(createLogger({ service: "autobots-api", sinks: [sink] }));
     loadEnv({ ...base, SANDBOX_COMMAND_TIMEOUT_MS: value });
     expect(sink.events).toEqual([]);
   });

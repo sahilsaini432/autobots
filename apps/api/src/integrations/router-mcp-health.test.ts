@@ -144,7 +144,7 @@ describe("MCP server health", () => {
         mcpStdioAllowedCommands: ["npx"],
         adminEmails: ["owner@autobots.test"],
       },
-      dataDir: "/tmp/rakazo-router-test",
+      dataDir: "/tmp/autobots-router-test",
     } as unknown as RouterDeps;
     const clientFor = (actor: Partial<Actor> = {}) =>
       createRouterClient(createRouter(deps), {
@@ -1126,7 +1126,7 @@ describe("private API connectors", () => {
         sandboxProvider: "fake",
         mcpAllowPrivateEndpoint,
       },
-      dataDir: "/tmp/rakazo-router-test",
+      dataDir: "/tmp/autobots-router-test",
     } as unknown as RouterDeps;
     return { create, handler: appHandler(deps) };
   }
@@ -1189,7 +1189,7 @@ describe("private API connectors", () => {
   ])("refuses a GraphQL credential with %s without repeating it", async (_label, credential) => {
     const sink = createTestSink();
     const previous = getLogger();
-    installLogger(createLogger({ service: "rakazo-api", sinks: [sink] }));
+    installLogger(createLogger({ service: "autobots-api", sinks: [sink] }));
     onTestFinished(() => installLogger(previous));
     const { create, handler } = privateDeps();
     const response = await handle(

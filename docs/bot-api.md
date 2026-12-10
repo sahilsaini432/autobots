@@ -39,7 +39,7 @@ import OpenAI from "openai";
 
 const client = new OpenAI({
   baseURL: "https://autobots.example.com/api/v1",
-  apiKey: process.env.RAKAZO_API_KEY,
+  apiKey: process.env.AUTOBOTS_API_KEY,
 });
 
 const stream = await client.chat.completions.create({
@@ -54,7 +54,7 @@ for await (const chunk of stream) process.stdout.write(chunk.choices[0]?.delta?.
 
 `POST /chat/completions` reads the last `user` message and ignores sampling settings: the bot uses
 the model it is set to. Streaming sends each reply as the bot posts it. The response carries an
-`x-rakazo-task-id` header, so a long turn can be followed with the task API below. A request that
+`x-autobots-task-id` header, so a long turn can be followed with the task API below. A request that
 does not stream returns once the turn settles, or after 15 minutes with what the bot has said so
 far, marked `finish_reason: "length"`; the bot keeps working either way. A turn that fails or is cancelled answers with an error, as
 the last event of a stream. Token counts are reported as zero.
@@ -96,12 +96,12 @@ bot asked while it needs input.
 
 With an HTTPS `callback_url`, Autobots posts `{ "type": "task.settled", "id": "…", "task": { … } }`
 there each time the task completes, fails, is cancelled or needs input. `id`, also sent as the
-`x-rakazo-delivery` header, names that state and stays the same if a delivery is retried, so drop
+`x-autobots-delivery` header, names that state and stays the same if a delivery is retried, so drop
 one you have already handled. A callback carries at most the newest 65,536 characters of output, with
 `"truncated": true` when it was cut; read the task for all of it.
 
 The create response includes a `callback_secret`, shown once. It is the same for every task one
-key sends to the same address; a new key gets a new secret. Each callback carries `x-rakazo-signature: t=<unix seconds>,v1=<signature>`,
+key sends to the same address; a new key gets a new secret. Each callback carries `x-autobots-signature: t=<unix seconds>,v1=<signature>`,
 where the signature is the hex HMAC-SHA256 of `<t>.<raw body>` with that secret. Check it, and
 reject an old `t`. A failed delivery is retried with backoff. The address must be public: private
 and local addresses are refused.
@@ -119,7 +119,7 @@ You can also use an API key. With a client that takes a JSON config:
 ```json
 {
   "mcpServers": {
-    "rakazo": {
+    "autobots": {
       "type": "http",
       "url": "https://autobots.example.com/api/mcp",
       "headers": { "Authorization": "Bearer <your key>" }
@@ -141,15 +141,15 @@ npm install --global @rakazo/cli
 ```
 
 ```sh
-rakazo login --url https://autobots.example.com   # asks for the key, saves both
-rakazo bots
-rakazo chat Research "What changed on our pricing page this week?"
-rakazo task create Research "Watch for new model releases and report daily" --wait
-rakazo task wait <task id>
-rakazo task send <task id> "Yes, post it"
+autobots login --url https://autobots.example.com   # asks for the key, saves both
+autobots bots
+autobots chat Research "What changed on our pricing page this week?"
+autobots task create Research "Watch for new model releases and report daily" --wait
+autobots task wait <task id>
+autobots task send <task id> "Yes, post it"
 ```
 
-`RAKAZO_URL` and `RAKAZO_API_KEY` override the saved login. Add `--json` for machine-readable
+`AUTOBOTS_URL` and `AUTOBOTS_API_KEY` override the saved login. Add `--json` for machine-readable
 output.
 
 ### Build from source
@@ -159,5 +159,5 @@ From a checkout of the repository, run:
 ```sh
 pnpm install
 pnpm --filter @autobots/cli build
-alias rakazo="node $PWD/apps/cli/dist/rakazo.js"
+alias autobots="node $PWD/apps/cli/dist/autobots.js"
 ```

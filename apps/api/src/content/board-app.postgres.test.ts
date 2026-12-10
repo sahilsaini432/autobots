@@ -10,7 +10,7 @@ const describePostgres =
 
 describePostgres("ticket board app wiring", () => {
   it("serves the board over HTTP once the account turns it on in Labs", async () => {
-    const dataDir = await mkdtemp(join(tmpdir(), "rakazo-board-test-"));
+    const dataDir = await mkdtemp(join(tmpdir(), "autobots-board-test-"));
     const handles = await createApp({
       databaseUrl: process.env.DATABASE_URL!,
       dataDir,

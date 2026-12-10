@@ -77,7 +77,7 @@ describe("DigitalOcean computer backend", () => {
       true,
     );
     const session = emulator.sessions.get(computer.providerRef)!;
-    expect([...session.files.keys()].some((path) => path.startsWith("/tmp/rakazo-upload-"))).toBe(
+    expect([...session.files.keys()].some((path) => path.startsWith("/tmp/autobots-upload-"))).toBe(
       false,
     );
   });

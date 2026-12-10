@@ -85,7 +85,7 @@ export function digitalOceanSdk(
     create: async (_template, options, size) => {
       const { name, manifest } = environmentConfig(size);
       const configId = await api.ensureConfig(name, manifest);
-      const session = await api.createSession(`rakazo-${randomUUID().slice(0, 13)}`, configId);
+      const session = await api.createSession(`autobots-${randomUUID().slice(0, 13)}`, configId);
       const created = {
         provider: "digitalocean",
         machineId: session.session_id,
@@ -136,7 +136,7 @@ export function environmentConfig(size: ComputerSize | undefined) {
   // Autobots's own idle sleep pauses computers: DigitalOcean's would also pause one Autobots keeps
   // awake, since nothing Autobots does to keep a computer awake counts as activity there.
   const spec = ["harness: none", `size: ${sandboxSize}`, "keep_warm: true"].join("\n");
-  const name = `rakazo-computer-${createHash("sha256").update(spec).digest("hex").slice(0, 16)}`;
+  const name = `autobots-computer-${createHash("sha256").update(spec).digest("hex").slice(0, 16)}`;
   return { name, manifest: `name: ${name}\n${spec}\n` };
 }
 
@@ -225,7 +225,7 @@ async function runCommand(
   const stderr: Buffer[] = [];
   const outcome = await api.exec(id, {
     argv: assignments
-      ? ["bash", "-c", 'set -a; . /dev/stdin; set +a; exec bash -c "$1"', "rakazo", command]
+      ? ["bash", "-c", 'set -a; . /dev/stdin; set +a; exec bash -c "$1"', "autobots", command]
       : ["bash", "-c", command],
     ...(assignments && { stdin: Buffer.from(assignments) }),
     ...(cwd && { workdir: cwd }),
@@ -308,7 +308,7 @@ async function writeFiles(
     await exactly(api, id, [...extract, "-"], signal, archive);
     return;
   }
-  const staged = `/tmp/rakazo-upload-${randomUUID()}`;
+  const staged = `/tmp/autobots-upload-${randomUUID()}`;
   try {
     for (let offset = 0; offset < archive.byteLength; offset += STDIN_CHUNK_BYTES) {
       const append = offset === 0 ? 'umask 077; cat > "$1"' : 'cat >> "$1"';

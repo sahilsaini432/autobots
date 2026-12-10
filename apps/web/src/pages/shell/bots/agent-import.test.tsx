@@ -676,7 +676,7 @@ describe("choosing a Autobots bot's export", () => {
     });
 
   it("sends neither its files nor its history, and keeps its import key when chosen again", async () => {
-    importPreview.mockResolvedValue({ ...plan, source: "rakazo" });
+    importPreview.mockResolvedValue({ ...plan, source: "autobots" });
     importCreate.mockRejectedValue(new Error("server down"));
     await open("Autobots");
     await choose(exportFile("juniper-export.json"));
@@ -792,7 +792,7 @@ describe("choosing a Autobots bot's export", () => {
 
   it("drops a refusal once its bot is created from its review, then finishes", async () => {
     const made: string[] = [];
-    importPreview.mockResolvedValue({ ...plan, source: "rakazo" });
+    importPreview.mockResolvedValue({ ...plan, source: "autobots" });
     importCreate.mockResolvedValue({ id: "b" });
     await open(
       "Autobots",
@@ -855,7 +855,7 @@ describe("choosing a Autobots bot's export", () => {
 
   it("goes back to the list after creating a reviewed bot while others are left", async () => {
     const made: string[] = [];
-    importPreview.mockResolvedValue({ ...plan, source: "rakazo" });
+    importPreview.mockResolvedValue({ ...plan, source: "autobots" });
     importCreate.mockResolvedValue({ id: "a", name: "Juniper" });
     await open(
       "Autobots",
@@ -877,7 +877,7 @@ describe("choosing a Autobots bot's export", () => {
 
   it("shows a refused file after creating the only reviewable bot", async () => {
     const made: string[] = [];
-    importPreview.mockResolvedValue({ ...plan, source: "rakazo" });
+    importPreview.mockResolvedValue({ ...plan, source: "autobots" });
     importCreate.mockResolvedValue({ id: "a", name: "Juniper" });
     await open(
       "Autobots",

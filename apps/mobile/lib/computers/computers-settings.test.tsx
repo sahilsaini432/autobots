@@ -29,7 +29,7 @@ vi.mock("../api/api", () => ({
   captureApiRequestContext: async (spaceId: string | null = "space-fixture") => ({
     apiBase: "https://app.example.test",
     sessionGeneration: 1,
-    headers: spaceId ? { "x-rakazo-space-id": spaceId } : {},
+    headers: spaceId ? { "x-autobots-space-id": spaceId } : {},
   }),
   rpc: (method: string, _body: unknown) => {
     throw new Error(`Unexpected ${method}`);

@@ -1,14 +1,14 @@
 import * as z from "zod";
 
 /**
- * Operator-configured menu links (RAKAZO_NAV_LINKS) that open a same-origin page inside the app.
+ * Operator-configured menu links (AUTOBOTS_NAV_LINKS) that open a same-origin page inside the app.
  * The operator's reverse proxy serves the path; Autobots only frames it.
  */
 
 /** App-owned paths a link must not frame. */
 const RESERVED_PREFIXES = ["/app", "/api", "/rpc", "/novnc", "/health"];
 
-const BASE = "http://rakazo.invalid";
+const BASE = "http://autobots.invalid";
 
 /**
  * The ways a proxy may route the path: as written (lower-cased), and percent-decoded and
@@ -57,12 +57,12 @@ export function parseNavLinks(value: string | undefined): NavLink[] {
   try {
     json = JSON.parse(value);
   } catch {
-    throw new Error("RAKAZO_NAV_LINKS must be a JSON array");
+    throw new Error("AUTOBOTS_NAV_LINKS must be a JSON array");
   }
   const parsed = NavLinksSchema.safeParse(json);
   if (!parsed.success) {
     throw new Error(
-      `Invalid RAKAZO_NAV_LINKS: ${parsed.error.issues.map((issue) => `${issue.path.join(".") || "value"}: ${issue.message}`).join("; ")}`,
+      `Invalid AUTOBOTS_NAV_LINKS: ${parsed.error.issues.map((issue) => `${issue.path.join(".") || "value"}: ${issue.message}`).join("; ")}`,
     );
   }
   return parsed.data;

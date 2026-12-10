@@ -1,12 +1,12 @@
 import type { AutobotsBotImport } from "@autobots/contracts";
 import {
   AGENT_IMPORT_MAX_PATH_LENGTH,
+  AUTOBOTS_EXPORT_MAX_BYTES,
   BOT_DESCRIPTION_MAX_LENGTH,
   BOT_NAME_MAX_LENGTH,
   isAgentImportPath,
   isEmptyBotMemory,
   MEMORY_INDEX_PATH,
-  RAKAZO_EXPORT_MAX_BYTES,
   ROUTINE_NAME_MAX_LENGTH,
 } from "@autobots/contracts";
 import { abortableDelay } from "../primitives/async.js";
@@ -33,7 +33,7 @@ export { readAutobotsBotExport, readAutobotsBotImportJson } from "./autobots-exp
 type AutobotsRoutine = AutobotsBotImport["routines"][number];
 
 /** The most bots one .zip of exports is made of: more than an import takes at once. */
-export const RAKAZO_BOTS_EXPORT_MAX = 1000;
+export const AUTOBOTS_BOTS_EXPORT_MAX = 1000;
 
 /** Stays clear of every system's file name limit, with room for a number and the ending. */
 const EXPORT_NAME_MAX_BYTES = 100;
@@ -103,19 +103,19 @@ export async function readAutobotsBotArchive(
 ): Promise<AutobotsBotArchiveEntry[]> {
   const archive = openExportArchive(data, {
     ...AGENT_IMPORT_ARCHIVE_LIMITS,
-    fileBytes: RAKAZO_EXPORT_MAX_BYTES,
+    fileBytes: AUTOBOTS_EXPORT_MAX_BYTES,
     readBytes: budget.bytes,
   });
   // An export holds at most this many bots, so a .zip with more saved exports is refused before
   // any is read. Other JSON is not counted: the read budget below bounds what it can cost.
-  if (archive.paths.filter(isSavedExportName).length > RAKAZO_BOTS_EXPORT_MAX) {
+  if (archive.paths.filter(isSavedExportName).length > AUTOBOTS_BOTS_EXPORT_MAX) {
     throw new AgentImportArchiveError("too_large");
   }
   // Checked up front, so a failure while reading one file is that file's own.
   // A file refused as too large is never read, so it takes none of the budget.
   const sizes = archive.paths
     .map((path) => archive.size(path) ?? 0)
-    .filter((size) => size <= RAKAZO_EXPORT_MAX_BYTES);
+    .filter((size) => size <= AUTOBOTS_EXPORT_MAX_BYTES);
   spendAutobotsReadBudget(
     budget,
     sizes.reduce((sum, size) => sum + size, 0),
@@ -130,7 +130,7 @@ export async function readAutobotsBotArchive(
     }
     let text: string;
     try {
-      if ((archive.size(path) ?? 0) > RAKAZO_EXPORT_MAX_BYTES) {
+      if ((archive.size(path) ?? 0) > AUTOBOTS_EXPORT_MAX_BYTES) {
         throw new GrokBotExportError("too_large");
       }
       text = archive.read(path);

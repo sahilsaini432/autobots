@@ -28,7 +28,7 @@ type DialecticContent = string | null;
 
 function honchoFetch(
   chatAnswers?: Record<string, DialecticContent>,
-  workspaces = ["rakazo-space-1"],
+  workspaces = ["autobots-space-1"],
   readOnlyPeers: string[] = [],
 ) {
   const facts: Array<{
@@ -167,7 +167,7 @@ describe("HonchoMemoryProvider", () => {
     const conclusions = calls(fetchMock).find((call) => call.path.endsWith("/conclusions"));
     expect(conclusions).toEqual({
       method: "POST",
-      path: "/v3/workspaces/rakazo-space-1/conclusions",
+      path: "/v3/workspaces/autobots-space-1/conclusions",
       body: {
         conclusions: [
           {
@@ -185,8 +185,8 @@ describe("HonchoMemoryProvider", () => {
     });
     const chats = calls(fetchMock).filter((call) => call.path.endsWith("/chat"));
     expect(chats.map((call) => [call.path, call.body.target])).toEqual([
-      ["/v3/workspaces/rakazo-space-1/peers/autobots-shared/chat", undefined],
-      ["/v3/workspaces/rakazo-space-1/peers/bot-bot-1/chat", "autobots-shared"],
+      ["/v3/workspaces/autobots-space-1/peers/autobots-shared/chat", undefined],
+      ["/v3/workspaces/autobots-space-1/peers/bot-bot-1/chat", "autobots-shared"],
     ]);
     expect(recalled).toEqual({
       ok: true,
@@ -269,7 +269,7 @@ describe("HonchoMemoryProvider", () => {
   it.each([true, false])(
     "shares facts across Spaces only with an explicit shared workspace (configured: %s)",
     async (configured) => {
-      const workspaces = configured ? ["team-notes"] : ["rakazo-space-1", "rakazo-space-2"];
+      const workspaces = configured ? ["team-notes"] : ["autobots-space-1", "autobots-space-2"];
       const fetch = honchoFetch(undefined, workspaces);
       const settings: Record<string, string> = configured ? { workspaceId: "team-notes" } : {};
       const spaceA = provider(fetch, settings);
@@ -517,8 +517,8 @@ describe("prepareHonchoConnection", () => {
       settings: { reasoningLevel: "low" },
       credentials: { apiKey: "hch-test-key" },
     });
-    expect(honchoWorkspaceId(prepared.settings, "space-1")).toBe("rakazo-space-1");
-    expect(honchoWorkspaceId(prepared.settings, "space-2")).toBe("rakazo-space-2");
+    expect(honchoWorkspaceId(prepared.settings, "space-1")).toBe("autobots-space-1");
+    expect(honchoWorkspaceId(prepared.settings, "space-2")).toBe("autobots-space-2");
     expect(fetch).toHaveBeenCalledOnce();
   });
 
@@ -651,7 +651,7 @@ describe("Honcho forget", () => {
         context,
       ),
     ).resolves.toEqual({ ok: true, value: { id: "conclusion-1", expired: true, reason: "x" } });
-    expect(deletes(fetch)).toEqual(["/v3/workspaces/rakazo-space-1/conclusions/conclusion-1"]);
+    expect(deletes(fetch)).toEqual(["/v3/workspaces/autobots-space-1/conclusions/conclusion-1"]);
     expect(await memory.recall(recall, context)).toMatchObject({
       ok: true,
       value: [{ memory: "Works remotely", id: "conclusion-2" }],
@@ -670,7 +670,7 @@ describe("Honcho forget", () => {
     ).resolves.toMatchObject({ ok: true, value: { id: "conclusion-2", expired: true } });
     expect(deletes(fetch).sort()).toEqual(
       ["conclusion-1", "conclusion-2", "conclusion-3"].map(
-        (id) => `/v3/workspaces/rakazo-space-1/conclusions/${id}`,
+        (id) => `/v3/workspaces/autobots-space-1/conclusions/${id}`,
       ),
     );
     expect(await memory.recall({ ...recall, scope: "shared" }, context)).toEqual({
@@ -743,7 +743,7 @@ describe("Honcho forget", () => {
     await expect(
       memory.forget({ id: "conclusion-1", scope: "shared", botId: "bot-1" }, context),
     ).resolves.toMatchObject({ ok: true });
-    expect(deletes(fetch)).toEqual(["/v3/workspaces/rakazo-space-1/conclusions/conclusion-1"]);
+    expect(deletes(fetch)).toEqual(["/v3/workspaces/autobots-space-1/conclusions/conclusion-1"]);
   });
 
   it.each(["isolated", "shared"] as const)(
@@ -761,17 +761,17 @@ describe("Honcho forget", () => {
         error: "Honcho forget reached its deletion limit. Retry this id.",
       });
       expect(deletes(fetch)).toHaveLength(199);
-      expect(deletes(fetch)).not.toContain(`/v3/workspaces/rakazo-space-1/conclusions/${id}`);
+      expect(deletes(fetch)).not.toContain(`/v3/workspaces/autobots-space-1/conclusions/${id}`);
       await expect(memory.forget(request, context)).resolves.toMatchObject({ ok: true });
       expect(deletes(fetch)).toHaveLength(total);
       expect(new Set(deletes(fetch)).size).toBe(total);
-      expect(deletes(fetch).at(-1)).toBe(`/v3/workspaces/rakazo-space-1/conclusions/${id}`);
+      expect(deletes(fetch).at(-1)).toBe(`/v3/workspaces/autobots-space-1/conclusions/${id}`);
       expect(await memory.recall({ ...recall, scope }, context)).toEqual({ ok: true, value: [] });
     },
   );
 
   it("cannot delete a fact from another Space using its id", async () => {
-    const fetch = honchoFetch(undefined, ["rakazo-space-1", "rakazo-space-2"]);
+    const fetch = honchoFetch(undefined, ["autobots-space-1", "autobots-space-2"]);
     const memory = provider(fetch);
     await memory.save(
       { content: "Private fact", scope: "isolated", botId: "bot-1", source: { kind: "durable" } },
@@ -822,7 +822,7 @@ describe("Honcho forget", () => {
     await expect(
       memory.forget({ id: "conclusion-1", scope: "isolated", botId: "bot-1" }, context),
     ).resolves.toMatchObject({ ok: true });
-    expect(deletes(fetch)).toEqual(["/v3/workspaces/rakazo-space-1/conclusions/conclusion-1"]);
+    expect(deletes(fetch)).toEqual(["/v3/workspaces/autobots-space-1/conclusions/conclusion-1"]);
   });
 
   it.each([

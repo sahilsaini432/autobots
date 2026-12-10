@@ -40,18 +40,18 @@ whatever this setting says. Details and the threat model are in
 be read, by you or by anyone else. `install-images.sh` says so once, when it generates the key:
 
 ```text
-Back up ENCRYPTION_KEY from /path/to/rakazo/.env. Encrypted content cannot be recovered without it.
+Back up ENCRYPTION_KEY from /path/to/autobots/.env. Encrypted content cannot be recovered without it.
 ```
 
 It never prints the key. Store a copy somewhere other than the server and its backups.
 
 **The switch.** `CONTENT_ENCRYPTION=on|off` in `.env`:
 
-| Install                                                                     | Unset means                                      |
-| --------------------------------------------------------------------------- | ------------------------------------------------ |
-| Compose files, published images, Railway                                    | `on`                                             |
-| Desktop app, **This computer**                                              | `off` (the computer's disk encryption covers it) |
-| Source checkout with `NODE_ENV=development` or `RAKAZO_ALLOW_DEV_SECRETS=1` | `off`                                            |
+| Install                                                                       | Unset means                                      |
+| ----------------------------------------------------------------------------- | ------------------------------------------------ |
+| Compose files, published images, Railway                                      | `on`                                             |
+| Desktop app, **This computer**                                                | `off` (the computer's disk encryption covers it) |
+| Source checkout with `NODE_ENV=development` or `AUTOBOTS_ALLOW_DEV_SECRETS=1` | `off`                                            |
 
 With `off`, new content and files are stored readable, so you can query your own database
 directly and a lost key cannot lose them. Content encrypted earlier still reads with the key, so
@@ -74,7 +74,7 @@ documents and revisions as JSON lines. It reads the whole database by default; n
 
 ```bash
 docker compose -f docker-compose.images.yml exec -T api \
-  pnpm -s --filter @autobots/api content-encryption export --bot <bot id> > rakazo-export.jsonl
+  pnpm -s --filter @autobots/api content-encryption export --bot <bot id> > autobots-export.jsonl
 ```
 
 The export is plaintext: store it like the database itself. Files are not included; use
@@ -92,7 +92,7 @@ The same connection also stores new artifacts; see [shared storage migration](#s
 for migrating existing files and push registrations.
 
 ```env
-OBJECT_STORAGE_BUCKET=rakazo-homes
+OBJECT_STORAGE_BUCKET=autobots-homes
 OBJECT_STORAGE_ENDPOINT=https://storage.example.com
 OBJECT_STORAGE_REGION=us-east-1
 OBJECT_STORAGE_ACCESS_KEY_ID=replace-me
@@ -116,7 +116,7 @@ advice below, use the account's blob versioning and lifecycle management.
 
 ```env
 OBJECT_STORAGE_PROTOCOL=azure-blob
-OBJECT_STORAGE_BUCKET=rakazo-homes
+OBJECT_STORAGE_BUCKET=autobots-homes
 OBJECT_STORAGE_ACCESS_KEY_ID=mystorageaccount
 OBJECT_STORAGE_SECRET_ACCESS_KEY=replace-me
 ```
@@ -135,7 +135,7 @@ meaning — the storage account name — for every kind, and each kind adds its 
 
 ```env
 OBJECT_STORAGE_PROTOCOL=azure-blob
-OBJECT_STORAGE_BUCKET=rakazo-homes
+OBJECT_STORAGE_BUCKET=autobots-homes
 OBJECT_STORAGE_ACCESS_KEY_ID=mystorageaccount
 OBJECT_STORAGE_AUTH=client-secret
 OBJECT_STORAGE_TENANT=00000000-0000-0000-0000-000000000000
@@ -194,7 +194,7 @@ The worker also logs `computer.sleep_deferred` with reason `too_large` or `too_m
 leave out rebuildable caches, dependencies (`node_modules` and `.venv`), build output (`.next`
 and `.turbo`), logs and core dump files. These files stay on the running computer but are absent
 on a fresh restore.
-Docker, Kubernetes and Railway put tool caches under `/tmp/rakazo-cache`, outside the saved home.
+Docker, Kubernetes and Railway put tool caches under `/tmp/autobots-cache`, outside the saved home.
 Staging left by a killed process is removed at startup and by the worker within minutes.
 
 `WORKSPACE_SAVE_MAX_GB` sets the size limit in GiB. It defaults to `5` and accepts a positive

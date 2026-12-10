@@ -126,7 +126,7 @@ async function world(options: WorldOptions = {}) {
     code: CODE,
   });
   closers.push(provider.close);
-  vi.stubEnv("RAKAZO_CREDENTIAL_PROVIDER_ORIGINS", `${provider.origin}@${USER}`);
+  vi.stubEnv("AUTOBOTS_CREDENTIAL_PROVIDER_ORIGINS", `${provider.origin}@${USER}`);
   const store = { prisma: db.prisma, secretStore };
   await createConnection(
     store,
@@ -554,7 +554,7 @@ describe("a vault whose values are under its own key", () => {
 
   it("reads no vault value before the gate where the deployment names no provider", async () => {
     const w = await sealedWorld();
-    vi.stubEnv("RAKAZO_CREDENTIAL_PROVIDER_ORIGINS", "");
+    vi.stubEnv("AUTOBOTS_CREDENTIAL_PROVIDER_ORIGINS", "");
     const findUnique = vi.mocked(w.db.prisma.vaultCredential.findUnique);
     findUnique.mockClear();
     expect((await prepare(w, { actions: signIn() })).refusal).toBeUndefined();
@@ -566,7 +566,7 @@ describe("the fill", () => {
   let sink: ReturnType<typeof createTestSink>;
   beforeEach(() => {
     sink = createTestSink();
-    installLogger(createLogger({ service: "rakazo-worker", sinks: [sink] }));
+    installLogger(createLogger({ service: "autobots-worker", sinks: [sink] }));
   });
 
   it("types the provider's fields without asking, hidden from the model and the logs", async () => {
@@ -671,7 +671,7 @@ describe("the fill", () => {
       PROVIDER_FILL_FAILED,
     );
     const removed = await world();
-    const unlist = () => vi.stubEnv("RAKAZO_CREDENTIAL_PROVIDER_ORIGINS", "");
+    const unlist = () => vi.stubEnv("AUTOBOTS_CREDENTIAL_PROVIDER_ORIGINS", "");
     expect(seen((await signInCall(removed, signIn(), unlist)).result)).toContain(
       PROVIDER_FILL_FAILED,
     );
@@ -693,7 +693,7 @@ describe("review fixes", () => {
   let sink: ReturnType<typeof createTestSink>;
   beforeEach(() => {
     sink = createTestSink();
-    installLogger(createLogger({ service: "rakazo-worker", sinks: [sink] }));
+    installLogger(createLogger({ service: "autobots-worker", sinks: [sink] }));
   });
   const events = () =>
     sink.events.filter((event) => JSON.stringify(event).includes("credential_provider_fill"));
@@ -761,7 +761,7 @@ describe("a provider login's authenticator code", () => {
   let sink: ReturnType<typeof createTestSink>;
   beforeEach(() => {
     sink = createTestSink();
-    installLogger(createLogger({ service: "rakazo-worker", sinks: [sink] }));
+    installLogger(createLogger({ service: "autobots-worker", sinks: [sink] }));
   });
 
   const withCode = (name = "bank") => [

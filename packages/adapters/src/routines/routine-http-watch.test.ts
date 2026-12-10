@@ -208,7 +208,7 @@ describe("HTTP watch transport diagnostics", () => {
   let sink: ReturnType<typeof createTestSink>;
   beforeEach(() => {
     sink = createTestSink();
-    installLogger(createLogger({ service: "rakazo-worker", sinks: [sink] }));
+    installLogger(createLogger({ service: "autobots-worker", sinks: [sink] }));
   });
 
   it.each([

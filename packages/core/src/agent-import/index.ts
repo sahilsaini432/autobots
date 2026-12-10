@@ -8,8 +8,8 @@ import {
   AGENT_IMPORT_MAX_FILE_LENGTH,
   AGENT_IMPORT_MAX_FILES,
   AGENT_IMPORT_MAX_TOTAL_LENGTH,
+  AUTOBOTS_BOT_EXPORT_PATH,
   GROK_BOT_EXPORT_PATH,
-  RAKAZO_BOT_EXPORT_PATH,
 } from "@autobots/contracts";
 import { AgentImportArchiveError } from "./archive.js";
 import { parseAutobotsBot, readAutobotsBotImportJson } from "./autobots-bot.js";
@@ -52,10 +52,10 @@ export type { AgentImportAssistant } from "./assistants.js";
 export { AGENT_IMPORT_ASSISTANTS } from "./assistants.js";
 export type { AutobotsBotArchiveEntry } from "./autobots-bot.js";
 export {
+  AUTOBOTS_BOTS_EXPORT_MAX,
   autobotsBotExportPaths,
   autobotsRoutineName,
   autobotsRoutineSchedulable,
-  RAKAZO_BOTS_EXPORT_MAX,
   readAutobotsBotArchive,
   readAutobotsBotExport,
   readAutobotsBotImportJson,
@@ -246,7 +246,7 @@ export function readAgentImportFolder(
   files: AgentImportFile[],
   options: { includeSecrets: boolean },
 ): {
-  source: Exclude<AgentImportSource, "document" | "template" | "grok_bot" | "rakazo">;
+  source: Exclude<AgentImportSource, "document" | "template" | "grok_bot" | "autobots">;
   root: string;
   files: Map<string, string>;
 } | null {
@@ -363,10 +363,10 @@ export function parseAgentImport(
       return { error: AGENT_IMPORT_NOT_FOUND };
     return plan("grok_bot", parsed);
   }
-  if (only?.path === RAKAZO_BOT_EXPORT_PATH) {
+  if (only?.path === AUTOBOTS_BOT_EXPORT_PATH) {
     const exported = readAutobotsBotImportJson(only.content);
     return exported
-      ? plan("rakazo", parseAutobotsBot(exported))
+      ? plan("autobots", parseAutobotsBot(exported))
       : { error: AGENT_IMPORT_NOT_FOUND };
   }
   // A known agent file (SOUL.md, MEMORY.md, memories/…) is read as one even when its text
@@ -421,7 +421,7 @@ function plan(source: AgentImportSource, parsed: AgentImportParse): AgentImportP
 function detectSource(
   paths: Set<string>,
   root: string,
-): Exclude<AgentImportSource, "document" | "template" | "grok_bot" | "rakazo"> | null {
+): Exclude<AgentImportSource, "document" | "template" | "grok_bot" | "autobots"> | null {
   const has = (path: string) => paths.has(path);
   if (
     root === ".hermes" ||
@@ -440,7 +440,7 @@ export function importedInstructions(
   source: AgentImportSource,
   items: readonly Pick<AgentImportInstruction, "title" | "content" | "role">[],
 ): string {
-  return source === "rakazo"
+  return source === "autobots"
     ? items.map((item) => item.content).join("")
     : combineImportedInstructions(items);
 }

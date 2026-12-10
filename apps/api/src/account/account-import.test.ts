@@ -70,7 +70,7 @@ class RecordingSink implements ArchiveSink {
 
 /** A fresh directory for one test's spool files, removed afterwards. */
 async function spoolDir(): Promise<string> {
-  return mkdtemp(join(tmpdir(), "rakazo-account-import-test-"));
+  return mkdtemp(join(tmpdir(), "autobots-account-import-test-"));
 }
 
 /** Rewrites an archive's central directory with its records in reverse order. */

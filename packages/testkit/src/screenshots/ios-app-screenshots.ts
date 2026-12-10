@@ -31,7 +31,7 @@ interface SectionResult {
 const LOCAL_API_PORT = 3110;
 // Debug builds load JavaScript from this port unless told otherwise.
 const DEFAULT_METRO_PORT = 8081;
-const APP_ID = "com.rakazo.app";
+const APP_ID = "io.github.sahilsaini432.autobots";
 // The local API names this as the web origin, which computer screens load through, as in production.
 const SCREEN_RELAY_PORT = 5180;
 const LOCAL_PASSWORD = "ios-screenshot-password-1234";
@@ -103,23 +103,23 @@ async function main() {
       outDir,
       databaseUrl,
       env: {
-        RAKAZO_SCREENSHOT_EMAIL: email,
-        RAKAZO_SCREENSHOT_EMPTY_EMAIL: emptyEmail,
-        RAKAZO_SCREENSHOT_FREE_EMAIL: freeEmail,
-        RAKAZO_SCREENSHOT_PASSWORD: password,
-        RAKAZO_SCREENSHOT_BOT_ID: fixture.botId,
-        RAKAZO_SCREENSHOT_PEER_BOT_ID: fixture.peerBotId,
-        RAKAZO_SCREENSHOT_GROUP_ID: fixture.groupId,
-        RAKAZO_SCREENSHOT_ROUTINE_ID: fixture.routineId,
-        RAKAZO_SCREENSHOT_ARTIFACT_ID: fixture.artifactId,
-        RAKAZO_SCREENSHOT_MARKDOWN_ID: fixture.markdownId,
-        RAKAZO_SCREENSHOT_IMAGE_ID: fixture.imageId,
-        RAKAZO_SCREENSHOT_PDF_ID: fixture.pdfId,
-        RAKAZO_SCREENSHOT_ARCHIVE_ID: fixture.archiveId,
-        RAKAZO_SCREENSHOT_VIDEO_ID: fixture.videoId,
-        RAKAZO_SCREENSHOT_TEAM_SPACE_ID: fixture.teamSpaceId,
-        RAKAZO_SCREENSHOT_CONVERSATION_ID: fixture.conversationId,
-        RAKAZO_SCREENSHOT_CARDS_BOT_ID: fixture.cardsBotId,
+        AUTOBOTS_SCREENSHOT_EMAIL: email,
+        AUTOBOTS_SCREENSHOT_EMPTY_EMAIL: emptyEmail,
+        AUTOBOTS_SCREENSHOT_FREE_EMAIL: freeEmail,
+        AUTOBOTS_SCREENSHOT_PASSWORD: password,
+        AUTOBOTS_SCREENSHOT_BOT_ID: fixture.botId,
+        AUTOBOTS_SCREENSHOT_PEER_BOT_ID: fixture.peerBotId,
+        AUTOBOTS_SCREENSHOT_GROUP_ID: fixture.groupId,
+        AUTOBOTS_SCREENSHOT_ROUTINE_ID: fixture.routineId,
+        AUTOBOTS_SCREENSHOT_ARTIFACT_ID: fixture.artifactId,
+        AUTOBOTS_SCREENSHOT_MARKDOWN_ID: fixture.markdownId,
+        AUTOBOTS_SCREENSHOT_IMAGE_ID: fixture.imageId,
+        AUTOBOTS_SCREENSHOT_PDF_ID: fixture.pdfId,
+        AUTOBOTS_SCREENSHOT_ARCHIVE_ID: fixture.archiveId,
+        AUTOBOTS_SCREENSHOT_VIDEO_ID: fixture.videoId,
+        AUTOBOTS_SCREENSHOT_TEAM_SPACE_ID: fixture.teamSpaceId,
+        AUTOBOTS_SCREENSHOT_CONVERSATION_ID: fixture.conversationId,
+        AUTOBOTS_SCREENSHOT_CARDS_BOT_ID: fixture.cardsBotId,
       },
       botId: fixture.botId,
     });
@@ -353,7 +353,7 @@ function startScreenRelay(apiUrl: string, outDir: string) {
     env: {
       API_PROXY_TARGET: apiUrl,
       WEB_PORT: String(SCREEN_RELAY_PORT),
-      RAKAZO_DEV_HOST: "127.0.0.1",
+      AUTOBOTS_DEV_HOST: "127.0.0.1",
       SCREEN_PROXY_SECRET: process.env.SCREEN_PROXY_SECRET ?? "",
       BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET ?? "",
     },

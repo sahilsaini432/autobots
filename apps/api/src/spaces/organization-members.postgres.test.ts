@@ -199,7 +199,7 @@ describePostgres("organization members and invitations (PostgreSQL)", () => {
         invitationRecipientKey: "fake-recipient-key",
         sandboxProvider: "fake",
       },
-      dataDir: "/tmp/rakazo-organization-members-test",
+      dataDir: "/tmp/autobots-organization-members-test",
     } as unknown as RouterDeps;
     handler = new RPCHandler(createRouter(deps), {
       clientInterceptors: [

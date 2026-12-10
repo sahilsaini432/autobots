@@ -5,7 +5,7 @@ import { expect, it } from "vitest";
 import { configPath, loadConfig, saveConfig } from "./config.js";
 
 it("saves the key readable by this user only, even over an open file", async () => {
-  const base = await mkdtemp(path.join(tmpdir(), "rakazo-cli-"));
+  const base = await mkdtemp(path.join(tmpdir(), "autobots-cli-"));
   const env = { XDG_CONFIG_HOME: base };
   try {
     const file = configPath(env);
@@ -21,11 +21,11 @@ it("saves the key readable by this user only, even over an open file", async () 
 });
 
 it("uses the environment alone, whatever the saved file holds", async () => {
-  const base = await mkdtemp(path.join(tmpdir(), "rakazo-cli-"));
+  const base = await mkdtemp(path.join(tmpdir(), "autobots-cli-"));
   const env = {
     XDG_CONFIG_HOME: base,
-    RAKAZO_URL: "https://autobots.example.test/",
-    RAKAZO_API_KEY: "rkz_env",
+    AUTOBOTS_URL: "https://autobots.example.test/",
+    AUTOBOTS_API_KEY: "rkz_env",
   };
   try {
     await mkdir(path.dirname(configPath(env)));
@@ -37,17 +37,17 @@ it("uses the environment alone, whatever the saved file holds", async () => {
 });
 
 it("never sends a saved key to a server only the environment names", async () => {
-  const base = await mkdtemp(path.join(tmpdir(), "rakazo-cli-"));
+  const base = await mkdtemp(path.join(tmpdir(), "autobots-cli-"));
   try {
     await saveConfig(
       { url: "https://autobots.example.test", key: "rkz_saved" },
       { XDG_CONFIG_HOME: base },
     );
     expect(
-      await loadConfig({ XDG_CONFIG_HOME: base, RAKAZO_URL: "https://other.example.test" }),
+      await loadConfig({ XDG_CONFIG_HOME: base, AUTOBOTS_URL: "https://other.example.test" }),
     ).toBeNull();
     expect(
-      await loadConfig({ XDG_CONFIG_HOME: base, RAKAZO_URL: "https://autobots.example.test/" }),
+      await loadConfig({ XDG_CONFIG_HOME: base, AUTOBOTS_URL: "https://autobots.example.test/" }),
     ).toEqual({ url: "https://autobots.example.test", key: "rkz_saved" });
   } finally {
     await rm(base, { recursive: true, force: true });

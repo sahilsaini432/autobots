@@ -24,7 +24,7 @@ vi.mock("../api/network-cache", () => ({ clearNetworkCache: vi.fn() }));
 
 const OLD = "https://old.example.test";
 const NEW = "https://new.example.test";
-const SESSION_KEY = "rakazo.session_token";
+const SESSION_KEY = "autobots.session_token";
 const WRITE = "spaceSettings/setOverride";
 
 const onSaved = vi.fn();
@@ -65,7 +65,7 @@ beforeEach(async () => {
       requests.push({
         url: String(input),
         authorization: headers.get("authorization"),
-        space: headers.get("x-rakazo-space-id"),
+        space: headers.get("x-autobots-space-id"),
       });
       return jsonResponse({ json: [] });
     }),

@@ -1,4 +1,4 @@
-appId: com.rakazo.app
+appId: io.github.sahilsaini432.autobots
 ---
 # A cold API 34 emulator can show a launcher ANR over the healthy app, and a relaunch
 # after clearState can take Maestro about half a minute to bring the app back.
@@ -16,9 +16,9 @@ appId: com.rakazo.app
 - tapOn: "Sign in"
 - runFlow: server.yaml
 - tapOn: "Email"
-- inputText: ${RAKAZO_SCREENSHOT_EMAIL}
+- inputText: ${AUTOBOTS_SCREENSHOT_EMAIL}
 - tapOn: "Password"
-- inputText: ${RAKAZO_SCREENSHOT_PASSWORD}
+- inputText: ${AUTOBOTS_SCREENSHOT_PASSWORD}
 - hideKeyboard
 - tapOn: "Sign in"
 - extendedWaitUntil:

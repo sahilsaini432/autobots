@@ -22,7 +22,7 @@ import { useState } from "react";
 import { useTicketPriorityLabels } from "./ticket-priority";
 import { useTicketStatusLabels } from "./ticket-status";
 
-const TICKET_DRAG_TYPE = "application/x-rakazo-ticket";
+const TICKET_DRAG_TYPE = "application/x-autobots-ticket";
 
 const badgeColors = {
   success: { surface: "bg-success/10", dot: "bg-success" },

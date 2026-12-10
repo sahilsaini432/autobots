@@ -72,7 +72,10 @@ describe("Kubernetes pod create requests", () => {
       expect(outcome).toBe("pending");
       expect(readNamespacedPod).toHaveBeenCalledTimes(2);
       const name = createNamespacedPod.mock.calls[0]?.[0].body.metadata.name;
-      expect(readNamespacedPod.mock.calls[1]?.[0]).toEqual({ name, namespace: "rakazo-sandboxes" });
+      expect(readNamespacedPod.mock.calls[1]?.[0]).toEqual({
+        name,
+        namespace: "autobots-sandboxes",
+      });
       expect(deleteNamespacedPod.mock.calls[0]?.[0]).toMatchObject({ name });
       expect((await sdkSignal(readNamespacedPod.mock.calls[1]?.[1])).aborted).toBe(false);
       expect((await sdkSignal(deleteNamespacedPod.mock.calls[0]?.[1])).aborted).toBe(false);
@@ -96,7 +99,7 @@ describe("Kubernetes pod create requests", () => {
         readNamespacedPod.mockReturnValue(deferred<V1Pod>().promise);
       else
         readNamespacedPod.mockResolvedValue({
-          metadata: { labels: state === "other bot" ? { "rakazo-bot-id": "bot-b" } : {} },
+          metadata: { labels: state === "other bot" ? { "autobots-bot-id": "bot-b" } : {} },
         });
       const result = providerFor({
         createNamespacedPod,

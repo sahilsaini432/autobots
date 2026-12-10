@@ -50,7 +50,7 @@ import { contentHash, turnText } from "./acp-turn.js";
 import { unknownToolText } from "./acp-turn.prompt.js";
 
 /** The MCP server name the CLI sees Autobots's tools under. */
-export const ACP_TOOL_SERVER = "rakazo";
+export const ACP_TOOL_SERVER = "autobots";
 
 /**
  * A CLI-run bot has one model, the CLI's, so there is no separate computer mode to switch into:
@@ -70,7 +70,7 @@ const MAX_REMEMBERED_REPLIES = 200;
 /** How long a turn that ends early waits for the CLI to settle its cancelled prompt. */
 const CANCEL_GRACE_MS = 3_000;
 
-const agentFolder = privateFolder("rakazo-agent-cli", false);
+const agentFolder = privateFolder("autobots-agent-cli", false);
 
 let toolHostModels: Models | undefined;
 
@@ -190,7 +190,7 @@ async function runAcpTurn(
     createHash("sha256").update(`${descriptor.id}\0${request.botId}`).digest("hex").slice(0, 24),
   );
   await mkdir(cwd, { recursive: true, mode: 0o700 });
-  const files = await mkdtemp(join(tmpdir(), "rakazo-agent-cli-turn-"));
+  const files = await mkdtemp(join(tmpdir(), "autobots-agent-cli-turn-"));
 
   const toolBudget = toolCallBudgetFor(request.runId, 0);
   let connection: AcpConnection | undefined;

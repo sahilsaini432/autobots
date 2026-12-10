@@ -54,7 +54,7 @@ describe("native host computer transport", () => {
   let url: string;
   let computer: ComputerRef;
   beforeEach(async () => {
-    root = await realpath(await mkdtemp(path.join(tmpdir(), "rakazo-host-test-")));
+    root = await realpath(await mkdtemp(path.join(tmpdir(), "autobots-host-test-")));
     server = await startHostComputerServer({ root, token, hostname: "127.0.0.1" });
     url = `http://127.0.0.1:${server.port}`;
     client = new HostComputerSandbox(url, token);
@@ -158,11 +158,11 @@ describe("native host computer transport", () => {
           argv: [
             process.execPath,
             "-e",
-            "console.log(process.argv[1]); console.error(process.env.RAKAZO_TEST_REMOVED ?? 'unset')",
+            "console.log(process.argv[1]); console.error(process.env.AUTOBOTS_TEST_REMOVED ?? 'unset')",
             payload,
           ],
-          env: { ...nodeEnv, RAKAZO_TEST_REMOVED: "remove" },
-          unsetEnv: ["RAKAZO_TEST_REMOVED"],
+          env: { ...nodeEnv, AUTOBOTS_TEST_REMOVED: "remove" },
+          unsetEnv: ["AUTOBOTS_TEST_REMOVED"],
         },
         context,
       ),

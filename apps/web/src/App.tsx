@@ -224,7 +224,7 @@ function SessionApp() {
     return <SessionUnavailable refetch={session.refetch} />;
   }
   if (gate === "loading" && !nextHoldingAnonymous) {
-    return <PageLoading data-rakazo-app-state="session-pending" />;
+    return <PageLoading data-autobots-app-state="session-pending" />;
   }
 
   const user = session.data?.user;
@@ -232,7 +232,7 @@ function SessionApp() {
     <QueryUserProvider value={user?.id ?? null}>
       <AiDataConsentPrompt key={user?.id ?? "anonymous"} />
       <MarkdownLinkPrompt>
-        <div className="h-full" data-rakazo-app-state="ready">
+        <div className="h-full" data-autobots-app-state="ready">
           <Suspense fallback={<PageLoading />}>
             <Routes>
               <Route
@@ -549,7 +549,7 @@ function AppFailed() {
   return (
     <div
       className="grid h-full place-items-center bg-background px-6 text-center"
-      data-rakazo-app-state="failed"
+      data-autobots-app-state="failed"
     >
       <div className="flex flex-col items-center">
         <p className="text-body text-muted-foreground/80">

@@ -5,7 +5,7 @@ import { activeBotId, captureScreenshot, completeOnboarding, signup } from "../h
 test("computer maintenance shows durable background progress and failure recovery", async ({
   page,
 }, testInfo) => {
-  await page.addInitScript(() => localStorage.setItem("rakazo.uiAppearance", "dark"));
+  await page.addInitScript(() => localStorage.setItem("autobots.uiAppearance", "dark"));
   await signup(
     page,
     `computer-update-${Date.now()}@autobots.test`,

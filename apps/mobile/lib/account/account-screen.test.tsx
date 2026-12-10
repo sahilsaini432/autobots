@@ -283,7 +283,7 @@ vi.mock("../api/api", async (importOriginal) => ({
   captureApiRequestContext: async (spaceId: string | null = "space-1") => ({
     apiBase: "http://127.0.0.1:3100",
     sessionGeneration: currentSessionGeneration(),
-    headers: spaceId ? { "x-rakazo-space-id": spaceId } : {},
+    headers: spaceId ? { "x-autobots-space-id": spaceId } : {},
   }),
 }));
 vi.mock("../platform/app-foreground", () => ({ useAppForeground: () => true }));
@@ -538,7 +538,7 @@ it("saves an Original choice even when the saved style is absent", async () => {
 });
 
 it("puts the bot style back and releases it when the save fails", async () => {
-  account.me = { ...account.me, botAvatarSet: "rakazo" };
+  account.me = { ...account.me, botAvatarSet: "autobots" };
   const { screen } = await renderAccount(General);
   const { saving } = holdPreferenceSave();
   await act(async () => botStyleButton(screen, "Original").click());
@@ -586,7 +586,7 @@ async function renderAccount(Screen: () => ReactNode = Account) {
 
 it("navigates to sign-in while a silent server still owes the sign-out delivery", async () => {
   const actual = await vi.importActual<typeof ApiAuth>("../auth/api-auth");
-  const store = new Map<string, string>([["rakazo.session_token", "session-token"]]);
+  const store = new Map<string, string>([["autobots.session_token", "session-token"]]);
   vi.mocked(SecureStore.getItemAsync).mockImplementation(async (key) => store.get(key) ?? null);
   vi.mocked(SecureStore.setItemAsync).mockImplementation(async (key, value) => {
     store.set(key, value);
@@ -607,8 +607,8 @@ it("navigates to sign-in while a silent server still owes the sign-out delivery"
 
     // The screen leaves before the request timeout fires; the device is signed out.
     expect(replaceWithSignIn).toHaveBeenCalled();
-    expect(store.has("rakazo.session_token")).toBe(false);
-    expect(JSON.parse(store.get("rakazo.pending_sign_out") ?? "[]")).toHaveLength(1);
+    expect(store.has("autobots.session_token")).toBe(false);
+    expect(JSON.parse(store.get("autobots.pending_sign_out") ?? "[]")).toHaveLength(1);
 
     // The delivery still runs: it times out and the record waits for retry.
     await vi.advanceTimersByTimeAsync(8_000);
@@ -616,7 +616,7 @@ it("navigates to sign-in while a silent server still owes the sign-out delivery"
       "http://127.0.0.1:3100/api/auth/sign-out",
       expect.anything(),
     );
-    expect(JSON.parse(store.get("rakazo.pending_sign_out") ?? "[]")).toHaveLength(1);
+    expect(JSON.parse(store.get("autobots.pending_sign_out") ?? "[]")).toHaveLength(1);
   } finally {
     vi.useRealTimers();
   }

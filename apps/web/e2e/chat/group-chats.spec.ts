@@ -93,14 +93,14 @@ test("create group from + and see two bots in one transcript", async ({ page }, 
     .locator("aside")
     .first()
     .getByRole("button", { name: /^Draft team/ })
-    .locator(".rakazo-group-avatar");
+    .locator(".autobots-group-avatar");
   await expect(groupAvatar).toBeVisible();
-  await expect(groupAvatar.locator(".rakazo-organic-avatar")).toHaveCount(2);
+  await expect(groupAvatar.locator(".autobots-organic-avatar")).toHaveCount(2);
   const workingAvatar = groupAvatar.locator('[data-working="true"]');
   await expect(workingAvatar).toHaveCount(1);
-  await expect(workingAvatar.locator(".rakazo-mascot-avatar-body-working")).toHaveCSS(
+  await expect(workingAvatar.locator(".autobots-mascot-avatar-body-working")).toHaveCSS(
     "animation-name",
-    /rakazo-mascot-/,
+    /autobots-mascot-/,
   );
   await captureScreenshot(page, testInfo, "group-avatar-active");
   await page.unroute("**/rpc/groups/list");

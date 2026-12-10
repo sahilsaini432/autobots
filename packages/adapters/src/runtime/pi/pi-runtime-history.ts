@@ -37,7 +37,11 @@ export const HISTORY_FORMAT_VERSION = 5;
  * Provider, api and model stamped on replayed own replies. None matches a real model, so Pi
  * replays them as plain text from another model: no signatures or reasoning, same on every provider.
  */
-const HISTORY_ASSISTANT = { api: "rakazo-history", provider: "rakazo-history", model: "history" };
+const HISTORY_ASSISTANT = {
+  api: "autobots-history",
+  provider: "autobots-history",
+  model: "history",
+};
 const NO_USAGE = {
   input: 0,
   output: 0,

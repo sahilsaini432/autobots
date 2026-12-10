@@ -37,7 +37,7 @@ vi.mock("../settings/ai-consent", () => ({ promptAiConsent: vi.fn() }));
 const storedFiles = vi.hoisted(() => new Map<string, string>());
 vi.mock("expo-file-system", () => ({
   File: class {
-    uri = "file:///cache/rakazo-voice.mp3";
+    uri = "file:///cache/autobots-voice.mp3";
     private readonly key: string;
     constructor(...parts: string[]) {
       this.key = parts.join("/");
@@ -115,7 +115,7 @@ describe("mobile speech", () => {
       apiBase: "https://support.example",
       headers: {
         authorization: "Bearer support-token",
-        "x-rakazo-space-id": "space-support",
+        "x-autobots-space-id": "space-support",
       },
     });
     vi.mocked(rpc).mockImplementation(async (proc) => {
@@ -203,7 +203,7 @@ describe("mobile speech", () => {
       apiBase: "https://support.example",
       headers: {
         authorization: "Bearer support-token",
-        "x-rakazo-space-id": "space-support",
+        "x-autobots-space-id": "space-support",
       },
     };
     expect(rpc).toHaveBeenCalledWith(
@@ -314,7 +314,7 @@ describe("hosted voice playback controls", () => {
     );
     vi.mocked(captureApiRequestContext).mockResolvedValue({
       apiBase: "https://support.example",
-      headers: { authorization: "Bearer support-token", "x-rakazo-space-id": "space-support" },
+      headers: { authorization: "Bearer support-token", "x-autobots-space-id": "space-support" },
     });
     vi.mocked(rpc).mockImplementation(async (proc) => {
       if (proc === "aiConsent/status") return { version: "2026-09-14", recipients: [] } as never;

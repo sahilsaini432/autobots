@@ -17,7 +17,7 @@ it.skipIf(!databaseUrl).each([
   { sandboxProvider: "local-vm", nativeToken: true, expected: true },
   { sandboxProvider: "fake", nativeToken: true, expected: false },
 ])("exposes native host choice only on a managed Docker instance (%j)", async (fixture) => {
-  const dataDir = await mkdtemp(join(tmpdir(), "rakazo-host-choice-"));
+  const dataDir = await mkdtemp(join(tmpdir(), "autobots-host-choice-"));
   const email = `host-choice-${fixture.sandboxProvider}-${fixture.nativeToken}@example.test`;
   const handles = await createApp({
     databaseUrl: databaseUrl!,

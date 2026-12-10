@@ -31,7 +31,7 @@ describe("MCP server deletion", () => {
         screenProxySecret: "fake-test-secret",
         sandboxProvider: "fake",
       },
-      dataDir: "/tmp/rakazo-router-test",
+      dataDir: "/tmp/autobots-router-test",
     } as unknown as RouterDeps;
     const actor = {
       spaceId: "workspace-1",
@@ -175,7 +175,7 @@ describe("MCP prepared credential updates", () => {
         screenProxySecret: "fake-test-secret",
         sandboxProvider: "fake",
       },
-      dataDir: "/tmp/rakazo-router-test",
+      dataDir: "/tmp/autobots-router-test",
     } as unknown as RouterDeps;
     const actor = {
       spaceId: "space",
@@ -291,7 +291,7 @@ describe("MCP pre-registered OAuth client", () => {
         mcpStdioAllowedCommands: allowedCommands,
         adminEmails: ["owner@autobots.test"],
       },
-      dataDir: "/tmp/rakazo-router-test",
+      dataDir: "/tmp/autobots-router-test",
     } as unknown as RouterDeps;
     const actor = {
       spaceId: "workspace-1",
@@ -1010,7 +1010,7 @@ describe("MCP loopback endpoints", () => {
         sandboxProvider: "fake",
         mcpAllowPrivateEndpoint,
       },
-      dataDir: "/tmp/rakazo-router-test",
+      dataDir: "/tmp/autobots-router-test",
     } as unknown as RouterDeps;
     return { create, handler: appHandler(deps) };
   }

@@ -50,7 +50,7 @@ describe.skipIf(!enabled)("product history clarification eval boundary", () => {
           },
         ],
       });
-      const dataDir = await mkdtemp(path.join(tmpdir(), "rakazo-clarification-"));
+      const dataDir = await mkdtemp(path.join(tmpdir(), "autobots-clarification-"));
       try {
         const { createApp } = await import("@autobots/api/app");
         const result = await runTrial(scenario, 1, {

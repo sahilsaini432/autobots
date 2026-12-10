@@ -570,7 +570,7 @@ test("a bot's page shows in its reply, opens full screen, is shared by link and 
   page,
   browser,
 }, testInfo) => {
-  await page.addInitScript(() => localStorage.setItem("rakazo.uiAppearance", "dark"));
+  await page.addInitScript(() => localStorage.setItem("autobots.uiAppearance", "dark"));
   await page.setViewportSize({ width: 1280, height: 860 });
   await signup(page, `pages-${Date.now()}@autobots.test`, "password12", "Page Owner");
   await completeOnboarding(page);
@@ -930,7 +930,7 @@ async function closePage(page: Page) {
 test("in the macOS app a page's top row sits below the window controls and its close button clicks", async ({
   page,
 }, testInfo) => {
-  await page.addInitScript(() => localStorage.setItem("rakazo.uiAppearance", "dark"));
+  await page.addInitScript(() => localStorage.setItem("autobots.uiAppearance", "dark"));
   await page.setViewportSize({ width: 1280, height: 860 });
   await signup(page, `pages-mac-${Date.now()}@autobots.test`, "password12", "Page Owner");
   await completeOnboarding(page);
@@ -989,7 +989,7 @@ test("a page's failures, a deleted page's card, and the Library's Share, search 
 }, testInfo) => {
   // Nine saves through the bot: more than the default budget on a busy machine.
   test.setTimeout(240_000);
-  await page.addInitScript(() => localStorage.setItem("rakazo.uiAppearance", "dark"));
+  await page.addInitScript(() => localStorage.setItem("autobots.uiAppearance", "dark"));
   await page.setViewportSize({ width: 1280, height: 860 });
   await signup(page, `pages-states-${Date.now()}@autobots.test`, "password12", "Page States");
   await completeOnboarding(page);
@@ -1277,7 +1277,7 @@ test("a page's failures, a deleted page's card, and the Library's Share, search 
 test("a group's pages show in its settings, and the palette finds and opens a page", async ({
   page,
 }, testInfo) => {
-  await page.addInitScript(() => localStorage.setItem("rakazo.uiAppearance", "dark"));
+  await page.addInitScript(() => localStorage.setItem("autobots.uiAppearance", "dark"));
   await page.setViewportSize({ width: 1280, height: 860 });
   await signup(page, `pages-group-${Date.now()}@autobots.test`, "password12", "Group Pages");
   await completeOnboarding(page);

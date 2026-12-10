@@ -183,7 +183,7 @@ export function AppConnectCard({
           ? await rpc.connections.reconnectOrganization(request.input)
           : await rpc.connections.begin(request.input);
       if (started.authorizationUrl) {
-        window.open(started.authorizationUrl, "rakazo-app-connect", "popup,width=560,height=720");
+        window.open(started.authorizationUrl, "autobots-app-connect", "popup,width=560,height=720");
       }
       const result = await waitForSignIn(
         started.connectionId,

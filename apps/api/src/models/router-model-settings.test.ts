@@ -69,7 +69,7 @@ describe("model setup gate", () => {
         screenProxySecret: "fake-test-secret",
         sandboxProvider: "fake",
       },
-      dataDir: "/tmp/rakazo-router-test",
+      dataDir: "/tmp/autobots-router-test",
     } as unknown as RouterDeps;
     const actor = {
       spaceId: "workspace-1",

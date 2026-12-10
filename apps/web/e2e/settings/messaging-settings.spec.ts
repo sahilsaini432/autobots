@@ -173,7 +173,7 @@ test("messaging settings show linked chat apps, channels, connections, and team 
   // A second Space with its own bot: chat apps link to the bots of every Space.
   const work = await rpc<{ id: string }>(page, "spaces/create", { name: "Work" });
   const lead = await page.request.post("/rpc/bots/create", {
-    headers: { "x-rakazo-space-id": work.id },
+    headers: { "x-autobots-space-id": work.id },
     data: {
       json: { name: "Lead", title: "", description: "", instructions: "", notifyOnFinish: false },
     },

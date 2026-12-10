@@ -206,7 +206,7 @@ describe.skipIf(!enabled)("history retrieval through executor", () => {
         })),
       ],
     });
-    const dataDir = await mkdtemp(path.join(tmpdir(), "rakazo-history-redaction-"));
+    const dataDir = await mkdtemp(path.join(tmpdir(), "autobots-history-redaction-"));
     let stop: (() => Promise<void>) | undefined;
     try {
       const { createApp } = await import("@autobots/api/app");

@@ -113,7 +113,7 @@ function promptText(index = -1) {
 const allowed = async () => undefined;
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "rakazo-acp-test-"));
+  dir = mkdtempSync(join(tmpdir(), "autobots-acp-test-"));
   recordFile = join(dir, "record.jsonl");
 });
 
@@ -163,7 +163,7 @@ describe("acpAgentRuntime", () => {
 
   it("gives the agent Autobots's instructions and only the allowlisted environment", async () => {
     vi.stubEnv("OPENROUTER_API_KEY", "sk-fake-openrouter-key");
-    vi.stubEnv("DATABASE_URL", "postgres://user:fake-password@db.example.invalid/rakazo");
+    vi.stubEnv("DATABASE_URL", "postgres://user:fake-password@db.example.invalid/autobots");
     const runtime = acpAgentRuntime(fallback, descriptor(), { accessCheck: allowed });
 
     await collect(runtime, request());
@@ -172,7 +172,7 @@ describe("acpAgentRuntime", () => {
       argv: string[];
       env: Record<string, string>;
     };
-    expect(start.argv.slice(1)).toEqual(["You are Pip.", "rakazo"]);
+    expect(start.argv.slice(1)).toEqual(["You are Pip.", "autobots"]);
     expect(start.env.PATH).toBe(process.env.PATH);
     expect(start.env.OPENROUTER_API_KEY).toBeUndefined();
     expect(start.env.DATABASE_URL).toBeUndefined();
@@ -459,7 +459,7 @@ describe("acpAgentRuntime", () => {
     await collect(runtime, request({ threadId }));
     await collect(runtime, request({ threadId, prompt: "again" }));
 
-    const meta = { fake: { instructions: "You are Pip.", toolServer: "rakazo" } };
+    const meta = { fake: { instructions: "You are Pip.", toolServer: "autobots" } };
     expect(requests("session/new")[0]?.params).toMatchObject({ _meta: meta });
     expect(requests("session/resume")[0]?.params).toMatchObject({ _meta: meta });
   });
@@ -493,9 +493,13 @@ describe("acpAgentRuntime", () => {
   });
 
   it("says when the agent CLI is not installed", async () => {
-    const runtime = acpAgentRuntime(fallback, descriptor({ command: "rakazo-no-such-agent-cli" }), {
-      accessCheck: allowed,
-    });
+    const runtime = acpAgentRuntime(
+      fallback,
+      descriptor({ command: "autobots-no-such-agent-cli" }),
+      {
+        accessCheck: allowed,
+      },
+    );
 
     const { error } = await collect(runtime, request());
 

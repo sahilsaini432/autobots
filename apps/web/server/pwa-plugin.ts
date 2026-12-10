@@ -6,8 +6,8 @@ import { CACHE_PREFIX } from "../src/pwa/service-worker.js";
 
 const SERVICE_WORKER_FILE = "sw.js";
 const MANIFEST_FILE = "site.webmanifest";
-const PRECACHE_PLACEHOLDER = "__RAKAZO_SW_PRECACHE__";
-const CACHE_PLACEHOLDER = "__RAKAZO_SW_CACHE__";
+const PRECACHE_PLACEHOLDER = "__AUTOBOTS_SW_PRECACHE__";
+const CACHE_PLACEHOLDER = "__AUTOBOTS_SW_CACHE__";
 
 export function webManifest() {
   const icons = [192, 512].map((size) => ({
@@ -78,7 +78,7 @@ export function autobotsPwa(buildId: string): Plugin[] {
   const manifest = () => JSON.stringify(webManifest(), null, 2);
   return [
     {
-      name: "rakazo-pwa-manifest",
+      name: "autobots-pwa-manifest",
       configureServer(server) {
         server.middlewares.use((req, res, next) => {
           if (req.url?.split("?", 1)[0] !== `/${MANIFEST_FILE}`) {
@@ -91,7 +91,7 @@ export function autobotsPwa(buildId: string): Plugin[] {
       },
     },
     {
-      name: "rakazo-pwa-service-worker",
+      name: "autobots-pwa-service-worker",
       apply: "build",
       enforce: "post",
       buildStart() {

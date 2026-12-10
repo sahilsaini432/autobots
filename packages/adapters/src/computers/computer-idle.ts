@@ -68,8 +68,8 @@ type SleepHold =
   | "coding_agent"
   | "suspension_claim_unavailable"
   | "suspension_claim_changed";
-const BACKGROUND_WORK_MARKER_PREFIX = "/tmp/rakazo-background-";
-const BACKGROUND_WORK_IDLE_SENTINEL = "rakazo-background-idle";
+const BACKGROUND_WORK_MARKER_PREFIX = "/tmp/autobots-background-";
+const BACKGROUND_WORK_IDLE_SENTINEL = "autobots-background-idle";
 
 export const BACKGROUND_WORK_LAUNCH = [
   `marker="${BACKGROUND_WORK_MARKER_PREFIX}$1-$2-$3"`,
@@ -169,7 +169,7 @@ export const CANCEL_COMPUTER_RUN_WORK = [
   "  fi",
   "  exit 0",
   'elif [ "$(uname -s 2>/dev/null)" = "Darwin" ] && command -v lsof >/dev/null 2>&1; then',
-  `  pkill -TERM -f "rakazo-background-launch $computerId $runId " 2>/dev/null || true`,
+  `  pkill -TERM -f "autobots-background-launch $computerId $runId " 2>/dev/null || true`,
   '  for marker in "$prefix"*; do',
   '    [ -e "$marker" ] || continue',
   '    for pid in $(lsof -t -- "$marker" 2>/dev/null); do',
@@ -180,7 +180,7 @@ export const CANCEL_COMPUTER_RUN_WORK = [
   "  exit 0",
   "fi",
   "sleep 0.2",
-  `pkill -KILL -f "rakazo-background-launch $computerId $runId " 2>/dev/null || true`,
+  `pkill -KILL -f "autobots-background-launch $computerId $runId " 2>/dev/null || true`,
   'if [ "$(uname -s 2>/dev/null)" = "Darwin" ] && command -v lsof >/dev/null 2>&1; then',
   '  for marker in "$prefix"*; do',
   '    [ -e "$marker" ] || continue',
@@ -229,7 +229,7 @@ export const CANCEL_PRIMARY_BROWSER_WORK = [
 ].join("; ");
 
 export function cancelComputerRunWorkArgv(computerId: string, runId: string): string[] {
-  return ["bash", "-c", CANCEL_COMPUTER_RUN_WORK, "rakazo-cancel-run-work", computerId, runId];
+  return ["bash", "-c", CANCEL_COMPUTER_RUN_WORK, "autobots-cancel-run-work", computerId, runId];
 }
 
 export async function cancelComputerRunWork(
@@ -1107,7 +1107,7 @@ export async function probeBackgroundWork(
   for await (const event of sandbox.execute(
     computer,
     {
-      argv: ["bash", "-c", BACKGROUND_WORK_PROBE, "rakazo-background-probe", computerId],
+      argv: ["bash", "-c", BACKGROUND_WORK_PROBE, "autobots-background-probe", computerId],
       timeoutMs: 10_000,
     },
     context,

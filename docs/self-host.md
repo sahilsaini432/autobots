@@ -10,7 +10,7 @@ English | [简体中文](./zh-CN/self-host.md)
 ## What you need
 
 - A server with 2 vCPUs and 4 GB of RAM. Autobots itself uses about 1 GB; each running bot computer
-  can use up to 2 GB (`RAKAZO_COMPUTER_MEMORY`), so add memory for several busy bots or use a
+  can use up to 2 GB (`AUTOBOTS_COMPUTER_MEMORY`), so add memory for several busy bots or use a
   remote computer provider.
 - Docker Engine 26 or newer with the Compose plugin, curl and OpenSSL. On Linux, running the
   installer as root installs Docker for you. Nothing else is needed for the published images.
@@ -20,12 +20,12 @@ English | [简体中文](./zh-CN/self-host.md)
 
 ## Published images (no checkout)
 
-Pull Postgres and `ghcr.io/elie222/rakazo/app` into any empty folder. No clone or image build.
+Pull Postgres and `ghcr.io/sahilsaini432/autobots/app` into any empty folder. No clone or image build.
 Requires Docker Engine 26+ (API 1.45+ for bot home volume subpaths), the Compose plugin, curl, and OpenSSL.
 
 ```bash
-mkdir -p rakazo && cd rakazo &&
-curl -fsSLO https://raw.githubusercontent.com/elie222/rakazo/main/infra/compose/install-images.sh &&
+mkdir -p autobots && cd autobots &&
+curl -fsSLO https://raw.githubusercontent.com/sahilsaini432/autobots/main/infra/compose/install-images.sh &&
 bash install-images.sh
 ```
 
@@ -35,11 +35,11 @@ the installer secret list, non-reuse rules, and recovery, see
 [Self-host secrets checklist](./self-host-secrets.md). To customize the public URL, image tag, or
 optional providers before startup, run `bash install-images.sh --prepare-only`, edit `.env`, then
 run `bash install-images.sh`. Flags may be combined in either order: `--prepare-only`, `--local`.
-When `RAKAZO_IMAGE_TAG` is a release such as `v0.8.0`, the installer downloads the Compose files
+When `AUTOBOTS_IMAGE_TAG` is a release such as `v0.8.0`, the installer downloads the Compose files
 from that release instead of `main`.
 
 `SANDBOX_PROVIDER` defaults to `docker`. The images Compose file runs a sandbox supervisor
-(from the app image, on the internal network only) and pulls `ghcr.io/elie222/rakazo/computer`.
+(from the app image, on the internal network only) and pulls `ghcr.io/sahilsaini432/autobots/computer`.
 Signup and local Docker computers work without an E2B account. Optional remote providers: set
 `SANDBOX_PROVIDER` to `e2b`, `novita`, `daytona`, `createos`, `boat`, or `digitalocean` and add the matching API key. The published-images
 Compose stack requires `SANDBOX_SUPERVISOR_TOKEN` for every provider; leave it empty and `compose up` fails closed.
@@ -60,11 +60,11 @@ that HTTPS URL.
 Images Compose binds web to loopback (`127.0.0.1:5173`). Terminate TLS on the host and proxy
 there. Vite preview same-origin-proxies `/api` and `/rpc`, so do not expose `:3100`. Set
 `BETTER_AUTH_URL`, `WEB_ORIGIN`, and `API_URL` to that same HTTPS origin, and set
-`RAKAZO_HOST` to its hostname (for example, `app.example.com`). Cookies and CORS follow those
+`AUTOBOTS_HOST` to its hostname (for example, `app.example.com`). Cookies and CORS follow those
 origins.
 
 To also reach the web app by other hostnames (a LAN IP or a tailnet name, for example), list
-them comma-separated in `RAKAZO_ALLOWED_HOSTS`. Vite preview rejects any other `Host` header, and
+them comma-separated in `AUTOBOTS_ALLOWED_HOSTS`. Vite preview rejects any other `Host` header, and
 the computer screen then stays blank.
 
 ```Caddyfile
@@ -84,7 +84,7 @@ Server panels that deploy a Compose file from a URL (Hostinger's Docker Manager,
 and similar) need no shell, installer or `.env`. Paste:
 
 ```text
-https://raw.githubusercontent.com/elie222/rakazo/main/infra/compose/docker-compose.standalone.yml
+https://raw.githubusercontent.com/sahilsaini432/autobots/main/infra/compose/docker-compose.standalone.yml
 ```
 
 It is the images Compose file with one addition: on first start, a one-shot `secrets` service
@@ -94,22 +94,22 @@ the secrets it uses. A value you set as an environment variable in the panel alw
 generated one, so set it before the first start or not at all: a changed database password or
 `ENCRYPTION_KEY` breaks an existing install.
 
-Set `RAKAZO_PUBLIC_URL` to the address people open, such as `https://app.example.com`, whenever
+Set `AUTOBOTS_PUBLIC_URL` to the address people open, such as `https://app.example.com`, whenever
 they reach Autobots by anything but `127.0.0.1`: it sets `BETTER_AUTH_URL`, `WEB_ORIGIN` and `API_URL`
 and allows its host, and without it the app refuses that address. Optional variables:
 
 - `OPENROUTER_API_KEY`, or add a model in the app after signup.
-- `RAKAZO_WEB_BIND`: the web port stays on `127.0.0.1:5173`, so nothing is public until you choose.
+- `AUTOBOTS_WEB_BIND`: the web port stays on `127.0.0.1:5173`, so nothing is public until you choose.
   When the panel's proxy reaches the `web` service on port 5173 over Docker's network, leave it.
-  To open the app directly at the server's address, set `RAKAZO_WEB_BIND=0.0.0.0` and
-  `RAKAZO_PUBLIC_URL=http://<server-address>:5173`. That serves sign-in over plain HTTP, so use it
+  To open the app directly at the server's address, set `AUTOBOTS_WEB_BIND=0.0.0.0` and
+  `AUTOBOTS_PUBLIC_URL=http://<server-address>:5173`. That serves sign-in over plain HTTP, so use it
   only to try Autobots and put TLS in front before real use.
 
 The `secrets` volume holds `ENCRYPTION_KEY`, so back it up with the database: encrypted content
 cannot be read without it. Removing the stack's volumes deletes both.
 
 [Admin commands](#admin-commands) run through the same start step, which reads the generated
-secrets: `docker compose exec api sh /run/rakazo-secrets/start node dist/cli/admin.js …`.
+secrets: `docker compose exec api sh /run/autobots-secrets/start node dist/cli/admin.js …`.
 
 ### Restricted networks / mirror downloads
 
@@ -118,7 +118,7 @@ If the installer, Compose downloads, or image pulls are blocked, use the
 
 ## Hosting platforms
 
-To run Autobots without managing a server, [deploy on Railway](https://railway.com/new/template/rakazo-template)
+To run Autobots without managing a server, [deploy on Railway](https://railway.com/new/template/autobots-template)
 ([setup guide](../infra/railway/README.md)) or
 [deploy to Render](https://render.com/deploy?repo=https://github.com/elie222/rakazo)
 ([setup guide](../infra/render/README.md)).
@@ -128,26 +128,26 @@ To run Autobots without managing a server, [deploy on Railway](https://railway.c
 Hosts such as DigitalOcean, Vultr, Akamai (Linode), Hetzner and Hostinger take a cloud-init
 "user data" script when you create a server. Create an Ubuntu 22.04 or newer server of the
 [size above](#what-you-need), paste [`infra/cloud-init/user-data.yaml`](../infra/cloud-init/user-data.yaml)
-into that field, and Autobots installs itself into `/opt/rakazo` on first boot with no SSH.
+into that field, and Autobots installs itself into `/opt/autobots` on first boot with no SSH.
 `/var/log/cloud-init-output.log` shows progress.
 
 Its two settings are optional. `OPENROUTER_API_KEY` gives everyone a model; user data stays readable
 from the host's metadata service, so you may prefer to connect a model in the app instead. Without
-`RAKAZO_DOMAIN`, Autobots listens only on the server's loopback: open an SSH tunnel with
+`AUTOBOTS_DOMAIN`, Autobots listens only on the server's loopback: open an SSH tunnel with
 `ssh -N -L 5173:127.0.0.1:5173 root@SERVER_IP` and browse to `http://127.0.0.1:5173`.
 
 To serve it publicly, point a domain's DNS at the server and run:
 
 ```bash
-sudo bash /opt/rakazo/setup-server.sh --domain app.example.com
+sudo bash /opt/autobots/setup-server.sh --domain app.example.com
 ```
 
 This sets the public origins in `.env`, restarts the stack and starts Caddy, which serves the
-domain with an automatic HTTPS certificate. Setting `RAKAZO_DOMAIN` in the user data does the same
+domain with an automatic HTTPS certificate. Setting `AUTOBOTS_DOMAIN` in the user data does the same
 on first boot. Signup is open, so once your account exists, close it:
 
 ```bash
-sudo bash /opt/rakazo/setup-server.sh --close-signup
+sudo bash /opt/autobots/setup-server.sh --close-signup
 ```
 
 The script is safe to rerun, and the login message repeats the next step.
@@ -162,7 +162,7 @@ The script is safe to rerun, and the login message repeats the next step.
 
 On Windows, if an older clone with `core.autocrlf=true` leaves the computer pane hung on boot (`bash\r` in sandbox logs): from a clean worktree, set `git config core.autocrlf false`, run `git add --renormalize . && git checkout -- .`, then rebuild with `pnpm sandbox:build`.
 
-Compose runs Postgres, the sandbox supervisor (Docker socket), API, worker, and a Vite preview of the web app. Bot computers are sibling containers (`rakazo/computer:local`) on separate per-bot networks; only the supervisor and screen proxy join each one. The API process does not get an unrestricted Docker socket; the supervisor owns the lifecycle.
+Compose runs Postgres, the sandbox supervisor (Docker socket), API, worker, and a Vite preview of the web app. Bot computers are sibling containers (`autobots/computer:local`) on separate per-bot networks; only the supervisor and screen proxy join each one. The API process does not get an unrestricted Docker socket; the supervisor owns the lifecycle.
 
 Postgres stays on the Compose network only (not published on the host), matching the images
 compose. Credentials come from `.env` (`POSTGRES_PASSWORD` is required). Prefer a URI-safe value
@@ -187,7 +187,7 @@ Other builds and platforms use Docker Compose and the published images (see [Pub
 
 On headless Linux hosts running the API and worker directly, install Fontconfig and a Latin font for PNG chart labels. On Debian and Ubuntu, install `fontconfig` and `fonts-dejavu-core`.
 
-For source development in WSL, keep the checkout and `data` directory in the Linux filesystem (for example, `~/rakazo`), and run `pnpm dev` as your normal user. The host-run supervisor matches bot container UID/GID to that user. If Docker Desktop container IPs are unreachable, set `SANDBOX_CONTROL_VIA_LOOPBACK=true` in `.env`; this publishes the token-protected control service on a random loopback port. Leave this unset for the Compose-hosted supervisor.
+For source development in WSL, keep the checkout and `data` directory in the Linux filesystem (for example, `~/autobots`), and run `pnpm dev` as your normal user. The host-run supervisor matches bot container UID/GID to that user. If Docker Desktop container IPs are unreachable, set `SANDBOX_CONTROL_VIA_LOOPBACK=true` in `.env`; this publishes the token-protected control service on a random loopback port. Leave this unset for the Compose-hosted supervisor.
 
 Compose bot homes mount only their own subdirectory of the application volume using Docker volume semantics. Docker's internal volume paths are never used as host bind mounts.
 

@@ -68,7 +68,7 @@ function sourceRecords(): AccountExportRecord[] {
       description: "",
       instructions: "",
       color: "#F5A03C",
-      avatarSet: "rakazo",
+      avatarSet: "autobots",
       notifyOnFinish: true,
       pinned: false,
       position: 0,
@@ -393,7 +393,7 @@ describePostgres("account import (PostgreSQL)", () => {
     db = createDb(databaseUrl!, { encryptContent: true });
     prisma = db.prisma;
     system = asSystem(prisma);
-    root = await mkdtemp(path.join(tmpdir(), "rakazo-account-import-"));
+    root = await mkdtemp(path.join(tmpdir(), "autobots-account-import-"));
     home = new LocalAgentHomeStore(root);
     const now = new Date();
     await system.user.create({

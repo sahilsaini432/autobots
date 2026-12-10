@@ -29,11 +29,11 @@ export function serverBuildOptions(entry, outfile) {
     // Stack traces need only the mappings; embedded sources would sit in every process's heap.
     sourcesContent: false,
     define: {
-      __RAKAZO_PROMPT_SOURCE_VERSION__: JSON.stringify(
+      __AUTOBOTS_PROMPT_SOURCE_VERSION__: JSON.stringify(
         promptSourceVersion(fileURLToPath(new URL("../", import.meta.url))),
       ),
-      __RAKAZO_PAGE_RUNTIME__: JSON.stringify(pageRuntime),
-      __RAKAZO_CHART_RUNTIME__: JSON.stringify(chartRuntime),
+      __AUTOBOTS_PAGE_RUNTIME__: JSON.stringify(pageRuntime),
+      __AUTOBOTS_CHART_RUNTIME__: JSON.stringify(chartRuntime),
     },
     // No "module" condition: resolve externals the way Node will.
     conditions: ["node"],

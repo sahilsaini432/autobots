@@ -107,7 +107,7 @@ vi.mock("../../api/api", () => ({
   captureApiRequestContext: async (spaceId: string | null = "space-a") => ({
     apiBase: "https://example.test",
     sessionGeneration: 0,
-    headers: spaceId ? { "x-rakazo-space-id": spaceId } : {},
+    headers: spaceId ? { "x-autobots-space-id": spaceId } : {},
   }),
 }));
 vi.mock("../../native/native", () => ({

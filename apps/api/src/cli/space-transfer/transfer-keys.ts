@@ -14,7 +14,7 @@ import type { SecretColumn } from "./transfer-tables.js";
  */
 export type DestinationKeys = { encryptionKey: string; masterKeys: string; storageMarker?: string };
 
-const KEY_CHECK = { recordId: "space-transfer:key-check", value: "rakazo-space-transfer" };
+const KEY_CHECK = { recordId: "space-transfer:key-check", value: "autobots-space-transfer" };
 const CONTENT_PREFIX = "rkz1:";
 
 export function destinationKeysFromEnv(env: NodeJS.ProcessEnv): DestinationKeys {

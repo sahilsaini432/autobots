@@ -3132,7 +3132,7 @@ describe("Pi runtime token pacer hook", () => {
   const reply = () => stream(local, message(local, [{ type: "text", text: "Done." }], "stop"));
 
   it("reserves the prompt before the call and settles it with the reported tokens", async () => {
-    vi.stubEnv("RAKAZO_LOCAL_TOKENS_PER_MINUTE", "123456");
+    vi.stubEnv("AUTOBOTS_LOCAL_TOKENS_PER_MINUTE", "123456");
     const slot = { settle: vi.fn(), release: vi.fn() };
     const acquire = vi.spyOn(sharedTokenPacer, "acquire").mockResolvedValue({ slot, waitedMs: 0 });
     providerState.stream.mockImplementation(reply);
@@ -3150,7 +3150,7 @@ describe("Pi runtime token pacer hook", () => {
     const acquire = vi.spyOn(sharedTokenPacer, "acquire");
     providerState.stream.mockImplementation(reply);
     await run(localRequest());
-    vi.stubEnv("RAKAZO_LOCAL_TOKENS_PER_MINUTE", "123456");
+    vi.stubEnv("AUTOBOTS_LOCAL_TOKENS_PER_MINUTE", "123456");
     providerState.stream.mockImplementation(() =>
       stream(primary, message(primary, [{ type: "text", text: "Done." }], "stop")),
     );
@@ -3159,7 +3159,7 @@ describe("Pi runtime token pacer hook", () => {
   });
 
   it("frees the reservation when the call fails", async () => {
-    vi.stubEnv("RAKAZO_LOCAL_TOKENS_PER_MINUTE", "123456");
+    vi.stubEnv("AUTOBOTS_LOCAL_TOKENS_PER_MINUTE", "123456");
     const slot = { settle: vi.fn(), release: vi.fn() };
     vi.spyOn(sharedTokenPacer, "acquire").mockResolvedValue({ slot, waitedMs: 0 });
     providerState.stream.mockImplementation(() =>

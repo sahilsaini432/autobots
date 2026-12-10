@@ -112,12 +112,12 @@ describe("serializeOpenAiCompatibleVoiceSecret", () => {
   });
 
   it("blocks public hosts, metadata hosts, and cleartext keys to public servers", () => {
-    vi.stubEnv("RAKAZO_OPENAI_COMPAT_ALLOW_PUBLIC", "0");
+    vi.stubEnv("AUTOBOTS_OPENAI_COMPAT_ALLOW_PUBLIC", "0");
     expect(() => serializeAsOwner({ baseUrl: "https://speech.example.com" })).toThrow(
       /Public model endpoints are disabled/,
     );
     expect(() => serializeAsOwner({ baseUrl: "http://169.254.169.254" })).toThrow(/blocked/);
-    vi.stubEnv("RAKAZO_OPENAI_COMPAT_ALLOW_PUBLIC", "1");
+    vi.stubEnv("AUTOBOTS_OPENAI_COMPAT_ALLOW_PUBLIC", "1");
     expect(() =>
       serializeAsOwner({
         baseUrl: "http://speech.example.com",
@@ -283,7 +283,7 @@ describe("serializeOpenAiCompatibleVoiceSecret", () => {
     expect(() =>
       serializeAsOwner({ baseUrl: "http://127.0.0.1:8810", sttBaseUrl: "http://169.254.169.254" }),
     ).toThrow(/blocked/);
-    vi.stubEnv("RAKAZO_OPENAI_COMPAT_ALLOW_PUBLIC", "1");
+    vi.stubEnv("AUTOBOTS_OPENAI_COMPAT_ALLOW_PUBLIC", "1");
     expect(() =>
       serializeAsOwner({
         baseUrl: "http://127.0.0.1:8810",

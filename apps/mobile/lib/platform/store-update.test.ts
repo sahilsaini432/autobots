@@ -76,7 +76,7 @@ it("does not fall back to Autobots for an unlisted custom bundle", () => {
 });
 
 it("keeps the official listing as a fallback for the original bundle", () => {
-  state.bundleId = "com.rakazo.app";
+  state.bundleId = "io.github.sahilsaini432.autobots";
   state.openURL.mockClear();
   openStoreListing();
   expect(state.openURL).toHaveBeenCalledExactlyOnceWith(

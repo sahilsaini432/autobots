@@ -292,7 +292,7 @@ describe("GraphileJobWorkerHost stop", () => {
     const writeLanded = deferred();
     run.mockResolvedValueOnce(mockRunner(() => writeLanded.promise.then(() => undefined)).runner);
     const sink = createTestSink();
-    installLogger(createLogger({ service: "rakazo-worker", sinks: [sink] }));
+    installLogger(createLogger({ service: "autobots-worker", sinks: [sink] }));
     const host = new GraphileJobWorkerHost({} as Pool, {
       concurrency: 1,
       idleStopTimeoutMs: IDLE_MS,
@@ -310,7 +310,7 @@ describe("GraphileJobWorkerHost stop", () => {
     } finally {
       writeLanded.resolve();
       await host.stop();
-      installLogger(createLogger({ service: "rakazo-worker", level: "off", sinks: [] }));
+      installLogger(createLogger({ service: "autobots-worker", level: "off", sinks: [] }));
     }
   });
 

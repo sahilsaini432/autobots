@@ -106,7 +106,7 @@ export function mountFirstAccount(
       try {
         const claim = await withLease(
           prisma,
-          "rakazo:first-account",
+          "autobots:first-account",
           { ttlMs: 30_000 },
           async (lease) => {
             const context = await auth.$context;

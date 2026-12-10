@@ -241,7 +241,7 @@ describe("current image send admission", () => {
   );
 
   it("never probes a connection the allowlist refuses", async () => {
-    vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "openrouter");
+    vi.stubEnv("AUTOBOTS_MODEL_PROVIDER_ALLOWLIST", "openrouter");
     try {
       const { tx, send } = fixture();
       tx.bot.findFirst.mockResolvedValue({

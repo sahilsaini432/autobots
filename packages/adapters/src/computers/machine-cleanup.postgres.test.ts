@@ -111,7 +111,7 @@ describePostgres("machine cleanup (PostgreSQL)", () => {
   });
 
   beforeEach(async () => {
-    dataDir = await mkdtemp(path.join(tmpdir(), "rakazo-machine-cleanup-"));
+    dataDir = await mkdtemp(path.join(tmpdir(), "autobots-machine-cleanup-"));
     sandbox = new RecordingSandbox(machineCleanupRecords(jobs));
     await prisma.computerExecutionLease.deleteMany({ where: { computerId } });
     await prisma.computer.update({

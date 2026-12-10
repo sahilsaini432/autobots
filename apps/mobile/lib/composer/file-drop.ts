@@ -22,7 +22,7 @@ type FileDropModule = {
 
 // Android drops and iOS image pastes. Absent on web and in binaries built before the module existed.
 function nativeFileDrop(): FileDropModule | null {
-  return requireOptionalNativeModule<FileDropModule>("RakazoFileDrop");
+  return requireOptionalNativeModule<FileDropModule>("AutobotsFileDrop");
 }
 
 export async function releaseDroppedFile(uri: string): Promise<void> {

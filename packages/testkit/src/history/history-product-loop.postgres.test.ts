@@ -150,7 +150,7 @@ describe.skipIf(!enabled)("product history diagnostic loop", () => {
       ],
     });
     const judge = vi.fn<EvalJudge>(async () => ({ pass: true, reason: "Offline fixture verdict" }));
-    const dataDir = await mkdtemp(path.join(tmpdir(), "rakazo-product-loop-"));
+    const dataDir = await mkdtemp(path.join(tmpdir(), "autobots-product-loop-"));
     try {
       const { createApp } = await import("@autobots/api/app");
       const result = await runTrial(scenario, 1, {

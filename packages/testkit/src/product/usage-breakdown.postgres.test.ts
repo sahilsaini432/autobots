@@ -26,7 +26,7 @@ describeBreakdown("usage.breakdown", () => {
   let dataDir = "";
 
   beforeAll(async () => {
-    dataDir = mkdtempSync(path.join(tmpdir(), "rakazo-usage-breakdown-"));
+    dataDir = mkdtempSync(path.join(tmpdir(), "autobots-usage-breakdown-"));
     const { createApp } = await import("@autobots/api/app");
     const handles = await createApp({
       databaseUrl: process.env.DATABASE_URL!,

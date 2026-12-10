@@ -57,7 +57,7 @@ export async function assertCallbackUrl(
 
 /** The key every callback secret is derived from, so no callback secret is stored. */
 export function taskCallbackRootKey(encryptionKey: string): string {
-  return createHmac("sha256", encryptionKey).update("rakazo:task-callback:v1").digest("hex");
+  return createHmac("sha256", encryptionKey).update("autobots:task-callback:v1").digest("hex");
 }
 
 /**

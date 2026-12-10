@@ -19,7 +19,7 @@ vi.mock("../../lib/api/api", () => ({
   captureApiRequestContext: async () => ({
     apiBase: "http://api.test",
     sessionGeneration: 1,
-    headers: { "x-rakazo-space-id": "space-1" },
+    headers: { "x-autobots-space-id": "space-1" },
   }),
 }));
 vi.mock("../../lib/api/session", () => ({ currentSessionGeneration: () => 1 }));

@@ -3,7 +3,7 @@ import { MESSAGING_EMAIL_SUFFIX } from "@autobots/core";
 import type { Db, Prisma } from "@autobots/db";
 import { runAsSystem } from "@autobots/db";
 
-const verificationId = "rakazo:first-account";
+const verificationId = "autobots:first-account";
 const linkLifetimeMs = 15 * 60 * 1000;
 const availabilityTtlMs = 2_000;
 

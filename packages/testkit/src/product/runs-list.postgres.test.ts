@@ -25,7 +25,7 @@ describeRunsList("runs.list activity tracker", () => {
   let dataDir = "";
 
   beforeAll(async () => {
-    dataDir = mkdtempSync(path.join(tmpdir(), "rakazo-runs-list-"));
+    dataDir = mkdtempSync(path.join(tmpdir(), "autobots-runs-list-"));
     const { createApp } = await import("@autobots/api/app");
     const handles = await createApp({
       databaseUrl: process.env.DATABASE_URL!,

@@ -68,7 +68,7 @@ describe.skipIf(!databaseAvailable)("offline Slack customer-support eval", () =>
         },
       ],
     });
-    const dataDir = await mkdtemp(path.join(tmpdir(), "rakazo-customer-eval-"));
+    const dataDir = await mkdtemp(path.join(tmpdir(), "autobots-customer-eval-"));
     try {
       const { createApp } = await import("@autobots/api/app");
       const scenario = EVAL_CASES.find((candidate) => candidate.id === "slack-customer-update")!;

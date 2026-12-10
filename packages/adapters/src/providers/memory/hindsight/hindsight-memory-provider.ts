@@ -52,7 +52,7 @@ const RECALL_MAX_TOKENS = 4_096;
 const MAX_RECALL_BANKS = 10;
 const RECALL_BANK = /^[^\s/?#%\\,]{1,256}$/;
 // Space IDs include legacy identifiers, so the whole generated namespace is reserved.
-const RESERVED_BANK = /^rakazo-/i;
+const RESERVED_BANK = /^autobots-/i;
 /** A failing extra bank is skipped this long; used only for recall. */
 const EXTRA_BANK_COOLDOWN_MS = 5 * 60_000;
 /** An extra bank still silent after this much of the recall timeout counts as failing. */
@@ -161,7 +161,7 @@ export function parseRecallBanks(value: string | undefined): string[] {
   }
   // Autobots's own banks are recalled automatically; another Space's must never be named.
   if (banks.some((bank) => RESERVED_BANK.test(bank))) {
-    throw new Error("Bank names starting with rakazo- are reserved.");
+    throw new Error("Bank names starting with autobots- are reserved.");
   }
   if (banks.length > MAX_RECALL_BANKS) throw new Error("recallBanks may list at most 10 banks");
   return banks;
@@ -282,7 +282,7 @@ function ownBank(spaceId: string, botId: string): string {
 
 /** The Space's team bank, which bots that share memory also write to and recall from. */
 function teamBank(spaceId: string): string {
-  return `rakazo-${createHash("sha256").update(spaceId).digest("hex")}`;
+  return `autobots-${createHash("sha256").update(spaceId).digest("hex")}`;
 }
 
 function writeBanks(spaceId: string, botId: string, scope: DurableMemoryScope): string[] {
@@ -292,7 +292,7 @@ function writeBanks(spaceId: string, botId: string, scope: DurableMemoryScope): 
 
 /** One appended document per conversation history. */
 function sessionId(threadId: string, generation: number, botId: string): string {
-  return `rakazo-${threadId}-${generation}-${botId}`;
+  return `autobots-${threadId}-${generation}-${botId}`;
 }
 
 /** A stable UUID v4-shaped digest, so a retried job reuses the same operation id. */
@@ -562,7 +562,7 @@ export class HindsightMemoryProvider implements SemanticMemoryProvider {
         {
           items: [item],
           async: false,
-          operation_id: operationUuid(`rakazo-save:${bank}:${context.operationId}:${fact}`),
+          operation_id: operationUuid(`autobots-save:${bank}:${context.operationId}:${fact}`),
         },
         signal,
       );
@@ -608,7 +608,7 @@ export class HindsightMemoryProvider implements SemanticMemoryProvider {
     };
     const appended = { ...item, document_id: session, update_mode: "append" };
     // A bank keeping no document text stores each turn in its own document.
-    const separate = { ...item, document_id: `rakazo-turn-${request.runId}` };
+    const separate = { ...item, document_id: `autobots-turn-${request.runId}` };
     const write = async (bank: string): Promise<StoredTurn> => {
       const key = bankKey(this.stateKey, bank);
       const store = async (stored: object, kind: string): Promise<StoredTurn> => {
@@ -622,12 +622,12 @@ export class HindsightMemoryProvider implements SemanticMemoryProvider {
         );
         return retained.ok ? { ok: true, value: operationId } : retained;
       };
-      if (banksWithoutAppend.has(key)) return store(separate, "rakazo-turn-document");
-      const stored = await store(appended, "rakazo-turn");
+      if (banksWithoutAppend.has(key)) return store(separate, "autobots-turn-document");
+      const stored = await store(appended, "autobots-turn");
       // A bank keeping no document text refuses appends with a 400; the bank is remembered only
       // once the turn fits in its own document, so another bad request never sticks.
       if (stored.ok || stored.status !== 400) return stored;
-      const separated = await store(separate, "rakazo-turn-document");
+      const separated = await store(separate, "autobots-turn-document");
       if (separated.ok) banksWithoutAppend.add(key);
       return separated;
     };

@@ -117,7 +117,7 @@ async function benchmark() {
   const reportPath =
     argument("--out") ??
     path.join(root, ".context/performance", `web-chat-${safeName(label)}.json`);
-  const temporaryRoot = await mkdtemp(path.join(os.tmpdir(), "rakazo-web-chat-performance-"));
+  const temporaryRoot = await mkdtemp(path.join(os.tmpdir(), "autobots-web-chat-performance-"));
   const database = await startBenchmarkDatabase(
     argument("--database-url") ?? process.env.PERF_DATABASE_URL,
   );
@@ -299,7 +299,7 @@ async function prepareAccount(bench: Bench, sizes: number[]): Promise<Account> {
         page,
         "bots/create",
         benchmarkBot(name),
-        spaceId ? { "x-rakazo-space-id": spaceId } : undefined,
+        spaceId ? { "x-autobots-space-id": spaceId } : undefined,
       );
       return seedBenchmarkThread(bench.prisma, created.id, name, size);
     };

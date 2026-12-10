@@ -29,7 +29,7 @@ describeIntegration("bot templates", () => {
   let dataDir = "";
 
   beforeAll(async () => {
-    dataDir = mkdtempSync(path.join(tmpdir(), "rakazo-bot-templates-"));
+    dataDir = mkdtempSync(path.join(tmpdir(), "autobots-bot-templates-"));
     const { createApp } = await import("@autobots/api/app");
     const handles = await createApp({
       databaseUrl: process.env.DATABASE_URL!,

@@ -22,7 +22,7 @@
   setTimeout(() => {
     if (!connected) report("failed");
   }, 60_000);
-  const session = window.Wuying.WebSDK.createSession("rakazo-desktop", {
+  const session = window.Wuying.WebSDK.createSession("autobots-desktop", {
     iframeId: "session",
     openType: "inline",
     resourceType: "local",

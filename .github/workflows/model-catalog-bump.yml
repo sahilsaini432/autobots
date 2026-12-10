@@ -63,7 +63,7 @@ jobs:
       - name: Typecheck and test adapters
         if: steps.changed.outputs.changed == 'true'
         env:
-          DATABASE_URL: postgres://rakazo:rakazo@127.0.0.1:5433/rakazo
+          DATABASE_URL: postgres://autobots:autobots@127.0.0.1:5433/autobots
         run: |
           pnpm db:generate
           pnpm --filter @autobots/adapters check

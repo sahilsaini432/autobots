@@ -260,7 +260,7 @@ describe("memory provider descriptors", () => {
     expect(connecting.shown("apiKey")).toMatchObject({ label: "API key", placeholder: "hch-…" });
     expect(connecting.shown("workspaceId")).toMatchObject({
       label: "Workspace",
-      placeholder: "rakazo-<space>",
+      placeholder: "autobots-<space>",
       advanced: true,
     });
     expect(connecting.shown("userPeerId")).toBeUndefined();

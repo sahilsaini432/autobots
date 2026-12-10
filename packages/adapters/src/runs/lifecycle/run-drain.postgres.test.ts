@@ -90,7 +90,7 @@ describePostgres("a stopping process and the runs it is executing (PostgreSQL)",
     prisma = db.prisma;
     system = asSystem(prisma);
     leaseSignals = new PostgresRealtimeFanout({ connectionString: url!, publisher: db.pool });
-    dataDir = await mkdtemp(join(tmpdir(), "rakazo-run-drain-"));
+    dataDir = await mkdtemp(join(tmpdir(), "autobots-run-drain-"));
     defaultModelBefore = await system.deploymentSettings.findUnique({
       where: { id: "default" },
       select: { defaultModelProvider: true, defaultModelId: true },

@@ -16,7 +16,7 @@ const appCookie = `${LOCAL_SIGNUP_COOKIE}=${localSignupKey(stackToken)}`;
 it.skipIf(!databaseUrl)(
   "the app-managed stack on this computer admits accounts only from the desktop app",
   async () => {
-    const dataDir = await mkdtemp(join(tmpdir(), "rakazo-desktop-accounts-"));
+    const dataDir = await mkdtemp(join(tmpdir(), "autobots-desktop-accounts-"));
     const handles = await createApp({
       databaseUrl: databaseUrl!,
       dataDir,

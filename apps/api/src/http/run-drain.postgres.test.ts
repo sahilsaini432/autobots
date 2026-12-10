@@ -35,7 +35,7 @@ describePostgres("an API a deploy replaces, and the chat turns it is running (Po
     vi.waitFor(assertion, { timeout: 10_000, interval: 20 });
 
   beforeAll(async () => {
-    dataDir = await mkdtemp(join(tmpdir(), "rakazo-api-run-drain-"));
+    dataDir = await mkdtemp(join(tmpdir(), "autobots-api-run-drain-"));
     db = createDb(process.env.DATABASE_URL!);
     system = asSystem(db.prisma);
     defaultModelBefore = await system.deploymentSettings.findUnique({

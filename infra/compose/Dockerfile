@@ -55,7 +55,7 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store pnpm install --frozen-lo
 COPY --chmod=755 . .
 RUN pnpm --filter @autobots/db generate
 RUN pnpm --filter @autobots/api --filter @autobots/worker build
-RUN RAKAZO_ALLOW_DEV_SECRETS=1 pnpm --filter @autobots/web build
+RUN AUTOBOTS_ALLOW_DEV_SECRETS=1 pnpm --filter @autobots/web build
 # Build and test tooling stays here; the runtime takes its dependencies from the deps stage.
 RUN find . -name node_modules -type d -prune -exec rm -rf {} + \
   && rm -rf apps/mobile docs examples
@@ -90,6 +90,6 @@ ENV GIT_SHA=$GIT_SHA
 EXPOSE 3100 5173 7091
 # The signal on which a replaced API lets its chat turns end before it exits (apps/api/src/http/drain.ts).
 # deploy-main.sh sends it only to an API whose image names one.
-LABEL org.rakazo.run-drain-signal=SIGUSR2
+LABEL org.autobots.run-drain-signal=SIGUSR2
 USER node
 CMD ["pnpm", "--filter", "@autobots/api", "start"]

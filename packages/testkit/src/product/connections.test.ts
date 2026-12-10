@@ -43,7 +43,7 @@ describeWithDatabase("Composio catalog reconciliation", () => {
   let dataDir = "";
 
   beforeAll(async () => {
-    dataDir = mkdtempSync(path.join(tmpdir(), "rakazo-connections-"));
+    dataDir = mkdtempSync(path.join(tmpdir(), "autobots-connections-"));
     const { createApp } = await import("@autobots/api/app");
     fake = new FakeComposioClient();
     composio = new ComposioConnector({ client: fake });

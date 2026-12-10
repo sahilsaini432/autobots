@@ -59,7 +59,7 @@ describe("connections.begin", () => {
         screenProxySecret: "fake-test-secret",
         sandboxProvider: "fake",
       },
-      dataDir: "/tmp/rakazo-router-test",
+      dataDir: "/tmp/autobots-router-test",
     } as unknown as RouterDeps;
     const actor = {
       spaceId: "workspace-1",
@@ -172,7 +172,7 @@ describe("connections.begin", () => {
           screenProxySecret: "fake-test-secret",
           sandboxProvider: "fake",
         },
-        dataDir: "/tmp/rakazo-router-test",
+        dataDir: "/tmp/autobots-router-test",
       } as unknown as RouterDeps),
     );
     try {
@@ -264,7 +264,7 @@ describe("connections.begin", () => {
     } as unknown as PrismaClient;
     const begin = vi.fn(async () => ({ state, authorizationUrl }));
     const sink = createTestSink();
-    installLogger(createLogger({ service: "rakazo-api", sinks: [sink] }));
+    installLogger(createLogger({ service: "autobots-api", sinks: [sink] }));
     const call = () =>
       beginConnection(
         {
@@ -745,7 +745,7 @@ describe("connections.begin", () => {
         screenProxySecret: "fake-test-secret",
         sandboxProvider: "fake",
       },
-      dataDir: "/tmp/rakazo-router-test",
+      dataDir: "/tmp/autobots-router-test",
     } as unknown as RouterDeps);
 
     const response = await handle(
@@ -1020,7 +1020,7 @@ describe("connection tool listing", () => {
 
   it("does not report a listing the client cancelled", async () => {
     const sink = createTestSink();
-    installLogger(createLogger({ service: "rakazo-api", sinks: [sink] }));
+    installLogger(createLogger({ service: "autobots-api", sinks: [sink] }));
     const controller = new AbortController();
     const listAppTools = vi.fn(async () => {
       controller.abort();

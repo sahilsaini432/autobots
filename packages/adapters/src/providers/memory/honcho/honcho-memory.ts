@@ -47,7 +47,7 @@ export const honchoMemory: MemoryProviderDefinition = {
         label: "Workspace",
         kind: "text",
         required: false,
-        placeholder: "rakazo-<space>",
+        placeholder: "autobots-<space>",
         maxLength: 512,
         checks: [RESOURCE_ID],
         advanced: true,

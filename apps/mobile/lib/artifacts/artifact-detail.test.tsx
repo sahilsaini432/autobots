@@ -53,7 +53,7 @@ vi.mock("../api/api", () => ({
   captureApiRequestContext: async () => ({
     apiBase: "https://fixture.example",
     sessionGeneration: 0,
-    headers: { "x-rakazo-space-id": "test-space" },
+    headers: { "x-autobots-space-id": "test-space" },
   }),
   rpc: (proc: string, input: { familyId?: string; artifactId?: string }) => {
     if (proc === "artifacts/listVersions") return state.listVersions(input.familyId);

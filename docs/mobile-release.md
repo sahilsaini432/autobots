@@ -17,17 +17,17 @@ your own branded build, use your own Expo and store accounts.
 4. Keep store application IDs, team IDs, signing credentials, API keys, and
    review-account credentials out of Git. To override upstream's iOS and Expo
    identifiers at build time without editing `apps/mobile/app.json`, set:
-   - `RAKAZO_IOS_BUNDLE_ID`: your iOS bundle identifier. App extensions and the
+   - `AUTOBOTS_IOS_BUNDLE_ID`: your iOS bundle identifier. App extensions and the
      share extension's App Group (`group.<bundle identifier>`) follow it. When
      this differs from `app.json`'s bundle identifier and
-     `RAKAZO_EXPO_PROJECT_ID` is unset, upstream's Expo project ID, owner, and
+     `AUTOBOTS_EXPO_PROJECT_ID` is unset, upstream's Expo project ID, owner, and
      OTA updates are detached so the build cannot pull upstream bundles.
-   - `RAKAZO_APPLE_TEAM_ID`: your 10-character Apple Developer Team ID
+   - `AUTOBOTS_APPLE_TEAM_ID`: your 10-character Apple Developer Team ID
      (`ios.appleTeamId`).
-   - `RAKAZO_EXPO_PROJECT_ID`: your Expo project ID for push tokens and OTA
+   - `AUTOBOTS_EXPO_PROJECT_ID`: your Expo project ID for push tokens and OTA
      updates (`extra.eas.projectId` and `updates.url`).
-   - `RAKAZO_EXPO_OWNER`: optional Expo account or organization slug (`owner`).
-     When omitted alongside `RAKAZO_EXPO_PROJECT_ID`, upstream's `owner` is
+   - `AUTOBOTS_EXPO_OWNER`: optional Expo account or organization slug (`owner`).
+     When omitted alongside `AUTOBOTS_EXPO_PROJECT_ID`, upstream's `owner` is
      removed so EAS resolves ownership from the project ID.
 
    Keep these variables set for both `expo prebuild` and the native Xcode/EAS
@@ -115,7 +115,7 @@ project's managed keystore, and replaces the rolling `android` GitHub release,
 so the download link stays the same:
 
 ```text
-https://github.com/elie222/rakazo/releases/download/android/rakazo.apk
+https://github.com/sahilsaini432/autobots/releases/download/android/autobots.apk
 ```
 
 The APK uses the production update channel, so JavaScript changes reach it

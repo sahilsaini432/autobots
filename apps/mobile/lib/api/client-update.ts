@@ -48,7 +48,7 @@ async function downloadUpdate(): Promise<boolean> {
 async function androidUpdateUrl(): Promise<string> {
   const native = requireOptionalNativeModule<{
     getInstallSource(): Promise<"play" | "apk" | null>;
-  }>("RakazoInstallSource");
+  }>("AutobotsInstallSource");
   const source = await bestEffort("read Android install source", native?.getInstallSource());
   if (source === "play") return ANDROID_APP_STORE_URL;
   if (source === "apk") return ANDROID_APK_URL;

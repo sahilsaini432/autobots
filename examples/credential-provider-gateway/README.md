@@ -18,7 +18,7 @@ Docker can't reach the host's loopback: listen on the Docker bridge address inst
 
 ## Connect Autobots
 
-1. Set `RAKAZO_CREDENTIAL_PROVIDER_ORIGINS` on the API and the worker, then restart them:
+1. Set `AUTOBOTS_CREDENTIAL_PROVIDER_ORIGINS` on the API and the worker, then restart them:
    `http://127.0.0.1:8787`, or `http://host.docker.internal:8787` when Autobots runs in Docker.
 2. In Settings → Vault → Credential providers, connect that origin and choose **Pair**. Copy the
    pairing string, run `node gateway.ts pair` in a second terminal and paste it. It is saved in

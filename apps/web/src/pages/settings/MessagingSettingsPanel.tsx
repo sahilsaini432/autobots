@@ -336,7 +336,7 @@ export function MessagingSettingsPanel() {
   }
 
   function installSlack(botId: string | undefined) {
-    const popup = window.open("about:blank", "rakazo-slack-install");
+    const popup = window.open("about:blank", "autobots-slack-install");
     if (popup) popup.opener = null;
     void act(async () => {
       try {

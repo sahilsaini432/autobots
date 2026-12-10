@@ -213,8 +213,8 @@ describe("team chat engagement judge", () => {
   }
 
   it("skips a bot pin the allowlist refuses and judges on the member main model", async () => {
-    const savedAllowlist = process.env.RAKAZO_MODEL_PROVIDER_ALLOWLIST;
-    process.env.RAKAZO_MODEL_PROVIDER_ALLOWLIST = "google-vertex";
+    const savedAllowlist = process.env.AUTOBOTS_MODEL_PROVIDER_ALLOWLIST;
+    process.env.AUTOBOTS_MODEL_PROVIDER_ALLOWLIST = "google-vertex";
     try {
       const { decide, run } = allowlistJudge({
         memberProvider: "google-vertex",
@@ -224,13 +224,13 @@ describe("team chat engagement judge", () => {
       await expect(decide("anthropic")).resolves.toEqual({ act: true });
       expect(run).toHaveBeenCalledOnce();
     } finally {
-      if (savedAllowlist === undefined) delete process.env.RAKAZO_MODEL_PROVIDER_ALLOWLIST;
-      else process.env.RAKAZO_MODEL_PROVIDER_ALLOWLIST = savedAllowlist;
+      if (savedAllowlist === undefined) delete process.env.AUTOBOTS_MODEL_PROVIDER_ALLOWLIST;
+      else process.env.AUTOBOTS_MODEL_PROVIDER_ALLOWLIST = savedAllowlist;
     }
   });
 
   it("skips a refused organization choice without spending on the deployment model", async () => {
-    vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "openai");
+    vi.stubEnv("AUTOBOTS_MODEL_PROVIDER_ALLOWLIST", "openai");
     try {
       const { decide, run, prisma } = allowlistJudge({
         memberProvider: "anthropic",
@@ -247,8 +247,8 @@ describe("team chat engagement judge", () => {
   });
 
   it("still uses the operator judge model when the allowlist leaves its provider out", async () => {
-    const savedAllowlist = process.env.RAKAZO_MODEL_PROVIDER_ALLOWLIST;
-    process.env.RAKAZO_MODEL_PROVIDER_ALLOWLIST = "google-vertex";
+    const savedAllowlist = process.env.AUTOBOTS_MODEL_PROVIDER_ALLOWLIST;
+    process.env.AUTOBOTS_MODEL_PROVIDER_ALLOWLIST = "google-vertex";
     try {
       const { decide, run, prisma } = allowlistJudge({
         memberProvider: "google-vertex",
@@ -264,8 +264,8 @@ describe("team chat engagement judge", () => {
         "anthropic",
       );
     } finally {
-      if (savedAllowlist === undefined) delete process.env.RAKAZO_MODEL_PROVIDER_ALLOWLIST;
-      else process.env.RAKAZO_MODEL_PROVIDER_ALLOWLIST = savedAllowlist;
+      if (savedAllowlist === undefined) delete process.env.AUTOBOTS_MODEL_PROVIDER_ALLOWLIST;
+      else process.env.AUTOBOTS_MODEL_PROVIDER_ALLOWLIST = savedAllowlist;
     }
   });
 

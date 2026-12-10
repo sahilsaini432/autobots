@@ -465,7 +465,7 @@ describe("helpers", () => {
   });
 
   it("returns declared source snapshots as not fresh and rejects unknown ids", () => {
-    (globalThis as { __rakazoPageSources?: unknown }).__rakazoPageSources = {
+    (globalThis as { __autobotsPageSources?: unknown }).__autobotsPageSources = {
       sales: { snapshot: { total: 4 }, asOf: "2026-10-30T00:00:00Z" },
     };
     function Uses({ id }: { id: string }) {
@@ -481,7 +481,7 @@ describe("helpers", () => {
       }).replace(/"/g, "&quot;"),
     );
     expect(() => html(<Uses id="other" />)).toThrow(/no source with that id/);
-    delete (globalThis as { __rakazoPageSources?: unknown }).__rakazoPageSources;
+    delete (globalThis as { __autobotsPageSources?: unknown }).__autobotsPageSources;
   });
 
   it("lays out a diagram for custom drawing", () => {

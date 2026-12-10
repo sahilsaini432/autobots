@@ -64,7 +64,7 @@ describe.skipIf(!enabled)("earlier files through history tools", () => {
         },
       ],
     });
-    const dataDir = await mkdtemp(path.join(tmpdir(), "rakazo-history-files-"));
+    const dataDir = await mkdtemp(path.join(tmpdir(), "autobots-history-files-"));
     let stop: (() => Promise<void>) | undefined;
     try {
       const { createApp } = await import("@autobots/api/app");

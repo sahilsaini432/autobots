@@ -261,7 +261,7 @@ describe("accountVoiceCatalog", () => {
   });
 
   it("offers neither connections nor a sign-in for a model provider the deployment refuses", async () => {
-    vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "openrouter");
+    vi.stubEnv("AUTOBOTS_MODEL_PROVIDER_ALLOWLIST", "openrouter");
     for (const credentials of [[], [xaiModelCredential]]) {
       const xai = (await catalogFor(credentials)).find((entry) => entry.id === "xai");
       expect(xai).toBeDefined();

@@ -33,10 +33,10 @@ describe("expireStaleComputerControl", () => {
     vi.mocked(expireComputerControl).mockReset();
     vi.mocked(clearInactiveUserComputerControl).mockReset();
     sink = createTestSink();
-    installLogger(createLogger({ service: "rakazo-api", sinks: [sink] }));
+    installLogger(createLogger({ service: "autobots-api", sinks: [sink] }));
   });
   afterEach(() => {
-    installLogger(createLogger({ service: "rakazo-api", level: "off", sinks: [] }));
+    installLogger(createLogger({ service: "autobots-api", level: "off", sinks: [] }));
   });
 
   it("ends a lapsed lease and asks the caller to read the computer again", async () => {

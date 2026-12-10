@@ -27,7 +27,7 @@ vi.mock("../api/api", () => ({
   captureApiRequestContext: async (spaceId: string | null = selectedSpaceId()) => ({
     apiBase: "https://app.example.test",
     sessionGeneration: 1,
-    headers: spaceId ? { "x-rakazo-space-id": spaceId } : {},
+    headers: spaceId ? { "x-autobots-space-id": spaceId } : {},
   }),
 }));
 vi.mock("../api/session", () => ({ currentSessionGeneration: () => 1 }));
@@ -187,7 +187,7 @@ const pinned = {
   requestContext: {
     apiBase: "https://app.example.test",
     sessionGeneration: 1,
-    headers: { "x-rakazo-space-id": "space-shared" },
+    headers: { "x-autobots-space-id": "space-shared" },
   },
 };
 const reads = () => rpc.mock.calls.filter(([procedure]) => procedure === "spaces/members/list");

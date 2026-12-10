@@ -154,8 +154,8 @@ describe("Pi runtime attachments", () => {
       {
         role: "assistant",
         content: [{ type: "text", text: "Got it." }],
-        api: "rakazo-history",
-        provider: "rakazo-history",
+        api: "autobots-history",
+        provider: "autobots-history",
         model: "history",
         usage: expect.objectContaining({ totalTokens: 0 }),
         stopReason: "stop",

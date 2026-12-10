@@ -297,8 +297,8 @@ it("stores validated signup attribution once, hides it from auth responses, and 
       headers: {
         "content-type": "application/json",
         origin: "http://web.example.test",
-        cookie: `rakazo_signup_attribution=${encodeURIComponent(JSON.stringify(attribution))}`,
-        "x-rakazo-signup-surface": "android",
+        cookie: `autobots_signup_attribution=${encodeURIComponent(JSON.stringify(attribution))}`,
+        "x-autobots-signup-surface": "android",
       },
       body: JSON.stringify({
         email: "new@example.test",

@@ -21,7 +21,7 @@ const mocks = vi.hoisted(() => ({
   autoSpeak: false,
   dailyCheckIns: undefined as boolean | undefined,
   fleetManagement: false,
-  avatarSet: undefined as "organic" | "rakazo" | undefined,
+  avatarSet: undefined as "organic" | "autobots" | undefined,
   focus: undefined as string | undefined,
   os: "ios",
   work: [] as unknown[],
@@ -68,7 +68,7 @@ vi.mock("../api/api", () => ({
   captureApiRequestContext: async () => ({
     apiBase: "https://api.example.test",
     sessionGeneration: 1,
-    headers: { "x-rakazo-space-id": "space-a" },
+    headers: { "x-autobots-space-id": "space-a" },
   }),
   rpc: async (procedure: string, input?: unknown) => {
     if (procedure === "bots/update") {
@@ -655,7 +655,7 @@ describe("bot settings device voice menu", () => {
     expect(option("Original").dataset.state).toBe("on");
     expect(mocks.rpc).not.toHaveBeenCalled();
     await act(async () => option("Autobots").click());
-    mocks.rpc.mockResolvedValueOnce({ avatarSet: "rakazo" });
+    mocks.rpc.mockResolvedValueOnce({ avatarSet: "autobots" });
     await act(async () =>
       [...container.querySelectorAll<HTMLButtonElement>("button")]
         .find((button) => button.textContent === "Save")!
@@ -663,11 +663,11 @@ describe("bot settings device voice menu", () => {
     );
     expect(mocks.rpc).toHaveBeenCalledWith("bots/update", {
       botId: "bot-fixture",
-      avatarSet: "rakazo",
+      avatarSet: "autobots",
     });
     act(() => root.unmount());
     root = createRoot(container);
-    mocks.avatarSet = "rakazo";
+    mocks.avatarSet = "autobots";
     await render();
     await act(async () =>
       container.querySelector<HTMLButtonElement>('[aria-label="Edit avatar"]')!.click(),
@@ -941,13 +941,17 @@ describe("bot settings device voice menu", () => {
       {
         request: {
           identifier: "direct-chat",
-          content: { data: { "rakazo.botId": "bot-fixture", "rakazo.threadId": "thread-fixture" } },
+          content: {
+            data: { "autobots.botId": "bot-fixture", "autobots.threadId": "thread-fixture" },
+          },
         },
       },
       {
         request: {
           identifier: "group-chat",
-          content: { data: { "rakazo.botId": "bot-fixture", "rakazo.threadId": "group-thread" } },
+          content: {
+            data: { "autobots.botId": "bot-fixture", "autobots.threadId": "group-thread" },
+          },
         },
       },
     ] as never);

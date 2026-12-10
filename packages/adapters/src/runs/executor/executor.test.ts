@@ -34,9 +34,9 @@ import {
 } from "../../runtime/pi/pi-runtime-models.js";
 import { builtinAgentTools } from "../../tools/builtin.tool-definition.js";
 import {
+  AUTOBOTS_PLATFORM_INSTRUCTION,
   dockerComputerToolInstruction,
   persistentComputerInstruction,
-  RAKAZO_PLATFORM_INSTRUCTION,
   threadContextForRun,
   userTurnInstructions,
   VOICE_CALL_INSTRUCTION,
@@ -1593,7 +1593,7 @@ describe("userTurnInstructions", () => {
     }).filter(Boolean);
 
     expect(instructions).toEqual([
-      RAKAZO_PLATFORM_INSTRUCTION,
+      AUTOBOTS_PLATFORM_INSTRUCTION,
       "Bot instructions",
       computerLine,
       memoryLine,
@@ -1604,7 +1604,7 @@ describe("userTurnInstructions", () => {
       archiveBot,
       "Connected plugins: none",
       "Agent skills",
-      expect.stringContaining("read the Rakazo skill"),
+      expect.stringContaining("read the Autobots skill"),
       "Taught skills",
       ...stableTail,
       "Group context",
@@ -1632,7 +1632,7 @@ describe("userTurnInstructions", () => {
     }).filter(Boolean);
 
     expect(instructions).toEqual([
-      RAKAZO_PLATFORM_INSTRUCTION,
+      AUTOBOTS_PLATFORM_INSTRUCTION,
       "Bot instructions",
       computerLine,
       memoryLine,
@@ -1683,7 +1683,7 @@ describe("userTurnInstructions", () => {
     }).filter(Boolean);
 
     expect(instructions).toEqual([
-      RAKAZO_PLATFORM_INSTRUCTION,
+      AUTOBOTS_PLATFORM_INSTRUCTION,
       "Bot instructions",
       computerLine,
       memoryLine,

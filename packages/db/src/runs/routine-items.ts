@@ -35,7 +35,7 @@ async function routineItemIndexKey(db: PrismaClient, spaceId: string, create = f
     [original] = await ring.all(spaceId);
   }
   if (!original) return undefined;
-  return Buffer.from(hkdfSync("sha256", original.key, "", "rakazo/routine-items/v1", 32));
+  return Buffer.from(hkdfSync("sha256", original.key, "", "autobots/routine-items/v1", 32));
 }
 
 function routineWhere({ routineId, spaceId, botId, userId }: RoutineItemScope) {

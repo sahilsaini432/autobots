@@ -36,7 +36,7 @@ test("renders the real logo in every requested pose in both themes", async ({ pa
       );
     expect(smallAnimations).toEqual([]);
     await expect(page.locator(".autobots-bot-avatar-picture img")).toBeVisible();
-    await expect(page.locator(".rakazo-shape-avatar")).toBeVisible();
+    await expect(page.locator(".autobots-shape-avatar")).toBeVisible();
     await captureScreenshot(page, testInfo, `logo-avatar-study-${theme}`);
   }
   expect(errors).toEqual([]);

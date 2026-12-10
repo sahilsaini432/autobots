@@ -11,7 +11,7 @@ import {
 
 async function inSpace<T>(page: Page, spaceId: string, path: string, json: unknown): Promise<T> {
   const response = await page.request.post(`/rpc/${path}`, {
-    headers: { "x-rakazo-space-id": spaceId },
+    headers: { "x-autobots-space-id": spaceId },
     data: { json },
   });
   const body = (await response.json()) as { json: T };
@@ -51,7 +51,7 @@ test("another member's routine is read-only, can be turned on, and can be copied
     active: false,
   });
 
-  await member.evaluate((id) => localStorage.setItem("rakazo:space-id", id), home.id);
+  await member.evaluate((id) => localStorage.setItem("autobots:space-id", id), home.id);
   await member.goto(`/app/${bot.id}`);
   await expect(member.getByPlaceholder("Message Family")).toBeVisible();
   await openBotPanel(member);

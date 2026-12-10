@@ -15,7 +15,7 @@ export const CLAUDE_CODE_MIN_VERSION = "2.1.280";
 
 /**
  * The CLI's own headless sign-in. Passed through, unread, only when the operator sets
- * RAKAZO_CLAUDE_CODE_SETUP_TOKEN=1 for a server whose CLI cannot sign in interactively.
+ * AUTOBOTS_CLAUDE_CODE_SETUP_TOKEN=1 for a server whose CLI cannot sign in interactively.
  */
 const OPT_IN_TOKEN_NAME = "CLAUDE_CODE_OAUTH_TOKEN";
 
@@ -45,7 +45,7 @@ export function claudeCodeEnv(
   // Set only by an operator who keeps the CLI's sign-in somewhere other than its default.
   const env = cliEnv(source, ["CLAUDE_CONFIG_DIR"]);
   const token =
-    source.RAKAZO_CLAUDE_CODE_SETUP_TOKEN === "1" ? source[OPT_IN_TOKEN_NAME] : undefined;
+    source.AUTOBOTS_CLAUDE_CODE_SETUP_TOKEN === "1" ? source[OPT_IN_TOKEN_NAME] : undefined;
   if (!token) return { ...env, ...BRIDGE_ENV, ...extra };
   // The token needs no stored profile, and the CLI tells the model the profile's email, so each
   // turn gets a new config dir with none.

@@ -17,7 +17,7 @@ MOBILE_OTA = REPO / "scripts" / "release" / "mobile-ota.mjs"
 
 OLD_RUNTIME = "1.0.11"
 RUNTIME = "1.0.12"
-SWIFT_FILE = "apps/mobile/modules/rakazo-foo/ios/FooModule.swift"
+SWIFT_FILE = "apps/mobile/modules/autobots-foo/ios/FooModule.swift"
 
 
 def app_json(version, icon_key=None):

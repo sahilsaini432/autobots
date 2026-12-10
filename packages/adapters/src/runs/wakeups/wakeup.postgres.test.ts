@@ -795,7 +795,7 @@ describePostgres("Graphile background jobs (PostgreSQL contract)", () => {
     const key = (name: keyof typeof jobs) => `${prefix}:${name}`;
     const keys = (Object.keys(jobs) as (keyof typeof jobs)[]).map(key);
     const sink = createTestSink();
-    installLogger(createLogger({ service: "rakazo-worker", sinks: [sink] }));
+    installLogger(createLogger({ service: "autobots-worker", sinks: [sink] }));
     try {
       for (const [name, job] of Object.entries(jobs)) {
         await publisher.enqueue({ ...job, replaceKey: `${prefix}:${name}` } as BackgroundJob);
@@ -851,7 +851,7 @@ describePostgres("Graphile background jobs (PostgreSQL contract)", () => {
         keys,
       ]);
       await publisher.close();
-      installLogger(createLogger({ service: "rakazo-worker", level: "off", sinks: [] }));
+      installLogger(createLogger({ service: "autobots-worker", level: "off", sinks: [] }));
     }
   });
 
@@ -861,7 +861,7 @@ describePostgres("Graphile background jobs (PostgreSQL contract)", () => {
     const ref = `gave-up-${Date.now()}`;
     const key = `contract:gave-up:${ref}`;
     const sink = createTestSink();
-    installLogger(createLogger({ service: "rakazo-worker", sinks: [sink] }));
+    installLogger(createLogger({ service: "autobots-worker", sinks: [sink] }));
     const gaveUp = () =>
       sink.events.filter(
         (event) => event.message === "job.gave_up" && event["job.type"] === "secret.cleanup",
@@ -910,7 +910,7 @@ describePostgres("Graphile background jobs (PostgreSQL contract)", () => {
       await host.stop();
       await publisher.cancel(key).catch(() => undefined);
       await publisher.close();
-      installLogger(createLogger({ service: "rakazo-worker", level: "off", sinks: [] }));
+      installLogger(createLogger({ service: "autobots-worker", level: "off", sinks: [] }));
     }
   });
 
@@ -920,7 +920,7 @@ describePostgres("Graphile background jobs (PostgreSQL contract)", () => {
     const ref = `recovered-${Date.now()}`;
     const key = `contract:recovered:${ref}`;
     const sink = createTestSink();
-    installLogger(createLogger({ service: "rakazo-worker", sinks: [sink] }));
+    installLogger(createLogger({ service: "autobots-worker", sinks: [sink] }));
     let tries = 0;
     const target = handlers({
       "secret.cleanup": async () => {
@@ -951,13 +951,13 @@ describePostgres("Graphile background jobs (PostgreSQL contract)", () => {
       await host.stop();
       await publisher.cancel(key).catch(() => undefined);
       await publisher.close();
-      installLogger(createLogger({ service: "rakazo-worker", level: "off", sinks: [] }));
+      installLogger(createLogger({ service: "autobots-worker", level: "off", sinks: [] }));
     }
   });
 
   it("fails and reports a last attempt whose worker died, leaving earlier attempts and live locks", async () => {
     const sink = createTestSink();
-    installLogger(createLogger({ service: "rakazo-worker", sinks: [sink] }));
+    installLogger(createLogger({ service: "autobots-worker", sinks: [sink] }));
     const publisher = new GraphileJobPublisher(testPool());
     const prefix = `contract:abandoned:${Date.now()}`;
     const names = ["lastDead", "earlierDead", "lastLive"] as const;
@@ -1009,7 +1009,7 @@ describePostgres("Graphile background jobs (PostgreSQL contract)", () => {
         }),
       ]);
     } finally {
-      installLogger(createLogger({ service: "rakazo-worker", level: "off", sinks: [] }));
+      installLogger(createLogger({ service: "autobots-worker", level: "off", sinks: [] }));
       await testPool().query("delete from graphile_worker._private_jobs where key = any($1)", [
         keys,
       ]);
@@ -1195,7 +1195,7 @@ describePostgres("Graphile background jobs (PostgreSQL contract)", () => {
     };
     const key = connectionCleanupJobKey(cleanup);
     const sink = createTestSink();
-    installLogger(createLogger({ service: "rakazo-worker", sinks: [sink] }));
+    installLogger(createLogger({ service: "autobots-worker", sinks: [sink] }));
     const target = handlers({
       // Cannot decide yet: asks for a later try, as the cleanup does for undecided accounts.
       "connection.cleanup": async () => {
@@ -1225,7 +1225,7 @@ describePostgres("Graphile background jobs (PostgreSQL contract)", () => {
       await host.stop();
       await publisher.cancel(key).catch(() => undefined);
       await publisher.close();
-      installLogger(createLogger({ service: "rakazo-worker", level: "off", sinks: [] }));
+      installLogger(createLogger({ service: "autobots-worker", level: "off", sinks: [] }));
     }
   });
 
@@ -1299,7 +1299,7 @@ describePostgres("Graphile background jobs (PostgreSQL contract)", () => {
     };
     const key = connectionCleanupJobKey(cleanup);
     const sink = createTestSink();
-    installLogger(createLogger({ service: "rakazo-worker", sinks: [sink] }));
+    installLogger(createLogger({ service: "autobots-worker", sinks: [sink] }));
     const budget = async () => {
       const { rows } = await testPool().query<{ attempts: number; max_attempts: number }>(
         "select attempts, max_attempts from graphile_worker._private_jobs where key = $1",

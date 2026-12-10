@@ -18,7 +18,7 @@ describe.skipIf(!databaseAvailable)("offline Pi computer approval", () => {
   beforeEach(() => {
     // Use the existing compatible-endpoint capability declaration so the real
     // executor exposes computer tools without mocking its model vision gate.
-    vi.stubEnv("RAKAZO_OPENAI_COMPATIBLE_VISION_MODELS", "offline-fixture");
+    vi.stubEnv("AUTOBOTS_OPENAI_COMPATIBLE_VISION_MODELS", "offline-fixture");
   });
 
   it.each(["allow", "deny"] as const)(
@@ -71,7 +71,7 @@ describe.skipIf(!databaseAvailable)("offline Pi computer approval", () => {
           },
         ],
       });
-      const dataDir = await mkdtemp(path.join(tmpdir(), "rakazo-computer-approval-"));
+      const dataDir = await mkdtemp(path.join(tmpdir(), "autobots-computer-approval-"));
       let stop: (() => Promise<void>) | undefined;
       try {
         const { createApp } = await import("@autobots/api/app");

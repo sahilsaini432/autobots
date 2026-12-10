@@ -1,9 +1,9 @@
 import type { Bot } from "@autobots/contracts";
 import {
+  AUTOBOTS_BOT_EXPORT_PATH,
   BOT_COLOR_LIST,
   BOT_DESCRIPTION_MAX_LENGTH,
   GROK_BOT_EXPORT_PATH,
-  RAKAZO_BOT_EXPORT_PATH,
 } from "@autobots/contracts";
 import type { AgentImportAssistant } from "@autobots/core";
 import {
@@ -28,7 +28,7 @@ import { useAgentImportSource } from "./use-agent-import-source";
  * What the import comes from: a named assistant, a bot's Export from another Autobots server or
  * account, or any other assistant that can answer a prompt.
  */
-type Origin = AgentImportAssistant["id"] | "rakazo" | "another";
+type Origin = AgentImportAssistant["id"] | "autobots" | "another";
 
 /** One of the bot colours per card, so each origin is told apart at a glance. */
 const ORIGIN_COLORS = ["orange", "violet", "cyan", "green", "blue"].map(
@@ -298,7 +298,7 @@ export function AgentImportForm({
       // Keep the list visible while it has any outstanding imports or refusals.
       const left = autobotsBots.some(({ id }) => id !== reviewed && !exportBatch.created.has(id));
       if (
-        origin === "rakazo" &&
+        origin === "autobots" &&
         reviewed &&
         left &&
         autobotsBots.some((row) => row.id === reviewed)
@@ -348,7 +348,7 @@ export function AgentImportForm({
           <OriginCard
             name={t`Autobots`}
             color={ORIGIN_COLORS[AGENT_IMPORT_ASSISTANTS.length]!}
-            onClick={() => setOrigin("rakazo")}
+            onClick={() => setOrigin("autobots")}
           />
           <OriginCard
             name={t`Another assistant`}
@@ -398,7 +398,7 @@ export function AgentImportForm({
         </section>
       );
     }
-    if (origin === "rakazo")
+    if (origin === "autobots")
       return (
         <section data-testid="agent-import-autobots">
           <input
@@ -426,14 +426,14 @@ export function AgentImportForm({
           {autobotsBots.length > 0 ? (
             <BotExportPicker
               bots={autobotsBots}
-              path={RAKAZO_BOT_EXPORT_PATH}
+              path={AUTOBOTS_BOT_EXPORT_PATH}
               batch={exportBatch}
               setBatch={setExportBatch}
               keys={exportKeys}
               busy={busy}
               onReview={(bot) => {
                 setReviewed(bot.id);
-                void previewExport(bot, RAKAZO_BOT_EXPORT_PATH);
+                void previewExport(bot, AUTOBOTS_BOT_EXPORT_PATH);
               }}
               onCreatingChange={setCreating}
               onImported={onCreated}
@@ -516,7 +516,7 @@ export function AgentImportForm({
         <h2 className="min-w-0 flex-1 truncate text-body-lg font-medium text-foreground">
           {origin === "another" ? (
             <Trans>Another assistant</Trans>
-          ) : origin === "rakazo" ? (
+          ) : origin === "autobots" ? (
             <Trans>Autobots</Trans>
           ) : (
             (assistantName ?? <Trans>Import an agent</Trans>)

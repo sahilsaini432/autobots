@@ -49,7 +49,7 @@ test("a new space starts empty, is renamed in its settings, and is deleted with 
   );
   const typo = spaces.find((space) => space.name === "Typo space")!;
   const scout = await page.request.post("/rpc/bots/create", {
-    headers: { "x-rakazo-space-id": typo.id },
+    headers: { "x-autobots-space-id": typo.id },
     data: { json: { name: "Scout", description: "", notifyOnFinish: true, computerMode: "team" } },
   });
   expect(scout.ok()).toBe(true);
@@ -166,7 +166,7 @@ test("deleting the last bot in a space stays in the app after first use", {
   );
   const side = spaces.find((space) => space.name === "Side")!;
   const made = await page.request.post("/rpc/bots/create", {
-    headers: { "x-rakazo-space-id": side.id },
+    headers: { "x-autobots-space-id": side.id },
     data: { json: { name: "Scout", description: "", notifyOnFinish: true, computerMode: "team" } },
   });
   expect(made.ok()).toBe(true);

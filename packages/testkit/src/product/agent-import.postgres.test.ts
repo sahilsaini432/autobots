@@ -8,7 +8,7 @@ import {
   resolveBotWorkspacePath,
 } from "@autobots/adapters";
 import type { AgentImportPlan, Bot, ExportManifest, MemoryDocument } from "@autobots/contracts";
-import { RAKAZO_BOT_EXPORT_PATH } from "@autobots/contracts";
+import { AUTOBOTS_BOT_EXPORT_PATH } from "@autobots/contracts";
 import {
   agentImportSelection,
   agentImportUncheckedByDefault,
@@ -128,7 +128,7 @@ describeIntegration("agent import", () => {
   let dataDir = "";
 
   beforeAll(async () => {
-    dataDir = mkdtempSync(path.join(tmpdir(), "rakazo-agent-import-"));
+    dataDir = mkdtempSync(path.join(tmpdir(), "autobots-agent-import-"));
     const { createApp } = await import("@autobots/api/app");
     const handles = await createApp({
       databaseUrl: process.env.DATABASE_URL!,
@@ -640,8 +640,8 @@ describeIntegration("agent import", () => {
   });
 
   it("honors a deployment model provider allowlist on connect and import", async () => {
-    const savedAllowlist = process.env.RAKAZO_MODEL_PROVIDER_ALLOWLIST;
-    process.env.RAKAZO_MODEL_PROVIDER_ALLOWLIST = "google";
+    const savedAllowlist = process.env.AUTOBOTS_MODEL_PROVIDER_ALLOWLIST;
+    process.env.AUTOBOTS_MODEL_PROVIDER_ALLOWLIST = "google";
     try {
       const cookie = await signup(app, `import-allowlist-${stamp}@autobots.test`, "Allowlist User");
       const user = await db.user.findUniqueOrThrow({
@@ -698,8 +698,8 @@ describeIntegration("agent import", () => {
       expect(create.status).toBe(400);
       expect(await db.bot.count()).toBe(botsBefore);
     } finally {
-      if (savedAllowlist === undefined) delete process.env.RAKAZO_MODEL_PROVIDER_ALLOWLIST;
-      else process.env.RAKAZO_MODEL_PROVIDER_ALLOWLIST = savedAllowlist;
+      if (savedAllowlist === undefined) delete process.env.AUTOBOTS_MODEL_PROVIDER_ALLOWLIST;
+      else process.env.AUTOBOTS_MODEL_PROVIDER_ALLOWLIST = savedAllowlist;
     }
   });
 
@@ -973,7 +973,7 @@ describeIntegration("agent import", () => {
   });
 
   it("imports a Autobots bot's export alone and in a retried batch, as the client sends it", async () => {
-    const cookie = await signup(app, `import-rakazo-${stamp}@autobots.test`, "Autobots User");
+    const cookie = await signup(app, `import-autobots-${stamp}@autobots.test`, "Autobots User");
     const instructions =
       "\n# Persona\r\n\r\nWarm and brief.  \r\n\r\nCheck the forecast first.\n\n";
     // Shaped as export.bot returns it; the client keeps neither files nor history.
@@ -1001,7 +1001,7 @@ describeIntegration("agent import", () => {
     });
     const sent = (name: string) => [
       {
-        path: RAKAZO_BOT_EXPORT_PATH,
+        path: AUTOBOTS_BOT_EXPORT_PATH,
         content: JSON.stringify(readAutobotsBotExport(JSON.stringify(exported(name)))),
       },
     ];
@@ -1033,7 +1033,7 @@ describeIntegration("agent import", () => {
     );
     expect(chat).toContain("File each seed order.");
 
-    const batch = { agents: [{ importKey: `rakazo-batch-${stamp}`, files: sent("Otter") }] };
+    const batch = { agents: [{ importKey: `autobots-batch-${stamp}`, files: sent("Otter") }] };
     const [first] = await rpc<{ bot: Bot }[]>(app, cookie, "bots/importMany", batch);
     const [retried] = await rpc<{ bot: Bot }[]>(app, cookie, "bots/importMany", batch);
     expect(first!.bot.name).toBe("Otter");
@@ -1257,7 +1257,7 @@ describeIntegration("agent import", () => {
     // Short enough that a JSON parse error quotes it whole, so a leaked error would show it.
     const canary = "ph7f3e9";
     const sink = createTestSink();
-    installLogger(createLogger({ service: "rakazo-api", sinks: [sink] }));
+    installLogger(createLogger({ service: "autobots-api", sinks: [sink] }));
     try {
       for (const ciphertext of [
         (await store.put(`${canary} is not JSON`, putContext, { recordId: secret.id })).ciphertext,
@@ -1291,7 +1291,7 @@ describeIntegration("agent import", () => {
         "imported mcp server credential could not be read",
       );
     } finally {
-      installLogger(createLogger({ service: "rakazo-api", level: "off", sinks: [] }));
+      installLogger(createLogger({ service: "autobots-api", level: "off", sinks: [] }));
     }
 
     // A record without the requirements it was shown (older data) counts as not done.
@@ -1483,7 +1483,7 @@ async function raw(app: App, cookie: string, proc: string, body: unknown, spaceI
       "content-type": "application/json",
       cookie,
       origin: "http://127.0.0.1:5173",
-      ...(spaceId ? { "x-rakazo-space-id": spaceId } : {}),
+      ...(spaceId ? { "x-autobots-space-id": spaceId } : {}),
     },
     body: JSON.stringify({ json: body }),
   });

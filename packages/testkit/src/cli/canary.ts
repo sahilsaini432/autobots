@@ -23,7 +23,7 @@ async function main() {
     );
   }
 
-  const dataDir = await mkdtemp(path.join(tmpdir(), "rakazo-canary-"));
+  const dataDir = await mkdtemp(path.join(tmpdir(), "autobots-canary-"));
   let postgres: DisposablePostgres | undefined;
   try {
     if (runOpenRouter) postgres = await startPostgres();

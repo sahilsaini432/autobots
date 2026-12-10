@@ -4,7 +4,7 @@ import type { AcpAgentDescriptor } from "../../../runtime/acp/acp-agent.js";
 import { OPENCODE_CLI_PROVIDER_ID } from "./provider-id.js";
 
 /** OpenCode's own agent that runs the bot, set up by the config below. */
-const AGENT = "rakazo";
+const AGENT = "autobots";
 
 /**
  * Every tool OpenCode has is denied, which also removes it from the model's tool list, and only

@@ -46,7 +46,7 @@ async function downloadExport(spaceId: string): Promise<void> {
   }
   const name =
     /filename="([^"]+)"/.exec(response.headers.get("content-disposition") ?? "")?.[1] ??
-    "rakazo-audit-log.jsonl";
+    "autobots-audit-log.jsonl";
   downloadArtifactBytes(name, "application/x-ndjson", new Uint8Array(await response.arrayBuffer()));
 }
 

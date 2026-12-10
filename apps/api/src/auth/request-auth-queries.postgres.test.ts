@@ -14,7 +14,7 @@ const AUTH_TABLE = /FROM "public"\."(session|user|member|space_members)"/;
 it.skipIf(!databaseUrl)(
   "authorizes a signed-in request with one session, user and membership read, and still refuses revoked access",
   async () => {
-    const dataDir = await mkdtemp(join(tmpdir(), "rakazo-request-auth-"));
+    const dataDir = await mkdtemp(join(tmpdir(), "autobots-request-auth-"));
     const db = createDb(databaseUrl!);
     // Only this request's reads, not background work its signup started.
     const counted = new AsyncLocalStorage<string[]>();

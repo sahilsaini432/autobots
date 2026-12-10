@@ -57,7 +57,7 @@ it("gives the desktop shell a per-server sign-in window and completes its captur
     await vi.waitFor(() => expect(captured).toBeTypeOf("function"));
     expect(window.open).toHaveBeenCalledWith(
       authorizationUrl,
-      "rakazo-mcp-signin:clx123",
+      "autobots-mcp-signin:clx123",
       "popup,width=560,height=720",
     );
 
@@ -157,7 +157,7 @@ it("opens a catalog server's desktop sign-in window once the server exists", asy
     });
     expect(window.open).toHaveBeenCalledWith(
       authorizationUrl,
-      "rakazo-mcp-signin:clx456",
+      "autobots-mcp-signin:clx456",
       "popup,width=560,height=720",
     );
 

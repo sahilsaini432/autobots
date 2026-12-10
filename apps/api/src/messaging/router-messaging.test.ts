@@ -306,7 +306,7 @@ function messagingDeps(
       resolveAddresses: overrides.resolveAddresses,
       openSignup: false,
     },
-    dataDir: "/tmp/rakazo-router-test",
+    dataDir: "/tmp/autobots-router-test",
   } as unknown as RouterDeps;
   const actor = {
     spaceId: "ws-1",

@@ -150,7 +150,7 @@ describeJourneys("required product journeys", () => {
   }
 
   beforeAll(async () => {
-    dataDir = mkdtempSync(path.join(tmpdir(), "rakazo-journey-"));
+    dataDir = mkdtempSync(path.join(tmpdir(), "autobots-journey-"));
     const { createApp } = await import("@autobots/api/app");
     const handles = await createApp({
       modelConnectionFetch: createModelConnectionFixtureFetch(listPiCatalog()),

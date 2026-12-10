@@ -50,7 +50,7 @@ jobs:
       - name: Check budgets
         env:
           REPORT: ${{ runner.temp }}/web-performance.json
-          RAKAZO_ENV_FILE: none
+          AUTOBOTS_ENV_FILE: none
         run: |
           set -o pipefail
           pnpm --silent perf:web-chat check "$REPORT" | tee -a "$GITHUB_STEP_SUMMARY"

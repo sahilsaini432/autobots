@@ -57,7 +57,7 @@ async function answer(run: () => Promise<Record<string, unknown>>): Promise<Tool
 
 /** Builds a server for one request: the protocol keeps no session, so any instance answers. */
 function mcpServer(access: BotAccess, caller: BotCaller, signal: AbortSignal) {
-  const server = new McpServer({ name: "rakazo", version: "1.0.0" });
+  const server = new McpServer({ name: "autobots", version: "1.0.0" });
   const wait = (
     started: Parameters<BotAccess["waitForTask"]>[1],
     seconds = DEFAULT_TOOL_WAIT_SECONDS,
@@ -120,7 +120,7 @@ export function mountMcpRoute(app: Hono, access: BotAccess, oauth?: McpOAuthAcce
         { jsonrpc: "2.0", error: { code: -32001, message: failure.message }, id: null },
         failure.status as 401,
         {
-          ...(failure.status === 401 ? { "www-authenticate": 'Bearer realm="rakazo"' } : {}),
+          ...(failure.status === 401 ? { "www-authenticate": 'Bearer realm="autobots"' } : {}),
           ...(failure.retryAfterSeconds
             ? { "retry-after": String(failure.retryAfterSeconds) }
             : {}),

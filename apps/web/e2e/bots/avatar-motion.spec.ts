@@ -31,9 +31,9 @@ test("photo working avatars show a visible ring while idle avatars stay plain", 
   });
   expect(overflow).not.toBe("hidden");
   expect(pictureOverflow).toBe("hidden");
-  expect(ringAnimation).toBe("rakazo-avatar-spin");
+  expect(ringAnimation).toBe("autobots-avatar-spin");
   expect(ringColor).toBe(workingColor);
-  expect(pictureAnimation).toBe("rakazo-avatar-breathe");
+  expect(pictureAnimation).toBe("autobots-avatar-breathe");
   const firstPictureTransform = await picture.evaluate((el) => getComputedStyle(el).transform);
   await page.waitForTimeout(300);
   const secondPictureTransform = await picture.evaluate((el) => getComputedStyle(el).transform);
@@ -85,10 +85,10 @@ test("working studio shapes move their body like organic avatars, with no ring",
   const shape = page.locator(".avatar-shape-working");
   await expect(shape).toHaveAttribute("data-working", "true");
   await expect(page.locator(".autobots-bot-avatar-ring")).toHaveCount(1);
-  await expect(shape.locator(".rakazo-mascot-avatar-body-working")).toHaveCSS("opacity", "1");
-  await expect(shape.locator(".rakazo-mascot-avatar-body-working")).toHaveCSS(
+  await expect(shape.locator(".autobots-mascot-avatar-body-working")).toHaveCSS("opacity", "1");
+  await expect(shape.locator(".autobots-mascot-avatar-body-working")).toHaveCSS(
     "animation-name",
-    /rakazo-mascot-/,
+    /autobots-mascot-/,
   );
 });
 
@@ -104,7 +104,7 @@ test("organic avatars hold still while idle and stop working motion while offscr
       const states = (mode: string) =>
         [
           ...svg.querySelectorAll(
-            `.rakazo-mascot-avatar-body-${mode}, .rakazo-mascot-avatar-eyes-${mode}`,
+            `.autobots-mascot-avatar-body-${mode}, .autobots-mascot-avatar-eyes-${mode}`,
           ),
         ].flatMap((element) =>
           element
@@ -115,7 +115,7 @@ test("organic avatars hold still while idle and stop working motion while offscr
       return {
         clockPaused: svg.animationsPaused(),
         morphing: ["idle", "working"].filter((mode) =>
-          svg.querySelector(`.rakazo-mascot-avatar-body-${mode} animate`),
+          svg.querySelector(`.autobots-mascot-avatar-body-${mode} animate`),
         ),
         idle: [...new Set(states("idle"))],
         working: [...new Set(states("working"))],
@@ -139,7 +139,7 @@ test("organic avatars hold still while idle and stop working motion while offscr
   const handoff = await avatar.evaluate(
     async (svg: SVGSVGElement, phase: number) => {
       const body = (mode: string) =>
-        svg.querySelector<SVGPathElement>(`.rakazo-mascot-avatar-body-${mode}`)!;
+        svg.querySelector<SVGPathElement>(`.autobots-mascot-avatar-body-${mode}`)!;
       const morph = () => body("working").querySelector("animate");
       // The morph mounts in the same commit as the layout effect that syncs it, so once it
       // exists it is on the shared clock.

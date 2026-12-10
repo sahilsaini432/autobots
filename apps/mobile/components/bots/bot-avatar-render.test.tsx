@@ -153,7 +153,7 @@ describe("BotAvatar", () => {
       botId: "bot-1",
       run: { id: "native-run", botId: "bot-1", status: "running", trigger: "user" },
     });
-    render("#10B981", "rakazo");
+    render("#10B981", "autobots");
     const latestEye = () =>
       nativeProps
         .map((sample) => sample())
@@ -178,7 +178,7 @@ describe("BotAvatar", () => {
   });
 
   it("uses the same shared seed colour as SSR for a bot without a saved colour", () => {
-    const node = render("", "rakazo");
+    const node = render("", "autobots");
     expect(
       node.querySelector(`stop[data-stop-color="${seededLogoAvatarColor("bot-1").toLowerCase()}"]`),
     ).not.toBeNull();
@@ -202,7 +202,7 @@ describe("BotAvatar", () => {
 
   function render(
     color: string,
-    avatarSet?: "organic" | "rakazo",
+    avatarSet?: "organic" | "autobots",
     props: Partial<BotAvatarProps> = {},
     focused = true,
   ) {
@@ -232,7 +232,7 @@ describe("BotAvatar", () => {
 
   it("preserves the shared native tap reactions on the Autobots set", () => {
     nativeMotion.reduced = false;
-    const view = render("#3EC5A8", "rakazo", { pokeable: true, motion: "running" });
+    const view = render("#3EC5A8", "autobots", { pokeable: true, motion: "running" });
     const button = view.querySelector("button");
     expect(button).not.toBeNull();
     expect(button!.dataset.accessible).toBe("false");
@@ -251,14 +251,14 @@ describe("BotAvatar", () => {
 
   it("settles an active tap when reduced motion becomes enabled", () => {
     nativeMotion.reduced = false;
-    const view = render("#3EC5A8", "rakazo", { pokeable: true, motion: "running" });
+    const view = render("#3EC5A8", "autobots", { pokeable: true, motion: "running" });
     act(() => view.querySelector("button")!.click());
     nativeMotion.reduced = true;
     act(() =>
       root?.render(
         <BotAvatar
           color="#3EC5A8"
-          avatarSet="rakazo"
+          avatarSet="autobots"
           identity="bot-1"
           size={42}
           status="running"
@@ -278,7 +278,7 @@ describe("BotAvatar", () => {
     nativeMotion.reduced = condition === "reduced";
     const view = render(
       "#3EC5A8",
-      "rakazo",
+      "autobots",
       { pokeable: true, motion: condition === "static" ? "static" : "running" },
       condition !== "offscreen",
     );
@@ -314,7 +314,7 @@ describe("BotAvatar", () => {
     expect(view.querySelector("ellipse")).toBeNull();
   });
   it("draws the explicitly selected Autobots set as paths and gradients without a raster image", () => {
-    const view = render("#3EC5A8", "rakazo");
+    const view = render("#3EC5A8", "autobots");
     expect(bodies(view)).toContain(LOGO_BODY_PATH);
     expect(bodies(view)).not.toContain(organicAvatarPath(avatarIdentitySeed("bot-1")));
     expect(view.querySelector("img, image")).toBeNull();
@@ -323,17 +323,17 @@ describe("BotAvatar", () => {
   });
 
   it("keeps a custom picture when the stored set is Autobots", () => {
-    const view = render("data:image/png;base64,abc", "rakazo");
+    const view = render("data:image/png;base64,abc", "autobots");
     expect(view.querySelector("img")?.getAttribute("src")).toBe("data:image/png;base64,abc");
     expect(bodies(view)).toEqual([]);
   });
 
   it("keeps an explicitly selected original shape when the stored set is Autobots", () => {
-    const view = render("#8B5CF6::shape_3", "rakazo");
+    const view = render("#8B5CF6::shape_3", "autobots");
     expect(bodies(view)).toEqual([shippedBotAvatarShapePath(3)]);
   });
   it("updates native SVG hosts with finite six-value matrices and numeric eye props", () => {
-    render("#3EC5A8", "rakazo");
+    render("#3EC5A8", "autobots");
     const updates = nativeProps.map((sample) => sample());
     const matrices = updates.flatMap((update) =>
       Array.isArray(update.matrix) ? [update.matrix] : [],
@@ -348,7 +348,7 @@ describe("BotAvatar", () => {
   });
 
   it("keeps eyes legible on a saved dark body in the light theme", () => {
-    const view = render("#101014", "rakazo");
+    const view = render("#101014", "autobots");
     expect(
       Array.from(view.querySelectorAll("ellipse"), (eye) => eye.getAttribute("data-fill")),
     ).toEqual(["#FFF", "#FFF"]);

@@ -16,7 +16,7 @@ describe.skipIf(!databaseUrl)("raw routes", () => {
   let handles: AppHandles;
 
   beforeAll(async () => {
-    dataDir = await mkdtemp(join(tmpdir(), "rakazo-raw-routes-"));
+    dataDir = await mkdtemp(join(tmpdir(), "autobots-raw-routes-"));
     // Every optional feature that mounts a raw route is switched on.
     handles = await createApp({
       databaseUrl: databaseUrl!,

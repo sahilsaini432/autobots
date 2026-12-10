@@ -41,7 +41,7 @@ describePostgres("space deletion lease (PostgreSQL)", () => {
     db = createDb(databaseUrl!);
     prisma = db.prisma;
     system = asSystem(prisma);
-    root = await mkdtemp(path.join(tmpdir(), "rakazo-space-deletion-"));
+    root = await mkdtemp(path.join(tmpdir(), "autobots-space-deletion-"));
   });
 
   afterAll(async () => {

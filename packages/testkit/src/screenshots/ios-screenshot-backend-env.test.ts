@@ -43,12 +43,12 @@ describe("iOS screenshot backend environment", () => {
         root: process.cwd(),
         serverUrl,
         port: 0,
-        dataDir: path.join(tmpdir(), `rakazo-ios-backend-env-${process.pid}`),
+        dataDir: path.join(tmpdir(), `autobots-ios-backend-env-${process.pid}`),
       }),
     ).rejects.toThrow("stop after migrate");
 
     const urls = databaseUrls(migrateEnv.value ?? {});
-    expect(urls.url).toMatch(/\/rakazo_ios_screenshots$/);
+    expect(urls.url).toMatch(/\/autobots_ios_screenshots$/);
     expect(urls.migrationUrl).toBe(urls.url);
     expect(migrateEnv.value?.REALTIME_DATABASE_URL).toBe(urls.url);
   });

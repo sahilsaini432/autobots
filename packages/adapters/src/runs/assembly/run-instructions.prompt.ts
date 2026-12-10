@@ -153,7 +153,7 @@ export function dockerComputerToolInstruction(
     : builtinOffered(disabled, "shell");
   if (shellOffered) {
     parts.push(
-      "This computer is a Debian trixie container running unprivileged with persistent home `/home/rakazo`. There is no sudo, cron, Docker daemon, or running systemd; system packages cannot be installed with `apt` at runtime, and `pip` is not installed, so `uv` is the way to add Python packages (`uv run --with <package>` runs a script with a library). Also installed: `git`, `ssh`, `curl`, `jq`, `unzip`, `rg`, `fd`, `file`, `sqlite3`, ImageMagick, and a graphical browser (Chromium by default).",
+      "This computer is a Debian trixie container running unprivileged with persistent home `/home/autobots`. There is no sudo, cron, Docker daemon, or running systemd; system packages cannot be installed with `apt` at runtime, and `pip` is not installed, so `uv` is the way to add Python packages (`uv run --with <package>` runs a script with a library). Also installed: `git`, `ssh`, `curl`, `jq`, `unzip`, `rg`, `fd`, `file`, `sqlite3`, ImageMagick, and a graphical browser (Chromium by default).",
     );
   }
   if (shellOffered) {
@@ -402,8 +402,8 @@ export function formatSharedSpaceNote(memberNames: string[], requesterName?: str
 }
 
 /** Bots otherwise learn only their own name, and ask the user what Autobots is. */
-export const RAKAZO_PLATFORM_INSTRUCTION =
-  "You run on Autobots, the open-source platform where the user creates and chats with bots like you. You know Autobots, so never ask the user to explain it; read the Rakazo skill when you need details.";
+export const AUTOBOTS_PLATFORM_INSTRUCTION =
+  "You run on Autobots, the open-source platform where the user creates and chats with bots like you. You know Autobots, so never ask the user to explain it; read the Autobots skill when you need details.";
 
 const CURRENT_TURN_DATA_LABEL = "Current turn data from Autobots";
 
@@ -448,7 +448,7 @@ export function userTurnInstructions(parts: {
   userComputer?: UserComputerState;
 }): (string | undefined)[] {
   return [
-    RAKAZO_PLATFORM_INSTRUCTION,
+    AUTOBOTS_PLATFORM_INSTRUCTION,
     parts.botInstructions,
     parts.historyRetrievalEnabled &&
     builtinOffered(parts.disabledBuiltinTools, "search_history") &&
@@ -498,7 +498,7 @@ export function userTurnInstructions(parts: {
       offeredBuiltinClause(
         parts.disabledBuiltinTools,
         "skill_read",
-        "For anything about Autobots itself (what it is, how it or you work, setup, its source code), read the Rakazo skill first.",
+        "For anything about Autobots itself (what it is, how it or you work, setup, its source code), read the Autobots skill first.",
       ),
     parts.taughtSkillsLine,
     offeredBuiltinClause(

@@ -58,7 +58,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
   let dataDir = "";
 
   beforeAll(async () => {
-    dataDir = mkdtempSync(path.join(tmpdir(), "rakazo-authz-"));
+    dataDir = mkdtempSync(path.join(tmpdir(), "autobots-authz-"));
     const { createApp } = await import("@autobots/api/app");
     handles = await createApp({
       databaseUrl: process.env.DATABASE_URL!,
@@ -1192,7 +1192,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
     const signIn = (password: string) =>
       app.request("/api/auth/sign-in/email", {
         method: "POST",
-        headers: { "content-type": "application/json", origin: "rakazo://" },
+        headers: { "content-type": "application/json", origin: "autobots://" },
         body: JSON.stringify({ email, password }),
       });
     const responses = {
@@ -1205,7 +1205,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
         body: "{}",
       }),
       me: await rpc("me", phone.headers),
-      signedOutMe: await rpc("me", { origin: "rakazo://" }),
+      signedOutMe: await rpc("me", { origin: "autobots://" }),
       unknownProcedure: await rpc("not-a-procedure", phone.headers),
     };
 
@@ -1256,7 +1256,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
         await app.request("/rpc/me", {
           method: "POST",
           headers: {
-            origin: "rakazo://",
+            origin: "autobots://",
             authorization: `Bearer ${token}`,
             "content-type": "application/json",
           },
@@ -1267,7 +1267,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
       const response = await app.request(`/api/auth${path}`, {
         method: "POST",
         headers: {
-          origin: "rakazo://",
+          origin: "autobots://",
           "content-type": "application/json",
           ...(token ? { authorization: `Bearer ${token}` } : {}),
         },
@@ -1292,7 +1292,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
     expect(await me(stored.token)).toBe(401);
     expect(await me(`${stored.token}.${"A".repeat(43)}=`)).toBe(401);
     const rawSession = await app.request("/api/auth/get-session", {
-      headers: { origin: "rakazo://", authorization: `Bearer ${stored.token}` },
+      headers: { origin: "autobots://", authorization: `Bearer ${stored.token}` },
     });
     expect(await rawSession.json()).toBeNull();
 
@@ -2701,10 +2701,10 @@ describeWithDatabase("API authorization and resource isolation", () => {
 
     // A navigation or an embedded element sends cookies with no Origin and no custom Space header
     // (and browsers omit Fetch Metadata altogether on plain-HTTP LAN installs).
-    const withSpace = { cookie: owner, "x-rakazo-space-id": account.spaceId };
+    const withSpace = { cookie: owner, "x-autobots-space-id": account.spaceId };
     const refused: Record<string, string>[] = [
       { cookie: owner },
-      { cookie: owner, "x-rakazo-space-id": "   " },
+      { cookie: owner, "x-autobots-space-id": "   " },
       { ...withSpace, origin: "https://another.example.test" },
       { ...withSpace, "sec-fetch-site": "Cross-Site" },
       { ...withSpace, "sec-fetch-site": " same-site " },
@@ -2761,7 +2761,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
     expect(actions(await rpc<Page>(app, outsider, "audit/events", { spaceId: space.id }))).toEqual(
       [],
     );
-    const ownerExportHeaders = { cookie: owner, "x-rakazo-space-id": account.spaceId };
+    const ownerExportHeaders = { cookie: owner, "x-autobots-space-id": account.spaceId };
     const exported = await app.request("/api/audit-events/export", {
       headers: ownerExportHeaders,
     });
@@ -2810,7 +2810,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
       db.auditEvent.count({ where: { organizationId, action: "audit_log.exported" } });
 
     const refused = await app.request("/api/audit-events/export?action=a%00b", {
-      headers: { cookie: owner, "x-rakazo-space-id": account.spaceId },
+      headers: { cookie: owner, "x-autobots-space-id": account.spaceId },
     });
     expect(refused.status).toBe(400);
     expect(await refused.text()).toBe("Invalid filter");
@@ -2920,12 +2920,12 @@ async function signup(app: App, email: string, name: string) {
 async function phoneSession(app: App, email: string) {
   const response = await app.request("/api/auth/sign-up/email", {
     method: "POST",
-    headers: { "content-type": "application/json", origin: "rakazo://" },
+    headers: { "content-type": "application/json", origin: "autobots://" },
     body: JSON.stringify({ email, password: "password12", name: "Phone" }),
   });
   const { token, user } = (await response.json()) as { token: string; user: { id: string } };
   const cookie = sessionCookieHeader(response);
-  const headers = { origin: "rakazo://", authorization: `Bearer ${token}` };
+  const headers = { origin: "autobots://", authorization: `Bearer ${token}` };
   const me = async () =>
     (
       await app.request("/rpc/me", {
@@ -2970,7 +2970,7 @@ async function raw(
     headers: {
       "content-type": "application/json",
       ...(cookie ? { cookie } : {}),
-      ...(spaceId ? { "x-rakazo-space-id": spaceId } : {}),
+      ...(spaceId ? { "x-autobots-space-id": spaceId } : {}),
       origin: "http://127.0.0.1:5173",
     },
     body: JSON.stringify({ json: body ?? {} }),

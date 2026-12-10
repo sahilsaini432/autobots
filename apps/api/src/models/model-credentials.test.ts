@@ -218,15 +218,15 @@ describe("failed connection messages", () => {
 });
 
 describe("model provider allowlist", () => {
-  const savedAllowlist = process.env.RAKAZO_MODEL_PROVIDER_ALLOWLIST;
+  const savedAllowlist = process.env.AUTOBOTS_MODEL_PROVIDER_ALLOWLIST;
 
   afterEach(() => {
-    if (savedAllowlist === undefined) delete process.env.RAKAZO_MODEL_PROVIDER_ALLOWLIST;
-    else process.env.RAKAZO_MODEL_PROVIDER_ALLOWLIST = savedAllowlist;
+    if (savedAllowlist === undefined) delete process.env.AUTOBOTS_MODEL_PROVIDER_ALLOWLIST;
+    else process.env.AUTOBOTS_MODEL_PROVIDER_ALLOWLIST = savedAllowlist;
   });
 
   it("refuses a key for a provider the deployment allowlist leaves out", async () => {
-    process.env.RAKAZO_MODEL_PROVIDER_ALLOWLIST = "openrouter";
+    process.env.AUTOBOTS_MODEL_PROVIDER_ALLOWLIST = "openrouter";
     await expect(
       prepareModelCredential(
         {} as unknown as RouterDeps,

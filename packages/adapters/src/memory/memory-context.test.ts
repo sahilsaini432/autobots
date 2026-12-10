@@ -453,13 +453,13 @@ describe("memory prompt budget", () => {
     afterEach(() => vi.unstubAllEnvs());
 
     it("is 32 KB for callers that pass none", () => {
-      vi.stubEnv("RAKAZO_BOT_MEMORY_MAX_KB", undefined);
+      vi.stubEnv("AUTOBOTS_BOT_MEMORY_MAX_KB", undefined);
       expect(agentMemoryMaxBytes()).toBe(32 * 1024);
       expect(buildAgentMemoryPrompt([]).plan.limitBytes).toBe(32 * 1024);
     });
 
     it("grows to four times a raised bot memory limit", () => {
-      vi.stubEnv("RAKAZO_BOT_MEMORY_MAX_KB", "32");
+      vi.stubEnv("AUTOBOTS_BOT_MEMORY_MAX_KB", "32");
       expect(agentMemoryMaxBytes()).toBe(128 * 1024);
       expect(buildAgentMemoryPrompt([]).plan.limitBytes).toBe(128 * 1024);
     });

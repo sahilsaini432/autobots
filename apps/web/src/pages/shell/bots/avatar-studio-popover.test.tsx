@@ -72,17 +72,17 @@ describe("selectable bot icon sets", () => {
     await render("#10B981");
     await click("Customize bot avatar");
     expect(button("Original").getAttribute("aria-selected")).toBe("true");
-    expect(document.querySelector(".rakazo-organic-avatar")).not.toBeNull();
+    expect(document.querySelector(".autobots-organic-avatar")).not.toBeNull();
     expect(changed).not.toHaveBeenCalled();
     await click("Autobots");
-    expect(changed).toHaveBeenLastCalledWith("#10B981", "rakazo");
+    expect(changed).toHaveBeenLastCalledWith("#10B981", "autobots");
     expect(document.querySelector(".autobots-logo-avatar")).not.toBeNull();
-    await render("#10B981", "rakazo", "reload");
+    await render("#10B981", "autobots", "reload");
     await click("Customize bot avatar");
     expect(button("Autobots").getAttribute("aria-selected")).toBe("true");
     await click("Original");
     expect(changed).toHaveBeenLastCalledWith("#10B981", "organic");
-    expect(document.querySelector(".rakazo-organic-avatar")).not.toBeNull();
+    expect(document.querySelector(".autobots-organic-avatar")).not.toBeNull();
     expect(button("wedge")).toBeDefined();
   });
 
@@ -94,7 +94,7 @@ describe("selectable bot icon sets", () => {
     expect(changed).not.toHaveBeenCalled();
     expect(document.querySelector(`img[src="${photo}"]`)).not.toBeNull();
     await click("Autobots");
-    expect(changed).toHaveBeenLastCalledWith(DEFAULT_BOT_AVATAR_COLOR, "rakazo");
+    expect(changed).toHaveBeenLastCalledWith(DEFAULT_BOT_AVATAR_COLOR, "autobots");
     expect(document.querySelector(`img[src="${photo}"]`)).toBeNull();
   });
 
@@ -106,6 +106,6 @@ describe("selectable bot icon sets", () => {
     expect(changed).toHaveBeenLastCalledWith("#00C972::shape_2", undefined);
     expect(button("Original").getAttribute("aria-selected")).toBe("true");
     await click("Autobots");
-    expect(changed).toHaveBeenLastCalledWith("#00C972", "rakazo");
+    expect(changed).toHaveBeenLastCalledWith("#00C972", "autobots");
   });
 });

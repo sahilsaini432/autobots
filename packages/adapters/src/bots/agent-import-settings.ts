@@ -10,9 +10,9 @@ import type {
 } from "@autobots/contracts";
 import {
   AGENT_IMPORT_MAX_FILE_LENGTH,
+  AUTOBOTS_BOT_EXPORT_PATH,
   isValidTimeZone,
   McpServerConfigInput as McpServerConfigSchema,
-  RAKAZO_BOT_EXPORT_PATH,
 } from "@autobots/contracts";
 import type { GrokBot, RoutineTriggersAvailable } from "@autobots/core";
 import {
@@ -201,7 +201,7 @@ export function readBotExportImportSettings(
   file: AgentImportFile,
   triggers: RoutineTriggersAvailable,
 ): (AgentImportSettings & { keyValues: Map<string, string> }) | null {
-  if (file.path === RAKAZO_BOT_EXPORT_PATH) {
+  if (file.path === AUTOBOTS_BOT_EXPORT_PATH) {
     const exported = readAutobotsBotImportJson(file.content);
     return exported ? readAutobotsBotImportSettings(exported) : null;
   }

@@ -350,18 +350,18 @@ describe("screen page redirects and origin", () => {
         }) as unknown as Response,
     );
     await expect(
-      screenPageStatus("https://app.example.test/novnc/x?rakazo_probe=1", followed),
+      screenPageStatus("https://app.example.test/novnc/x?autobots_probe=1", followed),
     ).resolves.toBe(0);
     const same = vi.fn(
       async () =>
         ({
           status: 204,
-          url: "https://app.example.test/novnc/x?rakazo_probe=1",
+          url: "https://app.example.test/novnc/x?autobots_probe=1",
           type: "default",
         }) as unknown as Response,
     );
     await expect(
-      screenPageStatus("https://app.example.test/novnc/x?rakazo_probe=1", same),
+      screenPageStatus("https://app.example.test/novnc/x?autobots_probe=1", same),
     ).resolves.toBe(204);
     const redirected = vi.fn(
       async () => ({ status: 200, redirected: true, type: "basic" }) as unknown as Response,

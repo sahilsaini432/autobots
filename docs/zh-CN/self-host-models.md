@@ -26,11 +26,11 @@ Compose 文件还会把智能体运行时自己读取的标准提供商密钥变
 
 ### 所有人的默认模型
 
-管理员（`RAKAZO_ADMIN_EMAILS`）也可以在 **Settings → Models → Default for everyone** 中设置部署模型：选择通过 API 密钥连接的提供商，粘贴密钥并选择模型。对于没有自己模型的所有人，它会取代 `PI_DEFAULT_PROVIDER` 和 `PI_DEFAULT_MODEL`，从下一次运行起生效，无需重启；选择 **Default** 则恢复环境中的设置。密钥加密保存，不会再次显示，并像环境中的密钥一样从运行输出中隐藏。每次更改都会记入安全审计日志。
+管理员（`AUTOBOTS_ADMIN_EMAILS`）也可以在 **Settings → Models → Default for everyone** 中设置部署模型：选择通过 API 密钥连接的提供商，粘贴密钥并选择模型。对于没有自己模型的所有人，它会取代 `PI_DEFAULT_PROVIDER` 和 `PI_DEFAULT_MODEL`，从下一次运行起生效，无需重启；选择 **Default** 则恢复环境中的设置。密钥加密保存，不会再次显示，并像环境中的密钥一样从运行输出中隐藏。每次更改都会记入安全审计日志。
 
-`RAKAZO_MODEL_PROVIDER_ALLOWLIST` 对它的作用与对任何账号连接相同：列表未包含的提供商不会提供，已保存的选择会停止服务，并重新使用环境中的模型。启用模型额度的部署始终使用运营方自己的连接，因此不提供此选项，已保存的选择也会被忽略。由运营方付费的调用（例如部署的审批检查器）继续使用环境中的密钥。开放注册的消息应用只在环境配置了模型时才会在启动时开启。
+`AUTOBOTS_MODEL_PROVIDER_ALLOWLIST` 对它的作用与对任何账号连接相同：列表未包含的提供商不会提供，已保存的选择会停止服务，并重新使用环境中的模型。启用模型额度的部署始终使用运营方自己的连接，因此不提供此选项，已保存的选择也会被忽略。由运营方付费的调用（例如部署的审批检查器）继续使用环境中的密钥。开放注册的消息应用只在环境配置了模型时才会在启动时开启。
 
-`RAKAZO_LIVE_MODEL_CATALOG=off`（或 `false`、`0`、`no`）可关闭提供商和 Codex 的在线模型目录探测；默认开启，无法识别的值会让 API 在启动时停止。
+`AUTOBOTS_LIVE_MODEL_CATALOG=off`（或 `false`、`0`、`no`）可关闭提供商和 Codex 的在线模型目录探测；默认开启，无法识别的值会让 API 在启动时停止。
 
 ## 审批
 
@@ -38,42 +38,42 @@ Compose 文件还会把智能体运行时自己读取的标准提供商密钥变
 
 在 **Settings → Models → Approval model** 中，每个用户可以从已有连接选择模型，并按顺序添加备用模型，与主模型分别配置。个人连接使用自己的凭据；托管调用遵循与聊天相同的 Autobots 额度规则。只有检查器失败时才尝试备用模型。明确要求确认（包括无法确定的判断）仍须由人处理。
 
-未选择审批模型时，默认使用部署检查器。使用 OpenRouter Jev 时，设置 `RAKAZO_AUTO_REVIEW_PROVIDER=openrouter` 和 `RAKAZO_AUTO_REVIEW_MODEL=typesafe/jev-1.14`；它使用 `OPENROUTER_API_KEY` 和 Decisions API。直接使用 TypeSafe 时设置 `RAKAZO_AUTO_REVIEW_PROVIDER=jev` 和 `TYPESAFE_API_KEY`。核心功能不依赖这两个托管服务。
+未选择审批模型时，默认使用部署检查器。使用 OpenRouter Jev 时，设置 `AUTOBOTS_AUTO_REVIEW_PROVIDER=openrouter` 和 `AUTOBOTS_AUTO_REVIEW_MODEL=typesafe/jev-1.14`；它使用 `OPENROUTER_API_KEY` 和 Decisions API。直接使用 TypeSafe 时设置 `AUTOBOTS_AUTO_REVIEW_PROVIDER=jev` 和 `TYPESAFE_API_KEY`。核心功能不依赖这两个托管服务。
 
-使用 TypeSafe 时，`RAKAZO_AUTO_REVIEW_MODEL` 默认是 `jev-latest`，`RAKAZO_AUTO_REVIEW_MIN_CONFIDENCE`（0 到 1）是低于此置信度时自动模式改为询问用户的阈值。未设置时，每个决策模型使用自己校准的下限（Jev 为 `0.5`）。`RAKAZO_AUTO_REVIEW_TIMEOUT_MS`（200 到 30000，默认 `10000`）限制每次检查的时长。
+使用 TypeSafe 时，`AUTOBOTS_AUTO_REVIEW_MODEL` 默认是 `jev-latest`，`AUTOBOTS_AUTO_REVIEW_MIN_CONFIDENCE`（0 到 1）是低于此置信度时自动模式改为询问用户的阈值。未设置时，每个决策模型使用自己校准的下限（Jev 为 `0.5`）。`AUTOBOTS_AUTO_REVIEW_TIMEOUT_MS`（200 到 30000，默认 `10000`）限制每次检查的时长。
 
 ## 本地模型
 
 要使用由运营方控制的 OpenAI 兼容服务器（例如 Ollama、LM Studio、llama.cpp 或 MLX），列出其模型 ID 和一个 API 与 worker 进程都能访问的端点：
 
 ```env
-RAKAZO_LOCAL_MODELS=qwen3:4b,llama3.1:8b,qwen3-vl
-RAKAZO_LOCAL_MODELS_URL=http://127.0.0.1:11434/v1
+AUTOBOTS_LOCAL_MODELS=qwen3:4b,llama3.1:8b,qwen3-vl
+AUTOBOTS_LOCAL_MODELS_URL=http://127.0.0.1:11434/v1
 # Optional: key for a server that requires one, sent as the bearer token.
-RAKAZO_LOCAL_MODELS_API_KEY=
-RAKAZO_LOCAL_CONTEXT_WINDOW=32768
-RAKAZO_LOCAL_MAX_TOKENS=4096
+AUTOBOTS_LOCAL_MODELS_API_KEY=
+AUTOBOTS_LOCAL_CONTEXT_WINDOW=32768
+AUTOBOTS_LOCAL_MAX_TOKENS=4096
 # Optional: model ids on this endpoint that accept images (screenshot computer tools).
-RAKAZO_LOCAL_VISION_MODELS=qwen3-vl
+AUTOBOTS_LOCAL_VISION_MODELS=qwen3-vl
 # Optional: model ids on this endpoint that accept OpenAI-style reasoning_effort.
-RAKAZO_LOCAL_REASONING_MODELS=qwen3:4b
+AUTOBOTS_LOCAL_REASONING_MODELS=qwen3:4b
 # Optional: prompt tokens per minute the server accepts (a rate-limited key or quota).
-RAKAZO_LOCAL_TOKENS_PER_MINUTE=200000
+AUTOBOTS_LOCAL_TOKENS_PER_MINUTE=200000
 # Optional: off when the server does not cache prompts.
-RAKAZO_LOCAL_PROMPT_CACHE=off
+AUTOBOTS_LOCAL_PROMPT_CACHE=off
 ```
 
-服务器需要密钥时设置 `RAKAZO_LOCAL_MODELS_API_KEY`，例如 LiteLLM、使用 `--api-key` 启动的 vLLM 或公司网关。之后发送到 `RAKAZO_LOCAL_MODELS_URL` 的每个请求都会把它作为 `Authorization: Bearer` 发送；未设置时请求使用占位值 `local`。该密钥和其他部署密钥一样只保留在 API 和 worker 上，并会从运行输出中隐藏。除非网络可信，否则应使用 HTTPS。要把本地模型设为部署默认模型，请设置 `PI_DEFAULT_PROVIDER=local`、把 `PI_DEFAULT_MODEL` 设为 `RAKAZO_LOCAL_MODELS` 中的某个模型，并设置 `PI_DEFAULT_CREDENTIALS=host`。
+服务器需要密钥时设置 `AUTOBOTS_LOCAL_MODELS_API_KEY`，例如 LiteLLM、使用 `--api-key` 启动的 vLLM 或公司网关。之后发送到 `AUTOBOTS_LOCAL_MODELS_URL` 的每个请求都会把它作为 `Authorization: Bearer` 发送；未设置时请求使用占位值 `local`。该密钥和其他部署密钥一样只保留在 API 和 worker 上，并会从运行输出中隐藏。除非网络可信，否则应使用 HTTPS。要把本地模型设为部署默认模型，请设置 `PI_DEFAULT_PROVIDER=local`、把 `PI_DEFAULT_MODEL` 设为 `AUTOBOTS_LOCAL_MODELS` 中的某个模型，并设置 `PI_DEFAULT_CREDENTIALS=host`。
 
-`RAKAZO_LOCAL_REASONING_MODELS` 中的模型提供思考等级，并把所选等级作为 `reasoning_effort` 发送（默认 `medium`，关闭思考时为 `none`）。其他本地模型永远不会收到该字段。
+`AUTOBOTS_LOCAL_REASONING_MODELS` 中的模型提供思考等级，并把所选等级作为 `reasoning_effort` 发送（默认 `medium`，关闭思考时为 `none`）。其他本地模型永远不会收到该字段。
 
-`RAKAZO_LOCAL_MAX_TOKENS` 是每次请求本地模型时发送的输出上限，除非连接设置了自己的 max-tokens 值。它不会超过 `RAKAZO_LOCAL_CONTEXT_WINDOW` 的四分之一，剩余部分留给提示词；上限越高，留给提示词的空间越少，长聊天会更早被压缩。
+`AUTOBOTS_LOCAL_MAX_TOKENS` 是每次请求本地模型时发送的输出上限，除非连接设置了自己的 max-tokens 值。它不会超过 `AUTOBOTS_LOCAL_CONTEXT_WINDOW` 的四分之一，剩余部分留给提示词；上限越高，留给提示词的空间越少，长聊天会更早被压缩。
 
-位于限流密钥（免费套餐、组织 token 配额）之后的服务器经常以 `429` 和固定一分钟的 `Retry-After` 响应，因此每次被拒绝的调用都要浪费一分钟。把 `RAKAZO_LOCAL_TOKENS_PER_MINUTE` 设为服务器的提示词 token 上限后，Autobots 会用一分钟滑动窗口把对本地提供商的调用控制在该上限以下，只等待窗口所需的时间。估算会按服务器报告的提示词 token 校准。如果其他客户端共用该密钥，请留出余量；仍然出现的 `429` 会按通常的 `Retry-After` 处理。未设置时，调用在准备好后立即发送。和其他 token 上限一样，配置本地提供商时，非正整数的值会被拒绝。
+位于限流密钥（免费套餐、组织 token 配额）之后的服务器经常以 `429` 和固定一分钟的 `Retry-After` 响应，因此每次被拒绝的调用都要浪费一分钟。把 `AUTOBOTS_LOCAL_TOKENS_PER_MINUTE` 设为服务器的提示词 token 上限后，Autobots 会用一分钟滑动窗口把对本地提供商的调用控制在该上限以下，只等待窗口所需的时间。估算会按服务器报告的提示词 token 校准。如果其他客户端共用该密钥，请留出余量；仍然出现的 `429` 会按通常的 `Retry-After` 处理。未设置时，调用在准备好后立即发送。和其他 token 上限一样，配置本地提供商时，非正整数的值会被拒绝。
 
-Autobots 在两次调用之间保持运行中较早的消息不变，让服务器的提示词缓存持续命中，并且只有在裁剪旧页面状态比缓存节省更多时才裁剪。同一聊天中的新消息会以上一回合发送时的原样开头，因此缓存在回合之间也能延续。没有提示词缓存的服务器（若干托管网关和机密计算端点不报告缓存 token）无法从中获益，旧页面快照只会在每次调用时重复发送。设置 `RAKAZO_LOCAL_PROMPT_CACHE=off` 来声明这一点：过期页面状态累积到约 3,000 个 token 时就会被裁剪。未设置时行为不变。
+Autobots 在两次调用之间保持运行中较早的消息不变，让服务器的提示词缓存持续命中，并且只有在裁剪旧页面状态比缓存节省更多时才裁剪。同一聊天中的新消息会以上一回合发送时的原样开头，因此缓存在回合之间也能延续。没有提示词缓存的服务器（若干托管网关和机密计算端点不报告缓存 token）无法从中获益，旧页面快照只会在每次调用时重复发送。设置 `AUTOBOTS_LOCAL_PROMPT_CACHE=off` 来声明这一点：过期页面状态累积到约 3,000 个 token 时就会被裁剪。未设置时行为不变。
 
-回环地址默认值适用于从源码检出运行 Autobots。从容器访问时，宜使用稳定的局域网 RFC1918 地址（不要只依赖 Compose 服务 DNS）。在 Docker Desktop 上，`host.docker.internal` 也可以使用。在 Docker Desktop 上，机器人计算机的 shell 通常也能通过同一主机名访问绑定在宿主机 `127.0.0.1` 上的服务。机器人运行期间，不要在回环地址上运行未经认证的敏感服务，或用防火墙阻断这条路径。Linux 默认不提供相同的 `host.docker.internal` 行为。只配置自己掌控的端点：发送给该模型的提示词、附件和工具结果会经由此 URL 离开 Autobots。将 `RAKAZO_LOCAL_MODELS` 留空可禁用此提供商。
+回环地址默认值适用于从源码检出运行 Autobots。从容器访问时，宜使用稳定的局域网 RFC1918 地址（不要只依赖 Compose 服务 DNS）。在 Docker Desktop 上，`host.docker.internal` 也可以使用。在 Docker Desktop 上，机器人计算机的 shell 通常也能通过同一主机名访问绑定在宿主机 `127.0.0.1` 上的服务。机器人运行期间，不要在回环地址上运行未经认证的敏感服务，或用防火墙阻断这条路径。Linux 默认不提供相同的 `host.docker.internal` 行为。只配置自己掌控的端点：发送给该模型的提示词、附件和工具结果会经由此 URL 离开 Autobots。将 `AUTOBOTS_LOCAL_MODELS` 留空可禁用此提供商。
 
 ## Claude Code CLI
 
@@ -82,7 +82,7 @@ Claude Pro 和 Max 套餐已经可以在任何安装中通过 **Settings → Mod
 需要：
 
 - API 和 worker 从源码检出运行，与 CLI 位于同一台机器，并使用同一个操作系统用户。官方 Docker 镜像和桌面应用的本地服务栈不包含 Claude Code，也不支持把它加进去。
-- 该用户的 `PATH` 中有 Claude Code 2.1.280 或更新版本，并以该用户身份在终端中用 `claude auth login` 登录过一次。在没有浏览器的服务器上，CLI 可以改用 `claude setup-token` 生成的令牌：在 API 和 worker 的环境中把它设为 `CLAUDE_CODE_OAUTH_TOKEN`，并同时设置 `RAKAZO_CLAUDE_CODE_SETUP_TOKEN=1`。无论哪种方式，Autobots 内部都没有 Claude 登录。推荐使用令牌：使用 `claude auth login` 时，CLI 会把已登录账号的邮箱告诉模型，机器人可能会复述它。使用令牌时，CLI 会使用自己的空配置目录运行，邮箱不会被带入。
+- 该用户的 `PATH` 中有 Claude Code 2.1.280 或更新版本，并以该用户身份在终端中用 `claude auth login` 登录过一次。在没有浏览器的服务器上，CLI 可以改用 `claude setup-token` 生成的令牌：在 API 和 worker 的环境中把它设为 `CLAUDE_CODE_OAUTH_TOKEN`，并同时设置 `AUTOBOTS_CLAUDE_CODE_SETUP_TOKEN=1`。无论哪种方式，Autobots 内部都没有 Claude 登录。推荐使用令牌：使用 `claude auth login` 时，CLI 会把已登录账号的邮箱告诉模型，机器人可能会复述它。使用令牌时，CLI 会使用自己的空配置目录运行，邮箱不会被带入。
 - 服务器上只有一个账号。Claude 登录属于一个人，因此当服务器有多个账号（只通过聊天应用给机器人发消息的人不计）或对模型使用计费时，Autobots 会拒绝 Claude Code 运行。
 
 ```env
@@ -93,7 +93,7 @@ PI_DEFAULT_MODEL=claude-sonnet-5
 
 请使用 CLI 的 `claude --model` 接受的完整模型 ID，这样 Autobots 才知道该模型的上下文和输出上限。用量计入你自己的 Claude 套餐及其限额，这些限额按普通个人使用设计；Autobots 不显示这些运行的费用，达到套餐限额后，运行会以限流错误失败，直到额度重置。你对 Claude Code 的使用受 Anthropic 条款约束；见 [Legal and compliance](https://code.claude.com/docs/en/legal-and-compliance)。
 
-CLI 在一个空的私有临时目录中运行，环境变量采用允许列表。API 密钥和其他服务器密钥（包括 `ANTHROPIC_API_KEY`）永远不会传给它，因此它始终使用自己的登录。`RAKAZO_CLAUDE_CODE_SETUP_TOKEN=1` 只会额外传入 `CLAUDE_CODE_OAUTH_TOKEN`，由 CLI 读取，Autobots 不读取。只有部署默认模型可以运行在 Claude Code 上；它不会作为连接出现在 **Settings → Models** 中。
+CLI 在一个空的私有临时目录中运行，环境变量采用允许列表。API 密钥和其他服务器密钥（包括 `ANTHROPIC_API_KEY`）永远不会传给它，因此它始终使用自己的登录。`AUTOBOTS_CLAUDE_CODE_SETUP_TOKEN=1` 只会额外传入 `CLAUDE_CODE_OAUTH_TOKEN`，由 CLI 读取，Autobots 不读取。只有部署默认模型可以运行在 Claude Code 上；它不会作为连接出现在 **Settings → Models** 中。
 
 ## OpenCode CLI
 
@@ -127,11 +127,11 @@ CLI 在私有工作目录中运行，环境变量采用允许列表：API 密钥
 - 该用户的 `PATH` 中有新版 `agy`。`agy acp --help` 必须列出 `--gemini-dir` 和 `--process-per-session`。
 - 服务器上只有一个账号，与其他 CLI 方式相同。
 
-请以运行 Autobots 的用户身份登录。如果之前为 Autobots 登录的是 Antigravity 的默认配置，请为新的配置目录登录一次。如果 `.rakazo-antigravity` 已存在，请在登录前确认它是该用户拥有的私有目录。在 macOS 和 Linux 上使用 `700` 权限，并将任何符号链接替换为目录。在 macOS 或 Linux 上运行：
+请以运行 Autobots 的用户身份登录。如果之前为 Autobots 登录的是 Antigravity 的默认配置，请为新的配置目录登录一次。如果 `.autobots-antigravity` 已存在，请在登录前确认它是该用户拥有的私有目录。在 macOS 和 Linux 上使用 `700` 权限，并将任何符号链接替换为目录。在 macOS 或 Linux 上运行：
 
 ```sh
-mkdir -p -m 700 "$HOME/.rakazo-antigravity"
-agy acp --gemini-dir "$HOME/.rakazo-antigravity" --login
+mkdir -p -m 700 "$HOME/.autobots-antigravity"
+agy acp --gemini-dir "$HOME/.autobots-antigravity" --login
 ```
 
 在 Windows 上，请在 PowerShell 中运行同一条 `agy` 命令。Autobots 使用这个配置目录启动 CLI，由 CLI 管理登录、设置和会话。机器人使用单独的配置目录，与日常使用的 Antigravity hook、MCP 服务器和技能分开。
@@ -146,25 +146,25 @@ PI_DEFAULT_MODEL=<a model the CLI offers>
 
 ## Ollama Cloud
 
-在 **Settings → Models** 中选择 **Ollama Cloud**，粘贴来自 ollama.com 的 API 密钥，然后从加载出的列表中选择模型。这使用 OpenAI 兼容连接，无需配置环境变量；即使 `RAKAZO_OPENAI_COMPAT_ALLOW_PUBLIC=0` 也仍然可用。`RAKAZO_MODEL_PROVIDER_ALLOWLIST` 不含 `ollama-cloud` 时会移除该预设，在 `RAKAZO_OPENAI_COMPAT_ALLOW_PUBLIC=0` 下还会移除其主机豁免；见[限制模型提供商](#限制模型提供商)。
+在 **Settings → Models** 中选择 **Ollama Cloud**，粘贴来自 ollama.com 的 API 密钥，然后从加载出的列表中选择模型。这使用 OpenAI 兼容连接，无需配置环境变量；即使 `AUTOBOTS_OPENAI_COMPAT_ALLOW_PUBLIC=0` 也仍然可用。`AUTOBOTS_MODEL_PROVIDER_ALLOWLIST` 不含 `ollama-cloud` 时会移除该预设，在 `AUTOBOTS_OPENAI_COMPAT_ALLOW_PUBLIC=0` 下还会移除其主机豁免；见[限制模型提供商](#限制模型提供商)。
 
 ## OpenAI 兼容连接
 
-每个用户也可以在网页和移动端的 **Connect a model** / **Settings → Models** 中连接自己的 OpenAI 兼容端点。选择 **OpenAI-compatible**，填写服务器基础 URL（例如 `http://127.0.0.1:8000/v1`）、准确的模型 ID，以及可选的 API 密钥。可在 **Advanced** 中添加可选的请求头；其值加密保存，之后只显示名称。公网主机和普通主机名在接收 API 密钥或自定义请求头时需要 HTTPS，并且必须只解析到公网地址。在 API 和 worker 上设置 `RAKAZO_OPENAI_COMPAT_ALLOW_PUBLIC=0` 可以阻止它们。字面私有 IP、回环地址、mDNS `.local` 名称和 `host.docker.internal` 目标不受此限，但除非在 API 和 worker 上设置 `MCP_ALLOW_PRIVATE_ENDPOINT=true`（对所有用户生效），否则会被拒绝。保存时、模型发现时以及每次运行时都会检查。使用 Docker 镜像安装和桌面应用时，`localhost` 或 `127.0.0.1` 连接会（通过 `host.docker.internal`）访问运行 Docker 的计算机。在 Linux 上，模型服务器必须监听 Docker 网桥能访问的地址，而不能只监听 `127.0.0.1`。
+每个用户也可以在网页和移动端的 **Connect a model** / **Settings → Models** 中连接自己的 OpenAI 兼容端点。选择 **OpenAI-compatible**，填写服务器基础 URL（例如 `http://127.0.0.1:8000/v1`）、准确的模型 ID，以及可选的 API 密钥。可在 **Advanced** 中添加可选的请求头；其值加密保存，之后只显示名称。公网主机和普通主机名在接收 API 密钥或自定义请求头时需要 HTTPS，并且必须只解析到公网地址。在 API 和 worker 上设置 `AUTOBOTS_OPENAI_COMPAT_ALLOW_PUBLIC=0` 可以阻止它们。字面私有 IP、回环地址、mDNS `.local` 名称和 `host.docker.internal` 目标不受此限，但除非在 API 和 worker 上设置 `MCP_ALLOW_PRIVATE_ENDPOINT=true`（对所有用户生效），否则会被拒绝。保存时、模型发现时以及每次运行时都会检查。使用 Docker 镜像安装和桌面应用时，`localhost` 或 `127.0.0.1` 连接会（通过 `host.docker.internal`）访问运行 Docker 的计算机。在 Linux 上，模型服务器必须监听 Docker 网桥能访问的地址，而不能只监听 `127.0.0.1`。
 
-对于主机名解析到私有 IP 的自托管端点，请在 API 和 worker 的部署环境中设置 `RAKAZO_OPENAI_COMPAT_PRIVATE_HOSTS=models.example.test,other.example.test`，然后重建这些容器。条目必须是精确主机名（大小写不敏感，可带末尾点），不能使用 URL、后缀或通配符。按照惯例，mDNS `.local` 名称指向局域网主机，因此无需加入。mDNS 在 API 和 worker 运行的位置解析：原生安装和支持 mDNS 的主机可用，容器网桥 DNS 通常不行。这些主机忽略 `RAKAZO_OPENAI_COMPAT_ALLOW_PUBLIC`；DNS 的每个答案都必须是私有地址，元数据和链路本地目标仍会被阻止。这适用于模型发现和模型请求。HTTPS 仍会校验主机名的证书。和私有 IP 端点一样，受信任主机名也允许携带 API 密钥使用 HTTP；除非网络可信，否则请使用 HTTPS。只允许你自己控制的主机。私有端点要求部署设置 `MCP_ALLOW_PRIVATE_ENDPOINT=true`；任何应用账号都不能绕过该策略。
+对于主机名解析到私有 IP 的自托管端点，请在 API 和 worker 的部署环境中设置 `AUTOBOTS_OPENAI_COMPAT_PRIVATE_HOSTS=models.example.test,other.example.test`，然后重建这些容器。条目必须是精确主机名（大小写不敏感，可带末尾点），不能使用 URL、后缀或通配符。按照惯例，mDNS `.local` 名称指向局域网主机，因此无需加入。mDNS 在 API 和 worker 运行的位置解析：原生安装和支持 mDNS 的主机可用，容器网桥 DNS 通常不行。这些主机忽略 `AUTOBOTS_OPENAI_COMPAT_ALLOW_PUBLIC`；DNS 的每个答案都必须是私有地址，元数据和链路本地目标仍会被阻止。这适用于模型发现和模型请求。HTTPS 仍会校验主机名的证书。和私有 IP 端点一样，受信任主机名也允许携带 API 密钥使用 HTTP；除非网络可信，否则请使用 HTTPS。只允许你自己控制的主机。私有端点要求部署设置 `MCP_ALLOW_PRIVATE_ENDPOINT=true`；任何应用账号都不能绕过该策略。
 
-如果该端点的模型接受图片，连接时在 **Advanced** 中启用 **Supports images**，让附件和截图计算机工具保持可用。已有连接默认不启用。对于集中管理的端点，部署级回退仍然是 `RAKAZO_OPENAI_COMPATIBLE_VISION_MODELS=gpt4o-vision,llava`。
+如果该端点的模型接受图片，连接时在 **Advanced** 中启用 **Supports images**，让附件和截图计算机工具保持可用。已有连接默认不启用。对于集中管理的端点，部署级回退仍然是 `AUTOBOTS_OPENAI_COMPATIBLE_VISION_MODELS=gpt4o-vision,llava`。
 
 ## 限制模型提供商
 
-在 API 和 worker 的部署环境中设置 `RAKAZO_MODEL_PROVIDER_ALLOWLIST=provider1,provider2`，然后重建这些容器，即可限制用户能连接的模型提供商。条目是模型注册表中的提供商 ID（例如 `openrouter`、`anthropic`，以及表示 OpenAI 兼容端点的 `openai-compatible`）。该列表作用于模型目录：不在列表中的提供商不会提供，其密钥在保存和导入时会被拒绝，机器人不能切换到它，其运行会以明确的错误失败。未设置或为空的列表表示允许所有提供商，行为与不设置完全相同。
+在 API 和 worker 的部署环境中设置 `AUTOBOTS_MODEL_PROVIDER_ALLOWLIST=provider1,provider2`，然后重建这些容器，即可限制用户能连接的模型提供商。条目是模型注册表中的提供商 ID（例如 `openrouter`、`anthropic`，以及表示 OpenAI 兼容端点的 `openai-compatible`）。该列表作用于模型目录：不在列表中的提供商不会提供，其密钥在保存和导入时会被拒绝，机器人不能切换到它，其运行会以明确的错误失败。未设置或为空的列表表示允许所有提供商，行为与不设置完全相同。
 
-托管的 OpenAI 兼容预设包括 Ollama Cloud（`ollama-cloud`）、Concentrate AI（`concentrate`）和 DeepInfra（`deepinfra`）。在 **Settings → Models** 中选择其一，填写 API 密钥并选择模型，Autobots 会自动加载模型列表。即使 `RAKAZO_OPENAI_COMPAT_ALLOW_PUBLIC=0`，它们的 HTTPS 主机仍然可用。设置提供商允许列表时，请包含 `openai-compatible` 以及要保留的预设 ID。省略某个预设 ID 会隐藏它并移除其主机豁免。
+托管的 OpenAI 兼容预设包括 Ollama Cloud（`ollama-cloud`）、Concentrate AI（`concentrate`）和 DeepInfra（`deepinfra`）。在 **Settings → Models** 中选择其一，填写 API 密钥并选择模型，Autobots 会自动加载模型列表。即使 `AUTOBOTS_OPENAI_COMPAT_ALLOW_PUBLIC=0`，它们的 HTTPS 主机仍然可用。设置提供商允许列表时，请包含 `openai-compatible` 以及要保留的预设 ID。省略某个预设 ID 会隐藏它并移除其主机豁免。
 
 ## 思考能力
 
-对于接受标准 `reasoning_effort` 的服务器，连接时在 **Advanced** 中启用 **Supports thinking**。该设置保存在连接上（无需环境变量或重启）。已有连接默认不启用。部署本地模型通过 `RAKAZO_LOCAL_REASONING_MODELS` 启用；只有想改用个人连接时才需要通过 **Settings → Models** 重新连接。
+对于接受标准 `reasoning_effort` 的服务器，连接时在 **Advanced** 中启用 **Supports thinking**。该设置保存在连接上（无需环境变量或重启）。已有连接默认不启用。部署本地模型通过 `AUTOBOTS_LOCAL_REASONING_MODELS` 启用；只有想改用个人连接时才需要通过 **Settings → Models** 重新连接。
 
 启用后的连接默认使用中等思考强度。网页和桌面在机器人的高级设置中提供 **Thinking**；移动端遵循相同的后端策略。Autobots 发送标准的 `reasoning_effort`（`minimal`、`low`、`medium`、`high`，关闭时为 `none`）；服务器负责针对具体模型的转换。服务器不支持标准强度参数时，请保持 **Supports thinking** 关闭。现有 token 上限仍然适用；强度不是单独的思考 token 预算。
 

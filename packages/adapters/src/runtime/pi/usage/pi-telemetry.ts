@@ -23,11 +23,11 @@ export async function withPiTelemetry<T>(
   }
   return telemetry.startSpan(
     {
-      name: "rakazo.agent.run",
+      name: "autobots.agent.run",
       attributes: {
-        "rakazo.bot.id": request.botId,
-        "rakazo.run.id": request.runId,
-        "rakazo.routine.id": request.routineId ?? undefined,
+        "autobots.bot.id": request.botId,
+        "autobots.run.id": request.runId,
+        "autobots.routine.id": request.routineId ?? undefined,
       },
     },
     (span) => current.run(span, () => work(span)),

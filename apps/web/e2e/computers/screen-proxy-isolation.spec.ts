@@ -112,7 +112,7 @@ for (const mode of ["development", "preview"] as const) {
     let authorityReached: (() => void) | undefined;
     let authorityHold: Promise<void> | undefined;
     test.beforeAll(async () => {
-      const root = await mkdtemp(path.join(tmpdir(), "rakazo-screen-test-"));
+      const root = await mkdtemp(path.join(tmpdir(), "autobots-screen-test-"));
       await mkdir(path.join(root, "dist"));
       const upstream = createHttpServer((req, res) => {
         upstreamRequests += 1;

@@ -12,7 +12,7 @@ import { clearSpaceSelection } from "../query/rpc";
 import { cancelSsoFlow } from "./sso-flow";
 
 /** Kept for the sign-in page: it stays open for this signed-in user, who is adding another. */
-const ADDING_ACCOUNT_KEY = "rakazo.addingAccountFrom";
+const ADDING_ACCOUNT_KEY = "autobots.addingAccountFrom";
 
 /**
  * The other accounts this browser is signed in to, or null when the server cannot switch

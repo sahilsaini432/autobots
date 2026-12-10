@@ -229,7 +229,10 @@ describe("model roles", () => {
     });
     expect(
       deploymentModelRole("approval", {
-        env: { RAKAZO_AUTO_REVIEW_PROVIDER: "local-provider", RAKAZO_AUTO_REVIEW_MODEL: "judge" },
+        env: {
+          AUTOBOTS_AUTO_REVIEW_PROVIDER: "local-provider",
+          AUTOBOTS_AUTO_REVIEW_MODEL: "judge",
+        },
       }),
     ).toEqual({ primary: { provider: "local-provider", modelId: "judge" }, backups: [] });
   });
@@ -485,7 +488,7 @@ describe("an admin's default for everyone", () => {
   });
 
   it("leaves the environment's model in charge once the allowlist refuses its provider", () => {
-    vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "openrouter");
+    vi.stubEnv("AUTOBOTS_MODEL_PROVIDER_ALLOWLIST", "openrouter");
     expect(deploymentModelRole("main", { settings: saved, deployment }).primary).toEqual({
       provider: "openrouter",
       modelId: "anthropic/claude-haiku-5.5",

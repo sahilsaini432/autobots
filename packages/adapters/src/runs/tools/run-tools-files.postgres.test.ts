@@ -30,7 +30,7 @@ postgres("attach_file (PostgreSQL)", () => {
   const observe = vi.fn(async () => placeholderObservation("routine screenshot"));
 
   beforeAll(async () => {
-    root = await mkdtemp(path.join(tmpdir(), "rakazo-attach-file-"));
+    root = await mkdtemp(path.join(tmpdir(), "autobots-attach-file-"));
     run = await fixture(async () => {
       await prisma.user.create({
         data: { id: userId, name: "Attach tester", email: `${id}@autobots.test` },

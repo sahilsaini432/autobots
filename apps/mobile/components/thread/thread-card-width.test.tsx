@@ -431,7 +431,7 @@ describe("thread cards", () => {
       renderer?.onMessage({
         nativeEvent: {
           data: JSON.stringify({
-            type: "rakazo-app:view",
+            type: "autobots-app:view",
             message: { jsonrpc: "2.0", id: 1, method: "ui/initialize" },
           }),
         },
@@ -474,7 +474,7 @@ describe("thread cards", () => {
         renderer?.onMessage({
           nativeEvent: {
             data: JSON.stringify({
-              type: "rakazo-app:view",
+              type: "autobots-app:view",
               message: { jsonrpc: "2.0", ...message },
             }),
           },

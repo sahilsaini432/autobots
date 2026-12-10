@@ -1,5 +1,5 @@
 import type { ListedBot } from "@autobots/contracts";
-import { RAKAZO_BOTS_EXPORT_MAX } from "@autobots/core";
+import { AUTOBOTS_BOTS_EXPORT_MAX } from "@autobots/core";
 import { Checkbox, Label, SectionHeading, Spinner } from "@autobots/ui-web";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
@@ -27,7 +27,7 @@ export function ExportBotsDialog({ spaceId, onClose }: { spaceId: string; onClos
     .filter((group) => group.botIds.length > 0);
   const [unticked, setUnticked] = useState<ReadonlySet<string>>(new Set());
   const ticked = bots.filter((bot) => !unticked.has(bot.id));
-  const max = RAKAZO_BOTS_EXPORT_MAX;
+  const max = AUTOBOTS_BOTS_EXPORT_MAX;
   const tooMany = ticked.length > max;
   // Aborted when the dialog goes, so a late answer never downloads.
   const scope = useRef<AbortController | null>(null);

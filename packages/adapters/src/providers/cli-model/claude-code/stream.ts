@@ -51,7 +51,7 @@ import {
 } from "./sessions.js";
 
 /** The CLI lists each MCP tool as `mcp__<server>__<tool>`. */
-const TOOL_SERVER = "rakazo";
+const TOOL_SERVER = "autobots";
 const TOOL_PREFIX = `mcp__${TOOL_SERVER}__`;
 
 /**
@@ -403,7 +403,7 @@ export function streamClaudeCode(
         (index) => frames[index]?.type === "assistant",
       );
       taken = resumable;
-      files = await mkdtemp(join(tmpdir(), "rakazo-claude-code-request-"));
+      files = await mkdtemp(join(tmpdir(), "autobots-claude-code-request-"));
       const cwd = workingFolder();
       await checkClaudeCode(cwd, options.signal);
       const systemFile = join(files, "system.md");

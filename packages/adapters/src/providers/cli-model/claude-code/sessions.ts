@@ -153,9 +153,9 @@ export function forgetSessionFiles(session: SessionPlace): void {
 }
 
 /** The CLI names its working folder in the first message, so every turn uses the same empty one. */
-export const workingFolder = privateFolder("rakazo-claude-code", true);
+export const workingFolder = privateFolder("autobots-claude-code", true);
 
-const tokenSessionsFolder = privateFolder("rakazo-claude-code-sessions", false);
+const tokenSessionsFolder = privateFolder("autobots-claude-code-sessions", false);
 
 /**
  * With the setup token the CLI gets a new, empty config dir for each turn, so nothing it stores

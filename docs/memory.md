@@ -12,7 +12,7 @@ You can also just tell it: "remember that invoices go to the finance folder".
 
 A bot keeps its notes short, one fact per line. When something changes, it rewrites the old note
 instead of adding a second one, and it deletes notes that no longer hold. It keeps at most 4 KB of
-notes in `MEMORY.md` (a self-hosted server can raise this with `RAKAZO_BOT_MEMORY_MAX_KB`), merging
+notes in `MEMORY.md` (a self-hosted server can raise this with `AUTOBOTS_BOT_MEMORY_MAX_KB`), merging
 or removing notes to make room. You can still add more by hand.
 
 To see what a bot remembers, click its name at the top of the chat and open **Memory**. Each note can
@@ -59,7 +59,7 @@ their notes. In **Settings → Memory**, choose **Connect memory provider**:
   sessions, including groups it left. Other bots' independently learned copies remain.
   To let bots read memories another app keeps in the same Hindsight, list its banks
   under **Recall from banks**. Bots read those banks only through explicit recall and never write
-  to them. Names beginning with `rakazo-` are reserved for Space isolation and cannot be imported.
+  to them. Names beginning with `autobots-` are reserved for Space isolation and cannot be imported.
   With **Isolated** scope, Hindsight reflection answers questions using only the bot's bank. With
   **Shared** scope, bots can also recall facts from the Space bank. Reflection queries both banks
   in parallel and combines the available answers, so it can make two synthesis requests.

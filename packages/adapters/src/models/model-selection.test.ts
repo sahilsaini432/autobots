@@ -1473,8 +1473,8 @@ describe("bot model change validation", () => {
   });
 
   it("rejects a provider the deployment allowlist leaves out", async () => {
-    const savedAllowlist = process.env.RAKAZO_MODEL_PROVIDER_ALLOWLIST;
-    process.env.RAKAZO_MODEL_PROVIDER_ALLOWLIST = "openrouter";
+    const savedAllowlist = process.env.AUTOBOTS_MODEL_PROVIDER_ALLOWLIST;
+    process.env.AUTOBOTS_MODEL_PROVIDER_ALLOWLIST = "openrouter";
     try {
       const deps = changeDeps({ anthropic: credential("anthropic", "claude-haiku-5-5") });
       await expect(
@@ -1488,8 +1488,8 @@ describe("bot model change validation", () => {
         error: "This model provider is not allowed on this server.",
       });
     } finally {
-      if (savedAllowlist === undefined) delete process.env.RAKAZO_MODEL_PROVIDER_ALLOWLIST;
-      else process.env.RAKAZO_MODEL_PROVIDER_ALLOWLIST = savedAllowlist;
+      if (savedAllowlist === undefined) delete process.env.AUTOBOTS_MODEL_PROVIDER_ALLOWLIST;
+      else process.env.AUTOBOTS_MODEL_PROVIDER_ALLOWLIST = savedAllowlist;
     }
   });
 

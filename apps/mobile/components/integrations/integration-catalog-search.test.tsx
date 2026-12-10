@@ -23,7 +23,7 @@ vi.mock("../../lib/api/api", () => ({
   captureApiRequestContext: async () => ({
     apiBase: "https://app.example.test",
     sessionGeneration: 1,
-    headers: { "x-rakazo-space-id": "space-fixture" },
+    headers: { "x-autobots-space-id": "space-fixture" },
   }),
   rpc: (proc: string, ...args: unknown[]) => state.rpc(proc, ...args),
 }));

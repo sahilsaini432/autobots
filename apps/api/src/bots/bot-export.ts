@@ -3,17 +3,17 @@ import { resolveBotWorkspacePath } from "@autobots/adapters";
 import type { Auth } from "@autobots/auth";
 import type { Actor, ExportManifest } from "@autobots/contracts";
 import {
+  AUTOBOTS_EXPORT_MAX_BYTES,
   GROK_BOT_EXPORT_MAX_LENGTH,
   Id,
-  RAKAZO_EXPORT_MAX_BYTES,
   resolveBotAvatarSet,
 } from "@autobots/contracts";
 import {
   AGENT_IMPORT_ARCHIVE_LIMITS,
+  AUTOBOTS_BOTS_EXPORT_MAX,
   autobotsBotExportPaths,
   ClientError,
   GrokBotExportError,
-  RAKAZO_BOTS_EXPORT_MAX,
   readAutobotsBotExport,
 } from "@autobots/core";
 import type { PrismaClient } from "@autobots/db";
@@ -129,7 +129,7 @@ function exportFile(path: string, content: Uint8Array): ExportManifest["files"][
 const encoder = new TextEncoder();
 const BOT_ID_MAX_LENGTH = 64;
 const ExportBotsInput = z.object({
-  botIds: z.array(Id.max(BOT_ID_MAX_LENGTH)).min(1).max(RAKAZO_BOTS_EXPORT_MAX),
+  botIds: z.array(Id.max(BOT_ID_MAX_LENGTH)).min(1).max(AUTOBOTS_BOTS_EXPORT_MAX),
 });
 const ExportGrant = ExportBotsInput.extend({ userId: Id, spaceId: Id });
 /** A zip's own headers and directory, per entry, besides its name. */
@@ -141,7 +141,7 @@ function exportJson(manifest: ExportManifest): Uint8Array {
 
 /** Whether Import an agent takes this export as a bot rather than refusing it as too large. */
 function importable(json: Uint8Array): boolean {
-  if (json.length > RAKAZO_EXPORT_MAX_BYTES) return false;
+  if (json.length > AUTOBOTS_EXPORT_MAX_BYTES) return false;
   try {
     const sent = JSON.stringify(readAutobotsBotExport(new TextDecoder().decode(json)));
     return sent.length <= GROK_BOT_EXPORT_MAX_LENGTH;
@@ -191,7 +191,7 @@ async function* botExports(
     try {
       const manifest = await exportBotManifest(deps, actor, bot, {
         signal,
-        maxFileBytes: RAKAZO_EXPORT_MAX_BYTES,
+        maxFileBytes: AUTOBOTS_EXPORT_MAX_BYTES,
       });
       data = exportJson(manifest);
       // Checked by the import's own rules, so it never refuses what was exported.
@@ -235,7 +235,7 @@ export function mountBotsExportRoute(
   },
 ): void {
   const headers = { "cache-control": "no-store" };
-  const bodyLimit = requestBodyLimit(RAKAZO_BOTS_EXPORT_MAX * (BOT_ID_MAX_LENGTH + 3) + 64);
+  const bodyLimit = requestBodyLimit(AUTOBOTS_BOTS_EXPORT_MAX * (BOT_ID_MAX_LENGTH + 3) + 64);
   app.post("/api/bots/export", bodyLimit, async (c) => {
     const actor = await deps.sessionActor(c.req.raw);
     if (!actor) return c.json({ error: "Unauthorized" }, 401, headers);
@@ -304,7 +304,7 @@ export function mountBotsExportRoute(
       headers: {
         ...headers,
         "content-type": "application/zip",
-        "content-disposition": `attachment; filename="rakazo-bots-${new Date().toISOString().slice(0, 10)}.zip"`,
+        "content-disposition": `attachment; filename="autobots-bots-${new Date().toISOString().slice(0, 10)}.zip"`,
       },
     });
   });

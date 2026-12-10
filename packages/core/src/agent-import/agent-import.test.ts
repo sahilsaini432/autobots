@@ -1,9 +1,9 @@
 import type { AgentImportFile } from "@autobots/contracts";
 import {
   AGENT_IMPORT_MAX_FILES,
+  AUTOBOTS_BOT_EXPORT_PATH,
+  AUTOBOTS_EXPORT_MAX_BYTES,
   BOT_INSTRUCTIONS_MAX_LENGTH,
-  RAKAZO_BOT_EXPORT_PATH,
-  RAKAZO_EXPORT_MAX_BYTES,
   ROUTINE_NAME_MAX_LENGTH,
 } from "@autobots/contracts";
 import { expectLinearTime } from "@autobots/contracts/test-timing";
@@ -14,6 +14,7 @@ import {
   AGENT_IMPORT_ARCHIVE_LIMITS,
   AGENT_IMPORT_PROMPT,
   AgentImportArchiveError,
+  AUTOBOTS_BOTS_EXPORT_MAX,
   agentImportFolder,
   agentImportUpload,
   autobotsBotExportPaths,
@@ -27,7 +28,6 @@ import {
   mcpServerImportable,
   parseAgentImport,
   parseDotEnv,
-  RAKAZO_BOTS_EXPORT_MAX,
   readAgentImportConfig,
   readAgentImportFolder,
   readAutobotsBotArchive,
@@ -1309,7 +1309,10 @@ describe("a Autobots bot's export", () => {
   it("refuses a .zip with more exports than one export holds, before reading any", async () => {
     const json = strToU8(JSON.stringify(exported));
     const files = Object.fromEntries(
-      Array.from({ length: RAKAZO_BOTS_EXPORT_MAX + 1 }, (_, i) => [`bot-${i}-export.json`, json]),
+      Array.from({ length: AUTOBOTS_BOTS_EXPORT_MAX + 1 }, (_, i) => [
+        `bot-${i}-export.json`,
+        json,
+      ]),
     );
     const shared = budget();
     await expect(readAutobotsBotArchive(zipSync(files), shared)).rejects.toMatchObject({
@@ -1321,7 +1324,7 @@ describe("a Autobots bot's export", () => {
 
   it("does not count other JSON against how many exports one .zip may hold", async () => {
     const files: Record<string, Uint8Array> = Object.fromEntries(
-      Array.from({ length: RAKAZO_BOTS_EXPORT_MAX + 1 }, (_, i) => [
+      Array.from({ length: AUTOBOTS_BOTS_EXPORT_MAX + 1 }, (_, i) => [
         `notes/${i}.json`,
         strToU8("{}"),
       ]),
@@ -1347,7 +1350,7 @@ describe("a Autobots bot's export", () => {
   it("refuses an export too large to read without spending what its neighbours need", async () => {
     const json = JSON.stringify(exported);
     const zipped = zipSync({
-      "bramble-export.json": strToU8("x".repeat(RAKAZO_EXPORT_MAX_BYTES + 1)),
+      "bramble-export.json": strToU8("x".repeat(AUTOBOTS_EXPORT_MAX_BYTES + 1)),
       "juniper-export.json": strToU8(json),
     });
     const shared = { bytes: json.length };
@@ -1516,12 +1519,12 @@ describe("a Autobots bot's export", () => {
   it("imports the instructions verbatim and hands schedules a save refuses to the chat", () => {
     const parsed = plan([
       {
-        path: RAKAZO_BOT_EXPORT_PATH,
+        path: AUTOBOTS_BOT_EXPORT_PATH,
         content: JSON.stringify(readAutobotsBotExport(JSON.stringify(exported))),
       },
     ]);
-    expect(parsed.source).toBe("rakazo");
-    expect(importedInstructions("rakazo", parsed.instructions)).toBe(exported.bot.instructions);
+    expect(parsed.source).toBe("autobots");
+    expect(importedInstructions("autobots", parsed.instructions)).toBe(exported.bot.instructions);
     // The seeded index holds nothing yet, so only the bot's own notes come over.
     expect(parsed.memory.map((item) => [item.path, item.content])).toEqual([
       ["beds.md", "Bed 3 gets afternoon shade.\n"],
@@ -1538,7 +1541,7 @@ describe("a Autobots bot's export", () => {
     const memory = [{ path: "Plans.MD", content: "Sow in March.\n" }];
     const parsed = plan([
       {
-        path: RAKAZO_BOT_EXPORT_PATH,
+        path: AUTOBOTS_BOT_EXPORT_PATH,
         content: JSON.stringify(readAutobotsBotExport(JSON.stringify({ ...exported, memory }))),
       },
     ]);
@@ -1549,7 +1552,7 @@ describe("a Autobots bot's export", () => {
     const memory = [{ path: "notes.md", content: " \n" }];
     const parsed = plan([
       {
-        path: RAKAZO_BOT_EXPORT_PATH,
+        path: AUTOBOTS_BOT_EXPORT_PATH,
         content: JSON.stringify(readAutobotsBotExport(JSON.stringify({ ...exported, memory }))),
       },
     ]);
@@ -1563,7 +1566,7 @@ describe("a Autobots bot's export", () => {
     ];
     const parsed = plan([
       {
-        path: RAKAZO_BOT_EXPORT_PATH,
+        path: AUTOBOTS_BOT_EXPORT_PATH,
         content: JSON.stringify(readAutobotsBotExport(JSON.stringify({ ...exported, memory }))),
       },
     ]);
@@ -1579,7 +1582,7 @@ describe("a Autobots bot's export", () => {
     ];
     const parsed = plan([
       {
-        path: RAKAZO_BOT_EXPORT_PATH,
+        path: AUTOBOTS_BOT_EXPORT_PATH,
         content: JSON.stringify(readAutobotsBotExport(JSON.stringify({ ...exported, routines }))),
       },
     ]);

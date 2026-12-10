@@ -1,9 +1,9 @@
 {
   "expo": {
-    "name": "Rakazo",
-    "slug": "rakazo",
+    "name": "Autobots",
+    "slug": "autobots",
     "owner": "inbox-zero",
-    "scheme": "rakazo",
+    "scheme": "autobots",
     "version": "1.0.24",
     "orientation": "default",
     "userInterfaceStyle": "automatic",
@@ -73,7 +73,7 @@
         {
           "ios": {
             "enabled": true,
-            "appGroupId": "group.com.rakazo.app",
+            "appGroupId": "group.io.github.sahilsaini432.autobots",
             "activationRule": {
               "supportsText": true,
               "supportsWebUrlWithMaxCount": 1,
@@ -135,7 +135,7 @@
       "zh-Hant": "./locales/zh-Hant.json"
     },
     "ios": {
-      "bundleIdentifier": "com.rakazo.app",
+      "bundleIdentifier": "io.github.sahilsaini432.autobots",
       "buildNumber": "1",
       "supportsTablet": true,
       "icon": "../../packages/ui-tokens/assets/Autobots.icon",
@@ -159,7 +159,7 @@
     },
     "android": {
       "blockedPermissions": ["android.permission.READ_MEDIA_VISUAL_USER_SELECTED"],
-      "package": "com.rakazo.app",
+      "package": "io.github.sahilsaini432.autobots",
       "versionCode": 10,
       "softwareKeyboardLayoutMode": "resize",
       "icon": "./assets/icon.png",
@@ -182,33 +182,39 @@
             "ios": {
               "appExtensions": [
                 {
-                  "targetName": "RakazoWatch",
-                  "bundleIdentifier": "com.rakazo.app.watchkitapp",
+                  "targetName": "AutobotsWatch",
+                  "bundleIdentifier": "io.github.sahilsaini432.autobots.watchkitapp",
                   "entitlements": {
-                    "com.apple.security.application-groups": ["group.com.rakazo.app"]
+                    "com.apple.security.application-groups": [
+                      "group.io.github.sahilsaini432.autobots"
+                    ]
                   }
                 },
                 {
-                  "targetName": "RakazoWatchComplications",
-                  "bundleIdentifier": "com.rakazo.app.watchkitapp.complications",
+                  "targetName": "AutobotsWatchComplications",
+                  "bundleIdentifier": "io.github.sahilsaini432.autobots.watchkitapp.complications",
                   "entitlements": {
-                    "com.apple.security.application-groups": ["group.com.rakazo.app"]
+                    "com.apple.security.application-groups": [
+                      "group.io.github.sahilsaini432.autobots"
+                    ]
                   }
                 },
                 {
-                  "targetName": "RakazoWidgets",
-                  "bundleIdentifier": "com.rakazo.app.widgets"
+                  "targetName": "AutobotsWidgets",
+                  "bundleIdentifier": "io.github.sahilsaini432.autobots.widgets"
                 },
                 {
                   "targetName": "expo-sharing-extension",
-                  "bundleIdentifier": "com.rakazo.app.expo-sharing-extension",
+                  "bundleIdentifier": "io.github.sahilsaini432.autobots.expo-sharing-extension",
                   "entitlements": {
-                    "com.apple.security.application-groups": ["group.com.rakazo.app"]
+                    "com.apple.security.application-groups": [
+                      "group.io.github.sahilsaini432.autobots"
+                    ]
                   }
                 },
                 {
                   "targetName": "AgentNotifications",
-                  "bundleIdentifier": "com.rakazo.app.notifications",
+                  "bundleIdentifier": "io.github.sahilsaini432.autobots.notifications",
                   "entitlements": {
                     "com.apple.developer.usernotifications.communication": true
                   }

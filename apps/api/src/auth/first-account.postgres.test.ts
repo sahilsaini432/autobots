@@ -20,7 +20,7 @@ describe.skipIf(!databaseUrl)("first-account setup", () => {
   let handles: Awaited<ReturnType<typeof createApp>>;
 
   beforeAll(async () => {
-    dataDir = await mkdtemp(join(tmpdir(), "rakazo-first-account-"));
+    dataDir = await mkdtemp(join(tmpdir(), "autobots-first-account-"));
     handles = await createApp({
       databaseUrl: databaseUrl!,
       dataDir,

@@ -37,21 +37,21 @@ the API and worker, for models that have no stored credential.
 
 ### Default for everyone
 
-Admins (`RAKAZO_ADMIN_EMAILS`) can set the deployment model in **Settings → Models → Default for
+Admins (`AUTOBOTS_ADMIN_EMAILS`) can set the deployment model in **Settings → Models → Default for
 everyone** instead: choose a provider that connects with an API key, paste the key and pick the
 model. It replaces `PI_DEFAULT_PROVIDER` and `PI_DEFAULT_MODEL` for everyone without a model of
 their own, from their next run and without a restart; **Default** goes back to the environment's.
 The key is stored encrypted, is never shown again, and is redacted from run output like the
 environment's. Each change is recorded in the security audit log.
 
-`RAKAZO_MODEL_PROVIDER_ALLOWLIST` applies to it like any connection an account makes: a provider
+`AUTOBOTS_MODEL_PROVIDER_ALLOWLIST` applies to it like any connection an account makes: a provider
 the list leaves out is not offered, and a saved one stops serving and the environment's model
 applies again. Deployments with model credits always run on the operator's own connection, so the
 block is not offered there and a saved choice is ignored. Calls the operator pays for, such as the
 deployment's approval checker, keep using the environment's keys. Messaging apps with open signup
 are turned on at startup only when the environment configures a model.
 
-`RAKAZO_LIVE_MODEL_CATALOG=off` (or `false`, `0`, `no`) disables provider and Codex live catalog probing; the default is on, and an unrecognized value stops the API at startup.
+`AUTOBOTS_LIVE_MODEL_CATALOG=off` (or `false`, `0`, `no`) disables provider and Codex live catalog probing; the default is on, and an unrecognized value stops the API at startup.
 
 ## Approvals
 
@@ -70,14 +70,14 @@ Backups are tried only when a checker fails. An explicit ask, including an uncer
 still requires a person.
 
 The deployment checker remains the default when no approval model is selected. For OpenRouter
-Jev, set `RAKAZO_AUTO_REVIEW_PROVIDER=openrouter` and
-`RAKAZO_AUTO_REVIEW_MODEL=typesafe/jev-1.14`; it uses `OPENROUTER_API_KEY` and the Decisions API.
-TypeSafe direct remains available through `RAKAZO_AUTO_REVIEW_PROVIDER=jev` and
+Jev, set `AUTOBOTS_AUTO_REVIEW_PROVIDER=openrouter` and
+`AUTOBOTS_AUTO_REVIEW_MODEL=typesafe/jev-1.14`; it uses `OPENROUTER_API_KEY` and the Decisions API.
+TypeSafe direct remains available through `AUTOBOTS_AUTO_REVIEW_PROVIDER=jev` and
 `TYPESAFE_API_KEY`. Core runs without either hosted service.
 
-With TypeSafe, `RAKAZO_AUTO_REVIEW_MODEL` defaults to `jev-latest`, and
-`RAKAZO_AUTO_REVIEW_MIN_CONFIDENCE` (0 to 1) is the confidence below which Auto asks the person
-instead. Unset, each decision model uses its own calibrated floor (`0.5` for Jev). `RAKAZO_AUTO_REVIEW_TIMEOUT_MS` (200 to 30000, default `10000`) bounds each
+With TypeSafe, `AUTOBOTS_AUTO_REVIEW_MODEL` defaults to `jev-latest`, and
+`AUTOBOTS_AUTO_REVIEW_MIN_CONFIDENCE` (0 to 1) is the confidence below which Auto asks the person
+instead. Unset, each decision model uses its own calibrated floor (`0.5` for Jev). `AUTOBOTS_AUTO_REVIEW_TIMEOUT_MS` (200 to 30000, default `10000`) bounds each
 check.
 
 ## Local models
@@ -86,41 +86,41 @@ To use an operator-controlled OpenAI-compatible server such as Ollama, LM Studio
 MLX, list its model IDs and an endpoint that both the API and worker processes can reach:
 
 ```env
-RAKAZO_LOCAL_MODELS=qwen3:4b,llama3.1:8b,qwen3-vl
-RAKAZO_LOCAL_MODELS_URL=http://127.0.0.1:11434/v1
+AUTOBOTS_LOCAL_MODELS=qwen3:4b,llama3.1:8b,qwen3-vl
+AUTOBOTS_LOCAL_MODELS_URL=http://127.0.0.1:11434/v1
 # Optional: key for a server that requires one, sent as the bearer token.
-RAKAZO_LOCAL_MODELS_API_KEY=
-RAKAZO_LOCAL_CONTEXT_WINDOW=32768
-RAKAZO_LOCAL_MAX_TOKENS=4096
+AUTOBOTS_LOCAL_MODELS_API_KEY=
+AUTOBOTS_LOCAL_CONTEXT_WINDOW=32768
+AUTOBOTS_LOCAL_MAX_TOKENS=4096
 # Optional: model ids on this endpoint that accept images (screenshot computer tools).
-RAKAZO_LOCAL_VISION_MODELS=qwen3-vl
+AUTOBOTS_LOCAL_VISION_MODELS=qwen3-vl
 # Optional: model ids on this endpoint that accept OpenAI-style reasoning_effort.
-RAKAZO_LOCAL_REASONING_MODELS=qwen3:4b
+AUTOBOTS_LOCAL_REASONING_MODELS=qwen3:4b
 # Optional: prompt tokens per minute the server accepts (a rate-limited key or quota).
-RAKAZO_LOCAL_TOKENS_PER_MINUTE=200000
+AUTOBOTS_LOCAL_TOKENS_PER_MINUTE=200000
 # Optional: off when the server does not cache prompts.
-RAKAZO_LOCAL_PROMPT_CACHE=off
+AUTOBOTS_LOCAL_PROMPT_CACHE=off
 ```
 
-Set `RAKAZO_LOCAL_MODELS_API_KEY` when the server requires a key, such as LiteLLM, vLLM started
-with `--api-key`, or a company gateway. Every request to `RAKAZO_LOCAL_MODELS_URL` then sends it as
+Set `AUTOBOTS_LOCAL_MODELS_API_KEY` when the server requires a key, such as LiteLLM, vLLM started
+with `--api-key`, or a company gateway. Every request to `AUTOBOTS_LOCAL_MODELS_URL` then sends it as
 `Authorization: Bearer`; unset, requests carry the placeholder `local`. Like the other deployment
 keys, it stays on the API and worker and is redacted from run output. Use HTTPS unless the network
 is trusted. To make a local model the deployment model, set `PI_DEFAULT_PROVIDER=local`,
-`PI_DEFAULT_MODEL` to one of `RAKAZO_LOCAL_MODELS` and `PI_DEFAULT_CREDENTIALS=host`.
+`PI_DEFAULT_MODEL` to one of `AUTOBOTS_LOCAL_MODELS` and `PI_DEFAULT_CREDENTIALS=host`.
 
-A model in `RAKAZO_LOCAL_REASONING_MODELS` offers thinking levels and sends the chosen level as
+A model in `AUTOBOTS_LOCAL_REASONING_MODELS` offers thinking levels and sends the chosen level as
 `reasoning_effort` (`medium` by default, `none` when thinking is off). Other local models never
 receive the field.
 
-`RAKAZO_LOCAL_MAX_TOKENS` is the output limit sent with every request to a local model, unless the
+`AUTOBOTS_LOCAL_MAX_TOKENS` is the output limit sent with every request to a local model, unless the
 connection sets its own max-tokens value. It never exceeds a quarter of
-`RAKAZO_LOCAL_CONTEXT_WINDOW`, so the prompt keeps the rest; a higher limit leaves less room for the
+`AUTOBOTS_LOCAL_CONTEXT_WINDOW`, so the prompt keeps the rest; a higher limit leaves less room for the
 prompt, so long chats are compacted sooner.
 
 A server behind a rate-limited key (a free tier, an organisation token quota) often answers `429`
 with a fixed `Retry-After` of a minute, so each rejected call costs a minute. Set
-`RAKAZO_LOCAL_TOKENS_PER_MINUTE` to the server's prompt-token limit and Autobots paces calls to the
+`AUTOBOTS_LOCAL_TOKENS_PER_MINUTE` to the server's prompt-token limit and Autobots paces calls to the
 local provider under it with a sliding one-minute window, waiting only as long as the window needs.
 The estimate is calibrated against the prompt tokens the server reports. Leave some headroom if
 other clients share the key; a `429` that still happens keeps the usual `Retry-After` handling.
@@ -133,7 +133,7 @@ the same chat starts with the previous turn exactly as it was sent, so the cache
 between turns too. A server without
 prompt caching (several hosted gateways and confidential-compute endpoints report no cached
 tokens) gets nothing from that, and old page snapshots are only sent again on every call. Set
-`RAKAZO_LOCAL_PROMPT_CACHE=off` to declare this: stale page state is then trimmed once about 3,000
+`AUTOBOTS_LOCAL_PROMPT_CACHE=off` to declare this: stale page state is then trimmed once about 3,000
 tokens of it have built up. Unset, behaviour is unchanged.
 
 The loopback default is suitable when running Autobots from a source checkout. From containers,
@@ -144,7 +144,7 @@ through that same hostname. Do not run sensitive unauthenticated services on loo
 bots run, or firewall / block that path. Linux does not get `host.docker.internal` the same
 way by default.
 Only configure an endpoint you control: prompts, attachments, and tool results sent to that model
-leave Autobots through this URL. Leave `RAKAZO_LOCAL_MODELS` blank to disable the provider.
+leave Autobots through this URL. Leave `AUTOBOTS_LOCAL_MODELS` blank to disable the provider.
 
 ## Claude Code CLI
 
@@ -166,7 +166,7 @@ What it needs:
 - Claude Code 2.1.280 or newer on that user's `PATH`, signed in once in a terminal as that user
   with `claude auth login`. On a server without a browser, the CLI can use the token
   `claude setup-token` creates instead: set it as `CLAUDE_CODE_OAUTH_TOKEN` together with
-  `RAKAZO_CLAUDE_CODE_SETUP_TOKEN=1` in the API's and worker's environment. Either way there is
+  `AUTOBOTS_CLAUDE_CODE_SETUP_TOKEN=1` in the API's and worker's environment. Either way there is
   no Claude sign-in inside Autobots. Prefer the token: with `claude auth login`, the CLI tells the
   model the signed-in account's email, so bots may repeat it. With the token, the CLI runs with an
   empty config directory of its own and the email stays out.
@@ -188,7 +188,7 @@ Anthropic's terms; see [Legal and compliance](https://code.claude.com/docs/en/le
 
 The CLI runs in an empty private temporary directory with an allowlisted environment. API keys and
 other server secrets, including `ANTHROPIC_API_KEY`, are never passed to it, so it always uses its
-own sign-in. `RAKAZO_CLAUDE_CODE_SETUP_TOKEN=1` adds only `CLAUDE_CODE_OAUTH_TOKEN`, which the CLI
+own sign-in. `AUTOBOTS_CLAUDE_CODE_SETUP_TOKEN=1` adds only `CLAUDE_CODE_OAUTH_TOKEN`, which the CLI
 reads and Autobots does not. Only the deployment model runs on Claude Code; it is not offered as a
 connection in **Settings → Models**.
 
@@ -257,13 +257,13 @@ What it needs:
 - One account on the server, as with the other CLI routes.
 
 Sign in as the user that runs Autobots. If you previously signed in to the default Antigravity
-profile for Autobots, run this once for the new profile. If `.rakazo-antigravity` already exists,
+profile for Autobots, run this once for the new profile. If `.autobots-antigravity` already exists,
 check that it is a private directory owned by that user before signing in. Use mode `700` on
 macOS and Linux and replace any symlink with a directory. On macOS or Linux, run:
 
 ```sh
-mkdir -p -m 700 "$HOME/.rakazo-antigravity"
-agy acp --gemini-dir "$HOME/.rakazo-antigravity" --login
+mkdir -p -m 700 "$HOME/.autobots-antigravity"
+agy acp --gemini-dir "$HOME/.autobots-antigravity" --login
 ```
 
 On Windows, run the same `agy` command in PowerShell. Autobots starts the CLI with this profile
@@ -297,24 +297,24 @@ What it needs:
 - Kimi Code on that user's `PATH`.
 - One account on the server, as with the other CLI routes.
 
-Autobots runs Kimi Code with its own profile, `.rakazo-kimi-code` in that user's home, so your
+Autobots runs Kimi Code with its own profile, `.autobots-kimi-code` in that user's home, so your
 everyday Kimi Code settings stay out of the bots. Sign in to it once as that user. If
-`.rakazo-kimi-code` already exists, check that it is a private directory owned by that user before
+`.autobots-kimi-code` already exists, check that it is a private directory owned by that user before
 signing in: use mode `700` on macOS and Linux and replace any symlink with a directory. On macOS or
 Linux, run:
 
 ```sh
-mkdir -p -m 700 "$HOME/.rakazo-kimi-code"
-KIMI_CODE_HOME="$HOME/.rakazo-kimi-code" kimi login
+mkdir -p -m 700 "$HOME/.autobots-kimi-code"
+KIMI_CODE_HOME="$HOME/.autobots-kimi-code" kimi login
 ```
 
 On Windows, in PowerShell:
 
 ```powershell
-$env:KIMI_CODE_HOME = "$HOME\.rakazo-kimi-code"; kimi login
+$env:KIMI_CODE_HOME = "$HOME\.autobots-kimi-code"; kimi login
 ```
 
-To use an API key instead, add a provider and model to `.rakazo-kimi-code/config.toml` as
+To use an API key instead, add a provider and model to `.autobots-kimi-code/config.toml` as
 [Kimi Code's provider docs](https://www.kimi.com/code/docs/en/kimi-code-cli/configuration/providers.html)
 describe, with the key written in the file: the CLI gets no environment variables from Autobots.
 
@@ -332,7 +332,7 @@ provider, and Autobots shows no cost for these runs. Your use is covered by Kimi
 
 ## Ollama Cloud
 
-In **Settings → Models**, choose **Ollama Cloud**, paste an API key from ollama.com, then choose a model from the list that loads. This uses an OpenAI-compatible connection with no environment configuration, and stays available when `RAKAZO_OPENAI_COMPAT_ALLOW_PUBLIC=0`. `RAKAZO_MODEL_PROVIDER_ALLOWLIST` without `ollama-cloud` removes the preset, and with `RAKAZO_OPENAI_COMPAT_ALLOW_PUBLIC=0` its host exemption too; see [Limiting model providers](#limiting-model-providers).
+In **Settings → Models**, choose **Ollama Cloud**, paste an API key from ollama.com, then choose a model from the list that loads. This uses an OpenAI-compatible connection with no environment configuration, and stays available when `AUTOBOTS_OPENAI_COMPAT_ALLOW_PUBLIC=0`. `AUTOBOTS_MODEL_PROVIDER_ALLOWLIST` without `ollama-cloud` removes the preset, and with `AUTOBOTS_OPENAI_COMPAT_ALLOW_PUBLIC=0` its host exemption too; see [Limiting model providers](#limiting-model-providers).
 
 ## OpenAI-compatible connections
 
@@ -342,7 +342,7 @@ Each user can also connect their own OpenAI-compatible endpoint from **Connect a
 Add optional request headers under **Advanced**; values are stored encrypted, and only their names
 are shown afterwards.
 Public hosts and ordinary hostnames need HTTPS when they receive an API key or custom headers,
-and must resolve only to public addresses. Set `RAKAZO_OPENAI_COMPAT_ALLOW_PUBLIC=0` on the API
+and must resolve only to public addresses. Set `AUTOBOTS_OPENAI_COMPAT_ALLOW_PUBLIC=0` on the API
 and worker to block them.
 Literal private IP, loopback, mDNS `.local` names, and `host.docker.internal` targets do not,
 but they are refused unless `MCP_ALLOW_PRIVATE_ENDPOINT=true` is set on the API and worker, which
@@ -351,12 +351,12 @@ With the Docker images install and the desktop app, a `localhost` or `127.0.0.1`
 reaches the computer running Docker (through `host.docker.internal`). On Linux, the model server
 must listen on an address the Docker bridge can reach, not only `127.0.0.1`.
 For a self-hosted endpoint whose hostname resolves to private IPs, set
-`RAKAZO_OPENAI_COMPAT_PRIVATE_HOSTS=models.example.test,other.example.test` in the deployment
+`AUTOBOTS_OPENAI_COMPAT_PRIVATE_HOSTS=models.example.test,other.example.test` in the deployment
 environment for both API and worker, then recreate those containers. Entries are exact hostnames
 (case-insensitive, optional trailing dot), not URLs, suffixes, or wildcards. mDNS `.local` names
 name a LAN host by convention, so they need no entry. mDNS resolves where the API and worker run:
 it works on native installs and mDNS-aware hosts, but usually not on container bridge DNS. These
-hosts ignore `RAKAZO_OPENAI_COMPAT_ALLOW_PUBLIC`; every DNS answer must be private, and metadata and
+hosts ignore `AUTOBOTS_OPENAI_COMPAT_ALLOW_PUBLIC`; every DNS answer must be private, and metadata and
 link-local destinations remain blocked. This applies to discovery and model requests.
 HTTPS still validates the hostname's certificate. Like private IP endpoints, trusted hostnames
 also permit HTTP with API keys; use HTTPS unless the network is trusted. Only allow hosts you
@@ -365,11 +365,11 @@ If that endpoint's model
 accepts images, enable **Supports images** under **Advanced** when connecting so attachments and
 screenshot computer tools stay available. Existing connections default to disabled. For centrally
 managed endpoints, the deployment-wide fallback remains
-`RAKAZO_OPENAI_COMPATIBLE_VISION_MODELS=gpt4o-vision,llava`.
+`AUTOBOTS_OPENAI_COMPATIBLE_VISION_MODELS=gpt4o-vision,llava`.
 
 ## Limiting model providers
 
-Set `RAKAZO_MODEL_PROVIDER_ALLOWLIST=provider1,provider2` in the deployment environment for both
+Set `AUTOBOTS_MODEL_PROVIDER_ALLOWLIST=provider1,provider2` in the deployment environment for both
 API and worker, then recreate those containers, to limit which model providers users can connect.
 Entries are the model registry's provider ids (for example `openrouter`, `anthropic`, and
 `openai-compatible` for OpenAI-compatible endpoints). The list applies to the model catalog: a
@@ -379,7 +379,7 @@ exactly the behavior without it.
 
 Hosted OpenAI-compatible presets include Ollama Cloud (`ollama-cloud`), Concentrate AI
 (`concentrate`) and DeepInfra (`deepinfra`). Choose one in **Settings → Models**, enter its API key, and select
-a model. Autobots loads the list automatically. Their HTTPS hosts remain available with `RAKAZO_OPENAI_COMPAT_ALLOW_PUBLIC=0`.
+a model. Autobots loads the list automatically. Their HTTPS hosts remain available with `AUTOBOTS_OPENAI_COMPAT_ALLOW_PUBLIC=0`.
 If you set a provider allowlist, include `openai-compatible` and the ids of the presets you
 want to keep. Leaving out a preset id hides it and removes its host exemption.
 
@@ -388,7 +388,7 @@ want to keep. Leaving out a preset id hides it and removes its host exemption.
 For servers that accept standard `reasoning_effort`, enable **Supports thinking** under
 **Advanced** when connecting. The setting is saved on the connection (no env var or restart).
 Existing connections default to disabled. Deployment-local models opt in through
-`RAKAZO_LOCAL_REASONING_MODELS`; reconnect through **Settings → Models** only to move to a personal
+`AUTOBOTS_LOCAL_REASONING_MODELS`; reconnect through **Settings → Models** only to move to a personal
 connection.
 
 Enabled connections default to medium thinking. Web and desktop expose **Thinking** in a bot's

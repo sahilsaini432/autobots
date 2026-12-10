@@ -52,7 +52,7 @@ test("large pasted text can stay inline or use the normal file upload", async ({
   await composer.press("Enter");
   const upload = await uploaded;
   expect(
-    decodeURIComponent((await upload.request().allHeaders())["x-rakazo-file-name"] ?? ""),
+    decodeURIComponent((await upload.request().allHeaders())["x-autobots-file-name"] ?? ""),
   ).toBe("pasted-text.txt");
   expect(await uploadedAttachmentText(page, upload)).toBe(log);
   await expect(page.getByRole("button", { name: "Remove pasted-text.txt" })).toHaveCount(0);

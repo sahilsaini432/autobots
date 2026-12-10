@@ -39,7 +39,7 @@ describe("user device client", () => {
   const sockets: WebSocket[] = [];
 
   beforeEach(async () => {
-    root = await realpath(await mkdtemp(path.join(tmpdir(), "rakazo-device-test-")));
+    root = await realpath(await mkdtemp(path.join(tmpdir(), "autobots-device-test-")));
     upgrades = [];
     reject401 = false;
     refusedBecause = undefined;
@@ -53,7 +53,7 @@ describe("user device client", () => {
         request.url !== USER_DEVICE_CONNECT_PATH ||
         request.headers.authorization !== `Bearer ${token}`
       ) {
-        const why = refusedBecause ? `x-rakazo-device-revoked: ${refusedBecause}\r\n` : "";
+        const why = refusedBecause ? `x-autobots-device-revoked: ${refusedBecause}\r\n` : "";
         socket.end(`HTTP/1.1 401 Unauthorized\r\n${why}Content-Length: 0\r\n\r\n`);
         return;
       }

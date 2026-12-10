@@ -483,7 +483,7 @@ test("resolves specifiers to packages and reports each rule", () => {
         scoped("db"),
         scoped("core"),
         "../../../packages/contracts/src/index.ts",
-        "@rakazo-other/unrelated",
+        "@autobots-other/unrelated",
       ],
     },
     { file: "apps/web/e2e/seed.spec.ts", specifiers: [scoped("db")] },

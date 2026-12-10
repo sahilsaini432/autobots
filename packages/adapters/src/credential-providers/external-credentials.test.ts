@@ -376,7 +376,7 @@ describe("credential provider client", () => {
 
   it("logs a 200 that fails its checks as invalid, not as an answer", async () => {
     const sink = createTestSink();
-    installLogger(createLogger({ service: "rakazo-worker", sinks: [sink] }));
+    installLogger(createLogger({ service: "autobots-worker", sinks: [sink] }));
     let pairing!: ProviderPairing;
     pairing = await fakeProvider(({ nonce }, response) =>
       signed(

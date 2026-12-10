@@ -22,7 +22,7 @@ import {
 import { assertSafeWebUrl } from "../../../web/web-ssrf.js";
 
 const ENDPOINT = "https://api.keenable.ai/mcp";
-const USER_AGENT = "Rakazo/0.1 (+https://github.com/elie222/rakazo; web tools)";
+const USER_AGENT = "Autobots/0.1 (+https://github.com/sahilsaini432/autobots; web tools)";
 const MAX_SNIPPET_CHARS = 8_000;
 // Even escaped multibyte text stays inside the transport's 1 MB result limit.
 const KEENABLE_MAX_READ_CHARS = 100_000;
@@ -141,7 +141,7 @@ export class KeenableWebProvider implements WebProvider {
     signal.throwIfAborted();
     const headers: Record<string, string> = {
       "User-Agent": USER_AGENT,
-      "X-Keenable-Title": "rakazo",
+      "X-Keenable-Title": "autobots",
     };
     if (this.apiKey) headers["X-API-Key"] = this.apiKey;
     const raw = await withAbort(

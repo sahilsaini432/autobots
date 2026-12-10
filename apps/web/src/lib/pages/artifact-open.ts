@@ -27,7 +27,7 @@ export async function uploadArtifactFile(
       headers: withSpaceHeaders(
         {
           "content-type": "application/octet-stream",
-          "x-rakazo-file-name": encodeURIComponent(name),
+          "x-autobots-file-name": encodeURIComponent(name),
         },
         spaceId,
       ),

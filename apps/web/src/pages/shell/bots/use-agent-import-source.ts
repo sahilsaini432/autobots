@@ -7,11 +7,11 @@ import type {
 } from "@autobots/contracts";
 import {
   AGENT_IMPORT_MAX_BATCH,
+  AUTOBOTS_BOT_EXPORT_PATH,
+  AUTOBOTS_EXPORT_MAX_BYTES,
   BOT_INSTRUCTIONS_MAX_LENGTH,
   GROK_BOT_EXPORT_MAX_LENGTH,
   GROK_BOT_EXPORT_PATH,
-  RAKAZO_BOT_EXPORT_PATH,
-  RAKAZO_EXPORT_MAX_BYTES,
 } from "@autobots/contracts";
 import type { AgentImportReader, GrokBot } from "@autobots/core";
 import {
@@ -152,7 +152,7 @@ export function useAgentImportSource() {
     setError(
       message === AGENT_IMPORT_NOT_FOUND
         ? notFound()
-        : ((files[0]?.path === RAKAZO_BOT_EXPORT_PATH
+        : ((files[0]?.path === AUTOBOTS_BOT_EXPORT_PATH
             ? autobotsImportErrorText(err)
             : agentImportErrorText(err)) ?? errorText(err, fallback)),
     );
@@ -215,7 +215,7 @@ export function useAgentImportSource() {
         const path = next[0]?.path;
         const noExport = err instanceof Error && err.message === AGENT_IMPORT_NOT_FOUND;
         if (noExport && path === GROK_BOT_EXPORT_PATH) setError(grokBotErrorText("not_export"));
-        else if (noExport && path === RAKAZO_BOT_EXPORT_PATH)
+        else if (noExport && path === AUTOBOTS_BOT_EXPORT_PATH)
           setError(autobotsExportErrorText("not_export"));
         else failure(err, t`Could not read these files`);
       }
@@ -423,7 +423,7 @@ export function useAgentImportSource() {
           }
         });
       }
-      if (file.size > RAKAZO_EXPORT_MAX_BYTES) throw new GrokBotExportError("too_large");
+      if (file.size > AUTOBOTS_EXPORT_MAX_BYTES) throw new GrokBotExportError("too_large");
       spendAutobotsReadBudget(budget, file.size);
       const text = await file.text();
       // Known by its name and whole text, so choosing it again keeps its import key.
@@ -461,7 +461,7 @@ export function useAgentImportSource() {
     const readable = chosen.filter(
       (file) =>
         file.size <=
-        (file.name.toLowerCase().endsWith(".zip") ? archiveBytes : RAKAZO_EXPORT_MAX_BYTES),
+        (file.name.toLowerCase().endsWith(".zip") ? archiveBytes : AUTOBOTS_EXPORT_MAX_BYTES),
     );
     if (readable.reduce((sum, file) => sum + file.size, 0) > archiveBytes) {
       setError(t`These files are too large to import.`);
@@ -485,7 +485,7 @@ export function useAgentImportSource() {
       }
       const [only] = bots;
       if (only && bots.length === 1 && only.refusal === undefined)
-        await previewExport(only, RAKAZO_BOT_EXPORT_PATH, read);
+        await previewExport(only, AUTOBOTS_BOT_EXPORT_PATH, read);
       else {
         setAutobotsBots(bots);
         setBusy(false);

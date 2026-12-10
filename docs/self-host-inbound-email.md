@@ -47,12 +47,12 @@ Treat any other error as temporary and retry.
 Cloudflare receives mail for every name only on a domain's apex, such as `example-bots.com`, not
 on a subdomain, so set `INBOUND_EMAIL_DOMAIN=example-bots.com` too. Add the domain to Cloudflare,
 turn on **Email Routing**, then deploy this Worker
-with `RAKAZO_URL` set to your public URL and `INBOUND_EMAIL_SECRET` stored as a secret:
+with `AUTOBOTS_URL` set to your public URL and `INBOUND_EMAIL_SECRET` stored as a secret:
 
 ```js
 export default {
   async email(message, env) {
-    const url = new URL("/api/v1/email/inbound", env.RAKAZO_URL);
+    const url = new URL("/api/v1/email/inbound", env.AUTOBOTS_URL);
     url.searchParams.set("to", message.to);
     const response = await fetch(url, {
       method: "POST",
@@ -78,8 +78,8 @@ On a host that already runs Postfix with an MX record for the domain, add a pipe
 `master.cf`:
 
 ```text
-rakazo  unix  -  n  n  -  -  pipe
-  flags=Rq user=nobody argv=/usr/local/bin/rakazo-inbound-email ${recipient}
+autobots  unix  -  n  n  -  -  pipe
+  flags=Rq user=nobody argv=/usr/local/bin/autobots-inbound-email ${recipient}
 ```
 
 In `main.cf`, add the domain to `relay_domains` and a transport map, keeping any values already
@@ -88,19 +88,19 @@ there, and hand the transport one recipient at a time:
 ```text
 relay_domains = <existing domains> bots.example.com
 transport_maps = <existing maps> hash:/etc/postfix/transport
-rakazo_destination_recipient_limit = 1
+autobots_destination_recipient_limit = 1
 ```
 
-Add `bots.example.com rakazo:` to `/etc/postfix/transport` and run `postmap` on it. Save the same
+Add `bots.example.com autobots:` to `/etc/postfix/transport` and run `postmap` on it. Save the same
 `INBOUND_EMAIL_SECRET` where the pipe's user can read it and no one else can:
 
 ```sh
-sudo install -d -m 755 /etc/rakazo
-printf %s "$INBOUND_EMAIL_SECRET" | sudo install -m 400 -o nobody /dev/stdin /etc/rakazo/inbound-email-secret
+sudo install -d -m 755 /etc/autobots
+printf %s "$INBOUND_EMAIL_SECRET" | sudo install -m 400 -o nobody /dev/stdin /etc/autobots/inbound-email-secret
 ```
 
 Save the script below as
-`/usr/local/bin/rakazo-inbound-email`, make it executable (`chmod 755`), and run `postfix reload`
+`/usr/local/bin/autobots-inbound-email`, make it executable (`chmod 755`), and run `postfix reload`
 once the configuration is in place. The script needs `curl` and `jq`. It bounces a message that is too large and exits with 75 for anything else that fails, so Postfix
 keeps the message and tries again:
 
@@ -108,7 +108,7 @@ keeps the message and tries again:
 #!/bin/sh
 recipient=$(printf %s "$1" | jq -sRr @uri) && [ -n "$recipient" ] || exit 75
 status=$(curl -s -o /dev/null -w '%{http_code}' --max-time 60 \
-  -H "Authorization: Bearer $(cat /etc/rakazo/inbound-email-secret)" \
+  -H "Authorization: Bearer $(cat /etc/autobots/inbound-email-secret)" \
   -H "Content-Type: message/rfc822" \
   --data-binary @- \
   "https://autobots.example.com/api/v1/email/inbound?to=$recipient")

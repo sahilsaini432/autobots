@@ -4,7 +4,7 @@ const store = new Map<string, string>();
 const native = vi.hoisted(() => ({
   os: "ios",
   appState: "active",
-  appId: "com.rakazo.app" as string | null,
+  appId: "io.github.sahilsaini432.autobots" as string | null,
   module: {} as object | null,
   available: true,
   requestReview: vi.fn(async () => undefined),
@@ -44,7 +44,7 @@ vi.mock("expo-store-review", () => ({
   requestReview: native.requestReview,
 }));
 vi.mock("./open-url", () => ({ openExternalUrl: native.openUrl }));
-vi.mock("./store-update", () => ({ OFFICIAL_BUNDLE_ID: "com.rakazo.app" }));
+vi.mock("./store-update", () => ({ OFFICIAL_BUNDLE_ID: "io.github.sahilsaini432.autobots" }));
 
 const DAY = 24 * 60 * 60_000;
 const start = new Date(2026, 10, 2, 12).getTime();
@@ -76,7 +76,7 @@ describe("store review prompt", () => {
     Object.assign(native, {
       os: "ios",
       appState: "active",
-      appId: "com.rakazo.app",
+      appId: "io.github.sahilsaini432.autobots",
       module: {},
       available: true,
     });
@@ -136,18 +136,18 @@ describe("store review prompt", () => {
   it("leaves the saved state alone when it cannot be read", async () => {
     const review = await engaged();
     await review.askForReviewIfDue(() => true);
-    const saved = store.get("rakazo.store-review");
+    const saved = store.get("autobots.store-review");
     review.resetStoreReviewForTests();
 
     failRead.on = true;
     review.noteRunCompleted();
     await expect(review.askForReviewIfDue(() => true)).rejects.toThrow("keychain locked");
-    expect(store.get("rakazo.store-review")).toBe(saved);
+    expect(store.get("autobots.store-review")).toBe(saved);
 
     failRead.on = false;
     await review.askForReviewIfDue(() => true);
     expect(native.requestReview).toHaveBeenCalledOnce();
-    expect(JSON.parse(store.get("rakazo.store-review") ?? "{}").askedAt).toBe(start + DAY);
+    expect(JSON.parse(store.get("autobots.store-review") ?? "{}").askedAt).toBe(start + DAY);
   });
 
   it("keeps the chance when the inbox or the app left view before the prompt", async () => {

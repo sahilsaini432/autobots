@@ -70,7 +70,7 @@ type ArchiveLimits = typeof ACCOUNT_IMPORT_LIMITS & { artifactBytes: number };
 const MESSAGE_BATCH_SIZE = 500;
 
 /** Prefix of the private spool files, exposed so tests can assert cleanup. */
-export const SPOOL_PREFIX = "rakazo-account-import-archive-";
+export const SPOOL_PREFIX = "autobots-account-import-archive-";
 
 const READ_SPILL_BYTES = 16 * 1024;
 
@@ -543,7 +543,7 @@ class AccountImporter implements ArchiveSink {
       }
     });
     this.created.push({ ...created, sourceId: space.id });
-    const tempDir = await mkdtemp(path.join(tmpdir(), "rakazo-account-import-"));
+    const tempDir = await mkdtemp(path.join(tmpdir(), "autobots-account-import-"));
     return new SpaceImport(space.id, { ...this.actor, spaceId: created.id }, tempDir);
   }
 

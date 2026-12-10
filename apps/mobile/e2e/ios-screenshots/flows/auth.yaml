@@ -1,4 +1,4 @@
-appId: com.rakazo.app
+appId: io.github.sahilsaini432.autobots
 name: Auth
 ---
 - runFlow: ../subflows/launch-app.yaml
@@ -34,7 +34,7 @@ name: Auth
           timeout: 3000
 - takeScreenshot: 02-email-sign-in
 - tapOn: "Email"
-- inputText: ${RAKAZO_SCREENSHOT_EMAIL}
+- inputText: ${AUTOBOTS_SCREENSHOT_EMAIL}
 - tapOn: "Password"
 - inputText: "wrong-password"
 - hideKeyboard

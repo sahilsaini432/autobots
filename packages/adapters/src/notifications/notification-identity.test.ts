@@ -7,7 +7,7 @@ const MAX_AVATAR_BYTES = 1050;
 
 it.each([
   { style: "organic", avatarSet: "organic", color: "#14b8a6" },
-  { style: "logo", avatarSet: "rakazo", color: "#14b8a6" },
+  { style: "logo", avatarSet: "autobots", color: "#14b8a6" },
   { style: "shape", avatarSet: null, color: "#8B5CF6::shape_3" },
   { style: "dark shape", avatarSet: null, color: "#111827::shape_5" },
 ])(

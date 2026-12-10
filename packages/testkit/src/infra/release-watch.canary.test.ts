@@ -39,7 +39,7 @@ describeLive("live release-watch eval (GPT 5.6 Luna + GitHub emulator)", () => {
     process.env.PI_DEFAULT_MODEL = modelId;
 
     const { createApp } = await import("@autobots/api/app");
-    dataDir = mkdtempSync(path.join(tmpdir(), "rakazo-release-watch-"));
+    dataDir = mkdtempSync(path.join(tmpdir(), "autobots-release-watch-"));
     const handles = await createApp({
       databaseUrl: process.env.DATABASE_URL!,
       dataDir,
@@ -118,7 +118,8 @@ describeLive("live release-watch eval (GPT 5.6 Luna + GitHub emulator)", () => {
     );
     expect(routines.length).toBeGreaterThan(0);
     const routine =
-      routines.find((row) => /rakazo|release/i.test(`${row.name}\n${row.prompt}`)) ?? routines[0]!;
+      routines.find((row) => /autobots|release/i.test(`${row.name}\n${row.prompt}`)) ??
+      routines[0]!;
 
     const dueAt = new Date(Date.now() - 1_000);
     await handles.prisma.routine.update({

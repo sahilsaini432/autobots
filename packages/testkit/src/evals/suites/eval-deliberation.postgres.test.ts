@@ -88,7 +88,7 @@ describe.skipIf(!databaseAvailable)("bot deliberation eval through the product",
         apiKey: fixtureKey,
         steps: turns.flatMap(peerTurn),
       });
-      const dataDir = await mkdtemp(path.join(tmpdir(), "rakazo-deliberation-eval-"));
+      const dataDir = await mkdtemp(path.join(tmpdir(), "autobots-deliberation-eval-"));
       let evidence: Evidence | undefined;
       try {
         const { createApp } = await import("@autobots/api/app");

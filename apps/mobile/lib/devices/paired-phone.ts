@@ -19,7 +19,7 @@ import { registerSessionDiskCache } from "../api/session";
 import type { SaveSend } from "../query/query";
 import { hasUsageAccess } from "./app-usage";
 
-const STORAGE_KEY = "rakazo.paired_phone";
+const STORAGE_KEY = "autobots.paired_phone";
 
 /** The pairing key is kept before the request, so a lost answer pairs the same device again. */
 const Stored = z.object({

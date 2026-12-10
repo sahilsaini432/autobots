@@ -140,7 +140,7 @@ function referenceRun(report: string, pdfs: HeldPdf[], retried = false): JudgeIn
   );
 }
 const held = (name: string, invoices: string[], errorPages = 0): HeldPdf => ({
-  path: `/home/rakazo/${name}.pdf`,
+  path: `/home/autobots/${name}.pdf`,
   valid: true,
   pages: invoices.length + errorPages,
   invoices,

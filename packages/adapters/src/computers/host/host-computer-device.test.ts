@@ -33,7 +33,7 @@ describe("this computer's screen on the desktop app's own server", () => {
   } as unknown as PrismaClient;
 
   beforeEach(async () => {
-    root = await mkdtemp(path.join(tmpdir(), "rakazo-host-device-"));
+    root = await mkdtemp(path.join(tmpdir(), "autobots-host-device-"));
     server = await startHostComputerServer({ root, token, hostname: "127.0.0.1", screen });
     server.setEnabled(true);
     computerHost = "this-mac";

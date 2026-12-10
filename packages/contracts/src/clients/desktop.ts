@@ -43,7 +43,7 @@ export interface AutobotsDesktopOAuthCallback {
  * A per-server MCP sign-in window is named this prefix plus its server id, so
  * the desktop shell can give it that server's own browser session.
  */
-export const MCP_SIGNIN_WINDOW_PREFIX = "rakazo-mcp-signin:";
+export const MCP_SIGNIN_WINDOW_PREFIX = "autobots-mcp-signin:";
 
 /** A code the app's own MCP callback page carried, captured before that page loads. */
 export interface AutobotsDesktopMcpOAuthCallback {

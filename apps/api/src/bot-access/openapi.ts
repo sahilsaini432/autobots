@@ -104,7 +104,7 @@ const PUBLIC_API_PATHS = {
     post: {
       summary: "Send the last user message to a bot and return its reply",
       description:
-        "`model` is a bot's id or exact name. Streams server-sent chunks when `stream` is true. The `x-rakazo-task-id` header names the task the turn runs as.",
+        "`model` is a bot's id or exact name. Streams server-sent chunks when `stream` is true. The `x-autobots-task-id` header names the task the turn runs as.",
       requestBody: {
         required: true,
         description: "The last message must be a `user` message with text: it is the one sent.",
@@ -113,7 +113,7 @@ const PUBLIC_API_PATHS = {
       responses: {
         "200": {
           description: "The bot's reply",
-          headers: { "x-rakazo-task-id": { schema: { type: "string" } } },
+          headers: { "x-autobots-task-id": { schema: { type: "string" } } },
           content: {
             "application/json": { schema: ref("ChatCompletion") },
             "text/event-stream": { schema: { type: "string" } },
