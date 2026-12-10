@@ -68,7 +68,6 @@
   "apps/mobile/lib/pages/use-paged-pages.ts": 1,
   "apps/mobile/lib/platform/monitoring-bootstrap.ts": 1,
   "apps/mobile/lib/platform/monitoring.ts": 3,
-  "apps/mobile/lib/platform/store-update.ts": 1,
   "apps/mobile/lib/routines/routine-store.ts": 3,
   "apps/mobile/lib/settings/trusted-link-sites.ts": 1,
   "apps/mobile/lib/spaces/organizations.ts": 4,

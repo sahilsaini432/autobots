@@ -13,12 +13,7 @@ Autobots 是 Grok Bot 的开源、自托管替代方案。
 
 给每个 AI Bot 分配一份工作。每个 Bot 都有自己的记忆、例行任务、应用和计算机。在自己的机器上运行，模型随你选。
 
-可在[网页](https://app.rakazo.com)、[iPhone](https://apps.apple.com/app/rakazo/id6801531099) 和
-[Android](https://play.google.com/store/apps/details?id=com.rakazo.app) 上使用。
-
 它也是 Meta Muse、OpenAI Dots、Instinct、OpenClaw、Hermes Agent 和 Claude Duet 的替代方案。
-
-详情见 [rakazo.com](https://rakazo.com)。
 
 本文是 [英文 README](./README.md) 的简体中文译文。[自托管指南](./docs/zh-CN/self-host.md)已提供中文。
 
@@ -292,17 +287,6 @@ pnpm test:e2e
 - [移动端发布](./docs/mobile-release.md)
 - [管理机器人的机器人](./docs/fleet-management.md)
 - [无影云电脑](./docs/wuying-computers.zh-CN.md)
-
-## 与其他产品对比
-
-- [Grok Bot](https://rakazo.com/grok-bot-alternative/)
-- [Claude Duet](https://rakazo.com/claude-duet-alternative/)
-- [Muse](https://rakazo.com/muse-alternative/)
-- [Dots](https://rakazo.com/dots-alternative/)
-- [Instinct](https://rakazo.com/instinct-alternative/)
-- [OpenClaw](https://rakazo.com/openclaw-alternative/)
-- [Hermes Agent](https://rakazo.com/hermes-alternative/)
-- [全部比较](https://rakazo.com/alternatives/)
 
 ## 致谢
 

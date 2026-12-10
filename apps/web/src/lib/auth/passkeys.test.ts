@@ -37,7 +37,7 @@ describe("passkeysSupported", () => {
 
   it("on the macOS app, offers passkeys only for relying parties the build is associated with", async () => {
     const mac = (rpIds?: string[] | Error) => ({
-      ...browser("app.rakazo.com"),
+      ...browser("app.autobots.example"),
       desktop: {
         platform: "darwin",
         passkeys:
@@ -51,12 +51,18 @@ describe("passkeysSupported", () => {
               },
       },
     });
-    await expect(passkeysSupported("app.rakazo.com", mac(["app.rakazo.com"]))).resolves.toBe(true);
-    await expect(passkeysSupported("App.Rakazo.com", mac(["app.rakazo.com"]))).resolves.toBe(true);
-    await expect(passkeysSupported("app.rakazo.com", mac([]))).resolves.toBe(false);
-    await expect(passkeysSupported("app.rakazo.com", mac())).resolves.toBe(false);
-    await expect(passkeysSupported("app.rakazo.com", mac(new Error("ipc")))).resolves.toBe(false);
-    const selfHosted = { ...mac(["app.rakazo.com"]), host: "autobots.example.com" };
+    await expect(
+      passkeysSupported("app.autobots.example", mac(["app.autobots.example"])),
+    ).resolves.toBe(true);
+    await expect(
+      passkeysSupported("App.Autobots.example", mac(["app.autobots.example"])),
+    ).resolves.toBe(true);
+    await expect(passkeysSupported("app.autobots.example", mac([]))).resolves.toBe(false);
+    await expect(passkeysSupported("app.autobots.example", mac())).resolves.toBe(false);
+    await expect(passkeysSupported("app.autobots.example", mac(new Error("ipc")))).resolves.toBe(
+      false,
+    );
+    const selfHosted = { ...mac(["app.autobots.example"]), host: "autobots.example.com" };
     await expect(passkeysSupported("autobots.example.com", selfHosted)).resolves.toBe(false);
     expect(
       selfHosted.credential.isUserVerifyingPlatformAuthenticatorAvailable,

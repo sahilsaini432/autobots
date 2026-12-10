@@ -1,6 +1,6 @@
 # Autobots CLI
 
-Chat with your [Autobots](https://rakazo.com) bots and delegate tasks from a terminal or script.
+Chat with your [Autobots](https://github.com/sahilsaini432/autobots) bots and delegate tasks from a terminal or script.
 
 ## Install
 

@@ -6,8 +6,6 @@ export const EMAIL_COPY_KEYS = {
   welcome: {
     subject: [],
     intro: [],
-    appsTitle: [],
-    apps: ["platforms"],
     communityTitle: [],
     community: ["discord"],
     starTitle: [],

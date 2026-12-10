@@ -13,12 +13,7 @@ Autobots は、Grok Bot のオープンソースかつセルフホスト可能�
 
 AI ボットごとに仕事を任せましょう。それぞれがメモリ、ルーティン、アプリ、コンピューターを持ちます。自分のマシンで、好きなモデルを使って動かせます。
 
-[Web](https://app.rakazo.com)、[iPhone](https://apps.apple.com/app/rakazo/id6801531099)、
-[Android](https://play.google.com/store/apps/details?id=com.rakazo.app) で利用できます。
-
 Meta Muse、OpenAI Dots、Instinct、OpenClaw、Hermes Agent、Claude Duet の代替ツールでもあります。
-
-詳しくは [rakazo.com](https://rakazo.com) をご覧ください。
 
 このドキュメントは[英語版 README](./README.md) の日本語訳です。リンク先のドキュメントは現在英語のみです。
 
@@ -267,16 +262,6 @@ pnpm test:e2e
 - [コンピューターのランタイムと分離](./docs/computer-runtime.md)
 - [モバイルのリリース](./docs/mobile-release.md)
 - [ボットを管理するボット](./docs/fleet-management.md)
-
-## Autobots と他製品の比較
-
-- [Grok Bot](https://rakazo.com/grok-bot-alternative/)
-- [Muse](https://rakazo.com/muse-alternative/)
-- [Dots](https://rakazo.com/dots-alternative/)
-- [Instinct](https://rakazo.com/instinct-alternative/)
-- [OpenClaw](https://rakazo.com/openclaw-alternative/)
-- [Hermes Agent](https://rakazo.com/hermes-alternative/)
-- [すべての比較](https://rakazo.com/alternatives/)
 
 ## 謝辞
 

@@ -9,8 +9,6 @@
 
 Autobots เป็น AI agent โอเพนซอร์สสำหรับ bot ที่ทำงานต่อเนื่องและผู้ช่วยที่ self-host บนเครื่องคุณ มีบนเว็บและมือถือ นำโมเดลและ computer provider มาเองหรือรันทั้งสแต็ก local ได้
 
-รายละเอียดเพิ่มที่ [rakazo.com](https://rakazo.com)
-
 ## เริ่มเร็ว (published images)
 
 ต้องมี Docker Engine, Compose plugin, curl และ OpenSSL ไม่ต้อง clone หรือติดตั้ง Node

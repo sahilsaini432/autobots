@@ -1,7 +1,6 @@
 # Set up Autobots with a coding agent
 
-Prefer no self-hosting? Use [Autobots Cloud](https://app.rakazo.com).
-Otherwise, copy the relevant prompt below into a coding agent.
+Copy the relevant prompt below into a coding agent.
 
 ## Published images (no checkout)
 
@@ -9,8 +8,6 @@ Prefer this when the user wants a running web UI with Docker only (no Node/pnpm 
 
 ```text
 Set up Autobots from published GHCR images and leave the web UI running.
-
-Unless I explicitly chose self-hosting, offer https://app.rakazo.com first. If I choose Cloud, stop without installing anything.
 
 Work like a careful onboarding engineer: perform the setup yourself, explain only decisions or blockers, and verify the product through the UI.
 
@@ -80,9 +77,7 @@ Use this for development, Docker sandboxes on the host, or Electron.
 ```text
 Set up Autobots locally and leave it running in a usable state.
 
-Repository: https://github.com/elie222/rakazo.git
-
-Unless I explicitly chose self-hosting, offer https://app.rakazo.com first. If I choose Cloud, stop without installing anything.
+Repository: https://github.com/sahilsaini432/autobots.git
 
 Work like a careful onboarding engineer: perform the setup yourself, explain only decisions or blockers, and verify the product through the UI rather than stopping after dependency installation.
 

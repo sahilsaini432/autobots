@@ -40,16 +40,11 @@ export type ServiceCall = {
 /** The offline web, except that the docs pages the Autobots skill links serve this checkout's docs. */
 export function evalWeb(): FakeWebProvider {
   const web = new FakeWebProvider();
-  const docs = new URL("../../../../docs/", import.meta.url);
+  const root = new URL("../../../../", import.meta.url);
   for (const url of AUTOBOTS_DOCS_URLS) {
-    if (url === "https://rakazo.com/changelog.md") {
-      web.pages[url] = readFileSync(new URL("../../../../CHANGELOG.md", import.meta.url), "utf8");
-      continue;
-    }
-    // The site serves its first page, getting-started, at /docs.md.
-    const slug =
-      new URL(url).pathname.replace(/^\/docs\/?/, "").replace(/\.md$/, "") || "getting-started";
-    web.pages[url] = readFileSync(new URL(`${slug}.md`, docs), "utf8");
+    // Each URL is a file of this repository on its default branch.
+    const file = new URL(url).pathname.replace(/^\/sahilsaini432\/autobots\/HEAD\//, "");
+    web.pages[url] = readFileSync(new URL(file, root), "utf8");
   }
   return web;
 }

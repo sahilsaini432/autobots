@@ -275,7 +275,6 @@ jobs:
       queue: max
     environment:
       name: production
-      url: https://app.rakazo.com
     permissions:
       contents: read
       id-token: write

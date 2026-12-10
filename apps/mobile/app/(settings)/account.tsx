@@ -36,15 +36,12 @@ import {
 import { errorText } from "../../lib/api/user-error";
 import { signOut } from "../../lib/auth/api-auth";
 import { replaceWithSignIn } from "../../lib/auth/auth-routing";
-import { selfHosted, showSelfHostedSupport } from "../../lib/billing/self-hosted-support";
 import { endCallBeforeSessionEnd } from "../../lib/calls/call-session";
 import { appUsageSupported } from "../../lib/devices/app-usage";
 import { dateLocaleForUi, useUiLocale } from "../../lib/i18n/i18n";
 import { useSideInsets } from "../../lib/layout/side-insets";
 import { native, useMobileTokens, useThemedStyles } from "../../lib/native/native";
 import { formatUpdateLabel, getAppVersionInfo } from "../../lib/platform/app-version";
-import { openWriteReview, writeReviewUrl } from "../../lib/platform/store-review";
-import { openStoreListing, useStoreUpdateAvailable } from "../../lib/platform/store-update";
 import { ACCOUNT_SETTINGS } from "../../lib/query/settings-target";
 import { useApprovalSettings } from "../../lib/settings/approval-settings";
 import { openFromSettings, useRestoreSpaces } from "../../lib/settings/back-to-settings";
@@ -92,7 +89,6 @@ export default function Account() {
   const versionInfo = getAppVersionInfo();
   const updateLabel = formatUpdateLabel(versionInfo.update);
   const versionAccessibility = [versionInfo.nativeLabel, updateLabel].filter(Boolean).join(". ");
-  const storeUpdateAvailable = useStoreUpdateAvailable();
   const approvals = useApprovalSettings(ACCOUNT_SETTINGS);
   const spending = useSpendingStatus();
   const organizations = useOrganizations().data;
@@ -450,27 +446,6 @@ export default function Account() {
           </SettingsGroup>
         ) : null}
 
-        {writeReviewUrl() || selfHosted() ? (
-          <SettingsGroup>
-            {selfHosted() ? (
-              <SettingsRow
-                accessibilityRole="button"
-                leading={icon({ ios: "heart", android: "heart-outline" })}
-                title={t`Support Autobots`}
-                onPress={showSelfHostedSupport}
-              />
-            ) : null}
-            {writeReviewUrl() ? (
-              <SettingsRow
-                accessibilityRole="button"
-                leading={icon({ ios: "star", android: "star-outline" })}
-                title={t`Rate Autobots`}
-                onPress={openWriteReview}
-              />
-            ) : null}
-          </SettingsGroup>
-        ) : null}
-
         <View style={styles.section}>
           <NativeActionButton
             disabled={signingOut}
@@ -500,15 +475,6 @@ export default function Account() {
               {updateLabel ? <Text style={styles.versionLine}>{updateLabel}</Text> : null}
             </View>
           ) : null}
-          {storeUpdateAvailable ? (
-            <NativeActionButton
-              label={t`Update`}
-              onPress={openStoreListing}
-              prominence="secondary"
-              size="compact"
-              style={styles.updateButton}
-            />
-          ) : null}
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -526,9 +492,6 @@ function createAccountStyles() {
     },
     versionFooter: {
       alignItems: "center",
-    },
-    updateButton: {
-      alignSelf: "center",
     },
     versionLine: {
       color: native.secondaryLabel,

@@ -257,15 +257,6 @@ importers:
 
   apps/api:
     dependencies:
-      '@hono/node-server':
-        specifier: 2.1.6
-        version: 2.1.6(hono@4.13.17)
-      '@modelcontextprotocol/sdk':
-        specifier: 1.32.2
-        version: 1.32.2(@cfworker/json-schema@4.1.1)(supports-color@8.1.1)(zod@4.6.7)
-      '@orpc/server':
-        specifier: 1.16.2
-        version: 1.16.2(@opentelemetry/api@1.10.0)(crossws@0.3.5)(ws@8.23.1)
       '@autobots/adapter-kit':
         specifier: workspace:*
         version: link:../../packages/adapter-kit
@@ -296,6 +287,15 @@ importers:
       '@autobots/ui-tokens':
         specifier: workspace:*
         version: link:../../packages/ui-tokens
+      '@hono/node-server':
+        specifier: 2.1.6
+        version: 2.1.6(hono@4.13.17)
+      '@modelcontextprotocol/sdk':
+        specifier: 1.32.2
+        version: 1.32.2(@cfworker/json-schema@4.1.1)(supports-color@8.1.1)(zod@4.6.7)
+      '@orpc/server':
+        specifier: 1.16.2
+        version: 1.16.2(@opentelemetry/api@1.10.0)(crossws@0.3.5)(ws@8.23.1)
       fflate:
         specifier: 0.8.3
         version: 0.8.3(patch_hash=714376135bb621edb5604ee53e6831513d435a7f1e01bc481fac77a61ac4e14d)
@@ -343,18 +343,6 @@ importers:
 
   apps/mobile:
     dependencies:
-      '@expo/metro-runtime':
-        specifier: 58.0.17
-        version: 58.0.17(@expo/log-box@58.0.15)(expo@58.0.26)(react-dom@19.3.1(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
-      '@expo/ui':
-        specifier: 58.0.29
-        version: 58.0.29(patch_hash=fc26372aa5caa22e1c2d62c302cb62f39ad6093924396ae49d911b925f210541)(@babel/core@7.29.13(supports-color@8.1.1))(expo@58.0.26)(react-dom@19.3.1(react@19.3.1))(react-native-worklets@0.13.0(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
-      '@lingui/core':
-        specifier: 6.12.0
-        version: 6.12.0(@babel/core@7.29.13(supports-color@8.1.1))
-      '@lingui/react':
-        specifier: 6.12.0
-        version: 6.12.0(@babel/core@7.29.13(supports-color@8.1.1))(react@19.3.1)
       '@autobots/chat-ui':
         specifier: workspace:*
         version: link:../../packages/chat-ui
@@ -373,6 +361,18 @@ importers:
       '@autobots/ui-tokens':
         specifier: workspace:*
         version: link:../../packages/ui-tokens
+      '@expo/metro-runtime':
+        specifier: 58.0.17
+        version: 58.0.17(@expo/log-box@58.0.15)(expo@58.0.26)(react-dom@19.3.1(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
+      '@expo/ui':
+        specifier: 58.0.29
+        version: 58.0.29(patch_hash=fc26372aa5caa22e1c2d62c302cb62f39ad6093924396ae49d911b925f210541)(@babel/core@7.29.13(supports-color@8.1.1))(expo@58.0.26)(react-dom@19.3.1(react@19.3.1))(react-native-worklets@0.13.0(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
+      '@lingui/core':
+        specifier: 6.12.0
+        version: 6.12.0(@babel/core@7.29.13(supports-color@8.1.1))
+      '@lingui/react':
+        specifier: 6.12.0
+        version: 6.12.0(@babel/core@7.29.13(supports-color@8.1.1))(react@19.3.1)
       '@react-native-vector-icons/ionicons':
         specifier: 13.1.4
         version: 13.1.4(@expo/config-plugins@58.0.13(supports-color@8.1.1)(typescript@6.0.3))(@react-native/assets-registry@0.86.3)(expo-font@58.0.12)(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
@@ -466,9 +466,6 @@ importers:
       expo-status-bar:
         specifier: 58.0.5
         version: 58.0.5(expo@58.0.26)(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
-      expo-store-review:
-        specifier: 58.0.3
-        version: 58.0.3(expo@58.0.26)(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))
       expo-symbols:
         specifier: 58.0.5
         version: 58.0.5(expo-font@58.0.12)(expo@58.0.26)(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
@@ -569,6 +566,36 @@ importers:
 
   apps/web:
     dependencies:
+      '@autobots/adapters':
+        specifier: workspace:*
+        version: link:../../packages/adapters
+      '@autobots/chat-ui':
+        specifier: workspace:*
+        version: link:../../packages/chat-ui
+      '@autobots/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@autobots/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@autobots/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@autobots/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@autobots/logging':
+        specifier: workspace:*
+        version: link:../../packages/logging
+      '@autobots/page-kit':
+        specifier: workspace:*
+        version: link:../../packages/page-kit
+      '@autobots/ui-tokens':
+        specifier: workspace:*
+        version: link:../../packages/ui-tokens
+      '@autobots/ui-web':
+        specifier: workspace:*
+        version: link:../../packages/ui-web
       '@babel/core':
         specifier: 7.29.13
         version: 7.29.13(supports-color@8.1.1)
@@ -602,36 +629,6 @@ importers:
       '@orpc/tanstack-query':
         specifier: 1.16.2
         version: 1.16.2(@opentelemetry/api@1.10.0)(@orpc/client@1.16.2(@opentelemetry/api@1.10.0))(@tanstack/query-core@5.107.1)
-      '@autobots/adapters':
-        specifier: workspace:*
-        version: link:../../packages/adapters
-      '@autobots/chat-ui':
-        specifier: workspace:*
-        version: link:../../packages/chat-ui
-      '@autobots/contracts':
-        specifier: workspace:*
-        version: link:../../packages/contracts
-      '@autobots/core':
-        specifier: workspace:*
-        version: link:../../packages/core
-      '@autobots/db':
-        specifier: workspace:*
-        version: link:../../packages/db
-      '@autobots/i18n':
-        specifier: workspace:*
-        version: link:../../packages/i18n
-      '@autobots/logging':
-        specifier: workspace:*
-        version: link:../../packages/logging
-      '@autobots/page-kit':
-        specifier: workspace:*
-        version: link:../../packages/page-kit
-      '@autobots/ui-tokens':
-        specifier: workspace:*
-        version: link:../../packages/ui-tokens
-      '@autobots/ui-web':
-        specifier: workspace:*
-        version: link:../../packages/ui-web
       '@rolldown/plugin-babel':
         specifier: 0.2.4
         version: 0.2.4(@babel/core@7.29.13(supports-color@8.1.1))(@babel/plugin-transform-runtime@7.29.7(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@babel/runtime@7.29.7)(rolldown@1.2.19)(vite@8.3.7(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.15)(yaml@2.9.1))
@@ -748,15 +745,15 @@ importers:
 
   infra/sandboxes/supervisor:
     dependencies:
-      '@hono/node-server':
-        specifier: 2.1.6
-        version: 2.1.6(hono@4.13.17)
       '@autobots/core':
         specifier: workspace:*
         version: link:../../../packages/core
       '@autobots/logging':
         specifier: workspace:*
         version: link:../../../packages/logging
+      '@hono/node-server':
+        specifier: 2.1.6
+        version: 2.1.6(hono@4.13.17)
       dockerode:
         specifier: 5.0.1
         version: 5.0.1(patch_hash=403e430f65af44de0d8ed7b581ae29cdd3430136633fc357769a9d8a0ce50810)(supports-color@8.1.1)
@@ -782,9 +779,6 @@ importers:
 
   infra/updater:
     dependencies:
-      '@hono/node-server':
-        specifier: 2.1.6
-        version: 2.1.6(hono@4.13.17)
       '@autobots/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
@@ -794,6 +788,9 @@ importers:
       '@autobots/logging':
         specifier: workspace:*
         version: link:../../packages/logging
+      '@hono/node-server':
+        specifier: 2.1.6
+        version: 2.1.6(hono@4.13.17)
       hono:
         specifier: 4.13.17
         version: 4.13.17
@@ -838,6 +835,24 @@ importers:
       '@alicloud/openapi-core':
         specifier: 1.0.9
         version: 1.0.9(supports-color@8.1.1)
+      '@autobots/adapter-kit':
+        specifier: workspace:*
+        version: link:../adapter-kit
+      '@autobots/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@autobots/core':
+        specifier: workspace:*
+        version: link:../core
+      '@autobots/db':
+        specifier: workspace:*
+        version: link:../db
+      '@autobots/logging':
+        specifier: workspace:*
+        version: link:../logging
+      '@autobots/page-kit':
+        specifier: workspace:*
+        version: link:../page-kit
       '@aws-sdk/client-s3':
         specifier: 3.1164.0
         version: 3.1164.0
@@ -928,24 +943,6 @@ importers:
       '@photon-ai/chat-adapter-imessage':
         specifier: 3.2.0
         version: 3.2.0(chat@4.44.0(supports-color@8.1.1)(zod@4.6.7))(supports-color@8.1.1)(typescript@7.0.2)(zod@4.6.7)
-      '@autobots/adapter-kit':
-        specifier: workspace:*
-        version: link:../adapter-kit
-      '@autobots/contracts':
-        specifier: workspace:*
-        version: link:../contracts
-      '@autobots/core':
-        specifier: workspace:*
-        version: link:../core
-      '@autobots/db':
-        specifier: workspace:*
-        version: link:../db
-      '@autobots/logging':
-        specifier: workspace:*
-        version: link:../logging
-      '@autobots/page-kit':
-        specifier: workspace:*
-        version: link:../page-kit
       '@stripe/link-sdk':
         specifier: 0.15.0
         version: 0.15.0
@@ -1043,6 +1040,24 @@ importers:
 
   packages/auth:
     dependencies:
+      '@autobots/adapter-kit':
+        specifier: workspace:*
+        version: link:../adapter-kit
+      '@autobots/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@autobots/core':
+        specifier: workspace:*
+        version: link:../core
+      '@autobots/db':
+        specifier: workspace:*
+        version: link:../db
+      '@autobots/logging':
+        specifier: workspace:*
+        version: link:../logging
+      '@autobots/ui-tokens':
+        specifier: workspace:*
+        version: link:../ui-tokens
       '@better-auth/api-key':
         specifier: 1.7.28
         version: 1.7.28(@better-auth/core@1.7.28(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.10.0)(better-call@1.4.6(zod@4.6.7))(jose@6.2.8)(kysely@0.29.5)(nanostores@1.4.2))(@better-auth/utils@0.5.1)(better-auth@1.7.28(@opentelemetry/api@1.10.0)(@prisma/client@7.10.1(prisma@7.10.1(@types/node@24.19.2)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(typescript@7.0.2))(mysql2@3.24.4(@types/node@24.19.2))(pg@8.23.1)(prisma@7.10.1(@types/node@24.19.2)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.0(@opentelemetry/api@1.10.0)(@types/node@24.19.2)(jsdom@30.1.3(@noble/hashes@2.4.0))(vite@8.3.7(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.15)(yaml@2.9.1))))(better-call@1.4.6(zod@4.6.7))
@@ -1067,24 +1082,6 @@ importers:
       '@better-auth/scim':
         specifier: 1.7.28
         version: 1.7.28(@better-auth/core@1.7.28(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.10.0)(better-call@1.4.6(zod@4.6.7))(jose@6.2.8)(kysely@0.29.5)(nanostores@1.4.2))(@better-auth/utils@0.5.1)(better-auth@1.7.28(@opentelemetry/api@1.10.0)(@prisma/client@7.10.1(prisma@7.10.1(@types/node@24.19.2)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(typescript@7.0.2))(mysql2@3.24.4(@types/node@24.19.2))(pg@8.23.1)(prisma@7.10.1(@types/node@24.19.2)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.0(@opentelemetry/api@1.10.0)(@types/node@24.19.2)(jsdom@30.1.3(@noble/hashes@2.4.0))(vite@8.3.7(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.15)(yaml@2.9.1))))(better-call@1.4.6(zod@4.6.7))
-      '@autobots/adapter-kit':
-        specifier: workspace:*
-        version: link:../adapter-kit
-      '@autobots/contracts':
-        specifier: workspace:*
-        version: link:../contracts
-      '@autobots/core':
-        specifier: workspace:*
-        version: link:../core
-      '@autobots/db':
-        specifier: workspace:*
-        version: link:../db
-      '@autobots/logging':
-        specifier: workspace:*
-        version: link:../logging
-      '@autobots/ui-tokens':
-        specifier: workspace:*
-        version: link:../ui-tokens
       better-auth:
         specifier: 1.7.28
         version: 1.7.28(@opentelemetry/api@1.10.0)(@prisma/client@7.10.1(prisma@7.10.1(@types/node@24.19.2)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(typescript@7.0.2))(mysql2@3.24.4(@types/node@24.19.2))(pg@8.23.1)(prisma@7.10.1(@types/node@24.19.2)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.0(@opentelemetry/api@1.10.0)(@types/node@24.19.2)(jsdom@30.1.3(@noble/hashes@2.4.0))(vite@8.3.7(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.15)(yaml@2.9.1)))
@@ -1211,15 +1208,15 @@ importers:
 
   packages/core:
     dependencies:
-      '@observablehq/plot':
-        specifier: 0.6.19
-        version: 0.6.19
       '@autobots/contracts':
         specifier: workspace:*
         version: link:../contracts
       '@autobots/ui-tokens':
         specifier: workspace:*
         version: link:../ui-tokens
+      '@observablehq/plot':
+        specifier: 0.6.19
+        version: 0.6.19
       '@tanstack/query-core':
         specifier: 5.107.1
         version: 5.107.1
@@ -1278,12 +1275,6 @@ importers:
 
   packages/db:
     dependencies:
-      '@prisma/adapter-pg':
-        specifier: 7.10.1
-        version: 7.10.1
-      '@prisma/client':
-        specifier: 7.10.1
-        version: 7.10.1(prisma@7.10.1(@types/node@24.19.2)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(typescript@7.0.2)
       '@autobots/adapter-kit':
         specifier: workspace:*
         version: link:../adapter-kit
@@ -1296,6 +1287,12 @@ importers:
       '@autobots/logging':
         specifier: workspace:*
         version: link:../logging
+      '@prisma/adapter-pg':
+        specifier: 7.10.1
+        version: 7.10.1
+      '@prisma/client':
+        specifier: 7.10.1
+        version: 7.10.1(prisma@7.10.1(@types/node@24.19.2)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(magicast@0.5.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(typescript@7.0.2)
       dotenv:
         specifier: 17.4.2
         version: 17.4.2
@@ -1321,15 +1318,15 @@ importers:
 
   packages/i18n:
     dependencies:
-      '@lingui/core':
-        specifier: 6.12.0
-        version: 6.12.0(@babel/core@7.29.13(supports-color@8.1.1))
       '@autobots/contracts':
         specifier: workspace:*
         version: link:../contracts
       '@autobots/core':
         specifier: workspace:*
         version: link:../core
+      '@lingui/core':
+        specifier: 6.12.0
+        version: 6.12.0(@babel/core@7.29.13(supports-color@8.1.1))
     devDependencies:
       typescript:
         specifier: 7.0.2
@@ -1421,18 +1418,6 @@ importers:
 
   packages/testkit:
     dependencies:
-      '@hono/node-server':
-        specifier: 2.1.6
-        version: 2.1.6(hono@4.13.17)
-      '@lingui/core':
-        specifier: 6.12.0
-        version: 6.12.0(@babel/core@7.29.13(supports-color@8.1.1))
-      '@lingui/message-utils':
-        specifier: 6.12.0
-        version: 6.12.0
-      '@modelcontextprotocol/sdk':
-        specifier: 1.32.2
-        version: 1.32.2(@cfworker/json-schema@4.1.1)(supports-color@8.1.1)(zod@4.6.7)
       '@autobots/adapter-kit':
         specifier: workspace:*
         version: link:../adapter-kit
@@ -1454,6 +1439,18 @@ importers:
       '@autobots/page-kit':
         specifier: workspace:*
         version: link:../page-kit
+      '@hono/node-server':
+        specifier: 2.1.6
+        version: 2.1.6(hono@4.13.17)
+      '@lingui/core':
+        specifier: 6.12.0
+        version: 6.12.0(@babel/core@7.29.13(supports-color@8.1.1))
+      '@lingui/message-utils':
+        specifier: 6.12.0
+        version: 6.12.0
+      '@modelcontextprotocol/sdk':
+        specifier: 1.32.2
+        version: 1.32.2(@cfworker/json-schema@4.1.1)(supports-color@8.1.1)(zod@4.6.7)
       '@testcontainers/postgresql':
         specifier: 12.2.1
         version: 12.2.1(supports-color@8.1.1)
@@ -1467,18 +1464,18 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@aws-sdk/client-s3':
-        specifier: 3.1164.0
-        version: 3.1164.0
-      '@playwright/test':
-        specifier: 1.64.1
-        version: 1.64.1
       '@autobots/api':
         specifier: workspace:*
         version: link:../../apps/api
       '@autobots/sandbox-supervisor':
         specifier: workspace:*
         version: link:../../infra/sandboxes/supervisor
+      '@aws-sdk/client-s3':
+        specifier: 3.1164.0
+        version: 3.1164.0
+      '@playwright/test':
+        specifier: 1.64.1
+        version: 1.64.1
       '@types/pngjs':
         specifier: 6.0.5
         version: 6.0.5
@@ -1503,9 +1500,6 @@ importers:
 
   packages/ui-web:
     dependencies:
-      '@base-ui/react':
-        specifier: 1.9.0
-        version: 1.9.0(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@autobots/contracts':
         specifier: workspace:*
         version: link:../contracts
@@ -1515,6 +1509,9 @@ importers:
       '@autobots/ui-tokens':
         specifier: workspace:*
         version: link:../ui-tokens
+      '@base-ui/react':
+        specifier: 1.9.0
+        version: 1.9.0(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       class-variance-authority:
         specifier: 0.7.1
         version: 0.7.1
@@ -8075,12 +8072,6 @@ packages:
     peerDependencies:
       expo: '*'
       react: 19.3.1
-      react-native: '*'
-
-  expo-store-review@58.0.3:
-    resolution: {integrity: sha512-gyWrg9nFL0N6Jl+FOj5Q0TJT17X6BkkIep3zQLRG/PHxqAul0vY3KCOXqIYBigCUg94hSFzQbvbaFP5Yhkq9Hg==}
-    peerDependencies:
-      expo: '*'
       react-native: '*'
 
   expo-structured-headers@58.0.1:
@@ -19645,11 +19636,6 @@ snapshots:
     dependencies:
       expo: 58.0.26(6748c73c94dc805514c5947f57a62af4)
       react: 19.3.1
-      react-native: 0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1)
-
-  expo-store-review@58.0.3(expo@58.0.26)(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1)):
-    dependencies:
-      expo: 58.0.26(6748c73c94dc805514c5947f57a62af4)
       react-native: 0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1)
 
   expo-structured-headers@58.0.1: {}

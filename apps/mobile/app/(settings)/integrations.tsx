@@ -1,5 +1,4 @@
 import type { CapabilityInstall, ConnectionCatalogItem } from "@autobots/contracts";
-import { SUBMIT_PLUGIN_URL } from "@autobots/contracts";
 import {
   addedMcpEndpoints,
   browsablePlugins,
@@ -60,7 +59,6 @@ import {
 import { useSideInsets } from "../../lib/layout/side-insets";
 import { useThemedStyles } from "../../lib/native/native";
 import { useHeaderSearch, useScreenHeader } from "../../lib/navigation/screen-header";
-import { openExternalUrl } from "../../lib/platform/open-url";
 import { queryClient, rpcQuery } from "../../lib/query/query";
 import { useScreenQuery } from "../../lib/query/screen-query";
 import { activeOrganization, useOrganizations } from "../../lib/spaces/organizations";
@@ -699,16 +697,6 @@ export default function Integrations() {
                   onOpenPlugin={openPlugin}
                   renderAppTile={(item) => renderCatalogTile(item, item.name)}
                 />
-                {pluginsState !== "loading" ? (
-                  <NativeActionButton
-                    fill={false}
-                    label={t`Submit a plugin`}
-                    onPress={() => void openExternalUrl(SUBMIT_PLUGIN_URL)}
-                    prominence="quiet"
-                    size="compact"
-                    variant="text"
-                  />
-                ) : null}
               </>
             )}
           </>

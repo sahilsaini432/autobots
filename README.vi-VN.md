@@ -9,7 +9,7 @@
 
 Autobots là AI agent mã nguồn mở cho các trợ lý chạy liên tục, tự lưu trữ trên máy của bạn. Autobots có trên web và di động. Bạn có thể dùng mô hình và nhà cung cấp máy tính của riêng mình, hoặc chạy toàn bộ hệ thống trên máy cục bộ.
 
-Tài liệu này là bản dịch tiếng Việt của [README tiếng Anh](./README.md). Các tài liệu được liên kết hiện chỉ có tiếng Anh. Xem thêm tại [rakazo.com](https://rakazo.com).
+Tài liệu này là bản dịch tiếng Việt của [README tiếng Anh](./README.md). Các tài liệu được liên kết hiện chỉ có tiếng Anh.
 
 ## Bắt đầu nhanh (published images)
 

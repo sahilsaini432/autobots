@@ -109,21 +109,6 @@ Fix skipped parts before submitting. A valid config does not prove that tool cal
 sign-in work. Installed content is pinned to a commit; if files change during preview,
 preview again.
 
-### 5. Submit to the marketplace
-
-1. Open [Submit a plugin](https://rakazo.com/plugins/submit/), also linked from Integrations.
-2. Enter the public GitHub repository or folder URL and your email. Review the name and
-   description from the manifest and fill in anything missing.
-3. Add reviewer notes if access requires an invitation or there is a particular action to try.
-   To claim an existing integration page at the same time, paste its Autobots URL and enter
-   a website to link and an email at that domain.
-
-Every submission is reviewed and the result is emailed to you. Approval checks the plugin
-preview and remote endpoint safety, requires at least one skill or MCP server, and refuses
-unsupported or invalid parts. Approval lists the exact commit reviewed; later pushes do not
-automatically update the listing. Test changes and resubmit through the same form.
-The [submission API reference](https://rakazo.com/plugins/submit.md) covers submitting by API.
-
 ## Skills-only plugins
 
 For a plugin without tools, copy the [hello world example](../examples/plugins/hello-world/README.md).

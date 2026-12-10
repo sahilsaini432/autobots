@@ -12,7 +12,7 @@
 
 ```text
 Help me troubleshoot Autobots using this guide:
-https://rakazo.com/docs/troubleshooting/
+https://github.com/sahilsaini432/autobots/blob/HEAD/docs/troubleshooting.md
 
 Error code: <code from the relevant section below>
 App version: <version>

@@ -16,7 +16,7 @@ import type {
   AiRecipient,
   SettingsScope,
 } from "@autobots/contracts";
-import { AI_DISCLOSURE_VERSION, AI_PRIVACY_URL } from "@autobots/contracts";
+import { AI_DISCLOSURE_VERSION } from "@autobots/contracts";
 import { ClientError } from "@autobots/core";
 import {
   findDefaultVoiceCredential,
@@ -56,7 +56,7 @@ export async function aiConsentStatus(
     return {
       scope: consentScope(actor, query.pageId),
       version: AI_DISCLOSURE_VERSION,
-      privacyUrl: deps.env.privacyPolicyUrl ?? AI_PRIVACY_URL,
+      privacyUrl: deps.env.privacyPolicyUrl,
       recipients: recipient ? [{ ...recipient, allowed: Boolean(allowed) }] : [],
     };
   }
@@ -327,7 +327,7 @@ export async function aiConsentStatus(
   return {
     scope: consentScope(actor),
     version: AI_DISCLOSURE_VERSION,
-    privacyUrl: deps.env.privacyPolicyUrl ?? AI_PRIVACY_URL,
+    privacyUrl: deps.env.privacyPolicyUrl,
     recipients: [...recipients.values()],
   };
 }

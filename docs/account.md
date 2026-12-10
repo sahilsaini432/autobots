@@ -53,14 +53,14 @@ in a bot chat and choose **Settings: Usage**.
 In **Settings → General**:
 
 - **Export data** downloads a zip of your account: every space's chats, files and bot workspaces.
-- **Import data** loads an export, for example to move between rakazo.com and your own server.
+- **Import data** loads an export, for example to move between servers.
 - **Import an agent** brings in an OpenClaw, Hermes or ChatGPT assistant. See
   [Import an agent](./import-an-agent.md).
 - **Delete account** emails you a code, then permanently deletes your account and data.
 
-## Billing on rakazo.com
+## Billing
 
-rakazo.com is free to try; the sidebar shows when your free period ends. To keep going, choose a
+A server with billing turned on is free to try; the sidebar shows when your free period ends. To keep going, choose a
 plan:
 
 - **Use my subscription or API key**: connect a supported [model subscription](./model-subscriptions.md)
@@ -70,7 +70,7 @@ plan:
 
 Both plans come in monthly or yearly, and include monthly hours on your bots' computers.
 **Settings → Billing** shows your plan, when it renews and the computer hours left. Choose
-**Manage** to change it. See [pricing](https://rakazo.com/pricing) for current plans.
+**Manage** to change it.
 
 Cloud computers start at Standard size. On plans that offer larger sizes, choose **Computer size**
 in **Settings → Computers** to size all your bots' computers, in every Space. A Space's own settings

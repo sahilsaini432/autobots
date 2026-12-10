@@ -1,4 +1,4 @@
-import { AI_DISCLOSURE_VERSION, AI_PRIVACY_URL } from "@autobots/contracts";
+import { AI_DISCLOSURE_VERSION } from "@autobots/contracts";
 import { expect, test } from "@playwright/test";
 import {
   captureScreenshot,
@@ -121,10 +121,7 @@ test("read-aloud asks before sharing voice data and cancel sends no speech", asy
   await expect(
     disclosure.getByRole("heading", { name: "Share voice data with Example speech server?" }),
   ).toBeVisible();
-  await expect(disclosure.getByRole("link", { name: "Privacy policy" })).toHaveAttribute(
-    "href",
-    AI_PRIVACY_URL,
-  );
+  await expect(disclosure.getByRole("link", { name: "Privacy policy" })).toHaveCount(0);
   expect(speechRequests).toBe(0);
   expect(grants).toBe(0);
   await captureScreenshot(page, testInfo, "voice-data-sharing-disclosure");

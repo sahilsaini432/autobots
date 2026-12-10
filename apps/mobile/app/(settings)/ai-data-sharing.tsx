@@ -1,5 +1,4 @@
 import type { AiRecipient } from "@autobots/contracts";
-import { AI_PRIVACY_URL } from "@autobots/contracts";
 import { writeSaved } from "@autobots/core/query";
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
@@ -112,23 +111,27 @@ export default function AiDataSharing() {
               ))}
             </SettingsGroup>
           ))}
-          <SettingsGroup label={t`Privacy policies`}>
-            {aiPrivacyLinks(status.recipients).map(({ name, url }) => (
-              <SettingsRow
-                key={JSON.stringify([name, url])}
-                title={name}
-                accessibilityRole="link"
-                chevron="right"
-                onPress={() => void openExternalUrl(url)}
-              />
-            ))}
-            <SettingsRow
-              title={t`Autobots`}
-              accessibilityRole="link"
-              chevron="right"
-              onPress={() => void openExternalUrl(status.privacyUrl ?? AI_PRIVACY_URL)}
-            />
-          </SettingsGroup>
+          {status.privacyUrl || aiPrivacyLinks(status.recipients).length ? (
+            <SettingsGroup label={t`Privacy policies`}>
+              {aiPrivacyLinks(status.recipients).map(({ name, url }) => (
+                <SettingsRow
+                  key={JSON.stringify([name, url])}
+                  title={name}
+                  accessibilityRole="link"
+                  chevron="right"
+                  onPress={() => void openExternalUrl(url)}
+                />
+              ))}
+              {status.privacyUrl ? (
+                <SettingsRow
+                  title={t`Autobots`}
+                  accessibilityRole="link"
+                  chevron="right"
+                  onPress={() => void openExternalUrl(status.privacyUrl!)}
+                />
+              ) : null}
+            </SettingsGroup>
+          ) : null}
           <SettingsGroup>
             <SettingsRow
               accessibilityRole="button"

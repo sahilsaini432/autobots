@@ -102,7 +102,7 @@ function ReleaseFreshnessNotice({
       />{" "}
       <a
         className="underline underline-offset-2"
-        href="https://rakazo.com/docs/self-host-upgrading/"
+        href="https://github.com/sahilsaini432/autobots/blob/HEAD/docs/self-host-upgrading.md"
         target="_blank"
         rel="noreferrer"
       >

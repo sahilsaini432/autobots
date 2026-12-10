@@ -5,8 +5,7 @@ routines, and computer, and you can reach it from the web, desktop, and mobile a
 
 ## Start with your first bot
 
-1. Sign in at [app.rakazo.com](https://app.rakazo.com), or run your own instance with the
-   [self-hosting guide](./self-host.md).
+1. Run your own instance with the [self-hosting guide](./self-host.md), then sign in.
 2. When you set up a new account, Autobots creates your first bot, **Chief**. On the web and
    desktop, Chief's chat opens automatically. On mobile, tap **Chief** in the bot list. If
    there isn't a bot in your current space, choose **New bot**.
