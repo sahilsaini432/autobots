@@ -2084,10 +2084,6 @@ msgstr "Bearer 토큰"
 msgid "Bearer token (optional)"
 msgstr "Bearer 토큰(선택 사항)"
 
-#: apps/mobile/app/(settings)/_layout.tsx
-msgid "Billing"
-msgstr "결제"
-
 #: apps/mobile/components/vault/vault-item-editor.tsx
 #: apps/mobile/components/vault/vault-item-sheet.tsx
 #: apps/web/src/components/vault/VaultItemDetail.tsx
@@ -2219,11 +2215,6 @@ msgstr "Bot 템플릿"
 #: apps/web/src/pages/routines/routine-editor/model-settings.tsx
 msgid "Bot's model"
 msgstr "봇의 모델"
-
-#: apps/mobile/app/(settings)/signup-survey.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "Both"
-msgstr "둘 다"
 
 #: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/components/vault/vault-item-editor.tsx
@@ -3345,13 +3336,11 @@ msgstr "실행할 코드 포함"
 msgid "Context limit"
 msgstr "컨텍스트 한도"
 
-#: apps/mobile/app/(settings)/signup-survey.tsx
 #: apps/mobile/app/sign-in.tsx
 #: apps/mobile/components/cards/secret-ask-sheet.tsx
 #: apps/mobile/components/thread/ask-block.tsx
 #: apps/mobile/components/vault/confirm-identity.tsx
 #: apps/web/src/components/account/ConfirmIdentityDialog.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
 #: apps/web/src/components/integrations/IntegrationSetup.tsx
 #: apps/web/src/components/messages/SecretAskCard.tsx
 #: apps/web/src/components/vault/VaultItemEditor.tsx
@@ -6544,16 +6533,6 @@ msgstr "시간"
 msgid "hours"
 msgstr "시간"
 
-#: apps/mobile/app/(settings)/signup-survey.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "How big is your team?"
-msgstr "팀 규모는 어떻게 되나요?"
-
-#: apps/mobile/app/(settings)/signup-survey.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "How did you hear about us?"
-msgstr "Autobots를 어떻게 알게 되셨나요?"
-
 #: apps/mobile/components/routines/routine-schedule-editor.tsx
 #: apps/web/src/pages/routines/RoutineSchedule.tsx
 msgid "How often"
@@ -6571,11 +6550,6 @@ msgstr "성공 확인 방법"
 #: apps/web/src/pages/auth/AdminPage.tsx
 msgid "How to upgrade"
 msgstr "업그레이드 방법"
-
-#: apps/mobile/app/(settings)/signup-survey.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "How will you use Autobots?"
-msgstr "Autobots를 어떻게 사용하실 건가요?"
 
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 msgid "http://127.0.0.1:8000/v1"
@@ -8851,9 +8825,7 @@ msgid "Opens your browser's print dialog. Choose Save as PDF as the destination.
 msgstr "브라우저의 인쇄 대화상자를 엽니다. 대상으로 PDF로 저장을 선택하세요."
 
 #: apps/mobile/app/(settings)/model-connection.tsx
-#: apps/mobile/app/(settings)/signup-survey.tsx
 #: apps/mobile/app/(settings)/voice.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
@@ -9183,9 +9155,7 @@ msgstr "권한"
 msgid "Persona"
 msgstr "페르소나"
 
-#: apps/mobile/app/(settings)/signup-survey.tsx
 #: apps/mobile/app/index.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Personal"
 msgstr "개인"
 
@@ -13334,9 +13304,7 @@ msgstr "매주"
 msgid "Welcome back"
 msgstr "다시 오신 것을 환영합니다"
 
-#: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/sign-in.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Welcome to Autobots"
 msgstr "Autobots에 오신 것을 환영합니다"
 
@@ -13347,11 +13315,6 @@ msgstr "이 Bot의 기억은 어떻게 할까요?"
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 msgid "What can this space use?"
 msgstr "이 스페이스에서 무엇을 사용할 수 있나요?"
-
-#: apps/mobile/app/(settings)/signup-survey.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "What do you most want Autobots to help with?"
-msgstr "Autobots가 가장 도와주었으면 하는 일은 무엇인가요?"
 
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 msgid "What do you want me on first?"
@@ -13488,11 +13451,6 @@ msgstr "다시 표시됨"
 #: apps/web/src/pages/space/ticket-status.ts
 msgid "Won't do"
 msgstr "하지 않음"
-
-#: apps/mobile/app/(settings)/signup-survey.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "Work"
-msgstr "업무"
 
 #: apps/mobile/components/bots/bot-avatar.tsx
 #: apps/mobile/components/inbox/inbox-activity.tsx

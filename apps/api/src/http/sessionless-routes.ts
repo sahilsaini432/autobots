@@ -8,7 +8,6 @@ export const INBOUND_DELIVERY_ROUTES = {
   "POST /api/v1/email/inbound": "the mail relay's shared secret as a bearer token",
   "ALL /api/v1/messaging/webhook/:provider": "the platform's signature, checked by its adapter",
   "POST /api/v1/phone/webhook": "the platform's signature, checked by its adapter",
-  "POST /api/v1/billing/webhook": "the billing provider's signature, checked by its adapter",
 } as const satisfies Readonly<Record<string, string>>;
 
 /**
@@ -36,8 +35,6 @@ export const SESSIONLESS_ROUTES: Readonly<Record<string, string>> = {
   "POST /api/v1/email/unsubscribe": "a signed token in the link, bound to one user",
   "GET /api/v1/messaging/install/slack/callback":
     "none: redirects to the web app, where the signed-in installer finishes; no database",
-  "GET /api/v1/billing/return?client=mobile":
-    "none: redirects to the mobile app's own link, a constant the request cannot change; no database",
   "GET /api/account/export": "a one-time token in the link, issued to the signed-in user",
   "GET /api/bots/export": "a one-time token in the link, issued to a signed-in member",
   "GET /api/v1/pages/shared/:token": "public to anyone holding the page's share link",

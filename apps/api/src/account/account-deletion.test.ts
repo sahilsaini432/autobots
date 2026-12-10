@@ -110,28 +110,21 @@ describe("deleteOrganization lease", () => {
   });
 
   it("stops before teardown once renewals fail for most of the lease", async () => {
-    const billing = deferred();
-    let billingCalled = false;
+    const cleanup = deferred<never[]>();
+    let cleanupCalled = false;
     vi.mocked(setOrganizationDeletionLease).mockRejectedValue(new Error("database unavailable"));
+    prisma.connection.findMany.mockImplementationOnce(() => {
+      cleanupCalled = true;
+      return cleanup.promise;
+    });
 
-    const deleting = deleteOrganization(
-      deps({
-        billing: {
-          cancelOrganizationSubscriptions: () => {
-            billingCalled = true;
-            return billing.promise;
-          },
-        },
-      }),
-      "user-1",
-      "org-1",
-    );
+    const deleting = deleteOrganization(deps(), "user-1", "org-1");
     deleting.catch(() => undefined);
-    await vi.waitFor(() => expect(billingCalled).toBe(true));
+    await vi.waitFor(() => expect(cleanupCalled).toBe(true));
     await vi.advanceTimersByTimeAsync(4 * 60_000);
 
     await expect(deleting).rejects.toThrow("Lost the lease");
-    billing.resolve();
+    cleanup.resolve([]);
     await vi.advanceTimersByTimeAsync(0);
     expect(prisma.artifact.findMany).not.toHaveBeenCalled();
     expect(prisma.bot.findMany).not.toHaveBeenCalled();

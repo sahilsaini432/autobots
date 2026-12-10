@@ -6,7 +6,6 @@ let closeSheet: (() => void) | null = null;
 
 // The pages in app/(settings). A link to one of them opens inside the sheet.
 const settingsScreens = new Set([
-  "billing",
   "account",
   "ai-data-sharing",
   "app-icon",
@@ -31,7 +30,6 @@ const settingsScreens = new Set([
   "organization",
   "plugin",
   "profile",
-  "signup-survey",
   "skill",
   "skills",
   "space",

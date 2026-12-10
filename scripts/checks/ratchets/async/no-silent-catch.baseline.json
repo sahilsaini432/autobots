@@ -27,7 +27,6 @@
   "apps/mobile/app/index.tsx": 4,
   "apps/mobile/app/page.tsx": 1,
   "apps/mobile/app/search.tsx": 1,
-  "apps/mobile/app/sign-in.tsx": 1,
   "apps/mobile/components/messages/code-copy-button.tsx": 1,
   "apps/mobile/components/native/native-provider-button.tsx": 1,
   "apps/mobile/components/thread/message-row.tsx": 2,

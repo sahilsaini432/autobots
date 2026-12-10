@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { asSystem, createDb } from "@autobots/db";
+import { createDb } from "@autobots/db";
 import { bestEffort } from "@autobots/logging";
 import { startPostgres } from "../cli/postgres.js";
 import { startIosScreenshotBackend } from "../screenshots/ios-screenshot-backend.js";
@@ -79,15 +79,8 @@ async function serve(serverUrl: string) {
 async function seed(backend: Awaited<ReturnType<typeof startIosScreenshotBackend>>) {
   const { apiUrl } = backend;
   const { headers } = await ensureUser(apiUrl, EMAIL, PASSWORD, "Mobile Perf");
-  const me = await rpc<{ userId: string }>(apiUrl, headers, "me");
   const db = createDb(backend.databaseUrl, { applicationName: "mobile-perf-seed" });
   try {
-    const prisma = asSystem(db.prisma, "mobile performance fixture");
-    await prisma.signupSurvey.upsert({
-      where: { userId: me.userId },
-      create: { userId: me.userId, use: "work" },
-      update: {},
-    });
     const second = await rpc<{ id: string }>(apiUrl, headers, "spaces/create", {
       name: "Second space",
     });

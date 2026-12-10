@@ -307,7 +307,6 @@ export async function seedIosScreenshotFixture(input: {
     }));
 
   const me = await rpc<MeRow>(input.apiUrl, populated.headers, "me");
-  const emptyMe = await rpc<MeRow>(input.apiUrl, empty.headers, "me");
   const db = createDb(input.databaseUrl, { applicationName: "ios-screenshots" });
   try {
     await ensureThreadCopy(db.prisma, {
@@ -349,14 +348,6 @@ export async function seedIosScreenshotFixture(input: {
       writer,
     });
     await ensureWaitingKeyRequest(input.apiUrl, populated.headers, support.id);
-    for (const userId of [me.userId, emptyMe.userId]) {
-      // Hosted sign-ups answer a survey first; the free user's flow shows it.
-      await db.prisma.signupSurvey.upsert({
-        where: { userId },
-        create: { userId, use: "work" },
-        update: {},
-      });
-    }
     return {
       botId: researcher.id,
       peerBotId: writer.id,

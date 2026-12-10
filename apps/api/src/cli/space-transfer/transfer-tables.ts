@@ -82,7 +82,6 @@ export const TABLE_PLANS: Readonly<Record<string, TablePlan>> = {
   member: { organization: `"organizationId" = ANY($3) AND ${OWN}` },
   user: { user: `id = ANY($2) OR id = ANY($4)` },
   account: { user: OWN, cleared: ["accessToken", "refreshToken", "idToken"] },
-  signup_surveys: byUser,
   email_sends: byUser,
   trusted_link_sites: byUser,
   user_model_credentials: byUser,

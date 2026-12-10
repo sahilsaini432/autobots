@@ -167,14 +167,11 @@ loopback host. In `NODE_ENV=development`, captured messages are available from
 `http://127.0.0.1:3100/api/dev/emails` with cache disabled; the API logs only delivery
 metadata, never reset tokens. The inbox route is not registered in test, staging, or production.
 
-Autobots can also send product emails, each with an unsubscribe link: a welcome email after a new
-account first signs in, a referral email when billing referrals are on, and, with billing
-configured, mails after a plan starts (a one-time model credit when no model is connected yet,
-import an agent). This repository holds no wording for them, so each one goes out only when you
-supply its copy, and only with one of the providers above.
+Autobots can also send a welcome email, with an unsubscribe link, after a new account first signs
+in. This repository holds no wording for it, so it goes out only when you supply its copy, and
+only with one of the providers above.
 
-Copy is a folder with one `<email>.json` file per email (`welcome`, `referral`,
-`model-connection`, `model-credit`, `agent-import`). Each file maps an app language (`en`, `de`,
+Copy is a folder with one `<email>.json` file per email (`welcome`). Each file maps an app language (`en`, `de`,
 `pt-BR`, ...) to that email's strings by key:
 
 ```json

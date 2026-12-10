@@ -2084,10 +2084,6 @@ msgstr "Bearer-токен"
 msgid "Bearer token (optional)"
 msgstr "Bearer-токен (необязательно)"
 
-#: apps/mobile/app/(settings)/_layout.tsx
-msgid "Billing"
-msgstr "Оплата"
-
 #: apps/mobile/components/vault/vault-item-editor.tsx
 #: apps/mobile/components/vault/vault-item-sheet.tsx
 #: apps/web/src/components/vault/VaultItemDetail.tsx
@@ -2219,11 +2215,6 @@ msgstr "Шаблоны ботов"
 #: apps/web/src/pages/routines/routine-editor/model-settings.tsx
 msgid "Bot's model"
 msgstr "Модель бота"
-
-#: apps/mobile/app/(settings)/signup-survey.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "Both"
-msgstr "Оба варианта"
 
 #: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/components/vault/vault-item-editor.tsx
@@ -3345,13 +3336,11 @@ msgstr "Содержит исполняемый код"
 msgid "Context limit"
 msgstr "Лимит контекста"
 
-#: apps/mobile/app/(settings)/signup-survey.tsx
 #: apps/mobile/app/sign-in.tsx
 #: apps/mobile/components/cards/secret-ask-sheet.tsx
 #: apps/mobile/components/thread/ask-block.tsx
 #: apps/mobile/components/vault/confirm-identity.tsx
 #: apps/web/src/components/account/ConfirmIdentityDialog.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
 #: apps/web/src/components/integrations/IntegrationSetup.tsx
 #: apps/web/src/components/messages/SecretAskCard.tsx
 #: apps/web/src/components/vault/VaultItemEditor.tsx
@@ -6544,16 +6533,6 @@ msgstr "час"
 msgid "hours"
 msgstr "часы"
 
-#: apps/mobile/app/(settings)/signup-survey.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "How big is your team?"
-msgstr "Какой размер вашей команды?"
-
-#: apps/mobile/app/(settings)/signup-survey.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "How did you hear about us?"
-msgstr "Как вы о нас узнали?"
-
 #: apps/mobile/components/routines/routine-schedule-editor.tsx
 #: apps/web/src/pages/routines/RoutineSchedule.tsx
 msgid "How often"
@@ -6571,11 +6550,6 @@ msgstr "Как понять, что получилось"
 #: apps/web/src/pages/auth/AdminPage.tsx
 msgid "How to upgrade"
 msgstr "Как обновить"
-
-#: apps/mobile/app/(settings)/signup-survey.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "How will you use Autobots?"
-msgstr "Как вы будете использовать Autobots?"
 
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 msgid "http://127.0.0.1:8000/v1"
@@ -8851,9 +8825,7 @@ msgid "Opens your browser's print dialog. Choose Save as PDF as the destination.
 msgstr "Открывает окно печати браузера. Выберите «Сохранить как PDF»."
 
 #: apps/mobile/app/(settings)/model-connection.tsx
-#: apps/mobile/app/(settings)/signup-survey.tsx
 #: apps/mobile/app/(settings)/voice.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
@@ -9183,9 +9155,7 @@ msgstr "Разрешения"
 msgid "Persona"
 msgstr "Личность"
 
-#: apps/mobile/app/(settings)/signup-survey.tsx
 #: apps/mobile/app/index.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Personal"
 msgstr "Личное"
 
@@ -13334,9 +13304,7 @@ msgstr "Еженедельно"
 msgid "Welcome back"
 msgstr "С возвращением"
 
-#: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/sign-in.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Welcome to Autobots"
 msgstr "Добро пожаловать в Autobots"
 
@@ -13347,11 +13315,6 @@ msgstr "Что делать с его памятью?"
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 msgid "What can this space use?"
 msgstr "Что может использовать это пространство?"
-
-#: apps/mobile/app/(settings)/signup-survey.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "What do you most want Autobots to help with?"
-msgstr "С чем Autobots должен помочь вам в первую очередь?"
 
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 msgid "What do you want me on first?"
@@ -13488,11 +13451,6 @@ msgstr "Снова здесь"
 #: apps/web/src/pages/space/ticket-status.ts
 msgid "Won't do"
 msgstr "Не будет сделано"
-
-#: apps/mobile/app/(settings)/signup-survey.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "Work"
-msgstr "Работа"
 
 #: apps/mobile/components/bots/bot-avatar.tsx
 #: apps/mobile/components/inbox/inbox-activity.tsx

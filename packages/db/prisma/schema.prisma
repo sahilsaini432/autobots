@@ -125,7 +125,6 @@ model User {
   feedbackReports             FeedbackReport[]
   emailSends                  EmailSend[]
   botEmailSends               BotEmailSend[]
-  signupSurvey                SignupSurvey?
   computerRuns                ComputerRun[]
   devices                     UserDevice[]
 
@@ -133,19 +132,6 @@ model User {
   @@map("user")
   messagingInstallations MessagingInstallation[]
   messagingInstallSessions MessagingInstallSession[]
-}
-
-/// A row with no answers means the user skipped the survey.
-model SignupSurvey {
-  userId    String   @id
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  reason    String?
-  use       String?
-  teamSize  String?
-  source    String?
-  createdAt DateTime @default(now())
-
-  @@map("signup_surveys")
 }
 
 model Session {

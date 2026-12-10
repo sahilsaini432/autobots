@@ -2085,10 +2085,6 @@ msgstr "Bearer 權杖"
 msgid "Bearer token (optional)"
 msgstr "Bearer 權杖（選填）"
 
-#: apps/mobile/app/(settings)/_layout.tsx
-msgid "Billing"
-msgstr "帳務"
-
 #: apps/mobile/components/vault/vault-item-editor.tsx
 #: apps/mobile/components/vault/vault-item-sheet.tsx
 #: apps/web/src/components/vault/VaultItemDetail.tsx
@@ -2220,11 +2216,6 @@ msgstr "機器人範本"
 #: apps/web/src/pages/routines/routine-editor/model-settings.tsx
 msgid "Bot's model"
 msgstr "機器人的模型"
-
-#: apps/mobile/app/(settings)/signup-survey.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "Both"
-msgstr "兩者都有"
 
 #: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/components/vault/vault-item-editor.tsx
@@ -3346,13 +3337,11 @@ msgstr "包含可執行的程式碼"
 msgid "Context limit"
 msgstr "上下文長度限制"
 
-#: apps/mobile/app/(settings)/signup-survey.tsx
 #: apps/mobile/app/sign-in.tsx
 #: apps/mobile/components/cards/secret-ask-sheet.tsx
 #: apps/mobile/components/thread/ask-block.tsx
 #: apps/mobile/components/vault/confirm-identity.tsx
 #: apps/web/src/components/account/ConfirmIdentityDialog.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
 #: apps/web/src/components/integrations/IntegrationSetup.tsx
 #: apps/web/src/components/messages/SecretAskCard.tsx
 #: apps/web/src/components/vault/VaultItemEditor.tsx
@@ -6545,16 +6534,6 @@ msgstr "小時"
 msgid "hours"
 msgstr "小時"
 
-#: apps/mobile/app/(settings)/signup-survey.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "How big is your team?"
-msgstr "你的團隊有多大？"
-
-#: apps/mobile/app/(settings)/signup-survey.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "How did you hear about us?"
-msgstr "你是如何知道我們的？"
-
 #: apps/mobile/components/routines/routine-schedule-editor.tsx
 #: apps/web/src/pages/routines/RoutineSchedule.tsx
 msgid "How often"
@@ -6572,11 +6551,6 @@ msgstr "如何確認成功"
 #: apps/web/src/pages/auth/AdminPage.tsx
 msgid "How to upgrade"
 msgstr "如何升級"
-
-#: apps/mobile/app/(settings)/signup-survey.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "How will you use Autobots?"
-msgstr "你會如何使用 Autobots？"
 
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 msgid "http://127.0.0.1:8000/v1"
@@ -8852,9 +8826,7 @@ msgid "Opens your browser's print dialog. Choose Save as PDF as the destination.
 msgstr "開啟瀏覽器的列印對話框。目的地請選擇「另存為 PDF」。"
 
 #: apps/mobile/app/(settings)/model-connection.tsx
-#: apps/mobile/app/(settings)/signup-survey.tsx
 #: apps/mobile/app/(settings)/voice.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
@@ -9184,9 +9156,7 @@ msgstr "權限"
 msgid "Persona"
 msgstr "人設"
 
-#: apps/mobile/app/(settings)/signup-survey.tsx
 #: apps/mobile/app/index.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Personal"
 msgstr "個人"
 
@@ -13335,9 +13305,7 @@ msgstr "每週"
 msgid "Welcome back"
 msgstr "歡迎回來"
 
-#: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/sign-in.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Welcome to Autobots"
 msgstr "歡迎使用 Autobots"
 
@@ -13348,11 +13316,6 @@ msgstr "它的記憶怎麼處理？"
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 msgid "What can this space use?"
 msgstr "此空間可以使用什麼？"
-
-#: apps/mobile/app/(settings)/signup-survey.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "What do you most want Autobots to help with?"
-msgstr "你最希望 Autobots 幫你做什麼？"
 
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 msgid "What do you want me on first?"
@@ -13489,11 +13452,6 @@ msgstr "已喚醒"
 #: apps/web/src/pages/space/ticket-status.ts
 msgid "Won't do"
 msgstr "不處理"
-
-#: apps/mobile/app/(settings)/signup-survey.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "Work"
-msgstr "工作"
 
 #: apps/mobile/components/bots/bot-avatar.tsx
 #: apps/mobile/components/inbox/inbox-activity.tsx

@@ -35,7 +35,6 @@ export type Experiments = ReturnType<typeof createExperiments<typeof EXPERIMENTS
 const surveyOrderEvents = new Set<AnalyticsEvent["name"]>([
   "account_created",
   "screen_viewed",
-  "signup_survey_answered",
   "run_completed",
 ]);
 

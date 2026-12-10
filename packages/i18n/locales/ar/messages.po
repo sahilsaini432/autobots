@@ -2084,10 +2084,6 @@ msgstr "رمز Bearer"
 msgid "Bearer token (optional)"
 msgstr "رمز Bearer (اختياري)"
 
-#: apps/mobile/app/(settings)/_layout.tsx
-msgid "Billing"
-msgstr "الفوترة"
-
 #: apps/mobile/components/vault/vault-item-editor.tsx
 #: apps/mobile/components/vault/vault-item-sheet.tsx
 #: apps/web/src/components/vault/VaultItemDetail.tsx
@@ -2219,11 +2215,6 @@ msgstr "قوالب البوتات"
 #: apps/web/src/pages/routines/routine-editor/model-settings.tsx
 msgid "Bot's model"
 msgstr "نموذج البوت"
-
-#: apps/mobile/app/(settings)/signup-survey.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "Both"
-msgstr "كلاهما"
 
 #: apps/mobile/app/(settings)/mcp-server.tsx
 #: apps/mobile/components/vault/vault-item-editor.tsx
@@ -3345,13 +3336,11 @@ msgstr "يحتوي على تعليمات برمجية للتشغيل"
 msgid "Context limit"
 msgstr "حد السياق"
 
-#: apps/mobile/app/(settings)/signup-survey.tsx
 #: apps/mobile/app/sign-in.tsx
 #: apps/mobile/components/cards/secret-ask-sheet.tsx
 #: apps/mobile/components/thread/ask-block.tsx
 #: apps/mobile/components/vault/confirm-identity.tsx
 #: apps/web/src/components/account/ConfirmIdentityDialog.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
 #: apps/web/src/components/integrations/IntegrationSetup.tsx
 #: apps/web/src/components/messages/SecretAskCard.tsx
 #: apps/web/src/components/vault/VaultItemEditor.tsx
@@ -6544,16 +6533,6 @@ msgstr "ساعة"
 msgid "hours"
 msgstr "ساعات"
 
-#: apps/mobile/app/(settings)/signup-survey.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "How big is your team?"
-msgstr "ما حجم فريقك؟"
-
-#: apps/mobile/app/(settings)/signup-survey.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "How did you hear about us?"
-msgstr "كيف عرفت عنا؟"
-
 #: apps/mobile/components/routines/routine-schedule-editor.tsx
 #: apps/web/src/pages/routines/RoutineSchedule.tsx
 msgid "How often"
@@ -6571,11 +6550,6 @@ msgstr "كيف تعرف أنه نجح"
 #: apps/web/src/pages/auth/AdminPage.tsx
 msgid "How to upgrade"
 msgstr "كيفية الترقية"
-
-#: apps/mobile/app/(settings)/signup-survey.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "How will you use Autobots?"
-msgstr "كيف ستستخدم Autobots؟"
 
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 msgid "http://127.0.0.1:8000/v1"
@@ -8851,9 +8825,7 @@ msgid "Opens your browser's print dialog. Choose Save as PDF as the destination.
 msgstr "يفتح مربع حوار الطباعة في متصفحك. اختر «حفظ بتنسيق PDF» وجهةً للطباعة."
 
 #: apps/mobile/app/(settings)/model-connection.tsx
-#: apps/mobile/app/(settings)/signup-survey.tsx
 #: apps/mobile/app/(settings)/voice.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
@@ -9183,9 +9155,7 @@ msgstr "الأذونات"
 msgid "Persona"
 msgstr "الشخصية"
 
-#: apps/mobile/app/(settings)/signup-survey.tsx
 #: apps/mobile/app/index.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Personal"
 msgstr "شخصي"
 
@@ -13334,9 +13304,7 @@ msgstr "أسبوعيًا"
 msgid "Welcome back"
 msgstr "مرحبًا بعودتك"
 
-#: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/sign-in.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
 msgid "Welcome to Autobots"
 msgstr "مرحبًا بك في Autobots"
 
@@ -13347,11 +13315,6 @@ msgstr "وماذا عن ذكرياته؟"
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 msgid "What can this space use?"
 msgstr "ما الذي يمكن لهذه المساحة استخدامه؟"
-
-#: apps/mobile/app/(settings)/signup-survey.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "What do you most want Autobots to help with?"
-msgstr "ما أكثر ما تريد أن يساعدك فيه Autobots؟"
 
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 msgid "What do you want me on first?"
@@ -13488,11 +13451,6 @@ msgstr "استيقظ"
 #: apps/web/src/pages/space/ticket-status.ts
 msgid "Won't do"
 msgstr "لن يُنفَّذ"
-
-#: apps/mobile/app/(settings)/signup-survey.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
-msgid "Work"
-msgstr "العمل"
 
 #: apps/mobile/components/bots/bot-avatar.tsx
 #: apps/mobile/components/inbox/inbox-activity.tsx

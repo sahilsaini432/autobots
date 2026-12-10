@@ -8,7 +8,6 @@ import {
   PASSWORD_RULES,
   suggestEmailCorrection,
 } from "@autobots/core";
-import { fetchFresh } from "@autobots/core/query";
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
@@ -60,7 +59,6 @@ import { CallKeyboardContext } from "../lib/calls/call-keyboard-context";
 import { hasIncomingShare } from "../lib/composer/incoming-share";
 import { FORM_COLUMN_WIDTH } from "../lib/layout/adaptive-layout";
 import { useMobileTokens } from "../lib/native/native";
-import { queryClient, rpcQuery } from "../lib/query/query";
 import { confirmUnsentSendLoss } from "../lib/thread/send/unsent-send-warning";
 
 const CODE_LENGTH = 6;
@@ -255,11 +253,9 @@ export default function SignIn() {
     }
   }
 
-  // Any sign-in can create the account (a code, SSO), so ask the server rather than the form.
   async function openApp() {
     if (hasIncomingShare()) return router.replace("/share");
-    const me = await fetchFresh(queryClient, rpcQuery("me")).catch(() => null);
-    router.replace(me?.needsSignupSurvey ? "/signup-survey" : "/");
+    router.replace("/");
   }
 
   function startProvider(provider: (typeof providers)[number]) {

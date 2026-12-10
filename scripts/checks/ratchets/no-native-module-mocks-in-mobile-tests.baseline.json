@@ -99,7 +99,6 @@
   "apps/mobile/lib/auth/passkey-name-prompt.test.ts": 1,
   "apps/mobile/lib/auth/passkey.test.ts": 1,
   "apps/mobile/lib/auth/sign-in.test.tsx": 2,
-  "apps/mobile/lib/auth/signup-survey-screen.test.tsx": 1,
   "apps/mobile/lib/auth/sso.test.ts": 1,
   "apps/mobile/lib/board/board-list-android.test.tsx": 1,
   "apps/mobile/lib/board/board-list-error-android.test.tsx": 1,

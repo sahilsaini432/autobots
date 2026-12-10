@@ -10,8 +10,6 @@ import { SpaceSchema } from "../spaces/space.js";
 import { ThreadSnapshotSchema } from "../threads/thread.js";
 import { AccountChatPreferencesSchema, AvatarStyleSchema } from "./preferences.js";
 
-export * from "./signup-survey.js";
-
 export const MeSchema = z.object({
   /** The public origin outside services post webhooks to, when the deployment publishes one. */
   inboundOrigin: z.string().optional(),
@@ -65,8 +63,6 @@ export const MeSchema = z.object({
    * Absent from servers that predate it.
    */
   locale: z.string().nullable().optional(),
-  /** True until a user of a billing deployment answers or skips the signup survey. Absent from older servers. */
-  needsSignupSurvey: z.boolean().optional(),
   /** The wallet bots can spend from, when this deployment offers one. Absent from older servers. */
   paymentWalletProvider: z.object({ id: z.string(), name: z.string() }).nullable().optional(),
 });

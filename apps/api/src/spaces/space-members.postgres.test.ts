@@ -35,7 +35,6 @@ describePostgres("shared spaces: invites and membership (PostgreSQL)", () => {
   let prisma: PrismaClient;
   let system: PrismaClient;
   let handler: RPCHandler<Record<string, unknown>>;
-  const syncSeats = vi.fn(async (_organizationId: string) => undefined);
   const cancelJob = vi.fn(async (_key: string) => undefined);
   const enqueueJob = vi.fn(async (_job: { name: string; payload: unknown }) => undefined);
   const notify = vi.fn(async (_threadId: string, _seq: number) => undefined);
@@ -127,7 +126,6 @@ describePostgres("shared spaces: invites and membership (PostgreSQL)", () => {
     installAuditEventStore(prisma);
     const deps = {
       prisma,
-      billing: { syncSeats },
       jobs: { cancel: cancelJob, enqueue: enqueueJob },
       events: { ...createThreadEvents(prisma), notify },
       env: {
@@ -226,8 +224,6 @@ describePostgres("shared spaces: invites and membership (PostgreSQL)", () => {
 
     const accepted = await call(invitee.actor, "spaces/invites/accept", { token });
     expect(accepted).toEqual({ status: 200, json: { spaceId: home } });
-    // A guest adds no seat to the owner's subscription.
-    expect(syncSeats).not.toHaveBeenCalled();
     await expect(
       system.spaceMember.findUnique({
         where: { spaceId_userId: { spaceId: home, userId: invitee.id } },

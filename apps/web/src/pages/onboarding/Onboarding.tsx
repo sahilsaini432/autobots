@@ -2,7 +2,6 @@ import { useLingui } from "@lingui/react/macro";
 import { useEffect, useId, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { AccountMenu } from "../../components/account/AccountMenu";
-import { SignupSurvey } from "../../components/account/SignupSurvey";
 import { PageLoading } from "../../components/PageLoading";
 import { useSignOut } from "../../lib/auth/sign-out";
 import type { ModelCatalogEntry } from "../../lib/models/model-auth";
@@ -17,11 +16,9 @@ export function OnboardingPage() {
   const navigate = useNavigate();
   const fieldId = useId();
   const { step: routeStep } = useParams();
-  const linkedStep = routeStep === "survey" || routeStep === "model" ? routeStep : undefined;
+  const linkedStep = routeStep === "model" ? routeStep : undefined;
   const [creatingBot, setCreatingBot] = useState(false);
-  const [surveyDone, setSurveyDone] = useState(false);
-  const step = creatingBot ? "bot" : surveyDone ? "loading" : (linkedStep ?? "loading");
-  const [afterSurvey, setAfterSurvey] = useState<"model" | "bot" | null>(null);
+  const step = creatingBot ? "bot" : (linkedStep ?? "loading");
   const [catalog, setCatalog] = useState<ModelCatalogEntry[]>([]);
   const model = useOnboardingModel({
     catalog,
@@ -41,13 +38,10 @@ export function OnboardingPage() {
       .then(([me, models]) => {
         if (signal.aborted) return;
         setCatalog(models);
-        const next = me.needsModel ? "model" : "bot";
-        setAfterSurvey(next);
-        if (!linkedStep) goTo(me.needsSignupSurvey ? "survey" : next);
+        if (!linkedStep) goTo(me.needsModel ? "model" : "bot");
       })
       .catch(() => {
         if (signal.aborted) return;
-        setAfterSurvey("bot");
         if (!linkedStep) goTo("bot");
       });
     return () => {
@@ -56,13 +50,7 @@ export function OnboardingPage() {
     };
   }, []);
 
-  useEffect(() => {
-    if (!surveyDone || !afterSurvey) return;
-    setSurveyDone(false);
-    goTo(afterSurvey);
-  }, [surveyDone, afterSurvey]);
-
-  function goTo(next: "survey" | "model" | "bot") {
+  function goTo(next: "model" | "bot") {
     if (next === "bot") setCreatingBot(true);
     navigate(
       {
@@ -100,7 +88,6 @@ export function OnboardingPage() {
     <div className="min-h-full bg-background px-6 py-12" data-autobots-surface="onboarding">
       <AccountMenu signingOut={signingOut} onLogOut={() => void logOut()} />
       <div className="mx-auto w-full max-w-[560px]">
-        {step === "survey" ? <SignupSurvey onDone={() => setSurveyDone(true)} /> : null}
         {step === "model" ? <ModelStep model={model} fieldId={fieldId} /> : null}
         {step === "bot" ? (
           <FirstBotRetry error={error} onRetry={() => void createFirstBot()} />

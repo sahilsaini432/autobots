@@ -46,8 +46,7 @@ environment's. Each change is recorded in the security audit log.
 
 `AUTOBOTS_MODEL_PROVIDER_ALLOWLIST` applies to it like any connection an account makes: a provider
 the list leaves out is not offered, and a saved one stops serving and the environment's model
-applies again. Deployments with model credits always run on the operator's own connection, so the
-block is not offered there and a saved choice is ignored. Calls the operator pays for, such as the
+applies again. Calls the operator pays for, such as the
 deployment's approval checker, keep using the environment's keys. Messaging apps with open signup
 are turned on at startup only when the environment configures a model.
 
@@ -65,7 +64,7 @@ unattended runs that cannot request approval refuse them.
 
 In **Settings → Models → Approval model**, each user can select a model
 from an existing connection and add ordered backups, independently of their main model. Personal
-connections use their own credentials; hosted calls follow the same Autobots credit rules as chat.
+connections use their own credentials.
 Backups are tried only when a checker fails. An explicit ask, including an uncertain decision,
 still requires a person.
 
@@ -436,11 +435,7 @@ every call fail.
 Bots find paid services with `find_tool` and run them with `service_call`. Calls follow the bot's
 approval mode like other actions. Only read-only lookups are offered: actions on accounts, generation tasks, and services that need the account's own connections are left out.
 Each call has a cost ceiling the bot sets and the approval card shows (at most $2) that the
-provider enforces before it charges. When model credits are on, a call first holds that ceiling
-from the organization's credits and then settles to what the provider charged plus 20%, never
-above the ceiling; calls the provider does not bill are
-free. A call that may have run without an answer keeps its hold for the credit
-reconciler to flag. Every call appears in Usage under the `services` provider.
+provider enforces before it charges. Every call appears in Usage under the `services` provider.
 
 ## Image and video generation
 

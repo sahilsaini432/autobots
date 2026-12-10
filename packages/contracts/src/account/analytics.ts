@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { RUN_ERROR_KINDS, RunTriggerSchema } from "../runs/runs.js";
-import { SIGNUP_SURVEY_TEAM_SIZES, SIGNUP_SURVEY_USES } from "./me.js";
 import { SignupAttribution } from "./signup-attribution.js";
 
 // Explicitly validated fields only: this is also the final allowlist at the external boundary.
@@ -178,15 +177,6 @@ export const AnalyticsEvent = z.discriminatedUnion("name", [
     .object({
       name: z.literal("computer_repair_started"),
       action: z.enum(["reset", "recover"]),
-    })
-    .strict(),
-  // Only the fixed choices; free-text answers stay in the database.
-  z
-    .object({
-      name: z.literal("signup_survey_answered"),
-      skipped: z.boolean(),
-      use: z.enum(SIGNUP_SURVEY_USES).optional(),
-      teamSize: z.enum(SIGNUP_SURVEY_TEAM_SIZES).optional(),
     })
     .strict(),
 ]);
