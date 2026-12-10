@@ -133,8 +133,8 @@ export function digitalOceanSdk(
 export function environmentConfig(size: ComputerSize | undefined) {
   const sandboxSize = SIZES[size ?? "standard"];
   if (!sandboxSize) throw new SandboxSizeUnavailableError("not_offered");
-  // Rakazo's own idle sleep pauses computers: DigitalOcean's would also pause one Rakazo keeps
-  // awake, since nothing Rakazo does to keep a computer awake counts as activity there.
+  // Autobots's own idle sleep pauses computers: DigitalOcean's would also pause one Autobots keeps
+  // awake, since nothing Autobots does to keep a computer awake counts as activity there.
   const spec = ["harness: none", `size: ${sandboxSize}`, "keep_warm: true"].join("\n");
   const name = `rakazo-computer-${createHash("sha256").update(spec).digest("hex").slice(0, 16)}`;
   return { name, manifest: `name: ${name}\n${spec}\n` };

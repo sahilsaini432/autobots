@@ -91,7 +91,7 @@ function addWatchTarget(project, root, name, config) {
       // Quoted: a name with a space ("My App") otherwise breaks the project file.
       INFOPLIST_KEY_CFBundleDisplayName: JSON.stringify(config.name),
       INFOPLIST_KEY_NSMicrophoneUsageDescription:
-        '"Rakazo records your voice to send it as a message."',
+        '"Autobots records your voice to send it as a message."',
       INFOPLIST_KEY_WKCompanionAppBundleIdentifier: config.ios.bundleIdentifier,
       MARKETING_VERSION: config.version ?? "1.0",
       PRODUCT_BUNDLE_IDENTIFIER: `"${watchBundleIdentifier}"`,

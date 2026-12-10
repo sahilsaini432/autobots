@@ -163,7 +163,7 @@ export function connectedBackupOptions(
       options.push({
         ...option(entry),
         creditOfferingId: entry.creditOfferingId,
-        connectionName: "Rakazo credits",
+        connectionName: "Autobots credits",
       });
     }
     if (owners.length === 0) {

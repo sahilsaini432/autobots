@@ -1057,8 +1057,8 @@ msgid "A sandbox limits access to your computer for added security. Using {hostL
 msgstr "Piaskownica ogranicza dostęp do komputera, zwiększając bezpieczeństwo. Gdy wybierzesz {hostLabel}, boty będą mogły pracować z Twoimi lokalnymi plikami i narzędziami."
 
 #: apps/mobile/app/paywall.tsx
-msgid "A subscription is required to use Rakazo."
-msgstr "Do korzystania z Rakazo wymagana jest subskrypcja."
+msgid "A subscription is required to use Autobots."
+msgstr "Do korzystania z Autobots wymagana jest subskrypcja."
 
 #: apps/mobile/lib/bots/bot-template-copy.ts
 #: apps/web/src/components/bot-templates/bot-template-copy.ts
@@ -1637,8 +1637,8 @@ msgid "Allow once"
 msgstr "Zezwól raz"
 
 #: apps/web/src/lib/calls/dictation.ts
-msgid "Allow Rakazo to use Speech Recognition and the microphone in System Settings."
-msgstr "Zezwól Rakazo na rozpoznawanie mowy i dostęp do mikrofonu w Ustawieniach systemowych."
+msgid "Allow Autobots to use Speech Recognition and the microphone in System Settings."
+msgstr "Zezwól Autobots na rozpoznawanie mowy i dostęp do mikrofonu w Ustawieniach systemowych."
 
 #: apps/mobile/lib/calls/call-session.ts
 #: apps/mobile/lib/composer/composer-dictation.ts
@@ -3022,12 +3022,12 @@ msgstr "Wybierz folder"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 #: apps/web/src/components/billing/SubscriptionGate.tsx
-msgid "Choose how to use Rakazo"
-msgstr "Wybierz sposób korzystania z Rakazo"
+msgid "Choose how to use Autobots"
+msgstr "Wybierz sposób korzystania z Autobots"
 
 #: apps/mobile/lib/api/client-update.ts
-msgid "Choose where you installed Rakazo."
-msgstr "Wybierz, skąd zainstalowano Rakazo."
+msgid "Choose where you installed Autobots."
+msgstr "Wybierz, skąd zainstalowano Autobots."
 
 #: apps/web/src/pages/shell/bots/agent-import.tsx
 msgid "Choose your {home} folder, or a backup of it."
@@ -3564,8 +3564,8 @@ msgstr "Połącz swoje AI"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
-msgid "Connect your own API key in Models or choose Rakazo credits in Billing."
-msgstr "Połącz własny klucz API w Modelach lub wybierz środki Rakazo w Rozliczeniach."
+msgid "Connect your own API key in Models or choose Autobots credits in Billing."
+msgstr "Połącz własny klucz API w Modelach lub wybierz środki Autobots w Rozliczeniach."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-catalog.ts
@@ -6279,8 +6279,8 @@ msgid "Ends {day}"
 msgstr "Koniec {day}"
 
 #: apps/web/src/pages/shell/composer/github-star-prompt.tsx
-msgid "Enjoying Rakazo?"
-msgstr "Podoba Ci się Rakazo?"
+msgid "Enjoying Autobots?"
+msgstr "Podoba Ci się Autobots?"
 
 #: packages/i18n/src/user-error.ts
 msgid "Enter a password"
@@ -7154,8 +7154,8 @@ msgstr "Jak zaktualizować"
 
 #: apps/mobile/app/(settings)/signup-survey.tsx
 #: apps/web/src/components/account/SignupSurvey.tsx
-msgid "How will you use Rakazo?"
-msgstr "Jak będziesz korzystać z Rakazo?"
+msgid "How will you use Autobots?"
+msgstr "Jak będziesz korzystać z Autobots?"
 
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 msgid "http://127.0.0.1:8000/v1"
@@ -7297,8 +7297,8 @@ msgid "In use"
 msgstr "W użyciu"
 
 #: apps/mobile/app/(settings)/model-connection.tsx
-msgid "In your browser, sign in and paste this code when asked. Then return to Rakazo."
-msgstr "W przeglądarce zaloguj się i wklej ten kod, gdy pojawi się prośba. Następnie wróć do Rakazo."
+msgid "In your browser, sign in and paste this code when asked. Then return to Autobots."
+msgstr "W przeglądarce zaloguj się i wklej ten kod, gdy pojawi się prośba. Następnie wróć do Autobots."
 
 #: apps/web/src/pages/settings/BillingSettingsPanel.tsx
 msgid "Inactive"
@@ -9215,8 +9215,8 @@ msgid "Not in {organizationName}. They'll only see this Space."
 msgstr "Spoza {organizationName}. Ta osoba zobaczy tylko tę przestrzeń."
 
 #: apps/web/src/pages/shell/bots/import-status.ts
-msgid "Not in Rakazo's catalog"
-msgstr "Poza katalogiem Rakazo"
+msgid "Not in Autobots's catalog"
+msgstr "Poza katalogiem Autobots"
 
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/web/src/pages/plugins/plugin-browse.tsx
@@ -9244,8 +9244,8 @@ msgid "Not on an HTTPS site"
 msgstr "Nie na witrynie HTTPS"
 
 #: apps/web/src/pages/plugins/source-form.tsx
-msgid "Not reviewed by Rakazo. Only add it if you trust this address."
-msgstr "Niesprawdzone przez Rakazo. Dodaj tylko wtedy, gdy ufasz temu adresowi."
+msgid "Not reviewed by Autobots. Only add it if you trust this address."
+msgstr "Niesprawdzone przez Autobots. Dodaj tylko wtedy, gdy ufasz temu adresowi."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -9270,12 +9270,12 @@ msgstr "Nie wysłano. Dotknij, aby spróbować ponownie"
 
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 #: apps/web/src/pages/shell/bots/import-status.ts
-msgid "Not supported in Rakazo"
-msgstr "Nieobsługiwane w Rakazo"
+msgid "Not supported in Autobots"
+msgstr "Nieobsługiwane w Autobots"
 
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
-msgid "Not used by Rakazo"
-msgstr "Nieużywane przez Rakazo"
+msgid "Not used by Autobots"
+msgstr "Nieużywane przez Autobots"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-catalog.ts
@@ -9557,8 +9557,8 @@ msgstr "Otwórz zdjęcie {0} z {1}"
 #: apps/web/src/pages/auth/JoinOrganization.tsx
 #: apps/web/src/pages/auth/Redeem.tsx
 #: apps/web/src/pages/SharedPage.tsx
-msgid "Open Rakazo"
-msgstr "Otwórz Rakazo"
+msgid "Open Autobots"
+msgstr "Otwórz Autobots"
 
 #: apps/web/src/components/models/SubscriptionSignInSteps.tsx
 msgid "Open settings"
@@ -10354,27 +10354,27 @@ msgstr "Cytaty"
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/shell/bots/agent-import.tsx
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
-msgid "Rakazo"
-msgstr "Rakazo"
+msgid "Autobots"
+msgstr "Autobots"
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/mobile/components/models/model-role-settings.tsx
 #: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
 #: apps/web/src/pages/onboarding/use-onboarding-model.ts
-msgid "Rakazo credits"
-msgstr "Środki Rakazo"
+msgid "Autobots credits"
+msgstr "Środki Autobots"
 
 #: apps/mobile/lib/billing/self-hosted-support.ts
-msgid "Rakazo is free to self-host. If you'd like to support it, subscribers can email support@rakazo.com for help."
-msgstr "Rakazo można bezpłatnie hostować samodzielnie. Jeśli chcesz wesprzeć projekt, subskrybenci mogą pisać po pomoc na support@rakazo.com."
+msgid "Autobots is free to self-host. If you'd like to support it, subscribers can email support@rakazo.com for help."
+msgstr "Autobots można bezpłatnie hostować samodzielnie. Jeśli chcesz wesprzeć projekt, subskrybenci mogą pisać po pomoc na support@rakazo.com."
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
-msgid "rakazo-shared and IDs starting with bot- are reserved for Rakazo."
-msgstr "Nazwy rakazo-shared i identyfikatory zaczynające się od bot- są zastrzeżone dla Rakazo."
+msgid "rakazo-shared and IDs starting with bot- are reserved for Autobots."
+msgstr "Nazwy rakazo-shared i identyfikatory zaczynające się od bot- są zastrzeżone dla Autobots."
 
 #: apps/mobile/app/(settings)/account.tsx
-msgid "Rate Rakazo"
-msgstr "Oceń Rakazo"
+msgid "Rate Autobots"
+msgstr "Oceń Autobots"
 
 #. placeholder {0}: number.format(rating)
 #: apps/mobile/components/thread/products-block.tsx
@@ -10443,8 +10443,8 @@ msgid "Recall from banks"
 msgstr "Odczytuj z banków"
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
-msgid "Recall from this peer; save to Rakazo’s own peers."
-msgstr "Odczytuj z tego peera; zapisuj we własnych peerach Rakazo."
+msgid "Recall from this peer; save to Autobots’s own peers."
+msgstr "Odczytuj z tego peera; zapisuj we własnych peerach Autobots."
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "Recall only"
@@ -11224,8 +11224,8 @@ msgstr "Wróć do skrzynki odbiorczej"
 
 #: apps/web/src/pages/integrations/ConnectionCallback.tsx
 #: apps/web/src/pages/integrations/McpOAuthCallback.tsx
-msgid "Return to Rakazo"
-msgstr "Wróć do Rakazo"
+msgid "Return to Autobots"
+msgstr "Wróć do Autobots"
 
 #. placeholder {0}: bot.name
 #: apps/web/src/pages/shell/bots/bot-export-picker.tsx
@@ -11943,8 +11943,8 @@ msgid "Set"
 msgstr "Ustaw"
 
 #: apps/web/src/pages/auth/Auth.tsx
-msgid "Set up Rakazo"
-msgstr "Skonfiguruj Rakazo"
+msgid "Set up Autobots"
+msgstr "Skonfiguruj Autobots"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/components/calls/CallCard.tsx
@@ -12249,8 +12249,8 @@ msgstr "Zaloguj się ponownie do {0}"
 
 #: apps/mobile/app/sign-in.tsx
 #: apps/web/src/pages/auth/Auth.tsx
-msgid "Sign in to Rakazo"
-msgstr "Zaloguj się do Rakazo"
+msgid "Sign in to Autobots"
+msgstr "Zaloguj się do Autobots"
 
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
 msgid "Sign in to the desktop app on a computer to let your bots use it."
@@ -12289,8 +12289,8 @@ msgid "Sign up"
 msgstr "Zarejestruj się"
 
 #: apps/mobile/app/sign-in.tsx
-msgid "Sign up for Rakazo"
-msgstr "Zarejestruj się w Rakazo"
+msgid "Sign up for Autobots"
+msgstr "Zarejestruj się w Autobots"
 
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
 msgid "Sign-in button label"
@@ -12682,8 +12682,8 @@ msgid "Start the connection from your MCP client."
 msgstr "Rozpocznij połączenie w kliencie MCP."
 
 #: apps/mobile/app/paywall.tsx
-msgid "Start using Rakazo"
-msgstr "Zacznij korzystać z Rakazo"
+msgid "Start using Autobots"
+msgstr "Zacznij korzystać z Autobots"
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/billing/ModelCredits.tsx
@@ -12860,8 +12860,8 @@ msgstr "Wsparcie za $25 / miesiąc"
 
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/mobile/lib/billing/self-hosted-support.ts
-msgid "Support Rakazo"
-msgstr "Wesprzyj Rakazo"
+msgid "Support Autobots"
+msgstr "Wesprzyj Autobots"
 
 #: apps/mobile/app/(settings)/model-settings.tsx
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
@@ -13021,12 +13021,12 @@ msgid "Test connection"
 msgstr "Testuj połączenie"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
-msgid "Thanks for being an early user. Running Rakazo in the cloud has real costs, so it's now paid. It's still free if you <0>self-host</0>."
-msgstr "Dziękujemy, że jesteś z nami od początku. Utrzymanie Rakazo w chmurze generuje realne koszty, dlatego jest teraz płatne. Nadal jest bezpłatne, jeśli <0>hostujesz je samodzielnie</0>."
+msgid "Thanks for being an early user. Running Autobots in the cloud has real costs, so it's now paid. It's still free if you <0>self-host</0>."
+msgstr "Dziękujemy, że jesteś z nami od początku. Utrzymanie Autobots w chmurze generuje realne koszty, dlatego jest teraz płatne. Nadal jest bezpłatne, jeśli <0>hostujesz je samodzielnie</0>."
 
 #: apps/mobile/app/paywall.tsx
-msgid "Thanks for being an early user. Running Rakazo in the cloud has real costs, so it's now paid. It's still free if you self-host."
-msgstr "Dziękujemy, że jesteś z nami od początku. Utrzymanie Rakazo w chmurze generuje realne koszty, dlatego jest teraz płatne. Nadal jest bezpłatne, jeśli hostujesz je samodzielnie."
+msgid "Thanks for being an early user. Running Autobots in the cloud has real costs, so it's now paid. It's still free if you self-host."
+msgstr "Dziękujemy, że jesteś z nami od początku. Utrzymanie Autobots w chmurze generuje realne koszty, dlatego jest teraz płatne. Nadal jest bezpłatne, jeśli hostujesz je samodzielnie."
 
 #: apps/mobile/components/bots/bot-email.tsx
 #: apps/web/src/components/BotEmailAddressField.tsx
@@ -13038,16 +13038,16 @@ msgid "That doesn’t look like a URL"
 msgstr "To nie wygląda na adres URL"
 
 #: apps/web/src/lib/bots/agent-import-errors.ts
-msgid "That isn't a bot export from Rakazo."
-msgstr "To nie jest eksport bota z Rakazo."
+msgid "That isn't a bot export from Autobots."
+msgstr "To nie jest eksport bota z Autobots."
 
 #: apps/web/src/lib/bots/agent-import-errors.ts
 msgid "That isn't a Grok Bot export. Paste the Bot's whole reply."
 msgstr "To nie jest eksport z Grok Bot. Wklej całą odpowiedź Bota."
 
 #: apps/mobile/lib/api/endpoint.ts
-msgid "That URL did not look like a Rakazo server"
-msgstr "Ten adres nie wskazuje na serwer Rakazo"
+msgid "That URL did not look like a Autobots server"
+msgstr "Ten adres nie wskazuje na serwer Autobots"
 
 #: apps/mobile/lib/api/endpoint.ts
 msgid "That URL is missing a host"
@@ -13211,8 +13211,8 @@ msgstr "Token logowania wygasł lub został unieważniony. Połącz ponownie teg
 
 #: apps/mobile/app/meeting-transcript.tsx
 #: apps/web/src/pages/shell/meetings/meeting-transcript.tsx
-msgid "The transcript will be removed from Rakazo."
-msgstr "Transkrypcja zostanie usunięta z Rakazo."
+msgid "The transcript will be removed from Autobots."
+msgstr "Transkrypcja zostanie usunięta z Autobots."
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/billing/ModelCredits.tsx
@@ -13392,8 +13392,8 @@ msgid "This email already has an account. Sign in the way you did before, then l
 msgstr "Ten adres e-mail ma już konto. Zaloguj się tak jak wcześniej, a potem połącz tę metodę logowania w ustawieniach."
 
 #: apps/web/src/lib/bots/agent-import-errors.ts
-msgid "This export is newer than Rakazo can read. Update Rakazo and try again."
-msgstr "Ten eksport jest nowszy, niż Rakazo potrafi odczytać. Zaktualizuj Rakazo i spróbuj ponownie."
+msgid "This export is newer than Autobots can read. Update Autobots and try again."
+msgstr "Ten eksport jest nowszy, niż Autobots potrafi odczytać. Zaktualizuj Autobots i spróbuj ponownie."
 
 #: apps/web/src/lib/bots/agent-import-errors.ts
 msgid "This export is too large to import."
@@ -13567,8 +13567,8 @@ msgid "This server did not request browser authorization."
 msgstr "Ten serwer nie zażądał autoryzacji w przeglądarce."
 
 #: apps/web/src/pages/routines/routine-editor/mcp-event-fields.tsx
-msgid "This server has no events Rakazo can watch"
-msgstr "Ten serwer nie ma zdarzeń, które Rakazo może obserwować"
+msgid "This server has no events Autobots can watch"
+msgstr "Ten serwer nie ma zdarzeń, które Autobots może obserwować"
 
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 msgid "This server is already connected. Disconnect it first to authorize again."
@@ -13599,8 +13599,8 @@ msgstr "Ta przestrzeń ma własny sejf. Jej boty zapisują i używają elementó
 
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
-msgid "This subscription sign-in is not available in Rakazo yet. Use a deployment credential or choose another provider."
-msgstr "To logowanie przez subskrypcję nie jest jeszcze dostępne w Rakazo. Użyj danych uwierzytelniających wdrożenia lub wybierz innego dostawcę."
+msgid "This subscription sign-in is not available in Autobots yet. Use a deployment credential or choose another provider."
+msgstr "To logowanie przez subskrypcję nie jest jeszcze dostępne w Autobots. Użyj danych uwierzytelniających wdrożenia lub wybierz innego dostawcę."
 
 #: apps/mobile/app/(settings)/bot-template.tsx
 msgid "This template is no longer available."
@@ -14107,8 +14107,8 @@ msgid "Update progress"
 msgstr "Postęp aktualizacji"
 
 #: apps/web/src/lib/integrations/meeting-calendar-connect.ts
-msgid "Update Rakazo to connect your calendar from the desktop app."
-msgstr "Zaktualizuj Rakazo, aby połączyć kalendarz z aplikacji na komputer."
+msgid "Update Autobots to connect your calendar from the desktop app."
+msgstr "Zaktualizuj Autobots, aby połączyć kalendarz z aplikacji na komputer."
 
 #: apps/mobile/lib/api/client-update.ts
 #: apps/web/src/lib/platform/client-update.ts
@@ -14288,8 +14288,8 @@ msgstr "Do haseł używaj opcji Chronione wprowadzanie."
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/billing/ModelCredits.tsx
-msgid "Use Rakazo credits"
-msgstr "Użyj środków Rakazo"
+msgid "Use Autobots credits"
+msgstr "Użyj środków Autobots"
 
 #: apps/mobile/components/settings/space-bots-model.tsx
 msgid "Use space default"
@@ -14583,8 +14583,8 @@ msgstr "Witaj ponownie"
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/sign-in.tsx
 #: apps/web/src/components/account/SignupSurvey.tsx
-msgid "Welcome to Rakazo"
-msgstr "Witaj w Rakazo"
+msgid "Welcome to Autobots"
+msgstr "Witaj w Autobots"
 
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 msgid "What about its memories?"
@@ -14596,8 +14596,8 @@ msgstr "Z czego może korzystać ta przestrzeń?"
 
 #: apps/mobile/app/(settings)/signup-survey.tsx
 #: apps/web/src/components/account/SignupSurvey.tsx
-msgid "What do you most want Rakazo to help with?"
-msgstr "W czym Rakazo ma Ci najbardziej pomóc?"
+msgid "What do you most want Autobots to help with?"
+msgstr "W czym Autobots ma Ci najbardziej pomóc?"
 
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 msgid "What do you want me on first?"

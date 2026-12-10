@@ -1,4 +1,4 @@
-# Rakazo
+# Autobots
 
 [English](./README.md) | [简体中文](./README.zh-CN.md) | [日本語](./README.ja.md)
 
@@ -7,9 +7,9 @@
 [![App Store で iPhone 版をダウンロード](https://img.shields.io/badge/App%20Store-Download%20for%20iPhone-black?labelColor=black&style=for-the-badge&logo=apple&logoColor=white)](https://apps.apple.com/app/rakazo/id6801531099)
 [![Google Play で Android 版をダウンロード](https://img.shields.io/badge/Google%20Play-Get%20the%20app-black?labelColor=black&style=for-the-badge&logo=googleplay&logoColor=white)](https://play.google.com/store/apps/details?id=com.rakazo.app)
 
-![Rakazo：本当に自分のものにできる AI チームメイト](./docs/readme-hero.png)
+![Autobots：本当に自分のものにできる AI チームメイト](./docs/readme-hero.png)
 
-Rakazo は、Grok Bot のオープンソースかつセルフホスト可能な代替ツールです。
+Autobots は、Grok Bot のオープンソースかつセルフホスト可能な代替ツールです。
 
 AI ボットごとに仕事を任せましょう。それぞれがメモリ、ルーティン、アプリ、コンピューターを持ちます。自分のマシンで、好きなモデルを使って動かせます。
 
@@ -109,7 +109,7 @@ curl -fsSLO https://raw.githubusercontent.com/elie222/rakazo/main/infra/compose/
 bash install-images.sh
 ```
 
-インストーラーは Compose ファイルをダウンロードし、ランダムなシークレットを含む `.env` を作成して Rakazo を起動します。
+インストーラーは Compose ファイルをダウンロードし、ランダムなシークレットを含む `.env` を作成して Autobots を起動します。
 再実行時は既存の `.env` をそのまま残します。
 
 [http://127.0.0.1:5173](http://127.0.0.1:5173) を開き、アカウントを作成してモデルを接続します。
@@ -229,7 +229,7 @@ Railway のサンドボックス利用は従量課金です。
 
 ## モバイル
 
-Expo アプリは、Web アプリと同じ Rakazo API を使うクライアントです。
+Expo アプリは、Web アプリと同じ Autobots API を使うクライアントです。
 モバイルのビルドとリリースの手順は [docs/mobile-release.md](./docs/mobile-release.md) にあります。
 
 ## UI の言語
@@ -268,7 +268,7 @@ pnpm test:e2e
 - [モバイルのリリース](./docs/mobile-release.md)
 - [ボットを管理するボット](./docs/fleet-management.md)
 
-## Rakazo と他製品の比較
+## Autobots と他製品の比較
 
 - [Grok Bot](https://rakazo.com/grok-bot-alternative/)
 - [Muse](https://rakazo.com/muse-alternative/)
@@ -305,6 +305,6 @@ pnpm test:e2e
 コントリビューションを歓迎します。プルリクエストを作成する前に [CONTRIBUTING.md](./CONTRIBUTING.md) をお読みください。
 セキュリティ上の脆弱性は、公開の Issue を作成せず、[SECURITY.md](./SECURITY.md) の手順に従って報告してください。
 
-Rakazo は [Apache License 2.0](./LICENSE) のもとでライセンスされています。
+Autobots は [Apache License 2.0](./LICENSE) のもとでライセンスされています。
 
 質問やアイデアは [Rakazo Discord コミュニティ](https://discord.gg/RWwKa2Sn7h)でお気軽にどうぞ。

@@ -387,15 +387,15 @@ export default function SignIn() {
                   {resetSent || codeStep
                     ? t`Check your email`
                     : chooser
-                      ? t`Welcome to Rakazo`
+                      ? t`Welcome to Autobots`
                       : presented && mode === "in"
                         ? t`Welcome back`
                         : presented && mode === "up"
                           ? t`Create your account`
                           : mode === "in"
-                            ? t`Sign in to Rakazo`
+                            ? t`Sign in to Autobots`
                             : mode === "up"
-                              ? t`Sign up for Rakazo`
+                              ? t`Sign up for Autobots`
                               : t`Reset your password`}
                 </Text>
                 {chooser ? (

@@ -125,7 +125,7 @@ Keep an installation without email on a trusted local network.
 ## Verification and password recovery email
 
 Password changes for signed-in users require no email configuration. Forgotten-password recovery
-appears on sign-in only when a transactional email provider is available. Rakazo uses a
+appears on sign-in only when a transactional email provider is available. Autobots uses a
 provider-neutral contract with Resend API and SMTP adapters. Templates render locally with React
 Email into HTML and plain text, independent of the sending provider.
 
@@ -135,7 +135,7 @@ to that domain, then configure:
 ```env
 EMAIL_PROVIDER=resend
 EMAIL_API_KEY=replace-with-sending-api-key
-EMAIL_FROM=Rakazo <hello@mail.example.com>
+EMAIL_FROM=Autobots <hello@mail.example.com>
 ```
 
 Disable click and open tracking for account email in the provider's domain settings. Resend delivery
@@ -146,7 +146,7 @@ For Amazon SES or another SMTP server, use:
 
 ```env
 SMTP_URL=smtps://smtp-user:replace-with-password@smtp.example.com:465
-EMAIL_FROM=Rakazo <no-reply@example.com>
+EMAIL_FROM=Autobots <no-reply@example.com>
 ```
 
 Set `EMAIL_REPLY_TO` to send replies somewhere other than `EMAIL_FROM`.
@@ -159,7 +159,7 @@ Resend also supports SMTP: use `smtp.resend.com`, username `resend`, and an API 
 SES, use the regional SMTP endpoint and SES SMTP credentials; these are different from ordinary AWS
 access keys. Verify the sender/domain with the provider before testing delivery. Keep credentials in
 `.env`, never in tracked files. `smtps://` uses implicit TLS; `smtp://` is also supported but requires
-STARTTLS. Rakazo rejects configuration that disables TLS or certificate verification.
+STARTTLS. Autobots rejects configuration that disables TLS or certificate verification.
 
 Local source development can use the offline email emulator instead. It captures email without
 contacting a provider:
@@ -173,7 +173,7 @@ loopback host. In `NODE_ENV=development`, captured messages are available from
 `http://127.0.0.1:3100/api/dev/emails` with cache disabled; the API logs only delivery
 metadata, never reset tokens. The inbox route is not registered in test, staging, or production.
 
-Rakazo can also send product emails, each with an unsubscribe link: a welcome email after a new
+Autobots can also send product emails, each with an unsubscribe link: a welcome email after a new
 account first signs in, a referral email when billing referrals are on, and, with billing
 configured, mails after a plan starts (a one-time model credit when no model is connected yet,
 import an agent). This repository holds no wording for them, so each one goes out only when you
@@ -231,7 +231,7 @@ OIDC_EMAIL_VERIFIED_CLAIM=
 OIDC_AUTHORIZATION_PARAMS=
 ```
 
-The issuer must be HTTPS and exactly match the discovery document's issuer. Rakazo loads
+The issuer must be HTTPS and exactly match the discovery document's issuer. Autobots loads
 `<issuer>/.well-known/openid-configuration`, verifies ID tokens against discovery JWKS with
 issuer, audience and nonce checks, and uses authorization codes with PKCE. Additional scopes
 may be space- or comma-separated; `openid email profile` are always requested. `OIDC_NAME`
@@ -387,7 +387,7 @@ The exception is a mailbox the provider hosts (Gmail or the signed-in Workspace 
 Apple's own mailboxes and relay addresses for Apple): signing in there joins an existing account
 with the same address once that account's email is verified.
 
-Linking requires the provider's verified email to match the verified Rakazo email. A different
+Linking requires the provider's verified email to match the verified Autobots email. A different
 provider address, including Apple's Hide My Email relay address, cannot be linked to that account.
 
 Signup through Google or Apple follows the same closed registration and allowlist as email
@@ -405,7 +405,7 @@ method; the interface hides unavailable confirmation options.
 
 ## Directory provisioning (SCIM)
 
-Your identity provider can add people to Rakazo and remove them over SCIM 2.0. Generate a token
+Your identity provider can add people to Autobots and remove them over SCIM 2.0. Generate a token
 (`openssl rand -hex 32`) and set it on the API:
 
 ```env
@@ -417,7 +417,7 @@ In the identity provider, set the SCIM base URL to `https://app.example.com/api/
 group requests are refused. Rotating it means changing the value and restarting the API.
 
 - **Adding a person** creates an account with their email, unverified, and no password. It
-  joins Rakazo even while signup is closed or the allowlist would refuse it, so
+  joins Autobots even while signup is closed or the allowlist would refuse it, so
   `SIGNUPS_ENABLED=false` with SCIM admits exactly the people the directory assigns. They sign in
   through [SSO](#openid-connect-sso) (the first SSO sign-in with the same verified email claims the
   account) or with an emailed sign-in code.

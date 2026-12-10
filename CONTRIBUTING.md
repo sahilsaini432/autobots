@@ -1,6 +1,6 @@
-# Contributing to Rakazo
+# Contributing to Autobots
 
-Thanks for helping improve Rakazo. Keep changes focused and testable.
+Thanks for helping improve Autobots. Keep changes focused and testable.
 
 ## Run locally
 

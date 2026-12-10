@@ -1,4 +1,4 @@
-# Rakazo
+# Autobots
 
 [English](./README.md) | [简体中文](./README.zh-CN.md) | [日本語](./README.ja.md)
 
@@ -7,9 +7,9 @@
 [![在 App Store 下载 iPhone 版](https://img.shields.io/badge/App%20Store-Download%20for%20iPhone-black?labelColor=black&style=for-the-badge&logo=apple&logoColor=white)](https://apps.apple.com/app/rakazo/id6801531099)
 [![在 Google Play 下载 Android 版](https://img.shields.io/badge/Google%20Play-Get%20the%20app-black?labelColor=black&style=for-the-badge&logo=googleplay&logoColor=white)](https://play.google.com/store/apps/details?id=com.rakazo.app)
 
-![Rakazo：由你掌控的 AI 队友](./docs/readme-hero.png)
+![Autobots：由你掌控的 AI 队友](./docs/readme-hero.png)
 
-Rakazo 是 Grok Bot 的开源、自托管替代方案。
+Autobots 是 Grok Bot 的开源、自托管替代方案。
 
 给每个 AI Bot 分配一份工作。每个 Bot 都有自己的记忆、例行任务、应用和计算机。在自己的机器上运行，模型随你选。
 
@@ -109,7 +109,7 @@ curl -fsSLO https://raw.githubusercontent.com/elie222/rakazo/main/infra/compose/
 bash install-images.sh
 ```
 
-安装脚本会下载 Compose 文件，生成包含随机密钥的 `.env`，并启动 Rakazo。
+安装脚本会下载 Compose 文件，生成包含随机密钥的 `.env`，并启动 Autobots。
 再次运行时会保留已有的 `.env`。
 
 打开 [http://127.0.0.1:5173](http://127.0.0.1:5173)，创建账号并连接模型。
@@ -235,7 +235,7 @@ Railway 沙箱按用量计费。
 
 ## 移动端
 
-Expo 应用是 Rakazo API 的客户端，与网页版使用同一套 API。
+Expo 应用是 Autobots API 的客户端，与网页版使用同一套 API。
 移动端构建和发布说明见 [docs/mobile-release.md](./docs/mobile-release.md)。
 
 ## 界面语言
@@ -244,7 +244,6 @@ Expo 应用是 Rakazo API 的客户端，与网页版使用同一套 API。
 印地语、巴西葡萄牙语、简体中文、繁体中文、西班牙语、俄语、法语、希伯来语、荷兰语、日语、波兰语、泰语和越南语。
 Expo 应用提供与网页版相同的 17 种语言，在 **Account → Language**（账户 → 语言）中选择。
 在用户保存选择之前，设备语言或 `EXPO_PUBLIC_DEFAULT_UI_LOCALE` 仍决定初始语言目录。
-
 
 ## 开发
 
@@ -334,6 +333,6 @@ pnpm test:e2e
 欢迎贡献。提交 PR 前，请阅读 [CONTRIBUTING.md](./CONTRIBUTING.md)。
 发现安全漏洞时，请按照 [SECURITY.md](./SECURITY.md) 的说明报告，勿提交公开 Issue。
 
-Rakazo 采用 [Apache License 2.0](./LICENSE) 许可证。
+Autobots 采用 [Apache License 2.0](./LICENSE) 许可证。
 
 欢迎在 [Rakazo Discord 社区](https://discord.gg/RWwKa2Sn7h)交流问题与想法。

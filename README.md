@@ -1,4 +1,4 @@
-# Rakazo
+# Autobots
 
 [English](./README.md) | [简体中文](./README.zh-CN.md) | [日本語](./README.ja.md)
 
@@ -7,9 +7,10 @@
 [![Download on the App Store](https://img.shields.io/badge/App%20Store-Download%20for%20iPhone-black?labelColor=black&style=for-the-badge&logo=apple&logoColor=white)](https://apps.apple.com/app/rakazo/id6801531099)
 [![Get Android on Google Play](https://img.shields.io/badge/Google%20Play-Get%20the%20app-black?labelColor=black&style=for-the-badge&logo=googleplay&logoColor=white)](https://play.google.com/store/apps/details?id=com.rakazo.app)
 
-![Rakazo — AI teammates you actually own](./docs/readme-hero.png)
+![Autobots — AI teammates you actually own](./docs/readme-hero.png)
 
-Rakazo is an open source, self-hosted alternative to Grok Bot.
+Autobots is an open source, self-hosted alternative to Grok Bot.
+It is a fork of [Rakazo](https://github.com/elie222/rakazo).
 
 Give each AI bot a job. Each one has its own memory, routines, apps, and computer. Run it on your
 own machine, with the model you choose.
@@ -110,7 +111,7 @@ curl -fsSLO https://raw.githubusercontent.com/elie222/rakazo/main/infra/compose/
 bash install-images.sh
 ```
 
-The installer downloads the Compose files, creates `.env` with random secrets, and starts Rakazo.
+The installer downloads the Compose files, creates `.env` with random secrets, and starts Autobots.
 It preserves an existing `.env` when rerun.
 
 Open [http://127.0.0.1:5173](http://127.0.0.1:5173), create an account, and connect a model.
@@ -256,7 +257,7 @@ Workspace exports reject files above 64 MiB without truncating them. Set `RAILWA
 
 ## Mobile
 
-The Expo app is a client of the same Rakazo API used by the web app.
+The Expo app is a client of the same Autobots API used by the web app.
 Mobile build and release instructions live in [docs/mobile-release.md](./docs/mobile-release.md).
 
 ## UI language
@@ -314,7 +315,7 @@ Chinese guides cover [self-hosting](./docs/zh-CN/self-host.md), [models](./docs/
 - [Mobile releases](./docs/mobile-release.md)
 - [Bots that manage bots](./docs/fleet-management.md)
 
-## How Rakazo compares
+## How Autobots compares
 
 - [Grok Bot](https://rakazo.com/grok-bot-alternative/)
 - [Claude Duet](https://rakazo.com/claude-duet-alternative/)
@@ -355,6 +356,6 @@ Contributions are welcome. Please read [CONTRIBUTING.md](./CONTRIBUTING.md) befo
 request. For security vulnerabilities, follow [SECURITY.md](./SECURITY.md) instead of filing a public
 issue.
 
-Rakazo is licensed under the [Apache License 2.0](./LICENSE).
+Autobots is licensed under the [Apache License 2.0](./LICENSE).
 
 Questions and ideas are welcome in the [Rakazo Discord community](https://discord.gg/RWwKa2Sn7h).
