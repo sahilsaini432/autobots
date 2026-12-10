@@ -2,10 +2,10 @@ import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import type { Readable } from "node:stream";
 import { setTimeout as sleep } from "node:timers/promises";
-import type { AdapterContext, ComputerRef } from "@rakazo/adapter-kit";
-import { SandboxUnavailableError } from "@rakazo/adapter-kit";
-import { COMPUTER_CACHE_ENV } from "@rakazo/core/node/desktop-runtime";
-import { getLogger } from "@rakazo/logging";
+import type { AdapterContext, ComputerRef } from "@autobots/adapter-kit";
+import { SandboxUnavailableError } from "@autobots/adapter-kit";
+import { COMPUTER_CACHE_ENV } from "@autobots/core/node/desktop-runtime";
+import { getLogger } from "@autobots/logging";
 import type { RawExecEvent } from "../../../computers/sandbox/exec-computer.js";
 import {
   RawExecChannel,

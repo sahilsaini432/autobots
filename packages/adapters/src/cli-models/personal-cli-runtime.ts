@@ -1,4 +1,4 @@
-import type { AgentRuntime } from "@rakazo/adapter-kit";
+import type { AgentRuntime } from "@autobots/adapter-kit";
 import {
   CLAUDE_CODE_PROVIDER_ID,
   registerClaudeCodeProvider,

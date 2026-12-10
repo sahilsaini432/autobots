@@ -1,8 +1,8 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { asSystem, createDb } from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+import { asSystem, createDb } from "@autobots/db";
+import { bestEffort } from "@autobots/logging";
 import { startPostgres } from "../cli/postgres.js";
 import { startIosScreenshotBackend } from "../screenshots/ios-screenshot-backend.js";
 import { ensureUser, rpc } from "../screenshots/ios-screenshot-seed.js";

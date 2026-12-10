@@ -1,6 +1,6 @@
-import { EmailRecipientRejectedError } from "@rakazo/adapter-kit";
-import type { Deferred } from "@rakazo/core/test-async";
-import { deferred } from "@rakazo/core/test-async";
+import { EmailRecipientRejectedError } from "@autobots/adapter-kit";
+import type { Deferred } from "@autobots/core/test-async";
+import { deferred } from "@autobots/core/test-async";
 import { describe, expect, it, vi } from "vitest";
 import { ResendEmailProvider } from "./resend-email.js";
 

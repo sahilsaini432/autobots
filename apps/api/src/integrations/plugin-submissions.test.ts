@@ -3,19 +3,19 @@ import {
   fetchAnonymousGitHubRepo,
   parsePluginDirectory,
   parsePluginSource,
-} from "@rakazo/adapters";
-import { writeEmailCopyDir } from "@rakazo/auth/test-email-copy";
+} from "@autobots/adapters";
+import { writeEmailCopyDir } from "@autobots/auth/test-email-copy";
 import {
   INTEGRATION_CLAIMS_PATH,
   PLUGIN_SUBMISSION_PREVIEW_PATH,
   PLUGIN_SUBMISSIONS_PATH,
   PluginSubmissionSchema,
-} from "@rakazo/contracts";
+} from "@autobots/contracts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const preview = vi.hoisted(() => vi.fn());
-vi.mock("@rakazo/adapters", async (original) => ({
-  ...(await original<typeof import("@rakazo/adapters")>()),
+vi.mock("@autobots/adapters", async (original) => ({
+  ...(await original<typeof import("@autobots/adapters")>()),
   previewPluginInstall: preview,
 }));
 

@@ -1,18 +1,18 @@
 import { createHash } from "node:crypto";
-import type { Composio, ToolProxyParams } from "@composio/core";
 import type {
   AdapterContext,
   ConnectedCalendarOperation,
   ConnectedCalendarProvider,
   ConnectedConnector,
-} from "@rakazo/adapter-kit";
+} from "@autobots/adapter-kit";
 import type {
   CalendarRef,
   CalendarResponse,
   EventDraft as EventDraftSchema,
-} from "@rakazo/contracts";
-import { CalendarResults } from "@rakazo/contracts";
-import { getLogger } from "@rakazo/logging";
+} from "@autobots/contracts";
+import { CalendarResults } from "@autobots/contracts";
+import { getLogger } from "@autobots/logging";
+import type { Composio, ToolProxyParams } from "@composio/core";
 import * as z from "zod";
 import { accessRefusal, isComposioOutage, sanitizeIntegrationError } from "./composio-errors.js";
 import { CALENDAR_READ_ONLY_DETAIL } from "./composio-refusals.prompt.js";

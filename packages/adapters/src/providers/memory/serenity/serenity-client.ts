@@ -1,14 +1,14 @@
 import { lookup } from "node:dns/promises";
-import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import {
   ipVersion,
   isCloudMetadataAddress,
   isLocalhostOrLoopbackIp,
   isNonPublicAddress,
-} from "@rakazo/contracts";
-import { cancelResponseBody, deadlineSignal } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging";
+} from "@autobots/contracts";
+import { cancelResponseBody, deadlineSignal } from "@autobots/core";
+import { bestEffort } from "@autobots/logging";
+import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { Agent } from "undici";
 import {
   redactConnectorPayload,

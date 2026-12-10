@@ -1,8 +1,8 @@
-import type { MessagingInstallProvider, SecretStore } from "@rakazo/adapter-kit";
-import { MessagingInstallRefusedError } from "@rakazo/adapter-kit";
-import type { Actor } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
-import { IsolationError } from "@rakazo/db";
+import type { MessagingInstallProvider, SecretStore } from "@autobots/adapter-kit";
+import { MessagingInstallRefusedError } from "@autobots/adapter-kit";
+import type { Actor } from "@autobots/contracts";
+import type { PrismaClient } from "@autobots/db";
+import { IsolationError } from "@autobots/db";
 import { expect, it, vi } from "vitest";
 import { fakeCleanupJobs } from "../secrets/secret-cleanup.test-support.js";
 import { MessagingInstallations } from "./messaging-installations.js";

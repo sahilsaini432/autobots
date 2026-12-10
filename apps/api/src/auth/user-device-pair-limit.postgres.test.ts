@@ -7,9 +7,9 @@ import {
   FakeSandboxProvider,
   hashUserDeviceToken,
   USER_DEVICE_LIMIT,
-} from "@rakazo/adapters";
-import { USER_DEVICE_PAIR_PATH } from "@rakazo/contracts";
-import { runAsSystem } from "@rakazo/db";
+} from "@autobots/adapters";
+import { USER_DEVICE_PAIR_PATH } from "@autobots/contracts";
+import { runAsSystem } from "@autobots/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { sessionCookieHeader } from "../../../../packages/testkit/src/index.js";
 import type { AppHandles } from "../app.js";

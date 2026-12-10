@@ -1,4 +1,7 @@
 import { createServer } from "node:http";
+import type { CommandRequest, ComputerRef, ProcessEvent } from "@autobots/adapter-kit";
+import { SandboxRateLimitError } from "@autobots/adapter-kit";
+import { deferred } from "@autobots/core/test-async";
 import type { CommandResult, EntryInfo } from "@e2b/desktop";
 import {
   AuthenticationError,
@@ -13,9 +16,6 @@ import {
   SandboxUnreachableError,
   TimeoutError,
 } from "@e2b/desktop";
-import type { CommandRequest, ComputerRef, ProcessEvent } from "@rakazo/adapter-kit";
-import { SandboxRateLimitError } from "@rakazo/adapter-kit";
-import { deferred } from "@rakazo/core/test-async";
 import { describe, expect, it, vi } from "vitest";
 import { sandboxIdleMs, sleepDeferReason } from "../../../computers/computer-idle.js";
 import { shouldSkipPortableWorkspaceFile } from "../../../computers/computer-workspace.js";

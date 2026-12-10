@@ -5,8 +5,8 @@ import type {
   AgentImportNeed,
   AgentImportPlan,
   AgentImportSkill,
-} from "@rakazo/contracts";
-import { THREAD_MESSAGE_TEXT_MAX_LENGTH } from "@rakazo/contracts";
+} from "@autobots/contracts";
+import { THREAD_MESSAGE_TEXT_MAX_LENGTH } from "@autobots/contracts";
 import { parse as parseYaml } from "yaml";
 import { parseSkillMd } from "../skills/agent-skill.js";
 

@@ -1,6 +1,6 @@
-import type { AdapterContext } from "@rakazo/adapter-kit";
-import { WebProviderBusyError } from "@rakazo/adapter-kit";
-import { deferred } from "@rakazo/core/test-async";
+import type { AdapterContext } from "@autobots/adapter-kit";
+import { WebProviderBusyError } from "@autobots/adapter-kit";
+import { deferred } from "@autobots/core/test-async";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { callRemoteMcpTool } from "../../../mcp/remote-mcp.js";
 import { MAX_WEB_FETCH_OFFSET } from "../../../web/web-limits.js";

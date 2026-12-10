@@ -9,8 +9,8 @@ import type {
   SemanticMemoryResponse,
   SemanticMemoryResult,
   SemanticMemorySaveRequest,
-} from "@rakazo/adapter-kit";
-import { getLogger } from "@rakazo/logging";
+} from "@autobots/adapter-kit";
+import { getLogger } from "@autobots/logging";
 import type { MnemoverseConnectionConfig } from "./mnemoverse-client.js";
 import {
   boundedLimit,

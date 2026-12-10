@@ -1,3 +1,6 @@
+import { isLocalhostOrLoopbackIp, MCP_APP_READ_TIMEOUT_MS } from "@autobots/contracts";
+import { cancelResponseBody } from "@autobots/core";
+import { getLogger } from "@autobots/logging";
 import type { OAuthClientProvider } from "@modelcontextprotocol/sdk/client/auth.js";
 import { extractWWWAuthenticateParams } from "@modelcontextprotocol/sdk/client/auth.js";
 import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -8,9 +11,6 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
 import type { CallToolResult, ListToolsResult } from "@modelcontextprotocol/sdk/types.js";
 import { ToolListChangedNotificationSchema } from "@modelcontextprotocol/sdk/types.js";
-import { isLocalhostOrLoopbackIp, MCP_APP_READ_TIMEOUT_MS } from "@rakazo/contracts";
-import { cancelResponseBody } from "@rakazo/core";
-import { getLogger } from "@rakazo/logging";
 import { Agent } from "undici";
 import { combineSignals } from "../integrations/connector-safety.js";
 import { dispatcherFetch, isNodeFetch } from "../network/undici-fetch.js";

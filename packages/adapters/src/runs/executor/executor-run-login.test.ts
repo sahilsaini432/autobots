@@ -1,6 +1,6 @@
-import type { ComputerRef } from "@rakazo/adapter-kit";
-import { encodeLoginSecret } from "@rakazo/contracts";
-import { runLoginKind } from "@rakazo/db";
+import type { ComputerRef } from "@autobots/adapter-kit";
+import { encodeLoginSecret } from "@autobots/contracts";
+import { runLoginKind } from "@autobots/db";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { encodeRunLogin } from "../../secrets/bot-secrets.js";
 import { EncryptedSecretStore } from "../../secrets/secrets.js";

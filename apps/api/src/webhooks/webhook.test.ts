@@ -1,16 +1,16 @@
 import { createHash, createHmac } from "node:crypto";
-import { SecretStoreUnavailableError } from "@rakazo/adapter-kit";
+import { SecretStoreUnavailableError } from "@autobots/adapter-kit";
 import {
   ComposedSecretStore,
   EncryptedSecretStore,
   GithubWebhookEmulator,
   InfisicalSecretStore,
-} from "@rakazo/adapters";
-import { routinesStartedBy } from "@rakazo/core";
-import { deferred } from "@rakazo/core/test-async";
-import { SpaceDeletionInProgressError } from "@rakazo/db";
-import { createLogger, createTestSink } from "@rakazo/logging";
-import { requestLogging } from "@rakazo/logging/hono";
+} from "@autobots/adapters";
+import { routinesStartedBy } from "@autobots/core";
+import { deferred } from "@autobots/core/test-async";
+import { SpaceDeletionInProgressError } from "@autobots/db";
+import { createLogger, createTestSink } from "@autobots/logging";
+import { requestLogging } from "@autobots/logging/hono";
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
 import { infisicalFake } from "../../../../packages/adapters/src/secrets/secret-store-fake.js";

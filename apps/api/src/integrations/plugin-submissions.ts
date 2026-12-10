@@ -1,7 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
-import { ORPCError } from "@orpc/server";
-import type { TransactionalEmail } from "@rakazo/adapter-kit";
-import type { PluginRepoFetcher } from "@rakazo/adapters";
+import type { TransactionalEmail } from "@autobots/adapter-kit";
+import type { PluginRepoFetcher } from "@autobots/adapters";
 import {
   fetchAnonymousGitHubRepo,
   NotRemoteMcpServerError,
@@ -9,21 +8,21 @@ import {
   pluginDisplayName,
   previewPluginInstall,
   readRemoteMcpDetails,
-} from "@rakazo/adapters";
+} from "@autobots/adapters";
 import {
   emailLocale,
   integrationClaimConfirmEmail,
   pluginSubmissionAdminEmail,
   pluginSubmissionReceivedEmail,
   pluginSubmissionReviewedEmail,
-} from "@rakazo/auth";
+} from "@autobots/auth";
 import type {
   IntegrationClaim,
   PluginMarketplaceEntry,
   PluginSubmission,
   PluginSubmissionReview,
   PluginSubmissionStatus,
-} from "@rakazo/contracts";
+} from "@autobots/contracts";
 import {
   INTEGRATION_CLAIM_CONFIRM_PATH,
   INTEGRATION_CLAIMS_PATH,
@@ -36,9 +35,10 @@ import {
   PluginSubmissionInputSchema,
   PluginSubmissionPreviewInputSchema,
   PluginSubmissionPreviewSchema,
-} from "@rakazo/contracts";
-import { ClientError, deadlineSignal, pluginCategory } from "@rakazo/core";
-import type { PluginSubmission as PluginSubmissionRow, Prisma, PrismaClient } from "@rakazo/db";
+} from "@autobots/contracts";
+import { ClientError, deadlineSignal, pluginCategory } from "@autobots/core";
+import type { PluginSubmission as PluginSubmissionRow, Prisma, PrismaClient } from "@autobots/db";
+import { ORPCError } from "@orpc/server";
 import type { Context } from "hono";
 import { Hono } from "hono";
 import { readBoundedBody } from "../http/http-body.js";

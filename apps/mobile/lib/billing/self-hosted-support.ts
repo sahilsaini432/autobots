@@ -1,5 +1,5 @@
+import { bestEffort } from "@autobots/logging/best-effort";
 import { t } from "@lingui/core/macro";
-import { bestEffort } from "@rakazo/logging/best-effort";
 import * as SecureStore from "expo-secure-store";
 import { Alert } from "react-native";
 import { currentApiBase } from "../api/api";

@@ -1,8 +1,8 @@
-import type { TransactionalEmailProvider } from "@rakazo/adapter-kit";
-import type { Auth } from "@rakazo/auth";
-import { publicSignInProviders } from "@rakazo/auth";
-import type { AuthCapabilities } from "@rakazo/contracts";
-import type { Db } from "@rakazo/db";
+import type { TransactionalEmailProvider } from "@autobots/adapter-kit";
+import type { Auth } from "@autobots/auth";
+import { publicSignInProviders } from "@autobots/auth";
+import type { AuthCapabilities } from "@autobots/contracts";
+import type { Db } from "@autobots/db";
 import type { Hono } from "hono";
 import type { AppEnv } from "../env.js";
 import { nativePasskeys } from "../http/app-association.js";

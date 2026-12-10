@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { toast } from "@rakazo/ui-web";
+import { toast } from "@autobots/ui-web";
 import type { ComponentProps } from "react";
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -11,7 +11,7 @@ const accountToken = vi.hoisted(() => vi.fn());
 // The dialog itself is tested on its own; here it is a button that confirms it.
 vi.mock("../account/ConfirmIdentityDialog", async () => {
   const { useState } = await import("react");
-  const { runWithIdentityConfirmation } = await import("@rakazo/contracts");
+  const { runWithIdentityConfirmation } = await import("@autobots/contracts");
   return {
     useIdentityConfirmation: () => {
       const [settle, setSettle] = useState<((confirmed: boolean) => void) | null>(null);
@@ -47,7 +47,7 @@ vi.mock("../../lib/query/rpc", () => {
     recheckSessionOnUnauthorized: () => undefined,
   };
 });
-vi.mock("@rakazo/ui-web", () => ({
+vi.mock("@autobots/ui-web", () => ({
   Button: ({ variant: _variant, ...props }: ComponentProps<"button"> & { variant?: string }) => (
     <button type="button" {...props} />
   ),

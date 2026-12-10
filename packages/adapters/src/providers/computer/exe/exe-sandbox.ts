@@ -7,11 +7,11 @@ import type {
   TerminalRequest,
   UnreferencedMachine,
   UnreferencedMachineRecords,
-} from "@rakazo/adapter-kit";
-import { SandboxUnavailableError } from "@rakazo/adapter-kit";
-import { deadlineSignal, pollUntil } from "@rakazo/core";
-import { COMPUTER_CACHE_ENV, shellQuote } from "@rakazo/core/node/desktop-runtime";
-import { getLogger } from "@rakazo/logging";
+} from "@autobots/adapter-kit";
+import { SandboxUnavailableError } from "@autobots/adapter-kit";
+import { deadlineSignal, pollUntil } from "@autobots/core";
+import { COMPUTER_CACHE_ENV, shellQuote } from "@autobots/core/node/desktop-runtime";
+import { getLogger } from "@autobots/logging";
 import type { RawExecEvent } from "../../../computers/sandbox/exec-computer.js";
 import { RawExecChannel } from "../../../computers/sandbox/exec-computer.js";
 import { ImageComputerSandbox } from "../../../computers/sandbox/image-computer-sandbox.js";

@@ -1,4 +1,4 @@
-import type { RakazoBotImport } from "@rakazo/contracts";
+import type { RakazoBotImport } from "@autobots/contracts";
 import {
   AGENT_IMPORT_MAX_PATH_LENGTH,
   BOT_DESCRIPTION_MAX_LENGTH,
@@ -8,7 +8,7 @@ import {
   MEMORY_INDEX_PATH,
   RAKAZO_EXPORT_MAX_BYTES,
   ROUTINE_NAME_MAX_LENGTH,
-} from "@rakazo/contracts";
+} from "@autobots/contracts";
 import { abortableDelay } from "../primitives/async.js";
 import { textHash } from "../primitives/text-hash.js";
 import {

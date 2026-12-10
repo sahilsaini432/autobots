@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import type { MessageBlock, ToolQuestion } from "@rakazo/contracts";
-import { answerToolQuestion, createDb, createThreadEvents, runAsSystem } from "@rakazo/db";
+import type { MessageBlock, ToolQuestion } from "@autobots/contracts";
+import { answerToolQuestion, createDb, createThreadEvents, runAsSystem } from "@autobots/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { InMemoryRealtimeFanout } from "../../notifications/realtime.js";
 import type { RunContext } from "../assembly/run-context.js";

@@ -1,12 +1,12 @@
 import { createCipheriv, createHash } from "node:crypto";
 import { Readable } from "node:stream";
-import type { HttpInstance } from "@larksuiteoapi/node-sdk";
 import type {
   AdapterContext,
   MessagingInboundEvent,
   MessagingInboundMessage,
-} from "@rakazo/adapter-kit";
-import { ATTACHMENT_MAX_BYTES, ATTACHMENT_MAX_COUNT } from "@rakazo/contracts";
+} from "@autobots/adapter-kit";
+import { ATTACHMENT_MAX_BYTES, ATTACHMENT_MAX_COUNT } from "@autobots/contracts";
+import type { HttpInstance } from "@larksuiteoapi/node-sdk";
 import { Message } from "chat";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ChatSdkMessagingSurface } from "../../../messaging/chat-sdk-surface.js";

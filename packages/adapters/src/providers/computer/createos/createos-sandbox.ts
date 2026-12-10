@@ -16,20 +16,20 @@ import type {
   ScreenSession,
   UnreferencedMachine,
   UnreferencedMachineRecords,
-} from "@rakazo/adapter-kit";
-import { SandboxFileTooLargeError, SandboxUnavailableError } from "@rakazo/adapter-kit";
+} from "@autobots/adapter-kit";
+import { SandboxFileTooLargeError, SandboxUnavailableError } from "@autobots/adapter-kit";
 import {
   deadlineSignal,
   ResponseTooLargeError,
   readErrorTextWithin,
   readResponseWithin,
-} from "@rakazo/core";
+} from "@autobots/core";
 import {
   browserProfilePathForScreen,
   DEFAULT_DESKTOP_ENV,
   quiesceBrowserProfilesCommand,
-} from "@rakazo/core/node/desktop-runtime";
-import { boundedSandboxCommandTimeoutMs } from "@rakazo/core/node/sandbox-command";
+} from "@autobots/core/node/desktop-runtime";
+import { boundedSandboxCommandTimeoutMs } from "@autobots/core/node/sandbox-command";
 import { computerIdleSleepEnabled, sandboxIdleMs } from "../../../computers/computer-idle.js";
 import {
   deleteUnreferencedMachine,

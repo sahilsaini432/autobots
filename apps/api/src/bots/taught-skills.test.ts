@@ -1,6 +1,6 @@
-import { runContinueJob } from "@rakazo/adapter-kit";
-import { IsolationError } from "@rakazo/db";
-import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
+import { runContinueJob } from "@autobots/adapter-kit";
+import { IsolationError } from "@autobots/db";
+import { createLogger, createTestSink, installLogger } from "@autobots/logging";
 import { afterEach, expect, it, vi } from "vitest";
 import type { TaughtSkillsDeps } from "./taught-skills.js";
 import { createTaughtSkillsService } from "./taught-skills.js";

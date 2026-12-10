@@ -1,6 +1,6 @@
+import type { KeptTimezone } from "@autobots/core";
+import { deviceTimezoneStep, parseKeptTimezone, timeZonePlace } from "@autobots/core";
 import { t } from "@lingui/core/macro";
-import type { KeptTimezone } from "@rakazo/core";
-import { deviceTimezoneStep, parseKeptTimezone, timeZonePlace } from "@rakazo/core";
 import * as SecureStore from "expo-secure-store";
 import { Alert } from "react-native";
 import { rpc } from "../api/api";

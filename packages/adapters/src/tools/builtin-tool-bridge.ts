@@ -3,8 +3,8 @@ import type {
   ToolSearchHit,
   ToolSearchRequest,
   ToolSearchResult,
-} from "@rakazo/adapter-kit";
-import { FLEET_TOOL_NAMES } from "@rakazo/contracts";
+} from "@autobots/adapter-kit";
+import { FLEET_TOOL_NAMES } from "@autobots/contracts";
 import { BUILTIN_AGENT_TOOL_NAMES } from "../runs/tools/run-tool-selection.js";
 import { bridgeToolDefinitions } from "./builtin.tool-definition.js";
 import type { CatalogEntry } from "./lazy-tool-catalog.js";

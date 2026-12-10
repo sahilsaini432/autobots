@@ -1,6 +1,6 @@
+import type { Routine } from "@autobots/contracts";
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import type { Routine } from "@rakazo/contracts";
 import {
   activeBotId,
   completeOnboarding,

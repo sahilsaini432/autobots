@@ -5,9 +5,9 @@ import type {
   ModelBilling,
   ModelCredentialFailedState,
   ModelCredentialRetireReason,
-} from "@rakazo/adapter-kit";
-import { canonicalPiProviderId, OPENAI_COMPATIBLE_PROVIDER_ID } from "@rakazo/contracts";
-import { MISSING_MODEL_RUN_ERROR, savedThinkingLevel } from "@rakazo/core";
+} from "@autobots/adapter-kit";
+import { canonicalPiProviderId, OPENAI_COMPATIBLE_PROVIDER_ID } from "@autobots/contracts";
+import { MISSING_MODEL_RUN_ERROR, savedThinkingLevel } from "@autobots/core";
 import type { SavedDeploymentModel } from "../../models/deployment-model.js";
 import {
   loadAdminDeploymentModelKey,

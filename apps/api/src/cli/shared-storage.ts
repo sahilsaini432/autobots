@@ -7,10 +7,10 @@ import {
   migrateLocalPushTokens,
   PrismaPushTokenStore,
   unwrapEnvFromKeyManager,
-} from "@rakazo/adapters";
-import { loadRootEnv } from "@rakazo/core/node/load-root-env";
-import { resolveEncryptionKey } from "@rakazo/core/node/secrets-guard";
-import { createDb } from "@rakazo/db";
+} from "@autobots/adapters";
+import { loadRootEnv } from "@autobots/core/node/load-root-env";
+import { resolveEncryptionKey } from "@autobots/core/node/secrets-guard";
+import { createDb } from "@autobots/db";
 
 loadRootEnv();
 await unwrapEnvFromKeyManager();

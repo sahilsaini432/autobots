@@ -1,5 +1,5 @@
+import type { Me } from "@autobots/contracts";
 import { useLingui } from "@lingui/react/macro";
-import type { Me } from "@rakazo/contracts";
 import {
   Import,
   Keyboard,

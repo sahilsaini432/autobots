@@ -1,14 +1,14 @@
-import type { SecretStore } from "@rakazo/adapter-kit";
-import { SecretStoreUnavailableError } from "@rakazo/adapter-kit";
-import type { Actor, ModelSettings } from "@rakazo/contracts";
+import type { SecretStore } from "@autobots/adapter-kit";
+import { SecretStoreUnavailableError } from "@autobots/adapter-kit";
+import type { Actor, ModelSettings } from "@autobots/contracts";
 import {
   ConnectionSetupError,
   canonicalPiProviderId,
   selectCompatibleModelCredential,
   usableModelId,
-} from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
-import { chooseModelCredential, findModelCredential, findModelCredentialById } from "@rakazo/db";
+} from "@autobots/contracts";
+import type { PrismaClient } from "@autobots/db";
+import { chooseModelCredential, findModelCredential, findModelCredentialById } from "@autobots/db";
 import type { ModelCredentialAuthKind } from "../runtime/pi/models/pi-catalog-availability.js";
 import {
   catalogModelAvailableForAuth,

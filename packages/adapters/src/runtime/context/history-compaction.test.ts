@@ -3,12 +3,12 @@ import type {
   AgentRuntime,
   JobPublisher,
   SemanticMemoryResponse,
-} from "@rakazo/adapter-kit";
-import { historyCompactJob } from "@rakazo/adapter-kit";
-import type { MessageBlock } from "@rakazo/contracts";
-import { deferred } from "@rakazo/core/test-async";
-import type { PrismaClient } from "@rakazo/db";
-import { createLogger, createTestSink, installLogger, wrapJobPayload } from "@rakazo/logging";
+} from "@autobots/adapter-kit";
+import { historyCompactJob } from "@autobots/adapter-kit";
+import type { MessageBlock } from "@autobots/contracts";
+import { deferred } from "@autobots/core/test-async";
+import type { PrismaClient } from "@autobots/db";
+import { createLogger, createTestSink, installLogger, wrapJobPayload } from "@autobots/logging";
 import { describe, expect, it, vi } from "vitest";
 import {
   COMPACTION_BATCH_SIZE,

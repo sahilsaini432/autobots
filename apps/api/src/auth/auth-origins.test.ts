@@ -1,4 +1,4 @@
-import { createAuth } from "@rakazo/auth";
+import { createAuth } from "@autobots/auth";
 import { describe, expect, it } from "vitest";
 import { isTrustedOrigin, mobileAuthOrigins, trustedRequestOrigins } from "./trusted-origins.js";
 

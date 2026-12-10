@@ -1,5 +1,5 @@
+import { API_KEYS_PAGE_PATH } from "@autobots/contracts";
 import { expect, test } from "@playwright/test";
-import { API_KEYS_PAGE_PATH } from "@rakazo/contracts";
 import { captureScreenshot, completeOnboarding, rpc, signup } from "../helpers/helpers";
 
 test("opens API keys for the signed-in account from the identity handoff", async ({

@@ -1,6 +1,6 @@
+import type { RpcInput, RpcOutput, RpcPath } from "@autobots/contracts";
+import { refreshQueriesAfterSignal } from "@autobots/core";
 import { t } from "@lingui/core/macro";
-import type { RpcInput, RpcOutput, RpcPath } from "@rakazo/contracts";
-import { refreshQueriesAfterSignal } from "@rakazo/core";
 import type { DataTag, QueryFilters, QueryFunction, QueryKey } from "@tanstack/react-query";
 import { QueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";

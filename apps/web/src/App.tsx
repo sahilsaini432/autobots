@@ -1,7 +1,6 @@
-import { Trans, useLingui } from "@lingui/react/macro";
-import { useTimeout } from "@rakazo/chat-ui/hooks";
-import type { LinkFavicons } from "@rakazo/chat-ui/web";
-import { LinkFaviconsContext, RemoteImagesContext } from "@rakazo/chat-ui/web";
+import { useTimeout } from "@autobots/chat-ui/hooks";
+import type { LinkFavicons } from "@autobots/chat-ui/web";
+import { LinkFaviconsContext, RemoteImagesContext } from "@autobots/chat-ui/web";
 import {
   ACCOUNT_EXPORT_PAGE_PATH,
   ACCOUNT_IMPORT_PAGE_PATH,
@@ -10,9 +9,10 @@ import {
   COMPUTER_SIGN_IN_CALLBACK_PATH,
   mcpOAuthAppReturnUrl,
   PAGE_WEB_APP_SPACE_PARAM,
-} from "@rakazo/contracts";
-import { analyticsScreen } from "@rakazo/core";
-import { Button } from "@rakazo/ui-web";
+} from "@autobots/contracts";
+import { analyticsScreen } from "@autobots/core";
+import { Button } from "@autobots/ui-web";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Navigate, Outlet, Route, Routes, useLocation, useSearchParams } from "react-router-dom";
 import { LoadingState } from "./components/ai/primitives";

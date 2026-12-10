@@ -1,5 +1,5 @@
+import { ConnectionSetupError } from "@autobots/contracts";
 import { builtinModels } from "@earendil-works/pi-ai/providers/all";
-import { ConnectionSetupError } from "@rakazo/contracts";
 import { describe, expect, it } from "vitest";
 import { ANTIGRAVITY_CLI_PROVIDER_ID } from "../providers/agent-cli/antigravity/provider-id.js";
 import { OPENCODE_CLI_PROVIDER_ID } from "../providers/agent-cli/opencode/provider-id.js";

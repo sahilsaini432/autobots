@@ -19,11 +19,11 @@ import type {
   ComputerRef,
   SandboxProvider,
   WorkspaceExportLimits,
-} from "@rakazo/adapter-kit";
-import { SandboxDamagedError, WorkspaceTooLargeError } from "@rakazo/adapter-kit";
-import { deferred, flush } from "@rakazo/core/test-async";
-import type { PrismaClient } from "@rakazo/db";
-import * as Logging from "@rakazo/logging";
+} from "@autobots/adapter-kit";
+import { SandboxDamagedError, WorkspaceTooLargeError } from "@autobots/adapter-kit";
+import { deferred, flush } from "@autobots/core/test-async";
+import type { PrismaClient } from "@autobots/db";
+import * as Logging from "@autobots/logging";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FakeSandboxProvider } from "../providers/computer/fake/fake-sandbox.js";
 import { LocalAgentHomeStore } from "../storage/home.js";

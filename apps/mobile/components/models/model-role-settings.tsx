@@ -1,7 +1,3 @@
-import type { MenuAction, MenuComponentRef } from "@expo/ui/community/menu";
-import { MenuView } from "@expo/ui/community/menu";
-import { ph } from "@lingui/core/macro";
-import { useLingui } from "@lingui/react/macro";
 import type {
   ModelCatalogEntry,
   ModelCredential,
@@ -12,7 +8,7 @@ import type {
   ModelRoleSettings as Settings,
   SettingsScope,
   ThinkingLevel,
-} from "@rakazo/contracts";
+} from "@autobots/contracts";
 import {
   backupChoiceKey,
   connectedBackupOptions,
@@ -20,7 +16,7 @@ import {
   modelConnectionNames,
   modelRoleChoiceKey,
   withConnectionName,
-} from "@rakazo/contracts";
+} from "@autobots/contracts";
 import {
   catalogEntryFor,
   connectionForModelChoice,
@@ -32,9 +28,13 @@ import {
   organizationChoiceKey,
   organizationModelRoleState,
   sameModelRoleChoice,
-} from "@rakazo/core";
-import { localizeModelEntry } from "@rakazo/i18n/model-provider";
-import { thinkingLevelLabel } from "@rakazo/i18n/thinking-level";
+} from "@autobots/core";
+import { localizeModelEntry } from "@autobots/i18n/model-provider";
+import { thinkingLevelLabel } from "@autobots/i18n/thinking-level";
+import type { MenuAction, MenuComponentRef } from "@expo/ui/community/menu";
+import { MenuView } from "@expo/ui/community/menu";
+import { ph } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react/macro";
 import type { Href } from "expo-router";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";

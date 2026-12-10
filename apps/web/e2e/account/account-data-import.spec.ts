@@ -1,6 +1,6 @@
+import type { SpaceNavigation } from "@autobots/contracts";
+import { ACCOUNT_EXPORT_PAGE_PATH, ACCOUNT_IMPORT_PAGE_PATH } from "@autobots/contracts";
 import { expect, test } from "@playwright/test";
-import type { SpaceNavigation } from "@rakazo/contracts";
-import { ACCOUNT_EXPORT_PAGE_PATH, ACCOUNT_IMPORT_PAGE_PATH } from "@rakazo/contracts";
 import { captureScreenshot, completeOnboarding, rpc, signup } from "../helpers/helpers";
 
 test("restores an account ZIP into the account shown on the import page", async ({

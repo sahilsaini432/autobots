@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import type { Actor, OrganizationList } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
+import type { Actor, OrganizationList } from "@autobots/contracts";
+import { ClientError } from "@autobots/core";
 import { createOrganizationWithDefaultSpace } from "../account/bootstrap-user.js";
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";

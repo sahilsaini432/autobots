@@ -1,3 +1,19 @@
+import type { AgentRunRequest, ConnectorTool } from "@autobots/adapter-kit";
+import {
+  isModelCredentialRejected,
+  isRetryableProviderUnavailable,
+  isTransientModelError,
+} from "@autobots/adapter-kit";
+import type { ModelBackupOutcome } from "@autobots/core";
+import {
+  abortableDelay,
+  isMalformedToolCallArguments,
+  MODEL_CONTEXT_TOO_SMALL_ERROR,
+  MODEL_OUTPUT_CUT_ERROR,
+  MODEL_OUTPUT_LIMIT_ERROR,
+  MODEL_REQUEST_LIMIT_ERROR,
+} from "@autobots/core";
+import { getLogger } from "@autobots/logging";
 import type {
   AssistantMessage,
   AssistantMessageEvent,
@@ -9,22 +25,6 @@ import type {
 } from "@earendil-works/pi-ai";
 import { getSupportedThinkingLevels } from "@earendil-works/pi-ai";
 import { AssistantMessageEventStream } from "@earendil-works/pi-ai/utils/event-stream";
-import type { AgentRunRequest, ConnectorTool } from "@rakazo/adapter-kit";
-import {
-  isModelCredentialRejected,
-  isRetryableProviderUnavailable,
-  isTransientModelError,
-} from "@rakazo/adapter-kit";
-import type { ModelBackupOutcome } from "@rakazo/core";
-import {
-  abortableDelay,
-  isMalformedToolCallArguments,
-  MODEL_CONTEXT_TOO_SMALL_ERROR,
-  MODEL_OUTPUT_CUT_ERROR,
-  MODEL_OUTPUT_LIMIT_ERROR,
-  MODEL_REQUEST_LIMIT_ERROR,
-} from "@rakazo/core";
-import { getLogger } from "@rakazo/logging";
 import { groqRequestContextWindow } from "../../models/endpoints/groq-request-budget.js";
 import { affordableOpenRouterOutput } from "../../models/endpoints/openrouter-output-budget.js";
 import type { PacerSlot } from "../../models/endpoints/token-pacer.js";

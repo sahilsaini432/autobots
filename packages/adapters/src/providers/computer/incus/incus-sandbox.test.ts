@@ -3,9 +3,9 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { PeerCertificate } from "node:tls";
 import { rootCertificates } from "node:tls";
-import type { AdapterContext, ComputerRef, ProcessEvent } from "@rakazo/adapter-kit";
-import { SandboxUnavailableError } from "@rakazo/adapter-kit";
-import { deferred, flush } from "@rakazo/core/test-async";
+import type { AdapterContext, ComputerRef, ProcessEvent } from "@autobots/adapter-kit";
+import { SandboxUnavailableError } from "@autobots/adapter-kit";
+import { deferred, flush } from "@autobots/core/test-async";
 import { describe, expect, it, vi } from "vitest";
 import {
   MachineRecords,

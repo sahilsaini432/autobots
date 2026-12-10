@@ -1,13 +1,13 @@
-import { createRouterClient } from "@orpc/server";
-import type { SecretStore } from "@rakazo/adapter-kit";
+import type { SecretStore } from "@autobots/adapter-kit";
 import {
   BUILTIN_AGENT_SKILLS,
   MCP_DYNAMIC_REGISTRATION_UNSUPPORTED,
   McpOAuthBroker,
   previewPluginInstall,
-} from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
+} from "@autobots/adapters";
+import type { Actor } from "@autobots/contracts";
+import { createLogger, createTestSink, installLogger } from "@autobots/logging";
+import { createRouterClient } from "@orpc/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";

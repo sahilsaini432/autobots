@@ -1,4 +1,4 @@
-import type { RpcInput, RpcPath } from "@rakazo/contracts";
+import type { RpcInput, RpcPath } from "@autobots/contracts";
 import type { ApiRequestContext, RpcArgs } from "../api/api";
 import { captureApiRequestContext, rpc, selectedSpaceId } from "../api/api";
 

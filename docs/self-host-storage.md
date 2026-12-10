@@ -62,8 +62,8 @@ To switch on later, set `CONTENT_ENCRYPTION=on`, restart, then encrypt what was 
 it was off. From the published-images folder (other stacks use their own Compose file):
 
 ```bash
-docker compose -f docker-compose.images.yml exec api pnpm --filter @rakazo/api content-encryption migrate
-docker compose -f docker-compose.images.yml exec api pnpm --filter @rakazo/api content-encryption status
+docker compose -f docker-compose.images.yml exec api pnpm --filter @autobots/api content-encryption migrate
+docker compose -f docker-compose.images.yml exec api pnpm --filter @autobots/api content-encryption status
 ```
 
 Search works in both modes and while rows are mixed.
@@ -74,7 +74,7 @@ documents and revisions as JSON lines. It reads the whole database by default; n
 
 ```bash
 docker compose -f docker-compose.images.yml exec -T api \
-  pnpm -s --filter @rakazo/api content-encryption export --bot <bot id> > rakazo-export.jsonl
+  pnpm -s --filter @autobots/api content-encryption export --bot <bot id> > rakazo-export.jsonl
 ```
 
 The export is plaintext: store it like the database itself. Files are not included; use
@@ -211,8 +211,8 @@ is mounted. It skips homes already stored, so it can be stopped and run again. E
 downloaded and checked before the home counts as moved. It never deletes local files.
 
 ```bash
-docker compose -f docker-compose.images.yml exec api pnpm --filter @rakazo/api home-storage migrate --dry-run
-docker compose -f docker-compose.images.yml exec api pnpm --filter @rakazo/api home-storage migrate
+docker compose -f docker-compose.images.yml exec api pnpm --filter @autobots/api home-storage migrate --dry-run
+docker compose -f docker-compose.images.yml exec api pnpm --filter @autobots/api home-storage migrate
 ```
 
 Homes listed as having no computer belong to bots that no longer exist; they are left alone.
@@ -235,8 +235,8 @@ shared data volume while the home writers are stopped:
 
 ```sh
 docker compose -f docker-compose.images.yml stop api worker
-docker compose -f docker-compose.images.yml run --rm --no-deps api pnpm --filter @rakazo/api home-storage localize --dry-run
-docker compose -f docker-compose.images.yml run --rm --no-deps api pnpm --filter @rakazo/api home-storage localize
+docker compose -f docker-compose.images.yml run --rm --no-deps api pnpm --filter @autobots/api home-storage localize --dry-run
+docker compose -f docker-compose.images.yml run --rm --no-deps api pnpm --filter @autobots/api home-storage localize
 ```
 
 The dry run lists candidates. After a successful conversion, set `HOME_STORAGE=local` in
@@ -279,8 +279,8 @@ node dist/cli/shared-storage.js push-tokens --dry-run
 node dist/cli/shared-storage.js push-tokens
 
 # Source checkout equivalents:
-pnpm --filter @rakazo/api shared-storage artifacts
-pnpm --filter @rakazo/api shared-storage push-tokens
+pnpm --filter @autobots/api shared-storage artifacts
+pnpm --filter @autobots/api shared-storage push-tokens
 ```
 
 The artifact migration uploads and decrypts each file to verify it before conditionally

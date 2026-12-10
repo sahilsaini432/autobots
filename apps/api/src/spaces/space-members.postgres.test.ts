@@ -1,9 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
-import { onError } from "@orpc/server";
-import { RPCHandler } from "@orpc/server/fetch";
-import { listVaultItems } from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
+import { listVaultItems } from "@autobots/adapters";
+import type { Actor } from "@autobots/contracts";
+import type { PrismaClient } from "@autobots/db";
 import {
   asSystem,
   claimSpacesLeavingWithAccount,
@@ -17,7 +15,9 @@ import {
   personalOrganizationIds,
   recordAuditEvent,
   runAsTenant,
-} from "@rakazo/db";
+} from "@autobots/db";
+import { onError } from "@orpc/server";
+import { RPCHandler } from "@orpc/server/fetch";
 import { Hono } from "hono";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { mountBotAvatarFiles, rosterAvatarFile } from "../bots/bot-avatar-file.js";

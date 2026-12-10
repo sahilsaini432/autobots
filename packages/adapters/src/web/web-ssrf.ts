@@ -6,13 +6,13 @@ import {
   isInternalHostname,
   isNonPublicAddress,
   normalizeHost,
-} from "@rakazo/contracts";
+} from "@autobots/contracts";
 import {
   parseRetryAfter,
   ResponseTooLargeError,
   readBoundedResponseBytes,
   withAbort,
-} from "@rakazo/core";
+} from "@autobots/core";
 import type { Dispatcher } from "undici";
 import type { ResolvedAddress, ResolveHostname } from "../network/network-address.js";
 import { egressRefused } from "../network/network-address.js";

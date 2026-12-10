@@ -1,5 +1,5 @@
+import type { ComputerUpdate } from "@autobots/contracts";
 import { expect, test } from "@playwright/test";
-import type { ComputerUpdate } from "@rakazo/contracts";
 import { activeBotId, captureScreenshot, completeOnboarding, signup } from "../helpers/helpers";
 
 test("computer maintenance shows durable background progress and failure recovery", async ({

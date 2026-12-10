@@ -3,9 +3,9 @@ import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type { AdapterContext, ComputerRef, ProcessEvent } from "@rakazo/adapter-kit";
-import { SandboxUnavailableError } from "@rakazo/adapter-kit";
-import { deferred } from "@rakazo/core/test-async";
+import type { AdapterContext, ComputerRef, ProcessEvent } from "@autobots/adapter-kit";
+import { SandboxUnavailableError } from "@autobots/adapter-kit";
+import { deferred } from "@autobots/core/test-async";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ExecComputer } from "../../../computers/sandbox/exec-computer.js";
 import {

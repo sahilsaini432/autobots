@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
+import type { DeploymentModelSettings } from "@autobots/contracts";
 import type { Route } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import type { DeploymentModelSettings } from "@rakazo/contracts";
 import { captureScreenshot, chooseOption, completeOnboarding, signup } from "../helpers/helpers";
 
 async function asAdmin(route: Route) {

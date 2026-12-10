@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
+import type { Actor } from "@autobots/contracts";
+import { deferred } from "@autobots/core/test-async";
+import type { PrismaClient } from "@autobots/db";
+import { asSystem, bootstrapUserSpace, createDb } from "@autobots/db";
 import { createRouterClient } from "@orpc/server";
-import type { Actor } from "@rakazo/contracts";
-import { deferred } from "@rakazo/core/test-async";
-import type { PrismaClient } from "@rakazo/db";
-import { asSystem, bootstrapUserSpace, createDb } from "@rakazo/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";

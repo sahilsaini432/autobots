@@ -1,7 +1,7 @@
-import type { Actor } from "@rakazo/contracts";
-import { AuditEventFilterSchema } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
-import { auditLogAccess, auditLogScope, exportAuditEvents, recordAuditEvent } from "@rakazo/db";
+import type { Actor } from "@autobots/contracts";
+import { AuditEventFilterSchema } from "@autobots/contracts";
+import type { PrismaClient } from "@autobots/db";
+import { auditLogAccess, auditLogScope, exportAuditEvents, recordAuditEvent } from "@autobots/db";
 import type { Hono } from "hono";
 import type { isTrustedOrigin } from "../auth/trusted-origins.js";
 import { cookieAuthenticated, crossSiteCookieGet } from "../http/rpc-route.js";

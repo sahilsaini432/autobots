@@ -1,8 +1,8 @@
 import { readFileSync, realpathSync, statSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import path from "node:path";
-import type { ResolvedAppearance, WebColorTokens } from "@rakazo/ui-tokens";
-import { cssVariableName, webDarkTokens } from "@rakazo/ui-tokens";
+import type { ResolvedAppearance, WebColorTokens } from "@autobots/ui-tokens";
+import { cssVariableName, webDarkTokens } from "@autobots/ui-tokens";
 
 export const INSTANCE_THEME_PATH = "/instance-theme.css";
 const FONT_PATH = "/instance-theme/font/";

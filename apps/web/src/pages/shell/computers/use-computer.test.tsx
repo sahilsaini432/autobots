@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { SCREEN_RECONNECT_STABLE_MS } from "@rakazo/core";
-import { deferred } from "@rakazo/core/test-async";
+import { SCREEN_RECONNECT_STABLE_MS } from "@autobots/core";
+import { deferred } from "@autobots/core/test-async";
 import type { ComponentProps } from "react";
 import { act } from "react";
 import type { Root } from "react-dom/client";
@@ -9,7 +9,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { SCREEN_FRAME_LOAD_TIMEOUT_MS, screenFrames } from "../../../lib/computers/computer-screen";
 
-vi.mock("@rakazo/ui-web", () => ({
+vi.mock("@autobots/ui-web", () => ({
   Button: (props: ComponentProps<"button">) => <button type="button" {...props} />,
   Spinner: () => null,
 }));

@@ -1,6 +1,6 @@
-import type { HomeExportOptions } from "@rakazo/adapter-kit";
-import type { Actor } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
+import type { HomeExportOptions } from "@autobots/adapter-kit";
+import type { Actor } from "@autobots/contracts";
+import type { PrismaClient } from "@autobots/db";
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
 import { handleHttpError } from "../rpc-errors.js";

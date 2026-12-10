@@ -1,4 +1,4 @@
-import { canRetryRun, runErrorOffersRetry } from "@rakazo/core";
+import { canRetryRun, runErrorOffersRetry } from "@autobots/core";
 import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Alert } from "react-native";

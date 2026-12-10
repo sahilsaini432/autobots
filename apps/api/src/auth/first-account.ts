@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
-import type { Auth } from "@rakazo/auth";
-import { checkBreachedPassword } from "@rakazo/auth";
-import { isMessagingEmail, MAX_PASSWORD_LENGTH } from "@rakazo/core";
-import type { Db, HeldLease } from "@rakazo/db";
+import type { Auth } from "@autobots/auth";
+import { checkBreachedPassword } from "@autobots/auth";
+import { isMessagingEmail, MAX_PASSWORD_LENGTH } from "@autobots/core";
+import type { Db, HeldLease } from "@autobots/db";
 import {
   assertLeaseHeld,
   bootstrapUserSpace,
@@ -11,7 +11,7 @@ import {
   recordSecurityEvent,
   runAsSystem,
   withLease,
-} from "@rakazo/db";
+} from "@autobots/db";
 import type { Hono } from "hono";
 import { z } from "zod";
 import type { AppEnv } from "../env.js";

@@ -1,17 +1,17 @@
 import { createServer, Agent as HttpAgent } from "node:http";
 import { Agent as HttpsAgent } from "node:https";
 import type { AddressInfo } from "node:net";
-import type * as S3Sdk from "@aws-sdk/client-s3";
-import { S3Client } from "@aws-sdk/client-s3";
-import type { Deferred } from "@rakazo/core/test-async";
-import { deferred } from "@rakazo/core/test-async";
+import type { Deferred } from "@autobots/core/test-async";
+import { deferred } from "@autobots/core/test-async";
 import {
   createLogger,
   createTestSink,
   getLogger,
   installLogger,
   runCorrelatedJob,
-} from "@rakazo/logging";
+} from "@autobots/logging";
+import type * as S3Sdk from "@aws-sdk/client-s3";
+import { S3Client } from "@aws-sdk/client-s3";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   MemoryObjectStorage,

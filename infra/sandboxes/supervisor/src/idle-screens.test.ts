@@ -1,8 +1,8 @@
 import type * as NodeHttp from "node:http";
 import { Readable } from "node:stream";
-import { resolveSupervisorToken } from "@rakazo/core/node/secrets-guard";
-import type { Deferred } from "@rakazo/core/test-async";
-import { deferred } from "@rakazo/core/test-async";
+import { resolveSupervisorToken } from "@autobots/core/node/secrets-guard";
+import type { Deferred } from "@autobots/core/test-async";
+import { deferred } from "@autobots/core/test-async";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { computerNetworkNameFor } from "./computer-spec.js";
 import { releaseAssignedScreen, SCREEN_IDLE_MS } from "./supervisor-logic.js";
@@ -93,7 +93,7 @@ function fixture() {
 
 async function supervisor() {
   const { supervisorApp } = await import("./index.js");
-  const { getLogger } = await import("@rakazo/logging");
+  const { getLogger } = await import("@autobots/logging");
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
   const logError = vi.spyOn(getLogger(), "error").mockImplementation(() => undefined);
   const screenMode = (body: object, options: { leaseId?: string; screenId?: string } = {}) =>

@@ -1,9 +1,9 @@
+import type { SecretStore } from "@autobots/adapter-kit";
+import type { PlanLimits, PlanLimitWindow } from "@autobots/contracts";
+import { readBoundedJsonResponse } from "@autobots/core";
+import type { PrismaClient } from "@autobots/db";
+import { bestEffort } from "@autobots/logging";
 import type { OAuthCredential } from "@earendil-works/pi-ai";
-import type { SecretStore } from "@rakazo/adapter-kit";
-import type { PlanLimits, PlanLimitWindow } from "@rakazo/contracts";
-import { readBoundedJsonResponse } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
 import {
   modelProviderAllowed,
   modelProviderAllowlist,

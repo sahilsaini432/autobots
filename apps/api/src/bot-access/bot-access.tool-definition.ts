@@ -1,4 +1,4 @@
-import { THREAD_MESSAGE_TEXT_MAX_LENGTH } from "@rakazo/contracts";
+import { THREAD_MESSAGE_TEXT_MAX_LENGTH } from "@autobots/contracts";
 import * as z from "zod";
 
 /** The longest one tool call waits for a task; past it, get_task picks up where it left off. */

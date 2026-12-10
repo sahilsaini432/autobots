@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { COMPUTER_RUNNING_ERROR } from "@rakazo/contracts";
+import { COMPUTER_RUNNING_ERROR } from "@autobots/contracts";
 import { notifyManager } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { act, createElement } from "react";

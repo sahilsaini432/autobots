@@ -4,13 +4,13 @@ import type {
   ConnectorCall,
   ConnectorEvent,
   ConnectorTool,
-} from "@rakazo/adapter-kit";
+} from "@autobots/adapter-kit";
 import {
   ComposioConnector,
   FakeComposioClient,
   FakeWebProvider,
   RAKAZO_DOCS_URLS,
-} from "@rakazo/adapters";
+} from "@autobots/adapters";
 import { CUSTOMER_SUPPORT_PROVIDERS, CUSTOMER_SUPPORT_TOOLS } from "./service-contract.js";
 
 export const INBOX = [

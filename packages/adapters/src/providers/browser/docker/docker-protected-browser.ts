@@ -4,8 +4,8 @@ import { chmod, mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import { promisify } from "node:util";
-import { deadlineSignal } from "@rakazo/core";
-import { bestEffort, getLogger } from "@rakazo/logging";
+import { deadlineSignal } from "@autobots/core";
+import { bestEffort, getLogger } from "@autobots/logging";
 import type {
   ProtectedBrowserLauncher,
   ProtectedBrowserRequest,

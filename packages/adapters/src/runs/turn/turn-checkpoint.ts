@@ -1,6 +1,6 @@
+import type { AgentRunModel } from "@autobots/adapter-kit";
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import type { Message, ToolCall } from "@earendil-works/pi-ai";
-import type { AgentRunModel } from "@rakazo/adapter-kit";
 import {
   expireToolResultNotice,
   TOOL_RESULT_UNAVAILABLE,

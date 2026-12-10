@@ -1,6 +1,6 @@
+import type { Actor } from "@autobots/contracts";
+import { accountPreferencesChangesScope, pageChangesScope, vaultChangesScope } from "@autobots/db";
 import { createRouterClient } from "@orpc/server";
-import type { Actor } from "@rakazo/contracts";
-import { accountPreferencesChangesScope, pageChangesScope, vaultChangesScope } from "@rakazo/db";
 import { describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";

@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
-import type { ExternalLoginReference, ProviderCatalogItem } from "@rakazo/contracts";
-import { encodeExternalLoginReference, encodeLoginSecret } from "@rakazo/contracts";
+import type { ExternalLoginReference, ProviderCatalogItem } from "@autobots/contracts";
+import { encodeExternalLoginReference, encodeLoginSecret } from "@autobots/contracts";
 import type { Mock } from "vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { listVaultItems, storeBotSecret } from "../secrets/bot-secrets.js";

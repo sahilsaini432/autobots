@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import type { MessageBlock } from "@rakazo/contracts";
+import type { MessageBlock } from "@autobots/contracts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { botThreadPreviews } from "../bots/bot-previews.js";
 import type { Prisma, PrismaClient } from "../database/client.js";

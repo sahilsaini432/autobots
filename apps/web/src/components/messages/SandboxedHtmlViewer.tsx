@@ -1,5 +1,5 @@
-import { HTML_VIEWER_PATH } from "@rakazo/contracts/content-security-policy";
-import { PAGE_PREVIEW_SCROLL_MESSAGE, pagePreviewScrollGuard } from "@rakazo/core/page-viewer";
+import { HTML_VIEWER_PATH } from "@autobots/contracts/content-security-policy";
+import { PAGE_PREVIEW_SCROLL_MESSAGE, pagePreviewScrollGuard } from "@autobots/core/page-viewer";
 import { useEffect, useRef, useState } from "react";
 import { useEventListener } from "../../lib/use-event-listener";
 

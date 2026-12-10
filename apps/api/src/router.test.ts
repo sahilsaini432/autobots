@@ -1,19 +1,19 @@
 import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { createRouterClient } from "@orpc/server";
-import { RPCHandler } from "@orpc/server/fetch";
 import {
   MEMORY_REVISION_CONFLICT_ERROR,
   MemoryRevisionConflictError,
   MessagingInstallRefusedError,
   routineWakeupJob,
   SecretStoreUnavailableError,
-} from "@rakazo/adapter-kit";
-import * as adapters from "@rakazo/adapters";
-import { LocalAgentHomeStore, serializeModelSecret } from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
+} from "@autobots/adapter-kit";
+import * as adapters from "@autobots/adapters";
+import { LocalAgentHomeStore, serializeModelSecret } from "@autobots/adapters";
+import type { Actor } from "@autobots/contracts";
+import type { PrismaClient } from "@autobots/db";
+import { createRouterClient } from "@orpc/server";
+import { RPCHandler } from "@orpc/server/fetch";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "./router.js";
 import { createRouter as createRouterWith } from "./router.js";

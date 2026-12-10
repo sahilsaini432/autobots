@@ -1,6 +1,6 @@
+import { API_KEY_NAME_LIMIT } from "@autobots/contracts";
+import type { PrismaClient } from "@autobots/db";
 import { apiKey } from "@better-auth/api-key";
-import { API_KEY_NAME_LIMIT } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
 import type { BetterAuthPlugin } from "better-auth";
 
 /** Marks a Autobots key in logs and secret scanners. */

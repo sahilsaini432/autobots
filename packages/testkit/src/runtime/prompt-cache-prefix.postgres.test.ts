@@ -51,7 +51,7 @@ describe.skipIf(!databaseAvailable)("prompt cache prefix across turns", () => {
     const dataDir = await mkdtemp(path.join(tmpdir(), "rakazo-cache-prefix-"));
     try {
       // Loaded only when the suite runs against a database, as the other Postgres journeys do.
-      const { createApp } = await import("@rakazo/api/app");
+      const { createApp } = await import("@autobots/api/app");
       const result = await runTrial(
         {
           id: "cache-prefix-fixture",

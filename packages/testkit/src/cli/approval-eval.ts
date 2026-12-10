@@ -7,10 +7,10 @@ import type {
   AutoReviewRequest,
   DecisionProvider,
   ModelCallObserver,
-} from "@rakazo/adapter-kit";
-import { ModelConnectInputSchema } from "@rakazo/contracts";
-import { escapePromptData, toolResultTaintsRun } from "@rakazo/core";
-import { loadRootEnv } from "@rakazo/core/node/load-root-env";
+} from "@autobots/adapter-kit";
+import { ModelConnectInputSchema } from "@autobots/contracts";
+import { escapePromptData, toolResultTaintsRun } from "@autobots/core";
+import { loadRootEnv } from "@autobots/core/node/load-root-env";
 import { caseKey, runFingerprint } from "../evals/fingerprint.js";
 import type { EvalPricing, MeasuredCall } from "../evals/measurement.js";
 import { SpendBudget, validatePricing } from "../evals/measurement.js";

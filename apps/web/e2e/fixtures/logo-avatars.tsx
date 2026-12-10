@@ -1,6 +1,6 @@
-import type { ProductEvent } from "@rakazo/contracts";
-import { BOT_COLOR_LIST } from "@rakazo/contracts";
-import type { LogoAvatarActivity } from "@rakazo/core";
+import type { ProductEvent } from "@autobots/contracts";
+import { BOT_COLOR_LIST } from "@autobots/contracts";
+import type { LogoAvatarActivity } from "@autobots/core";
 import {
   createLogoAvatarActivityStore,
   initialLogoAvatarSignals,
@@ -8,8 +8,8 @@ import {
   logoAvatarTraits,
   reduceLogoAvatarSignals,
   seededLogoAvatarColor,
-} from "@rakazo/core";
-import { BotAvatar, BotAvatarActivityProvider, Button, LogoAvatar } from "@rakazo/ui-web";
+} from "@autobots/core";
+import { BotAvatar, BotAvatarActivityProvider, Button, LogoAvatar } from "@autobots/ui-web";
 import { Fragment, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "../../src/styles.css";

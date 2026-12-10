@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import type { DesktopRecentBot, SpaceBot } from "@rakazo/contracts";
+import type { DesktopRecentBot, SpaceBot } from "@autobots/contracts";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";

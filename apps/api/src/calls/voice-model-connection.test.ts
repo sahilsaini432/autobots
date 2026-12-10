@@ -1,8 +1,8 @@
-import { VoiceAccountError } from "@rakazo/adapter-kit";
-import * as adapters from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import * as db from "@rakazo/db";
-import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
+import { VoiceAccountError } from "@autobots/adapter-kit";
+import * as adapters from "@autobots/adapters";
+import type { Actor } from "@autobots/contracts";
+import * as db from "@autobots/db";
+import { createLogger, createTestSink, installLogger } from "@autobots/logging";
 import { Hono } from "hono";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { VoiceDeps } from "./voice.js";

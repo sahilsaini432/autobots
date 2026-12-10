@@ -1,5 +1,5 @@
+import { PAGE_RUNTIME_PATH } from "@autobots/core";
 import { expect, test } from "@playwright/test";
-import { PAGE_RUNTIME_PATH } from "@rakazo/core";
 
 for (const { lang, dir, text, note } of [
   { lang: "en", dir: "ltr", text: "Task A", note: "Updated this morning" },

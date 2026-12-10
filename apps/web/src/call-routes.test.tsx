@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import type * as CoreModule from "@rakazo/core";
-import { flush } from "@rakazo/core/test-async";
+import type * as CoreModule from "@autobots/core";
+import { flush } from "@autobots/core/test-async";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { act } from "react";
@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
   endCall: vi.fn(),
 }));
 
-vi.mock("@rakazo/ui-web", () => ({
+vi.mock("@autobots/ui-web", () => ({
   BotAvatar: () => null,
   cn: (...classes: unknown[]) => classes.filter(Boolean).join(" "),
   defaultBotAvatarValue: () => "",
@@ -23,7 +23,7 @@ vi.mock("@rakazo/ui-web", () => ({
     <button {...props}>{children}</button>
   ),
 }));
-vi.mock("@rakazo/core", async (importOriginal) => ({
+vi.mock("@autobots/core", async (importOriginal) => ({
   ...(await importOriginal<typeof CoreModule>()),
   runThreadSubscription: vi.fn(async () => undefined),
 }));

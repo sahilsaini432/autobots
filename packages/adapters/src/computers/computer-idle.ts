@@ -4,7 +4,7 @@ import type {
   ComputerRef,
   JobPublisher,
   SandboxProvider,
-} from "@rakazo/adapter-kit";
+} from "@autobots/adapter-kit";
 import {
   computerSleepJob,
   isSandboxProviderOutage,
@@ -16,11 +16,11 @@ import {
   SandboxUnresponsiveError,
   WorkspaceSaveFailedError,
   WorkspaceTooLargeError,
-} from "@rakazo/adapter-kit";
-import { RELEASED_CONTROL, stoppedComputer, withAbort } from "@rakazo/core";
-import type { PrismaClient, ThreadEvents } from "@rakazo/db";
-import { createGroupRepos, recordComputerRunEnd, recordComputerRunSeen } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@autobots/adapter-kit";
+import { RELEASED_CONTROL, stoppedComputer, withAbort } from "@autobots/core";
+import type { PrismaClient, ThreadEvents } from "@autobots/db";
+import { createGroupRepos, recordComputerRunEnd, recordComputerRunSeen } from "@autobots/db";
+import { getLogger } from "@autobots/logging";
 import { activeCodingAgent } from "../cloud-agents/coding-agent-activity.js";
 import { HomeSaveConflictError } from "../storage/home-object-store.js";
 import { diskUpdate, measureComputerDisk } from "./computer-disk.js";

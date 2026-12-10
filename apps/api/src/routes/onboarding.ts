@@ -1,6 +1,6 @@
+import type { Actor, Bot } from "@autobots/contracts";
+import { signupSurveyAsksTeamSize } from "@autobots/contracts";
 import { ORPCError } from "@orpc/server";
-import type { Actor, Bot } from "@rakazo/contracts";
-import { signupSurveyAsksTeamSize } from "@rakazo/contracts";
 import { ensureFirstBot } from "../account/first-bot.js";
 import {
   chooseFocus,

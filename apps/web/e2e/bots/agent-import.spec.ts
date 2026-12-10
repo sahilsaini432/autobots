@@ -1,10 +1,10 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import type { Bot, ExportManifest, MemoryDocument, Routine } from "@autobots/contracts";
+import { BOT_INSTRUCTIONS_MAX_LENGTH } from "@autobots/contracts";
+import { AGENT_IMPORT_ARCHIVE_LIMITS, openExportArchive } from "@autobots/core";
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import type { Bot, ExportManifest, MemoryDocument, Routine } from "@rakazo/contracts";
-import { BOT_INSTRUCTIONS_MAX_LENGTH } from "@rakazo/contracts";
-import { AGENT_IMPORT_ARCHIVE_LIMITS, openExportArchive } from "@rakazo/core";
 import {
   activeBotId,
   captureScreenshot,

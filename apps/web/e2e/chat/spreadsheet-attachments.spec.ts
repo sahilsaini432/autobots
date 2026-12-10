@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import type { Artifact, ArtifactWithContent } from "@autobots/contracts";
 import { expect, test } from "@playwright/test";
-import type { Artifact, ArtifactWithContent } from "@rakazo/contracts";
 import {
   activeBotId,
   captureScreenshot,

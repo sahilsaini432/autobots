@@ -1,4 +1,4 @@
-import { trimEndChars } from "@rakazo/contracts";
+import { trimEndChars } from "@autobots/contracts";
 import JSON5 from "json5";
 import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
 import { isRecord } from "../primitives/records.js";

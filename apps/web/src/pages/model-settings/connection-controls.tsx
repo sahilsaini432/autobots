@@ -1,5 +1,5 @@
+import { Button, Disclosure, Input, Label, OptionSelect, Switch } from "@autobots/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Button, Disclosure, Input, Label, OptionSelect, Switch } from "@rakazo/ui-web";
 import { useEffect, useState } from "react";
 import { SubscriptionSignInSteps } from "../../components/models/SubscriptionSignInSteps";
 import { CompatibleKeyField } from "./compatible-key-field";

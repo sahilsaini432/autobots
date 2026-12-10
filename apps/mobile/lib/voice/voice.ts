@@ -1,6 +1,5 @@
-import { t } from "@lingui/core/macro";
-import type { SettingsScope } from "@rakazo/contracts";
-import type { SpeechFeed } from "@rakazo/core";
+import type { SettingsScope } from "@autobots/contracts";
+import type { SpeechFeed } from "@autobots/core";
 import {
   createSpeechFeed,
   ensureAiDataConsent,
@@ -10,7 +9,8 @@ import {
   toUtterances,
   VOICE_RESPONSE_TIMEOUT_MS,
   withAbort,
-} from "@rakazo/core";
+} from "@autobots/core";
+import { t } from "@lingui/core/macro";
 import { createAudioPlayer, setAudioModeAsync, setIsAudioActiveAsync } from "expo-audio";
 import { File, Paths } from "expo-file-system";
 import type * as ExpoSpeech from "expo-speech";

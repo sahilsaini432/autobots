@@ -1,5 +1,5 @@
+import { newClientId } from "@autobots/core";
 import { t } from "@lingui/core/macro";
-import { newClientId } from "@rakazo/core";
 import { desktopBridge } from "../platform/desktop";
 
 type SsoResult = {

@@ -1,6 +1,6 @@
-import { linkLabel } from "@rakazo/contracts";
-import type { ColorTokens, ResolvedAppearance } from "@rakazo/ui-tokens";
-import { fontWeight, MAX_FONT_SCALE, typeScale } from "@rakazo/ui-tokens";
+import { linkLabel } from "@autobots/contracts";
+import type { ColorTokens, ResolvedAppearance } from "@autobots/ui-tokens";
+import { fontWeight, MAX_FONT_SCALE, typeScale } from "@autobots/ui-tokens";
 import type { ReactElement } from "react";
 import { useCallback, useContext, useMemo, useState } from "react";
 import { Platform } from "react-native";

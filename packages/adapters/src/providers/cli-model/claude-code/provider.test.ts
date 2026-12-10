@@ -4,6 +4,9 @@ import { writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import type { AgentRunRequest, AgentRuntime, AgentRuntimeEvent } from "@autobots/adapter-kit";
+import { normalizeRunError } from "@autobots/core";
+import type { PrismaClient } from "@autobots/db";
 import type {
   Api,
   AssistantMessage,
@@ -13,9 +16,6 @@ import type {
   MutableModels,
 } from "@earendil-works/pi-ai";
 import { builtinModels } from "@earendil-works/pi-ai/providers/all";
-import type { AgentRunRequest, AgentRuntime, AgentRuntimeEvent } from "@rakazo/adapter-kit";
-import { normalizeRunError } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   PERSONAL_CLI_BILLING_REFUSAL,

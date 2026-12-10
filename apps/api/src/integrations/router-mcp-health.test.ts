@@ -1,15 +1,15 @@
-import { createRouterClient } from "@orpc/server";
-import type { McpOAuthSummary } from "@rakazo/adapters";
+import type { McpOAuthSummary } from "@autobots/adapters";
 import {
   MCP_DYNAMIC_REGISTRATION_UNSUPPORTED,
   McpOAuthClientRequiredError,
   McpOAuthRefusedError,
-} from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { MCP_OAUTH_CLIENT_REQUIRED, mcpServerConnection } from "@rakazo/contracts";
-import { flush } from "@rakazo/core/test-async";
-import type { PrismaClient } from "@rakazo/db";
-import { createLogger, createTestSink, getLogger, installLogger } from "@rakazo/logging";
+} from "@autobots/adapters";
+import type { Actor } from "@autobots/contracts";
+import { MCP_OAUTH_CLIENT_REQUIRED, mcpServerConnection } from "@autobots/contracts";
+import { flush } from "@autobots/core/test-async";
+import type { PrismaClient } from "@autobots/db";
+import { createLogger, createTestSink, getLogger, installLogger } from "@autobots/logging";
+import { createRouterClient } from "@orpc/server";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { appHandler, createRouter, handle } from "../router-test-support.js";

@@ -1,5 +1,5 @@
+import { MODEL_REQUIRED_SEND_ERROR } from "@autobots/core";
 import { expect, test } from "@playwright/test";
-import { MODEL_REQUIRED_SEND_ERROR } from "@rakazo/core";
 import {
   captureScreenshot,
   completeOnboarding,

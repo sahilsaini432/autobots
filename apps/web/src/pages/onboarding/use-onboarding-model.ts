@@ -1,4 +1,3 @@
-import { useLingui } from "@lingui/react/macro";
 import {
   ModelHeaderRowsSchema,
   modelHeadersInput,
@@ -6,9 +5,14 @@ import {
   OPENAI_COMPATIBLE_PROVIDER_ID,
   openAiCompatibleConnectReady,
   providerDisplayName,
-} from "@rakazo/contracts";
-import { connectionFormFields, pickCatalogModelId, popularModelProvidersFirst } from "@rakazo/core";
-import { localizeModelEntry } from "@rakazo/i18n/model-provider";
+} from "@autobots/contracts";
+import {
+  connectionFormFields,
+  pickCatalogModelId,
+  popularModelProvidersFirst,
+} from "@autobots/core";
+import { localizeModelEntry } from "@autobots/i18n/model-provider";
+import { useLingui } from "@lingui/react/macro";
 import { useMemo, useState } from "react";
 import { useCopyText } from "../../lib/copy-text";
 import type { ModelCatalogEntry } from "../../lib/models/model-auth";

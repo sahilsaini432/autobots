@@ -1,6 +1,6 @@
+import { BLOCKED_ITEM_ANSWER, FULL_VAULT_ANSWER } from "@autobots/contracts";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import { BLOCKED_ITEM_ANSWER, FULL_VAULT_ANSWER } from "@rakazo/contracts";
 import {
   activeBotId,
   captureScreenshot,

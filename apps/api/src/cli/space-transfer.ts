@@ -11,9 +11,9 @@ import {
   createSecretStore,
   homeStorageMode,
   unwrapEnvFromKeyManager,
-} from "@rakazo/adapters";
-import { loadRootEnv } from "@rakazo/core/node/load-root-env";
-import { resolveEncryptionKey } from "@rakazo/core/node/secrets-guard";
+} from "@autobots/adapters";
+import { loadRootEnv } from "@autobots/core/node/load-root-env";
+import { resolveEncryptionKey } from "@autobots/core/node/secrets-guard";
 import {
   createDb,
   createPool,
@@ -21,8 +21,8 @@ import {
   LocalKeyProvider,
   masterKeysFromEnv,
   runAsSystem,
-} from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+} from "@autobots/db";
+import { bestEffort } from "@autobots/logging";
 import { deleteSource } from "./space-transfer/transfer-delete.js";
 import { exportSpaces } from "./space-transfer/transfer-export.js";
 import { formatFollowUps } from "./space-transfer/transfer-follow-ups.js";

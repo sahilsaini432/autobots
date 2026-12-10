@@ -1,4 +1,4 @@
-import type { RakazoDesktopSpeechEvent } from "@rakazo/contracts";
+import type { RakazoDesktopSpeechEvent } from "@autobots/contracts";
 import { desktopBridge } from "../platform/desktop.js";
 
 let sessions = 0;

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { asSystem, createDb, runAsTenant } from "@rakazo/db";
+import { asSystem, createDb, runAsTenant } from "@autobots/db";
 import { describe, expect, it, vi } from "vitest";
 import { createAgentSkillsService } from "./agent-skills.js";
 

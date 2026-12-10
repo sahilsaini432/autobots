@@ -1,5 +1,5 @@
+import type { UserDeviceSummary } from "@autobots/contracts";
 import { useLingui } from "@lingui/react/macro";
-import type { UserDeviceSummary } from "@rakazo/contracts";
 import { useState } from "react";
 import {
   ActivityIndicator,

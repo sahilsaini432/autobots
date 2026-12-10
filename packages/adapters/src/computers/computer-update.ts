@@ -1,23 +1,23 @@
-import type { AdapterContext } from "@rakazo/adapter-kit";
+import type { AdapterContext } from "@autobots/adapter-kit";
 import {
   computerControlExpireJobKey,
   isSandboxProviderOutage,
   SandboxUnavailableError,
   SandboxUnresponsiveError,
   WorkspaceTooLargeError,
-} from "@rakazo/adapter-kit";
-import type { ComputerUpdate } from "@rakazo/contracts";
-import { ComputerUpdateSchema } from "@rakazo/contracts";
+} from "@autobots/adapter-kit";
+import type { ComputerUpdate } from "@autobots/contracts";
+import { ComputerUpdateSchema } from "@autobots/contracts";
 import {
   computerUsingRuns,
   PARKED_CONTROL,
   parkedControlWhere,
   QUEUE_HOLDING_RUN_STATUSES,
   RELEASED_CONTROL,
-} from "@rakazo/core";
-import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
-import { draftRecordingsOfLeaseInTransaction, spaceTakesWork } from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@autobots/core";
+import type { Prisma, PrismaClient, ThreadEvents } from "@autobots/db";
+import { draftRecordingsOfLeaseInTransaction, spaceTakesWork } from "@autobots/db";
+import { bestEffort, getLogger } from "@autobots/logging";
 import { announceUnsavedHome, scheduleComputerSleep } from "./computer-idle.js";
 import {
   ComputerBusyError,

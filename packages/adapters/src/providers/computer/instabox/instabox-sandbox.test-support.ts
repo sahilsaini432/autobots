@@ -1,5 +1,5 @@
+import type { UnreferencedMachineRecords } from "@autobots/adapter-kit";
 import { CommandExitError, InstaboxError, InstaboxQuotaError } from "@insforge/instabox-sdk";
-import type { UnreferencedMachineRecords } from "@rakazo/adapter-kit";
 import { parse } from "shell-quote";
 import { fakeWorkspaceArchive } from "../../../computers/sandbox/remote-desktop-sandbox.test-support.js";
 import { findEntryRecord } from "../../../computers/sandbox/workspace-shell.test-support.js";

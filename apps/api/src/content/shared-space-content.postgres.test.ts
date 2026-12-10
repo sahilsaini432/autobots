@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
+import { skillReadFromTool } from "@autobots/adapters";
+import type { Actor } from "@autobots/contracts";
+import type { PrismaClient } from "@autobots/db";
+import { asSystem, createDb, createGroupRepos, createRepos, runAsTenant } from "@autobots/db";
+import { MarkdownMemoryStore } from "@autobots/memory";
 import { onError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
-import { skillReadFromTool } from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
-import { asSystem, createDb, createGroupRepos, createRepos, runAsTenant } from "@rakazo/db";
-import { MarkdownMemoryStore } from "@rakazo/memory";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";

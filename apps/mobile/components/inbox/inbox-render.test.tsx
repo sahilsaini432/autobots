@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import type { Deferred } from "@rakazo/core/test-async";
-import { deferred } from "@rakazo/core/test-async";
+import type { Deferred } from "@autobots/core/test-async";
+import { deferred } from "@autobots/core/test-async";
 import type { CSSProperties, ReactElement, ReactNode } from "react";
 import { act, cloneElement, useEffect, useMemo, useState } from "react";
 import type { Root } from "react-dom/client";

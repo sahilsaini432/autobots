@@ -1,5 +1,5 @@
-import type { Actor } from "@rakazo/contracts";
-import * as db from "@rakazo/db";
+import type { Actor } from "@autobots/contracts";
+import * as db from "@autobots/db";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DeploymentModelSettingsDeps } from "./deployment-model-settings.js";
 import {

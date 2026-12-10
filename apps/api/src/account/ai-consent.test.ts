@@ -1,9 +1,9 @@
-import type { Actor } from "@rakazo/contracts";
-import { AI_DISCLOSURE_VERSION } from "@rakazo/contracts";
-import type * as Database from "@rakazo/db";
+import type { Actor } from "@autobots/contracts";
+import { AI_DISCLOSURE_VERSION } from "@autobots/contracts";
+import type * as Database from "@autobots/db";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@rakazo/db", async (original) => ({
+vi.mock("@autobots/db", async (original) => ({
   ...(await original<typeof Database>()),
 }));
 vi.mock("../threads/thread-target.js", () => ({

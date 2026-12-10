@@ -1,10 +1,10 @@
-import type { MessagingInboundMessage } from "@rakazo/adapter-kit";
-import type { OutboundLane } from "@rakazo/adapters";
-import { wakeRun } from "@rakazo/adapters";
-import type { MessageBlock } from "@rakazo/contracts";
-import { displayName, sanitizeMessagingLabel } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { accountDeactivated, createThreadMessage, spacePaused } from "@rakazo/db";
+import type { MessagingInboundMessage } from "@autobots/adapter-kit";
+import type { OutboundLane } from "@autobots/adapters";
+import { wakeRun } from "@autobots/adapters";
+import type { MessageBlock } from "@autobots/contracts";
+import { displayName, sanitizeMessagingLabel } from "@autobots/core";
+import type { PrismaClient } from "@autobots/db";
+import { accountDeactivated, createThreadMessage, spacePaused } from "@autobots/db";
 import { droppedWhileDeleting } from "./intake/direct-intake.js";
 import type { IdentityRow, MessagingInboundDeps } from "./messaging-inbound.js";
 import { wakeMessageRoutines } from "./messaging-routine-wakes.js";

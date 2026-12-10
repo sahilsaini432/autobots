@@ -1,8 +1,6 @@
-import { ph } from "@lingui/core/macro";
-import { useLingui } from "@lingui/react/macro";
-import { useTimeout } from "@rakazo/chat-ui/hooks";
-import type { ComputerMode, ComputerReleaseReason } from "@rakazo/contracts";
-import type { ScreenPageState } from "@rakazo/core";
+import { useTimeout } from "@autobots/chat-ui/hooks";
+import type { ComputerMode, ComputerReleaseReason } from "@autobots/contracts";
+import type { ScreenPageState } from "@autobots/core";
 import {
   COMPUTER_CONTROL_HEARTBEAT_MS,
   COMPUTER_HEARTBEAT_MS,
@@ -11,9 +9,11 @@ import {
   isRetryableError,
   screenProbeUrl,
   waitForScreenPage,
-} from "@rakazo/core";
-import { computerPreviewPlaceholder } from "@rakazo/i18n/computer-preview";
-import { computerLabel } from "@rakazo/i18n/computer-usage";
+} from "@autobots/core";
+import { computerPreviewPlaceholder } from "@autobots/i18n/computer-preview";
+import { computerLabel } from "@autobots/i18n/computer-usage";
+import { ph } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react/macro";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import type { RefObject } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";

@@ -9,10 +9,10 @@ import type {
   AutoReviewRequest,
   AutoReviewResult,
   CacheCapabilities,
-} from "@rakazo/adapter-kit";
-import type { AutoReviewJudgeDecision } from "@rakazo/core";
-import { isTimeoutError, redactSecrets } from "@rakazo/core";
-import { sitesInText } from "@rakazo/core/egress";
+} from "@autobots/adapter-kit";
+import type { AutoReviewJudgeDecision } from "@autobots/core";
+import { isTimeoutError, redactSecrets } from "@autobots/core";
+import { sitesInText } from "@autobots/core/egress";
 import { z } from "zod";
 import { resolveDeploymentModel } from "../models/deployment-model.js";
 import { parseModelJson } from "../models/model-json.js";

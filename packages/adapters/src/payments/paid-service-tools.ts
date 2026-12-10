@@ -5,10 +5,10 @@ import type {
   PaidService,
   PaidServiceCallResult,
   PaidServiceProvider,
-} from "@rakazo/adapter-kit";
-import type { PrismaClient } from "@rakazo/db";
-import { recordUsage } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@autobots/adapter-kit";
+import type { PrismaClient } from "@autobots/db";
+import { recordUsage } from "@autobots/db";
+import { getLogger } from "@autobots/logging";
 import { z } from "zod";
 
 /** Usage rows of these calls share this provider value; the model is the service id. */

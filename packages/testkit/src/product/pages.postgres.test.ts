@@ -2,14 +2,14 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type { AdapterContext, AgentRunRequest, AgentRuntimeEvent } from "@rakazo/adapter-kit";
+import type { AdapterContext, AgentRunRequest, AgentRuntimeEvent } from "@autobots/adapter-kit";
 import {
   EncryptedSecretStore,
   listPiCatalog,
   pageRevisionJob,
   ScriptedAgentRuntime,
-} from "@rakazo/adapters";
-import type { createApp } from "@rakazo/api/app";
+} from "@autobots/adapters";
+import type { createApp } from "@autobots/api/app";
 import type {
   AiConsentStatus,
   PageAppInstall,
@@ -19,15 +19,15 @@ import type {
   PageReview,
   PageSummary,
   ThreadSnapshot,
-} from "@rakazo/contracts";
+} from "@autobots/contracts";
 import {
   PAGE_APP_API_PATH,
   PAGE_APP_TOKEN_PREFIX,
   SHARED_PAGE_PATH_PREFIX,
-} from "@rakazo/contracts";
-import { deferred } from "@rakazo/core/test-async";
-import { deletePageShareSecrets, pageRevisionPendingCutoff } from "@rakazo/db";
-import { pageViewerCode } from "@rakazo/page-kit/compile";
+} from "@autobots/contracts";
+import { deferred } from "@autobots/core/test-async";
+import { deletePageShareSecrets, pageRevisionPendingCutoff } from "@autobots/db";
+import { pageViewerCode } from "@autobots/page-kit/compile";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { BotIntroHarness } from "../discard-bot-intro.js";
 import { discardBotIntroFromCreate } from "../discard-bot-intro.js";
@@ -71,7 +71,7 @@ describePages("pages", () => {
 
   beforeAll(async () => {
     dataDir = mkdtempSync(path.join(tmpdir(), "rakazo-pages-"));
-    const { createApp } = await import("@rakazo/api/app");
+    const { createApp } = await import("@autobots/api/app");
     const handles = await createApp({
       databaseUrl: process.env.DATABASE_URL!,
       dataDir,

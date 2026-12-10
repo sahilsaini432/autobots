@@ -25,9 +25,9 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - run: pnpm install --frozen-lockfile --filter '@rakazo/cli...' --filter rakazo
-      - run: pnpm --filter @rakazo/cli test
-      - run: pnpm --filter @rakazo/cli build
+      - run: pnpm install --frozen-lockfile --filter '@autobots/cli...' --filter autobots
+      - run: pnpm --filter @autobots/cli test
+      - run: pnpm --filter @autobots/cli build
       - run: npm pack ./apps/cli/dist --pack-destination "$RUNNER_TEMP"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

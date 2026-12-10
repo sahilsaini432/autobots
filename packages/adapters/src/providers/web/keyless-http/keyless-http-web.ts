@@ -1,4 +1,3 @@
-import { Readability } from "@mozilla/readability";
 import type {
   AdapterContext,
   WebFetchRequest,
@@ -6,7 +5,8 @@ import type {
   WebProvider,
   WebSearchHit,
   WebSearchRequest,
-} from "@rakazo/adapter-kit";
+} from "@autobots/adapter-kit";
+import { Readability } from "@mozilla/readability";
 import { isToolImage } from "../../../media/tool-result-image.js";
 import {
   clampMaxChars,

@@ -1,10 +1,10 @@
-import type { KeyProvider } from "@rakazo/adapter-kit";
+import type { KeyProvider } from "@autobots/adapter-kit";
 import {
   LocalKeyProvider,
   lazyKeyProvider,
   masterKeysFromEnv,
   withLocalMasterKeys,
-} from "@rakazo/db";
+} from "@autobots/db";
 import { isWrappedEnvValue, unwrapEnv } from "./wrapped-env.js";
 
 /** Settings that build the key provider, which must be readable before anything unwraps. */

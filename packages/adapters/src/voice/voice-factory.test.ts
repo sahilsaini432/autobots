@@ -1,6 +1,6 @@
-import { VoiceAccountError } from "@rakazo/adapter-kit";
-import { MAX_VOICE_AUDIO_BYTES } from "@rakazo/core";
-import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
+import { VoiceAccountError } from "@autobots/adapter-kit";
+import { MAX_VOICE_AUDIO_BYTES } from "@autobots/core";
+import { createLogger, createTestSink, installLogger } from "@autobots/logging";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CartesiaVoiceProvider } from "../providers/voice/cartesia/cartesia-voice.js";
 import { ElevenLabsVoiceProvider } from "../providers/voice/elevenlabs/elevenlabs-voice.js";

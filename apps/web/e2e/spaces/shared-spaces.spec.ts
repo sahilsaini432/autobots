@@ -1,6 +1,6 @@
+import { deferred } from "@autobots/core/test-async";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import { deferred } from "@rakazo/core/test-async";
 import { captureScreenshot, completeOnboarding, rpc, signup } from "../helpers/helpers";
 
 async function openBotInSpace(page: Page, spaceId: string, botId: string, name: string) {

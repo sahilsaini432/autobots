@@ -4,9 +4,8 @@ import { randomUUID } from "node:crypto";
 import { access, lstat, open, readFile, rename, unlink } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { serve } from "@hono/node-server";
-import type { ServerUpdateRun } from "@rakazo/contracts";
-import type { ComposeUpdateStep } from "@rakazo/core";
+import type { ServerUpdateRun } from "@autobots/contracts";
+import type { ComposeUpdateStep } from "@autobots/core";
 import {
   chooseUpdateStrategy,
   commitImageTag,
@@ -34,12 +33,13 @@ import {
   selectLatestRelease,
   upsertEnvAssignments,
   validateUpdateRequest,
-} from "@rakazo/core";
-import { hasValidBearerToken } from "@rakazo/core/node/secrets-guard";
-import type { Logger } from "@rakazo/logging";
-import { bestEffort, SERVICE_NAMES } from "@rakazo/logging";
-import { createRootLogger } from "@rakazo/logging/axiom";
-import { requestLogging } from "@rakazo/logging/hono";
+} from "@autobots/core";
+import { hasValidBearerToken } from "@autobots/core/node/secrets-guard";
+import type { Logger } from "@autobots/logging";
+import { bestEffort, SERVICE_NAMES } from "@autobots/logging";
+import { createRootLogger } from "@autobots/logging/axiom";
+import { requestLogging } from "@autobots/logging/hono";
+import { serve } from "@hono/node-server";
 import type { Context } from "hono";
 import { Hono } from "hono";
 import type { ComputerTagChange } from "./runtime-state.js";

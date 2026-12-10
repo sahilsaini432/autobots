@@ -1,8 +1,8 @@
+import type { PlanLimits, UsageSummary } from "@autobots/contracts";
+import { hasLab, parseLabs } from "@autobots/contracts";
+import { accountDisplay, formatTimeUntil } from "@autobots/core";
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import type { PlanLimits, UsageSummary } from "@rakazo/contracts";
-import { hasLab, parseLabs } from "@rakazo/contracts";
-import { accountDisplay, formatTimeUntil } from "@rakazo/core";
 import type { Href } from "expo-router";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import type { ComponentProps } from "react";

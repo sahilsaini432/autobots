@@ -1,8 +1,8 @@
+import { listPiCatalog, serializeModelSecret } from "@autobots/adapters";
+import type { Actor } from "@autobots/contracts";
+import type { PrismaClient } from "@autobots/db";
 import { onError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
-import { listPiCatalog, serializeModelSecret } from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
 import { vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";

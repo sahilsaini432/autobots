@@ -1,5 +1,5 @@
-import type { ActionApprovalRule as StoredActionApprovalRule } from "@rakazo/contracts";
-import { parseConnectionToolRuleValue } from "@rakazo/contracts";
+import type { ActionApprovalRule as StoredActionApprovalRule } from "@autobots/contracts";
+import { parseConnectionToolRuleValue } from "@autobots/contracts";
 
 export { isSecretAskBlock } from "../asks/ask-kind.js";
 

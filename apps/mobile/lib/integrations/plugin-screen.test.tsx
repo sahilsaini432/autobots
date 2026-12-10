@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { MCP_OAUTH_CLIENT_REQUIRED } from "@rakazo/contracts";
-import { flush } from "@rakazo/core/test-async";
+import { MCP_OAUTH_CLIENT_REQUIRED } from "@autobots/contracts";
+import { flush } from "@autobots/core/test-async";
 import type { ReactElement, ReactNode } from "react";
 import { act, useEffect } from "react";
 import type { Root } from "react-dom/client";

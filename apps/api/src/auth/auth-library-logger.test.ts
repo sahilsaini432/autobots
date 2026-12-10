@@ -1,5 +1,5 @@
-import type { TestSink } from "@rakazo/logging";
-import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
+import type { TestSink } from "@autobots/logging";
+import { createLogger, createTestSink, installLogger } from "@autobots/logging";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { authLibraryLogger, withAuthLibraryFailures } from "./auth-library-failures.js";
 

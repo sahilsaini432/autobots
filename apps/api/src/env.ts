@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
-import type { WorkspaceExportLimits } from "@rakazo/adapter-kit";
+import type { WorkspaceExportLimits } from "@autobots/adapter-kit";
 import type {
   ApnsConfig,
   McpOAuthDefaultClients,
   MessagingEnvironmentValues,
   SandboxProviderOptions,
-} from "@rakazo/adapters";
+} from "@autobots/adapters";
 import {
   absoluteHttpOrigin,
   apnsConfig,
@@ -24,16 +24,16 @@ import {
   secretStoreOptionsFromEnv,
   webOriginFromEnv,
   workspaceSaveLimits,
-} from "@rakazo/adapters";
-import type { OidcConfig, SocialAuthConfig } from "@rakazo/auth";
-import { API_KEY_RATE_LIMIT, oidcAuthorizationParams, socialAuthFromFields } from "@rakazo/auth";
-import type { LabFeature, MinimumClientBuilds, NavLink } from "@rakazo/contracts";
+} from "@autobots/adapters";
+import type { OidcConfig, SocialAuthConfig } from "@autobots/auth";
+import { API_KEY_RATE_LIMIT, oidcAuthorizationParams, socialAuthFromFields } from "@autobots/auth";
+import type { LabFeature, MinimumClientBuilds, NavLink } from "@autobots/contracts";
 import {
   isPrivateNetworkHost,
   parseMinimumClientBuilds,
   parseNavLinks,
   secureHttpOrigin,
-} from "@rakazo/contracts";
+} from "@autobots/contracts";
 import {
   attachmentCountFromEnv,
   parseEnvFlag,
@@ -42,24 +42,24 @@ import {
   SIGNUPS_ENABLED_VALUES,
   signupsOpen,
   uploadSizeFromEnv,
-} from "@rakazo/core";
+} from "@autobots/core";
 import {
   MAX_SANDBOX_COMMAND_TIMEOUT_MS,
   sandboxCommandTimeoutExceedsMax,
-} from "@rakazo/core/node/sandbox-command";
+} from "@autobots/core/node/sandbox-command";
 import {
   resolveAuthSecret,
   resolveContentEncryption,
   resolveEncryptionKey,
   resolveScreenProxySecret,
   resolveSupervisorToken,
-} from "@rakazo/core/node/secrets-guard";
-import { getLogger, monitoringPseudonymSecret } from "@rakazo/logging";
+} from "@autobots/core/node/secrets-guard";
+import { getLogger, monitoringPseudonymSecret } from "@autobots/logging";
 import { MAX_API_KEYS_PER_ACCOUNT } from "./bot-access/api-key-routes.js";
 import type { DeploymentVoice } from "./voice/deployment-config.js";
 import { deploymentVoiceFromEnv } from "./voice/deployment-config.js";
 
-export { resolveCloudAgentProvider, resolveSandboxProvider } from "@rakazo/adapters";
+export { resolveCloudAgentProvider, resolveSandboxProvider } from "@autobots/adapters";
 
 export interface AppEnv extends MessagingEnvironmentValues {
   firstAccountSetup?: boolean;

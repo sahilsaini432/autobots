@@ -3,6 +3,10 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
+import type { PageBrowserCommand } from "@autobots/adapter-kit";
+import { SandboxRateLimitError, WorkspaceTooLargeError } from "@autobots/adapter-kit";
+import { shellQuote } from "@autobots/core/node/desktop-runtime";
+import { deferred } from "@autobots/core/test-async";
 import type { SandboxState } from "@daytona/sdk";
 import {
   DaytonaAuthenticationError,
@@ -14,10 +18,6 @@ import {
   DaytonaRateLimitError,
   DaytonaTimeoutError,
 } from "@daytona/sdk";
-import type { PageBrowserCommand } from "@rakazo/adapter-kit";
-import { SandboxRateLimitError, WorkspaceTooLargeError } from "@rakazo/adapter-kit";
-import { shellQuote } from "@rakazo/core/node/desktop-runtime";
-import { deferred } from "@rakazo/core/test-async";
 import { parse } from "shell-quote";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { installPageBrowserCommand } from "../../../browser/page-browser-install.js";

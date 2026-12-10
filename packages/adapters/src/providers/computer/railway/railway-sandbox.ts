@@ -10,15 +10,15 @@ import type {
   UnreferencedMachine,
   UnreferencedMachineRecords,
   WorkspaceExportLimits,
-} from "@rakazo/adapter-kit";
+} from "@autobots/adapter-kit";
 import {
   SandboxFileTooLargeError,
   SandboxRateLimitError,
   WorkspaceTooLargeError,
-} from "@rakazo/adapter-kit";
-import { anySignal, cancelResponseBody, parseRetryAfter } from "@rakazo/core";
-import { COMPUTER_CACHE_ENV } from "@rakazo/core/node/desktop-runtime";
-import { boundedSandboxCommandTimeoutMs } from "@rakazo/core/node/sandbox-command";
+} from "@autobots/adapter-kit";
+import { anySignal, cancelResponseBody, parseRetryAfter } from "@autobots/core";
+import { COMPUTER_CACHE_ENV } from "@autobots/core/node/desktop-runtime";
+import { boundedSandboxCommandTimeoutMs } from "@autobots/core/node/sandbox-command";
 import type * as Railway from "railway";
 import type { ConnectOptions, Sandbox, SandboxStatus } from "railway";
 import WebSocket from "ws";

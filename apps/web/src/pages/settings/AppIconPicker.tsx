@@ -1,8 +1,8 @@
+import type { AppIcon } from "@autobots/contracts";
+import { APP_ICONS, isAppIcon } from "@autobots/contracts";
+import { appIconLabel } from "@autobots/i18n/app-icon";
+import { ToggleGroup, ToggleGroupItem, toast } from "@autobots/ui-web";
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { AppIcon } from "@rakazo/contracts";
-import { APP_ICONS, isAppIcon } from "@rakazo/contracts";
-import { appIconLabel } from "@rakazo/i18n/app-icon";
-import { ToggleGroup, ToggleGroupItem, toast } from "@rakazo/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId } from "react";
 import { SettingsRow } from "../../components/settings/SettingsRows";

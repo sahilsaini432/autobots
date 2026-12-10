@@ -1,4 +1,4 @@
-import type { ConnectorTool } from "@rakazo/adapter-kit";
+import type { ConnectorTool } from "@autobots/adapter-kit";
 import {
   ATTACHMENT_MAX_COUNT,
   BOT_DESCRIPTION_MAX_LENGTH,
@@ -10,7 +10,7 @@ import {
   ReplyModeSchema,
   TEAM_CHAT_RULES_MAX_LENGTH,
   ThinkingLevelSchema,
-} from "@rakazo/contracts";
+} from "@autobots/contracts";
 import { scheduleCreateBranch } from "./builtin-work.tool-definition.js";
 
 const childRoutineTargetProperties = {

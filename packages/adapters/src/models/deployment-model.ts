@@ -1,6 +1,6 @@
+import type { SecretStore } from "@autobots/adapter-kit";
+import { canonicalPiProviderId } from "@autobots/contracts";
 import { getEnvApiKey } from "@earendil-works/pi-ai/compat";
-import type { SecretStore } from "@rakazo/adapter-kit";
-import { canonicalPiProviderId } from "@rakazo/contracts";
 import { LOCAL_PROVIDER_ID, localModelIds } from "../runtime/pi/models/pi-local-provider-id.js";
 import type { PiCatalogEntry } from "../runtime/pi/models/pi-models.js";
 import { hiddenCatalogModel, listPiCatalog } from "../runtime/pi/models/pi-models.js";

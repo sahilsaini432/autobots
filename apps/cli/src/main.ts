@@ -1,7 +1,7 @@
 import { stdin, stdout } from "node:process";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
-import type { PublicTask } from "@rakazo/contracts";
+import type { PublicTask } from "@autobots/contracts";
 import { ApiError, createClient } from "./client.js";
 import { loadConfig, saveConfig } from "./config.js";
 import { waitFor } from "./wait.js";

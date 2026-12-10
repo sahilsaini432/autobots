@@ -1,11 +1,11 @@
-import type { AdapterContext } from "@rakazo/adapter-kit";
+import type { AdapterContext } from "@autobots/adapter-kit";
 import {
   destroyBot,
   forgetPageShareSecrets,
   removeDeletedBotsFromLegacyTeamHome,
-} from "@rakazo/adapters";
-import { requestDeadline } from "@rakazo/core";
-import type { HeldLease, Prisma, ThreadEvents } from "@rakazo/db";
+} from "@autobots/adapters";
+import { requestDeadline } from "@autobots/core";
+import type { HeldLease, Prisma, ThreadEvents } from "@autobots/db";
 import {
   assertLeaseHeld,
   assertNoOwnedOrganizationWithMembers,
@@ -29,8 +29,8 @@ import {
   setOrganizationDeletionLease,
   withLease,
   withTransactionRetry,
-} from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@autobots/db";
+import { getLogger } from "@autobots/logging";
 import { DELETABLE_COMPUTER_SELECT, deleteUnusedComputer } from "../computers/computer-deletion.js";
 import { cleanOrganizationConnections } from "../integrations/organization-connection-deletion.js";
 import type { RouterDeps } from "../router.js";

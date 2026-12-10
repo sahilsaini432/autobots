@@ -1,4 +1,4 @@
-import type { AdapterContext, AutoReviewRequest, DecisionRequest } from "@rakazo/adapter-kit";
+import type { AdapterContext, AutoReviewRequest, DecisionRequest } from "@autobots/adapter-kit";
 import { afterEach, expect, it, vi } from "vitest";
 import {
   INSTRUCTIONS_WRITE_ASK,

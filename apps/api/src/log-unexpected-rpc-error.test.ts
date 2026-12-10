@@ -1,6 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { ORPCError, onError, os } from "@orpc/server";
-import { RPCHandler } from "@orpc/server/fetch";
 import {
   SandboxDamagedError,
   SandboxDiskTooLargeError,
@@ -8,10 +6,10 @@ import {
   SandboxUnavailableError,
   SandboxUnresponsiveError,
   VoiceAccountError,
-} from "@rakazo/adapter-kit";
-import { ThreadMessagePageSchema } from "@rakazo/contracts";
-import { ClientError, MODEL_IMAGE_INPUT_ERROR } from "@rakazo/core";
-import { IsolationError, SpaceDeletionInProgressError } from "@rakazo/db";
+} from "@autobots/adapter-kit";
+import { ThreadMessagePageSchema } from "@autobots/contracts";
+import { ClientError, MODEL_IMAGE_INPUT_ERROR } from "@autobots/core";
+import { IsolationError, SpaceDeletionInProgressError } from "@autobots/db";
 import {
   createLogger,
   createTestSink,
@@ -19,8 +17,10 @@ import {
   installLogger,
   runWithLogContext,
   warnExpectedFailure,
-} from "@rakazo/logging";
-import { markExpectedFailure, requestLogging } from "@rakazo/logging/hono";
+} from "@autobots/logging";
+import { markExpectedFailure, requestLogging } from "@autobots/logging/hono";
+import { ORPCError, onError, os } from "@orpc/server";
+import { RPCHandler } from "@orpc/server/fetch";
 import { Hono } from "hono";
 import { afterEach, describe, expect, it } from "vitest";
 import { handleHttpError, handleRpcError, logUnexpectedRpcError } from "./rpc-errors.js";

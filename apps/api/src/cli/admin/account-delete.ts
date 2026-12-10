@@ -12,7 +12,7 @@ import {
   SpaceMemoryProviderResolver,
   UserDevices,
   userDeviceForwardSecret,
-} from "@rakazo/adapters";
+} from "@autobots/adapters";
 import {
   assertNoOwnedOrganizationWithMembers,
   clearAccountIdentity,
@@ -20,8 +20,8 @@ import {
   fullMembershipOrganizationIds,
   recordAuditEvent,
   recordSecurityEvent,
-} from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+} from "@autobots/db";
+import { bestEffort } from "@autobots/logging";
 import { accountDeletionHooks } from "../../auth/session-hooks.js";
 import { revokeUserDevices } from "../../auth/user-devices.js";
 import { adminEmail, findAdminAccount } from "./account-target.js";

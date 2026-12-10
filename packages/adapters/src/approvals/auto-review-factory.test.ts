@@ -1,4 +1,4 @@
-import type { AutoReviewProvider } from "@rakazo/adapter-kit";
+import type { AutoReviewProvider } from "@autobots/adapter-kit";
 import { describe, expect, it } from "vitest";
 import { JevAutoReviewProvider } from "../providers/decision/typesafe/jev-auto-review.js";
 import { LlmAutoReviewProvider } from "./auto-review.js";

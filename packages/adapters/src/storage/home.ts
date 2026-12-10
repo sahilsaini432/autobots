@@ -26,8 +26,8 @@ import type {
   HomeExportOptions,
   PortableFile,
   WorkspaceExportLimits,
-} from "@rakazo/adapter-kit";
-import { SandboxFileTooLargeError } from "@rakazo/adapter-kit";
+} from "@autobots/adapter-kit";
+import { SandboxFileTooLargeError } from "@autobots/adapter-kit";
 import { fileHandlePath } from "./file-handle-path.js";
 import {
   isTaggedCacheDirectory,

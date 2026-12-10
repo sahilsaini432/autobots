@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import type { BackgroundJob } from "@rakazo/adapter-kit";
-import { deferred } from "@rakazo/core/test-async";
-import type { Prisma, PrismaClient } from "@rakazo/db";
+import type { BackgroundJob } from "@autobots/adapter-kit";
+import { deferred } from "@autobots/core/test-async";
+import type { Prisma, PrismaClient } from "@autobots/db";
 import {
   appendEvent,
   asSystem,
@@ -11,7 +11,7 @@ import {
   runAsSystem,
   SpaceDeletionInProgressError,
   sendUserMessage,
-} from "@rakazo/db";
+} from "@autobots/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { McpEventClient } from "../../mcp/events/event-client.js";
 import { McpOAuthBroker } from "../../mcp/mcp-oauth.js";

@@ -1,12 +1,11 @@
-import { ORPCError } from "@orpc/server";
-import type { SecretStore } from "@rakazo/adapter-kit";
-import type { AgentImportSettings, ImportedMcpServer } from "@rakazo/adapters";
+import type { SecretStore } from "@autobots/adapter-kit";
+import type { AgentImportSettings, ImportedMcpServer } from "@autobots/adapters";
 import {
   BUILTIN_AGENT_SKILLS,
   isCatalogModelChoice,
   readAgentImportSettings,
   readBotExportImportSettings,
-} from "@rakazo/adapters";
+} from "@autobots/adapters";
 import type {
   Actor,
   AgentImportErrorReason,
@@ -24,7 +23,7 @@ import type {
   CreateRoutineInput as CreateRoutineInputType,
   McpServerConfigInput,
   MessageBlock,
-} from "@rakazo/contracts";
+} from "@autobots/contracts";
 import {
   AgentImportCreateInput,
   BOT_DESCRIPTION_MAX_LENGTH,
@@ -32,8 +31,8 @@ import {
   CreateRoutineInput,
   isValidTimeZone,
   MEMORY_INDEX_PATH,
-} from "@rakazo/contracts";
-import type { RoutineTriggersAvailable, SkillFiles } from "@rakazo/core";
+} from "@autobots/contracts";
+import type { RoutineTriggersAvailable, SkillFiles } from "@autobots/core";
 import {
   agentImportLeftoverMessages,
   agentImportSelection,
@@ -50,8 +49,8 @@ import {
   readAgentImportFolder,
   renameRoutineSkillMentions,
   resolveAgentImportNames,
-} from "@rakazo/core";
-import type { McpServer as McpServerRow, Prisma, PrismaClient, Routine } from "@rakazo/db";
+} from "@autobots/core";
+import type { McpServer as McpServerRow, Prisma, PrismaClient, Routine } from "@autobots/db";
 import {
   appendEventInTransaction,
   availableInSpace,
@@ -60,8 +59,9 @@ import {
   JsonColumnMismatchError,
   readJsonColumn,
   reportJsonColumnOnce,
-} from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@autobots/db";
+import { getLogger } from "@autobots/logging";
+import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 import { requestDigest } from "./agent-import-digest.js";
 

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import type { PageSectionAnchor } from "@rakazo/contracts";
-import { deferred, flush } from "@rakazo/core/test-async";
+import type { PageSectionAnchor } from "@autobots/contracts";
+import { deferred, flush } from "@autobots/core/test-async";
 import type { ReactNode } from "react";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
@@ -64,7 +64,7 @@ vi.mock("expo-router", () => ({
   }),
 }));
 vi.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ top: 0 }) }));
-vi.mock("@rakazo/chat-ui/native", () => ({
+vi.mock("@autobots/chat-ui/native", () => ({
   useNativeLinkConfirm: () => (url: string) => host.opened.push(url),
 }));
 vi.mock("../../components/native/native-symbol", () => ({ NativeSymbol: () => null }));

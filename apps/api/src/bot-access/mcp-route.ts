@@ -1,14 +1,14 @@
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
-import { API_KEY_PREFIX } from "@rakazo/auth";
-import type { McpOAuthAccess } from "@rakazo/auth/mcp-oauth";
-import type { PublicTask } from "@rakazo/contracts";
+import { API_KEY_PREFIX } from "@autobots/auth";
+import type { McpOAuthAccess } from "@autobots/auth/mcp-oauth";
+import type { PublicTask } from "@autobots/contracts";
 import {
   BOT_MCP_ISSUER_METADATA_PATH,
   BOT_MCP_PATH,
   BOT_MCP_RESOURCE_METADATA_PATH,
-} from "@rakazo/contracts";
-import { runAsSystem } from "@rakazo/db";
+} from "@autobots/contracts";
+import { runAsSystem } from "@autobots/db";
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import type { Hono } from "hono";
 import { withAuthLibraryFailures } from "../auth/auth-library-failures.js";
 import { requestBodyLimit } from "../http/request-body-limit.js";

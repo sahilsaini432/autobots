@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import type { AdapterContext } from "@rakazo/adapter-kit";
-import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
+import type { AdapterContext } from "@autobots/adapter-kit";
+import { createLogger, createTestSink, installLogger } from "@autobots/logging";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MNEMOVERSE_BASE_URL } from "./mnemoverse-client.js";
 import {

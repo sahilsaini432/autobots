@@ -8,9 +8,9 @@ import type {
   ComputerRef,
   JobPublisher,
   SandboxProvider,
-} from "@rakazo/adapter-kit";
-import { deferred } from "@rakazo/core/test-async";
-import type { PrismaClient } from "@rakazo/db";
+} from "@autobots/adapter-kit";
+import { deferred } from "@autobots/core/test-async";
+import type { PrismaClient } from "@autobots/db";
 import {
   asSystem,
   bootstrapUserSpace,
@@ -20,7 +20,7 @@ import {
   createSpaceForMember,
   runAsTenant,
   SpaceDeletionInProgressError,
-} from "@rakazo/db";
+} from "@autobots/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { SpaceDeletionDeps } from "./space-deletion.js";
 import { deleteSpaceWithContent } from "./space-deletion.js";

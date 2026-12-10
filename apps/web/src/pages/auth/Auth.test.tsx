@@ -12,7 +12,7 @@ import { usePasskeysSupported } from "../../lib/auth/passkeys";
 import { clearSpaceSelection } from "../../lib/query/rpc";
 import { AuthPage } from "./Auth";
 
-vi.mock("@rakazo/ui-web", () => ({
+vi.mock("@autobots/ui-web", () => ({
   Button: ({
     children,
     variant,

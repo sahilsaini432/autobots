@@ -1,9 +1,9 @@
+import { SecretStoreUnavailableError } from "@autobots/adapter-kit";
+import * as adapters from "@autobots/adapters";
+import { CodexCatalogCache, listPiCatalog } from "@autobots/adapters";
+import type { Actor } from "@autobots/contracts";
 import { createRouterClient } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
-import { SecretStoreUnavailableError } from "@rakazo/adapter-kit";
-import * as adapters from "@rakazo/adapters";
-import { CodexCatalogCache, listPiCatalog } from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
 import { describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import type { RouterHandler } from "../router-test-support.js";

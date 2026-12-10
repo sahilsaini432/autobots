@@ -1,4 +1,4 @@
-import { bestEffort } from "@rakazo/logging/best-effort";
+import { bestEffort } from "@autobots/logging/best-effort";
 import { recheckSessionOnUnauthorized, withSpaceHeaders } from "../query/rpc";
 
 export type ArtifactTarget = { botId: string } | { groupId: string };

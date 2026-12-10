@@ -1,7 +1,7 @@
+import type { ListedBot } from "@autobots/contracts";
+import { RAKAZO_BOTS_EXPORT_MAX } from "@autobots/core";
+import { Checkbox, Label, SectionHeading, Spinner } from "@autobots/ui-web";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import type { ListedBot } from "@rakazo/contracts";
-import { RAKAZO_BOTS_EXPORT_MAX } from "@rakazo/core";
-import { Checkbox, Label, SectionHeading, Spinner } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog";

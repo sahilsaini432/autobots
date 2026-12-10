@@ -1,4 +1,4 @@
-import type { AgentRunRequest, MemoryReadRequest } from "@rakazo/adapter-kit";
+import type { AgentRunRequest, MemoryReadRequest } from "@autobots/adapter-kit";
 import { describe, expect, it, vi } from "vitest";
 import { createRunExecutor } from "./executor.js";
 import { executorDeps, fakeRuntime } from "./executor.test-support.js";

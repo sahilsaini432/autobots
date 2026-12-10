@@ -13,9 +13,9 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type { AdapterContext } from "@rakazo/adapter-kit";
-import type { SpaceKeyRecord, SpaceKeyStore } from "@rakazo/db";
-import { ContentDecryptionError, ContentKeyRing, LocalKeyProvider } from "@rakazo/db";
+import type { AdapterContext } from "@autobots/adapter-kit";
+import type { SpaceKeyRecord, SpaceKeyStore } from "@autobots/db";
+import { ContentDecryptionError, ContentKeyRing, LocalKeyProvider } from "@autobots/db";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocalArtifactStore } from "./artifacts.js";
 

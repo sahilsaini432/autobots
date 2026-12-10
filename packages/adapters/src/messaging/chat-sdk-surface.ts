@@ -1,5 +1,4 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import { createMemoryState } from "@chat-adapter/state-memory";
 import type {
   AdapterContext,
   AdapterDescriptor,
@@ -14,11 +13,11 @@ import type {
   MessagingSendRequest,
   MessagingSendResult,
   MessagingSurface,
-} from "@rakazo/adapter-kit";
-
-import { trimEndChars } from "@rakazo/contracts";
-import { deadlineSignal, MAX_RETRY_AFTER_MS, withAbort } from "@rakazo/core";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@autobots/adapter-kit";
+import { trimEndChars } from "@autobots/contracts";
+import { deadlineSignal, MAX_RETRY_AFTER_MS, withAbort } from "@autobots/core";
+import { bestEffort, getLogger } from "@autobots/logging";
+import { createMemoryState } from "@chat-adapter/state-memory";
 import type { Adapter, Attachment, Message, PostableMarkdown, Root, Thread } from "chat";
 import { Chat, isLinkNode, paragraph, parseMarkdown, root, text, toPlainText, walkAst } from "chat";
 import { getLarkTextParts } from "../providers/messaging/lark/text-parts.js";

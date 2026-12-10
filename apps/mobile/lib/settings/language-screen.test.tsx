@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
-import { APP_LOCALE_LABELS } from "@rakazo/core";
-import type { Deferred } from "@rakazo/core/test-async";
-import { deferred } from "@rakazo/core/test-async";
+import { APP_LOCALE_LABELS } from "@autobots/core";
+import type { Deferred } from "@autobots/core/test-async";
+import { deferred } from "@autobots/core/test-async";
 import { setItemAsync } from "expo-secure-store";
 import type { ReactNode } from "react";
 import { act } from "react";

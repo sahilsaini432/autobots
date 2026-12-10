@@ -45,7 +45,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup-workspace
         with:
-          filter: "@rakazo/mobile..."
+          filter: "@autobots/mobile..."
       - name: Use the newest Xcode on the runner (27 or later)
         run: |
           set -euo pipefail
@@ -55,7 +55,7 @@ jobs:
           major="$(xcodebuild -version | awk '/^Xcode /{split($2, v, "."); print v[1]; exit}')"
           test "${major:-0}" -ge 27 || { echo "::error::Xcode $major is too old: the app needs the iOS 27 SDK"; exit 1; }
       - name: Generate the iOS project
-        run: pnpm --filter @rakazo/mobile exec expo prebuild --platform ios --clean
+        run: pnpm --filter @autobots/mobile exec expo prebuild --platform ios --clean
         env:
           CI: "1"
       - name: Build for the Simulator, code signing off

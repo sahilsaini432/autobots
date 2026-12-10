@@ -1,6 +1,6 @@
-import type { PublicBot, PublicTask } from "@rakazo/contracts";
-import { THREAD_MESSAGE_TEXT_MAX_LENGTH, taskSettled } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
+import type { PublicBot, PublicTask } from "@autobots/contracts";
+import { THREAD_MESSAGE_TEXT_MAX_LENGTH, taskSettled } from "@autobots/contracts";
+import { ClientError } from "@autobots/core";
 import * as z from "zod";
 
 const ContentPart = z.looseObject({ type: z.string(), text: z.string().optional() });

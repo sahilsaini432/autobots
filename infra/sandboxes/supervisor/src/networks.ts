@@ -1,5 +1,5 @@
-import { retry } from "@rakazo/core";
-import { getLogger } from "@rakazo/logging";
+import { retry } from "@autobots/core";
+import { getLogger } from "@autobots/logging";
 import type Docker from "dockerode";
 import {
   ADDRESS_POOL_EXHAUSTED_MESSAGE,

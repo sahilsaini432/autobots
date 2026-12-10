@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import path from "node:path";
-import type { ServerUpdateRun } from "@rakazo/contracts";
+import type { ServerUpdateRun } from "@autobots/contracts";
 import {
   DEFAULT_IMAGE_TAG,
   IMAGE_TAG_ENV,
@@ -11,8 +11,8 @@ import {
   PUBLISHED_IMAGE_REPO,
   RECREATED_SERVICES,
   resolveComposeProjectName,
-} from "@rakazo/core";
-import { resolveUpdaterToken } from "@rakazo/core/node/secrets-guard";
+} from "@autobots/core";
+import { resolveUpdaterToken } from "@autobots/core/node/secrets-guard";
 
 export const APPLICATION_IMAGE_ENV = "RAKAZO_IMAGE";
 export const COMPUTER_IMAGE_ENV = "RAKAZO_COMPUTER_IMAGE";

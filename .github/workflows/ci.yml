@@ -73,7 +73,7 @@ jobs:
         run: node --test scripts/setup-worktree.test.mjs
       - uses: ./.github/actions/setup-workspace
         with:
-          filter: "@rakazo/adapters..."
+          filter: "@autobots/adapters..."
       - run: pnpm db:generate
         env:
           DATABASE_URL: postgres://rakazo:rakazo@127.0.0.1:5433/rakazo
@@ -212,7 +212,7 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Verify mobile project
         if: steps.ota.outputs.publish == 'true'
-        run: pnpm --filter @rakazo/mobile check
+        run: pnpm --filter @autobots/mobile check
       - name: Publish production update
         if: steps.ota.outputs.publish == 'true'
         working-directory: apps/mobile

@@ -1,4 +1,4 @@
-import type { PageSectionAnchor } from "@rakazo/contracts";
+import type { PageSectionAnchor } from "@autobots/contracts";
 import type { ComponentType } from "react";
 import * as React from "react";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";

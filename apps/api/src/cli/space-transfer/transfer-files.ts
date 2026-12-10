@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
-import type { ObjectStorage } from "@rakazo/adapter-kit";
+import type { ObjectStorage } from "@autobots/adapter-kit";
 import type { Row } from "./transfer-selection.js";
 import { TransferError } from "./transfer-selection.js";
 

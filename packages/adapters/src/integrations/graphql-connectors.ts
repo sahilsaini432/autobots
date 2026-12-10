@@ -1,4 +1,4 @@
-import { ConnectionSetupError } from "@rakazo/contracts";
+import { ConnectionSetupError } from "@autobots/contracts";
 import { z } from "zod";
 import type { RemoteTransportDependencies, RemoteUrlPolicy } from "../mcp/remote-mcp.js";
 import { assertSafeRemoteUrl, createSafeRemoteFetch } from "../mcp/remote-mcp.js";

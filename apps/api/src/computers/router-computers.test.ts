@@ -1,19 +1,19 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { onError } from "@orpc/server";
-import { RPCHandler } from "@orpc/server/fetch";
-import { SandboxFileTooLargeError } from "@rakazo/adapter-kit";
-import * as adapters from "@rakazo/adapters";
+import { SandboxFileTooLargeError } from "@autobots/adapter-kit";
+import * as adapters from "@autobots/adapters";
 import {
   COMPUTER_SCREEN_UNAVAILABLE,
   ComputerBusyError,
   ComputerScreenUnavailableError,
   LocalAgentHomeStore,
-} from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { openScreenCapability } from "@rakazo/core/node/screen-capability";
-import type { PrismaClient } from "@rakazo/db";
+} from "@autobots/adapters";
+import type { Actor } from "@autobots/contracts";
+import { openScreenCapability } from "@autobots/core/node/screen-capability";
+import type { PrismaClient } from "@autobots/db";
+import { onError } from "@orpc/server";
+import { RPCHandler } from "@orpc/server/fetch";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { appHandler, createRouter, handle } from "../router-test-support.js";

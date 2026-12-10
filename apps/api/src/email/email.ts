@@ -1,12 +1,12 @@
-import type { TransactionalEmailProvider } from "@rakazo/adapter-kit";
-import { EmailRecipientRejectedError } from "@rakazo/adapter-kit";
+import type { TransactionalEmailProvider } from "@autobots/adapter-kit";
+import { EmailRecipientRejectedError } from "@autobots/adapter-kit";
 import {
   configuredBotEmailProvider,
   EmailEmulator,
   configuredEmailProvider as providerFor,
-} from "@rakazo/adapters";
-import { isLocalhostOrLoopbackIp } from "@rakazo/contracts";
-import { getLogger } from "@rakazo/logging";
+} from "@autobots/adapters";
+import { isLocalhostOrLoopbackIp } from "@autobots/contracts";
+import { getLogger } from "@autobots/logging";
 import type { AppEnv } from "../env.js";
 
 export function configuredEmailProvider(

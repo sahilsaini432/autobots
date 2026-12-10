@@ -8,16 +8,16 @@ import {
   modelAiRecipient,
   resolveMemberMainModel,
   selectConfiguredModel,
-} from "@rakazo/adapters";
+} from "@autobots/adapters";
 import type {
   Actor,
   AiConsentQuery,
   AiConsentStatus,
   AiRecipient,
   SettingsScope,
-} from "@rakazo/contracts";
-import { AI_DISCLOSURE_VERSION, AI_PRIVACY_URL } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
+} from "@autobots/contracts";
+import { AI_DISCLOSURE_VERSION, AI_PRIVACY_URL } from "@autobots/contracts";
+import { ClientError } from "@autobots/core";
 import {
   findDefaultVoiceCredential,
   findModelCredential,
@@ -26,7 +26,7 @@ import {
   listVoicePreferences,
   modelRoleTarget,
   voicePreferenceTarget,
-} from "@rakazo/db";
+} from "@autobots/db";
 import { includedVoice, voiceCredentialServer } from "../calls/voice.js";
 import { getPageRevisionRecipient } from "../content/page-revisions.js";
 import type { RouterDeps } from "../router.js";

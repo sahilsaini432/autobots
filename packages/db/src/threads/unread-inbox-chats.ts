@@ -1,4 +1,4 @@
-import { GROUP_MEMBER_MIN } from "@rakazo/contracts";
+import { GROUP_MEMBER_MIN } from "@autobots/contracts";
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
 import { runAsSystem } from "../database/row-security.js";

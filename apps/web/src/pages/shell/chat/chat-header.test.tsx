@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
-import type { Bot } from "@rakazo/contracts";
-import { BOT_COLORS } from "@rakazo/contracts";
-import type * as UiWeb from "@rakazo/ui-web";
+import type { Bot } from "@autobots/contracts";
+import { BOT_COLORS } from "@autobots/contracts";
+import type * as UiWeb from "@autobots/ui-web";
 import type { ComponentProps, ReactNode } from "react";
 import { act } from "react";
 import type { Root } from "react-dom/client";
@@ -11,7 +11,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const writeText = vi.hoisted(() => vi.fn(async () => undefined));
 
-vi.mock("@rakazo/ui-web", async (importOriginal) => {
+vi.mock("@autobots/ui-web", async (importOriginal) => {
   const { useCopyText } = await importOriginal<typeof UiWeb>();
   const Plain = ({ children }: { children?: ReactNode }) => <>{children}</>;
   return {

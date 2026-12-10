@@ -1,17 +1,17 @@
-import { createRouterClient } from "@orpc/server";
-import { RPCHandler } from "@orpc/server/fetch";
-import type { BackgroundJob, ManagedConnectorProvider } from "@rakazo/adapter-kit";
-import { connectionCleanupJob } from "@rakazo/adapter-kit";
+import type { BackgroundJob, ManagedConnectorProvider } from "@autobots/adapter-kit";
+import { connectionCleanupJob } from "@autobots/adapter-kit";
 import {
   EncryptedSecretStore,
   IntegrationProviderSettings,
   providerScopeKey,
-} from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { deferred } from "@rakazo/core/test-async";
-import type { PrismaClient } from "@rakazo/db";
-import { configureProviderTransactionPool, runProviderTransaction } from "@rakazo/db";
-import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
+} from "@autobots/adapters";
+import type { Actor } from "@autobots/contracts";
+import { deferred } from "@autobots/core/test-async";
+import type { PrismaClient } from "@autobots/db";
+import { configureProviderTransactionPool, runProviderTransaction } from "@autobots/db";
+import { createLogger, createTestSink, installLogger } from "@autobots/logging";
+import { createRouterClient } from "@orpc/server";
+import { RPCHandler } from "@orpc/server/fetch";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { appHandler, createRouter, handle } from "../router-test-support.js";

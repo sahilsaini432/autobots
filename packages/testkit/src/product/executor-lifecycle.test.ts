@@ -10,9 +10,9 @@ import {
   provisionComputer,
   releaseComputerExecutionLease,
   screenLeaseIdForRun,
-} from "@rakazo/adapters";
-import type { createApp } from "@rakazo/api/app";
-import { approvalEffectKey } from "@rakazo/core/node/approval-effect-key";
+} from "@autobots/adapters";
+import type { createApp } from "@autobots/api/app";
+import { approvalEffectKey } from "@autobots/core/node/approval-effect-key";
 import {
   createDb,
   createThreadEvents,
@@ -20,7 +20,7 @@ import {
   loadRunHistoryMessages,
   runAsSystem,
   runAsTenant,
-} from "@rakazo/db";
+} from "@autobots/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { discardBotIntroFromCreate } from "../discard-bot-intro.js";
 import { asSystem } from "../system-db.js";
@@ -41,7 +41,7 @@ describeIntegration("run executor lifecycle", () => {
 
   beforeAll(async () => {
     dataDir = mkdtempSync(path.join(tmpdir(), "rakazo-executor-lifecycle-"));
-    const { createApp } = await import("@rakazo/api/app");
+    const { createApp } = await import("@autobots/api/app");
     handles = await createApp({
       databaseUrl: process.env.DATABASE_URL!,
       dataDir,

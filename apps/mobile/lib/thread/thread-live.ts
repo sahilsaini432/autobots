@@ -10,8 +10,8 @@ import {
   reduceThreadSnapshot,
   rememberTerminalRun,
   retryDelayMs,
-} from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging/best-effort";
+} from "@autobots/core";
+import { bestEffort } from "@autobots/logging/best-effort";
 import type { RefObject } from "react";
 import { useEffect, useRef } from "react";
 import { rpc } from "../api/api";

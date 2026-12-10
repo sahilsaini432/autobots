@@ -7,9 +7,9 @@ import type {
   MessagingOutboundAttachment,
   MessagingOutboundStatus,
   MessagingSurface,
-} from "@rakazo/adapter-kit";
-import { messagingSendJob, messagingSendJobKey, RetryJobLaterError } from "@rakazo/adapter-kit";
-import type { DatabaseOutage, Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
+} from "@autobots/adapter-kit";
+import { messagingSendJob, messagingSendJobKey, RetryJobLaterError } from "@autobots/adapter-kit";
+import type { DatabaseOutage, Prisma, PrismaClient, ThreadEvents } from "@autobots/db";
 import {
   accountDeactivated,
   crossSpaceCommunicationAllowed,
@@ -18,8 +18,8 @@ import {
   isDatabaseUnavailable,
   runAsSystem,
   spacePaused,
-} from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@autobots/db";
+import { getLogger } from "@autobots/logging";
 import { MessagingSendError } from "./chat-sdk-surface.js";
 
 /**

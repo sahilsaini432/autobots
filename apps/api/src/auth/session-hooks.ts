@@ -1,8 +1,8 @@
-import type { PrismaPushTokenStore, WorkActivities } from "@rakazo/adapters";
-import { removePiUserSessions } from "@rakazo/adapters";
-import type { AuthEnv } from "@rakazo/auth";
-import type { ThreadEvents } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+import type { PrismaPushTokenStore, WorkActivities } from "@autobots/adapters";
+import { removePiUserSessions } from "@autobots/adapters";
+import type { AuthEnv } from "@autobots/auth";
+import type { ThreadEvents } from "@autobots/db";
+import { getLogger } from "@autobots/logging";
 import { deleteAccountContent } from "../account/account-deletion.js";
 import type { SpaceDeletionDeps } from "../spaces/space-deletion.js";
 import type { DeviceStore } from "./user-devices.js";

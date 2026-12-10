@@ -1,6 +1,6 @@
+import type { PageDetail, PageSummary } from "@autobots/contracts";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import type { PageDetail, PageSummary } from "@rakazo/contracts";
 import {
   activeBotId,
   captureScreenshot,

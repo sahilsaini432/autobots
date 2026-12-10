@@ -61,7 +61,7 @@ ssh destination 'cd /path/to/rakazo && ./space-transfer keys' \
 
 The dry run reads the whole bundle, checks every value and file, and writes nothing. Run it
 again without `--dry-run` to import. A source checkout uses
-`pnpm --filter @rakazo/api space-transfer <command>` instead.
+`pnpm --filter @autobots/api space-transfer <command>` instead.
 
 Every Space of an organization that should move must be named together with its default
 Space. Members of the moved Spaces and their organizations come with their accounts; a member who owns no organization

@@ -1,8 +1,8 @@
+import type { AdapterContext, ComputerRef, ProcessEvent } from "@autobots/adapter-kit";
+import { SandboxRateLimitError, WorkspaceTooLargeError } from "@autobots/adapter-kit";
+import { screenDisplayArgv, shellQuote } from "@autobots/core/node/desktop-runtime";
+import { deferred } from "@autobots/core/test-async";
 import { RateLimitError } from "@boxd-sh/sdk";
-import type { AdapterContext, ComputerRef, ProcessEvent } from "@rakazo/adapter-kit";
-import { SandboxRateLimitError, WorkspaceTooLargeError } from "@rakazo/adapter-kit";
-import { screenDisplayArgv, shellQuote } from "@rakazo/core/node/desktop-runtime";
-import { deferred } from "@rakazo/core/test-async";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { isSandboxGoneError } from "../../../computers/sandbox/sandbox-errors.js";
 import {

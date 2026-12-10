@@ -1,5 +1,5 @@
-import { deadlineSignal, OFFICIAL_REPO_URL, readBoundedJsonResponse } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging";
+import { deadlineSignal, OFFICIAL_REPO_URL, readBoundedJsonResponse } from "@autobots/core";
+import { bestEffort } from "@autobots/logging";
 
 const API = `https://api.github.com/repos${new URL(OFFICIAL_REPO_URL).pathname}`;
 const STABLE_TAG = /^v\d+\.\d+\.\d+$/;

@@ -7,7 +7,7 @@ import { homedir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { bestEffort } from "@rakazo/logging";
+import { bestEffort } from "@autobots/logging";
 import { runProcess } from "../cli/process.js";
 import { startIosScreenshotBackend } from "./ios-screenshot-backend.js";
 import { loadIosScreenshotCatalog } from "./ios-screenshot-catalog.js";
@@ -269,7 +269,7 @@ function startMetro(apiUrl: string, outDir: string, port: number) {
     name: "Metro",
     args: [
       "--filter",
-      "@rakazo/mobile",
+      "@autobots/mobile",
       "exec",
       "expo",
       "start",
@@ -346,7 +346,7 @@ function restoreAppMetro(udid: string) {
 function startScreenRelay(apiUrl: string, outDir: string) {
   return startServer({
     name: "The screen relay",
-    args: ["--filter", "@rakazo/web", "exec", "vite"],
+    args: ["--filter", "@autobots/web", "exec", "vite"],
     port: SCREEN_RELAY_PORT,
     log: path.join(outDir, "screen-relay.log"),
     // These win over any values in the repository's .env.

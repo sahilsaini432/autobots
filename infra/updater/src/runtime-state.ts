@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { RemoteRelease } from "@rakazo/core";
+import type { RemoteRelease } from "@autobots/core";
 import {
   commitImageTag,
   IMAGE_TAG_ENV,
@@ -8,8 +8,8 @@ import {
   isValidImageTag,
   PREVIOUS_IMAGE_TAG_ENV,
   selectLatestRelease,
-} from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging";
+} from "@autobots/core";
+import { bestEffort } from "@autobots/logging";
 import type { UpdaterCommandRunner } from "./index.js";
 import type { UpdaterConfig } from "./updater-logic.js";
 import {

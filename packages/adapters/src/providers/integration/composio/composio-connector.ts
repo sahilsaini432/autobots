@@ -1,9 +1,4 @@
 import type {
-  Composio,
-  ConnectedAccountStatus,
-  ToolRouterCreateSessionConfig,
-} from "@composio/core";
-import type {
   AdapterContext,
   ConnectedConnector,
   ConnectorCall,
@@ -11,10 +6,15 @@ import type {
   ConnectorEvent,
   ConnectorTool,
   ManagedConnectorProvider,
-} from "@rakazo/adapter-kit";
-import { ConnectorAuthUnavailableError } from "@rakazo/adapter-kit";
-import { isVitestRuntime } from "@rakazo/core/node/test-runtime";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@autobots/adapter-kit";
+import { ConnectorAuthUnavailableError } from "@autobots/adapter-kit";
+import { isVitestRuntime } from "@autobots/core/node/test-runtime";
+import { bestEffort, getLogger } from "@autobots/logging";
+import type {
+  Composio,
+  ConnectedAccountStatus,
+  ToolRouterCreateSessionConfig,
+} from "@composio/core";
 import { collectPages, filterCatalog } from "../../../integrations/connector-catalog.js";
 import { isLazyCatalogControlRoute } from "../../../tools/lazy-tool-catalog.js";
 import { connectedCalendarProvider } from "./calendar.js";

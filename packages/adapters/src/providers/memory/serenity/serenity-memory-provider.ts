@@ -8,7 +8,7 @@ import type {
   SemanticMemoryResponse,
   SemanticMemoryResult,
   SemanticMemorySaveRequest,
-} from "@rakazo/adapter-kit";
+} from "@autobots/adapter-kit";
 import { egressRefused } from "../../../network/network-address.js";
 import type { SerenityConnectionConfig, SerenityNetworkDependencies } from "./serenity-client.js";
 import {

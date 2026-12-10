@@ -1,5 +1,5 @@
-import { useExternalLinkOpener } from "@rakazo/chat-ui/web";
-import type { PageSectionAnchor, PageState } from "@rakazo/contracts";
+import { useExternalLinkOpener } from "@autobots/chat-ui/web";
+import type { PageSectionAnchor, PageState } from "@autobots/contracts";
 import {
   pageAskAnswer,
   pageAskRequest,
@@ -8,7 +8,7 @@ import {
   pageLinkRequest,
   pageReviewSections,
   pageStateRequest,
-} from "@rakazo/core";
+} from "@autobots/core";
 import type { CSSProperties } from "react";
 import { useCallback, useRef, useState } from "react";
 import { writeClipboard } from "../../lib/copy-text";

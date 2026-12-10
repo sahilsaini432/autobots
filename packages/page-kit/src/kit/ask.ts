@@ -2,7 +2,7 @@ import {
   PAGE_ASK_MAX_LENGTH,
   PAGE_NOTIFY_BODY_MAX_LENGTH,
   PAGE_NOTIFY_TITLE_MAX_LENGTH,
-} from "@rakazo/contracts";
+} from "@autobots/contracts";
 
 import { hostMessage } from "./host-messages.js";
 

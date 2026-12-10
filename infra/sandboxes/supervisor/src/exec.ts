@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { BoundedCommandOutput } from "@rakazo/core/node/sandbox-command";
+import { BoundedCommandOutput } from "@autobots/core/node/sandbox-command";
 import type Docker from "dockerode";
 import type { z } from "zod";
 import { warnNearLimits } from "./computer-limits.js";

@@ -1,10 +1,10 @@
-import type { AdapterContext, PaidServiceProvider } from "@rakazo/adapter-kit";
-import { recordUsage } from "@rakazo/db";
+import type { AdapterContext, PaidServiceProvider } from "@autobots/adapter-kit";
+import { recordUsage } from "@autobots/db";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { findPaidServices, serviceCallFromTool } from "./paid-service-tools.js";
 import { FakePaidServiceProvider } from "./paid-services-factory.js";
 
-vi.mock("@rakazo/db", () => ({ recordUsage: vi.fn() }));
+vi.mock("@autobots/db", () => ({ recordUsage: vi.fn() }));
 
 const context = { signal: new AbortController().signal } as AdapterContext;
 const scope = { userId: "user-1", spaceId: "space-1", runId: "run-1", botId: "bot-1" };

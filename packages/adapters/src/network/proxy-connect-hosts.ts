@@ -1,6 +1,6 @@
 import { domainToASCII } from "node:url";
-import { ipVersion } from "@rakazo/contracts";
-import { isPublicSuffix } from "@rakazo/core/egress";
+import { ipVersion } from "@autobots/contracts";
+import { isPublicSuffix } from "@autobots/core/egress";
 
 /**
  * Hosts an operator lists in `RAKAZO_PROXY_CONNECT_BY_HOSTNAME_HOSTS`. A listed host may be sent

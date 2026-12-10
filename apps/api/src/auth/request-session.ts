@@ -1,8 +1,8 @@
-import type { Auth } from "@rakazo/auth";
-import type { Actor } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
-import { IsolationError, requireMembership, SpacePausedError, spacePaused } from "@rakazo/db";
-import { enrichLogContext, warnExpectedFailure } from "@rakazo/logging";
+import type { Auth } from "@autobots/auth";
+import type { Actor } from "@autobots/contracts";
+import type { PrismaClient } from "@autobots/db";
+import { IsolationError, requireMembership, SpacePausedError, spacePaused } from "@autobots/db";
+import { enrichLogContext, warnExpectedFailure } from "@autobots/logging";
 import type { Hono, MiddlewareHandler } from "hono";
 
 export function preventSessionResponseCaching(app: Hono) {

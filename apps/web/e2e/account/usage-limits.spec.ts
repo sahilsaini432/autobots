@@ -1,5 +1,5 @@
+import type { PlanLimits, UsageBreakdownInput } from "@autobots/contracts";
 import { expect, test } from "@playwright/test";
-import type { PlanLimits, UsageBreakdownInput } from "@rakazo/contracts";
 import {
   captureScreenshot,
   chooseOption,

@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
-import type { AdapterContext, SemanticMemoryConversationRequest } from "@rakazo/adapter-kit";
-import type { Deferred } from "@rakazo/core/test-async";
-import { deferred } from "@rakazo/core/test-async";
-import { createLogger, createTestSink, getLogger, installLogger } from "@rakazo/logging";
+import type { AdapterContext, SemanticMemoryConversationRequest } from "@autobots/adapter-kit";
+import type { Deferred } from "@autobots/core/test-async";
+import { deferred } from "@autobots/core/test-async";
+import { createLogger, createTestSink, getLogger, installLogger } from "@autobots/logging";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ResolveHostname } from "../../../network/network-address.js";
 import { MemoryProviderPrivateEndpointRequiredError } from "../serenity/serenity-memory-provider.js";

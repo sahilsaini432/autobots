@@ -70,7 +70,7 @@ services:
     command:
       - pnpm
       - --filter
-      - "@rakazo/sandbox-supervisor"
+      - "@autobots/sandbox-supervisor"
       - start
     init: true
     user: root

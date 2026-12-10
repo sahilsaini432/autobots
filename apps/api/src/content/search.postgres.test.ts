@@ -1,6 +1,12 @@
-import type { Actor } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
-import { createDb, createThreadMessage, runAsSystem, runAsTenant, searchTokens } from "@rakazo/db";
+import type { Actor } from "@autobots/contracts";
+import type { PrismaClient } from "@autobots/db";
+import {
+  createDb,
+  createThreadMessage,
+  runAsSystem,
+  runAsTenant,
+  searchTokens,
+} from "@autobots/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { querySpaceSearch } from "./search.js";
 

@@ -6,19 +6,19 @@ import { chmod, mkdir, mkdtemp, open, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { createInterface } from "node:readline";
-import type { AdapterContext, RealtimeFanout } from "@rakazo/adapter-kit";
+import type { AdapterContext, RealtimeFanout } from "@autobots/adapter-kit";
 import {
   carriedBotModelPin,
   carriedRoutineModelPin,
   ObjectStorageUnavailableError,
   resolveBotWorkspacePath,
-} from "@rakazo/adapters";
+} from "@autobots/adapters";
 import type {
   AccountExportManifest,
   AccountExportRecord,
   AccountImportResult,
   Actor,
-} from "@rakazo/contracts";
+} from "@autobots/contracts";
 import {
   ACCOUNT_EXPORT_FORMAT,
   ACCOUNT_EXPORT_MANIFEST_PATH,
@@ -29,8 +29,8 @@ import {
   AccountExportRecordSchema,
   attachmentSizeLabel,
   resolveBotAvatarSet,
-} from "@rakazo/contracts";
-import { organicAvatarFamily, STOPPED_HELPER_RESULT } from "@rakazo/core";
+} from "@autobots/contracts";
+import { organicAvatarFamily, STOPPED_HELPER_RESULT } from "@autobots/core";
 import {
   createRepos,
   createSpaceForMember,
@@ -41,12 +41,12 @@ import {
   runAsSystem,
   runAsTenant,
   SpaceLimitError,
-} from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
-import { markExpectedFailure } from "@rakazo/logging/hono";
-import { pageViewerCode } from "@rakazo/page-kit/compile";
-import { isPageIcon } from "@rakazo/page-kit/icon-names";
-import { checkPageSource, pageAbilities } from "@rakazo/page-kit/validate";
+} from "@autobots/db";
+import { bestEffort, getLogger } from "@autobots/logging";
+import { markExpectedFailure } from "@autobots/logging/hono";
+import { pageViewerCode } from "@autobots/page-kit/compile";
+import { isPageIcon } from "@autobots/page-kit/icon-names";
+import { checkPageSource, pageAbilities } from "@autobots/page-kit/validate";
 import type { Hono } from "hono";
 import { cancelBody } from "../http/http-body.js";
 import type { SpaceDeletionDeps } from "../spaces/space-deletion.js";

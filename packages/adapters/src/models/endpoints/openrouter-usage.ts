@@ -1,5 +1,5 @@
-import type { AgentUsage, ModelUsageLookup } from "@rakazo/adapter-kit";
-import { cancelResponseBody, readBoundedJsonResponse } from "@rakazo/core";
+import type { AgentUsage, ModelUsageLookup } from "@autobots/adapter-kit";
+import { cancelResponseBody, readBoundedJsonResponse } from "@autobots/core";
 import { z } from "zod";
 import { readBoundedText } from "../../integrations/connector-http.js";
 

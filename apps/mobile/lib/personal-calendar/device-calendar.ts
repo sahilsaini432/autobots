@@ -1,12 +1,12 @@
-import { t } from "@lingui/core/macro";
 import type {
   CalendarEvent,
   CalendarInfo,
   CalendarOperation,
   CalendarRef,
   CalendarResponse,
-} from "@rakazo/contracts";
-import { CalendarResults } from "@rakazo/contracts";
+} from "@autobots/contracts";
+import { CalendarResults } from "@autobots/contracts";
+import { t } from "@lingui/core/macro";
 import type { ExpoCalendar as AndroidCalendar, ExpoCalendarEvent } from "expo-calendar";
 import { requireOptionalNativeModule } from "expo-modules-core";
 import { Alert, Platform } from "react-native";

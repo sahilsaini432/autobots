@@ -1,4 +1,4 @@
-import { getLogger } from "@rakazo/logging";
+import { getLogger } from "@autobots/logging";
 import type { MessagingPlatform } from "../../../messaging/chat-sdk-surface.js";
 import type { MessagingMountContext } from "../../../messaging/messaging-platform-descriptor.js";
 import { defineMessagingPlatform } from "../../../messaging/messaging-platform-descriptor.js";

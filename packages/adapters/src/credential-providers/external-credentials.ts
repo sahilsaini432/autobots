@@ -7,9 +7,9 @@ import {
   randomBytes,
   timingSafeEqual,
 } from "node:crypto";
-import { PROVIDER_UNREACHABLE } from "@rakazo/contracts";
-import { ClientError, deadlineSignal } from "@rakazo/core";
-import { getLogger } from "@rakazo/logging";
+import { PROVIDER_UNREACHABLE } from "@autobots/contracts";
+import { ClientError, deadlineSignal } from "@autobots/core";
+import { getLogger } from "@autobots/logging";
 import { readBodyCapped } from "../web/web-ssrf.js";
 
 /**

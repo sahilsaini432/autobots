@@ -1,7 +1,7 @@
+import { normalizeOpenAiCompatibleBaseUrl } from "@autobots/contracts";
 import type { Model, MutableModels, Provider, ProviderStreams } from "@earendil-works/pi-ai";
 import { createProvider } from "@earendil-works/pi-ai";
 import { openAICompletionsApi } from "@earendil-works/pi-ai/api/openai-completions.lazy";
-import { normalizeOpenAiCompatibleBaseUrl } from "@rakazo/contracts";
 import type { Dispatcher } from "undici";
 import { pacerTokensPerMinute } from "../../../models/endpoints/token-pacer.js";
 import { declaredVisionModelIds, inputModalities } from "../../../models/model-modalities.js";

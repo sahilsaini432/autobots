@@ -1,4 +1,4 @@
-import { computerPreviewPlaceholder } from "@rakazo/i18n/computer-preview";
+import { computerPreviewPlaceholder } from "@autobots/i18n/computer-preview";
 import { describe, expect, it, vi } from "vitest";
 import type { ComputerStatus } from "./computer.js";
 import {

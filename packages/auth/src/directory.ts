@@ -1,6 +1,6 @@
+import { displayName, isMessagingEmail } from "@autobots/core";
+import type { PrismaClient } from "@autobots/db";
 import type { SCIMOptions } from "@better-auth/scim";
-import { displayName, isMessagingEmail } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
 import type { BetterAuthOptions } from "better-auth";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";

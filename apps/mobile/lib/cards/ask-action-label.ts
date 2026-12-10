@@ -1,5 +1,5 @@
+import { alwaysAllowActionLabel } from "@autobots/i18n/approval-action";
 import { t } from "@lingui/core/macro";
-import { alwaysAllowActionLabel } from "@rakazo/i18n/approval-action";
 
 export type AskAction = { id: string; label: string; outcome?: "created" | "cancelled" };
 

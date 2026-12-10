@@ -3,8 +3,8 @@ import type {
   PaymentWalletCredential,
   PaymentWalletProvider,
   PurchaseRequest,
-} from "@rakazo/adapter-kit";
-import { PaymentWalletDisconnected, PaymentWalletRequestRejected } from "@rakazo/adapter-kit";
+} from "@autobots/adapter-kit";
+import { PaymentWalletDisconnected, PaymentWalletRequestRejected } from "@autobots/adapter-kit";
 import { Challenge, Credential } from "mppx";
 import { describe, expect, it, vi } from "vitest";
 import { LinkWalletProvider } from "../providers/payment-wallet/link/link-wallet.js";

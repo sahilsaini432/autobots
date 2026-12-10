@@ -1,13 +1,13 @@
-import type { AgentHomeStore } from "@rakazo/adapter-kit";
-import { resolveBotWorkspacePath } from "@rakazo/adapters";
-import type { Auth } from "@rakazo/auth";
-import type { Actor, ExportManifest } from "@rakazo/contracts";
+import type { AgentHomeStore } from "@autobots/adapter-kit";
+import { resolveBotWorkspacePath } from "@autobots/adapters";
+import type { Auth } from "@autobots/auth";
+import type { Actor, ExportManifest } from "@autobots/contracts";
 import {
   GROK_BOT_EXPORT_MAX_LENGTH,
   Id,
   RAKAZO_EXPORT_MAX_BYTES,
   resolveBotAvatarSet,
-} from "@rakazo/contracts";
+} from "@autobots/contracts";
 import {
   AGENT_IMPORT_ARCHIVE_LIMITS,
   ClientError,
@@ -15,8 +15,8 @@ import {
   RAKAZO_BOTS_EXPORT_MAX,
   rakazoBotExportPaths,
   readRakazoBotExport,
-} from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+} from "@autobots/core";
+import type { PrismaClient } from "@autobots/db";
 import {
   accountDeactivated,
   createRepos,
@@ -25,7 +25,7 @@ import {
   requireMembership,
   runAsTenant,
   runGeneratorAsTenant,
-} from "@rakazo/db";
+} from "@autobots/db";
 import type { Hono } from "hono";
 import * as z from "zod";
 import { zipStream } from "../account/account-export.js";

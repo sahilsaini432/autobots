@@ -9,18 +9,18 @@ import type {
   JobPublisher,
   JobTransaction,
   SandboxProvider,
-} from "@rakazo/adapter-kit";
+} from "@autobots/adapter-kit";
 import {
   machineCleanupJobKey,
   SandboxDamagedError,
   SandboxSizeUnavailableError,
   SandboxUnresponsiveError,
-} from "@rakazo/adapter-kit";
-import { deferred } from "@rakazo/core/test-async";
-import type * as Db from "@rakazo/db";
-import type { PrismaClient, ThreadEvents } from "@rakazo/db";
-import { clearThread, computerLeaseTopic, startComputerSize } from "@rakazo/db";
-import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
+} from "@autobots/adapter-kit";
+import { deferred } from "@autobots/core/test-async";
+import type * as Db from "@autobots/db";
+import type { PrismaClient, ThreadEvents } from "@autobots/db";
+import { clearThread, computerLeaseTopic, startComputerSize } from "@autobots/db";
+import { createLogger, createTestSink, installLogger } from "@autobots/logging";
 import { describe, expect, it, vi } from "vitest";
 import { InMemoryRealtimeFanout } from "../notifications/realtime.js";
 import { FakeSandboxProvider } from "../providers/computer/fake/fake-sandbox.js";
@@ -41,7 +41,7 @@ import { checkpointComputerWorkspace } from "./computer-workspace.js";
 import { SandboxUnsafeStopError, sandboxNotFoundError } from "./sandbox/sandbox-errors.js";
 
 // The plan's size is read from billing, which these Prisma doubles do not model.
-vi.mock("@rakazo/db", async (importOriginal) => ({
+vi.mock("@autobots/db", async (importOriginal) => ({
   ...(await importOriginal<typeof Db>()),
   startComputerSize: vi.fn(async () => "standard"),
 }));

@@ -5,17 +5,17 @@ import type {
   JobPublisher,
   SandboxProvider,
   SecretStore,
-} from "@rakazo/adapter-kit";
-import type { MemoryProviderResolver } from "@rakazo/adapters";
+} from "@autobots/adapter-kit";
+import type { MemoryProviderResolver } from "@autobots/adapters";
 import {
   destroyBot,
   forgetPageShareSecrets,
   removeAgentHome,
   toComputerRef,
-} from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { stoppedComputer } from "@rakazo/core";
-import type { HeldLease, PrismaClient } from "@rakazo/db";
+} from "@autobots/adapters";
+import type { Actor } from "@autobots/contracts";
+import { stoppedComputer } from "@autobots/core";
+import type { HeldLease, PrismaClient } from "@autobots/db";
 import {
   assertLeaseHeld,
   assertSpaceDeletable,
@@ -31,8 +31,8 @@ import {
   SPACE_DELETION_CLAIM_TIMEOUT_MS,
   SpaceDeletionInProgressError,
   withLease,
-} from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@autobots/db";
+import { getLogger } from "@autobots/logging";
 import { rehomeItemsLeaving } from "./name-claims.js";
 
 /** Bound for one bot or sandbox teardown. Providers may ignore the abort signal, so without a

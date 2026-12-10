@@ -1,6 +1,6 @@
-import { chatMermaidConfig } from "@rakazo/chat-ui/mermaid";
-import { flush } from "@rakazo/core/test-async";
-import { darkTokens } from "@rakazo/ui-tokens";
+import { chatMermaidConfig } from "@autobots/chat-ui/mermaid";
+import { flush } from "@autobots/core/test-async";
+import { darkTokens } from "@autobots/ui-tokens";
 import { describe, expect, it, vi } from "vitest";
 import {
   diagramBootScript,

@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import path from "node:path";
-import type { CreateSandboxFromSnapshotParams, DaytonaConfig, Sandbox } from "@daytona/sdk";
 import type {
   AdapterContext,
   CommandRequest,
@@ -14,11 +13,12 @@ import type {
   UnreferencedMachine,
   UnreferencedMachineRecords,
   WorkspaceExportLimits,
-} from "@rakazo/adapter-kit";
-import { SandboxFileTooLargeError } from "@rakazo/adapter-kit";
-import { abortableDelay, withAbort } from "@rakazo/core";
-import { boundedSandboxCommandTimeoutMs } from "@rakazo/core/node/sandbox-command";
-import { getLogger } from "@rakazo/logging";
+} from "@autobots/adapter-kit";
+import { SandboxFileTooLargeError } from "@autobots/adapter-kit";
+import { abortableDelay, withAbort } from "@autobots/core";
+import { boundedSandboxCommandTimeoutMs } from "@autobots/core/node/sandbox-command";
+import { getLogger } from "@autobots/logging";
+import type { CreateSandboxFromSnapshotParams, DaytonaConfig, Sandbox } from "@daytona/sdk";
 import {
   installPageBrowserCommand,
   privatePageInput,

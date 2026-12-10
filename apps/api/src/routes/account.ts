@@ -1,4 +1,3 @@
-import { ORPCError } from "@orpc/server";
 import {
   changeUserTimezone,
   createReleaseFreshness,
@@ -8,22 +7,22 @@ import {
   isAutoReviewCheckerConfigured,
   nativeCalendarScope,
   PushSessionEndedError,
-} from "@rakazo/adapters";
+} from "@autobots/adapters";
 import type {
   ActionApprovalRule,
   Actor,
   Me,
   SettingsScope,
   SpaceChangeKind,
-} from "@rakazo/contracts";
-import { parseLabs } from "@rakazo/contracts";
+} from "@autobots/contracts";
+import { parseLabs } from "@autobots/contracts";
 import {
   abortableDelay,
   approvalModeFromPreference,
   approvalPreferenceFromMode,
   ClientError,
-} from "@rakazo/core";
-import { urlSite } from "@rakazo/core/egress";
+} from "@autobots/core";
+import { urlSite } from "@autobots/core/egress";
 import {
   accountPreferencesChangesScope,
   auditLogAccess,
@@ -52,8 +51,9 @@ import {
   vaultChangesScope,
   voicePreferenceTarget,
   withTransactionRetry,
-} from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@autobots/db";
+import { bestEffort, getLogger } from "@autobots/logging";
+import { ORPCError } from "@orpc/server";
 import { aiConsentStatus, allowAiConsent, declineAiConsent } from "../account/ai-consent.js";
 import { requireAdmin } from "../auth/admins.js";
 import {

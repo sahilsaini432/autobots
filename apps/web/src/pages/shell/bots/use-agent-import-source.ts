@@ -1,11 +1,10 @@
-import { useLingui } from "@lingui/react/macro";
 import type {
   AgentImportFile,
   AgentImportMemoryDestination,
   AgentImportPlan,
   Bot,
   RakazoBotImport,
-} from "@rakazo/contracts";
+} from "@autobots/contracts";
 import {
   AGENT_IMPORT_MAX_BATCH,
   BOT_INSTRUCTIONS_MAX_LENGTH,
@@ -13,8 +12,8 @@ import {
   GROK_BOT_EXPORT_PATH,
   RAKAZO_BOT_EXPORT_PATH,
   RAKAZO_EXPORT_MAX_BYTES,
-} from "@rakazo/contracts";
-import type { AgentImportReader, GrokBot } from "@rakazo/core";
+} from "@autobots/contracts";
+import type { AgentImportReader, GrokBot } from "@autobots/core";
 import {
   AGENT_IMPORT_ARCHIVE_LIMITS,
   AGENT_IMPORT_NOT_FOUND,
@@ -35,7 +34,8 @@ import {
   readRakazoBotExport,
   spendRakazoReadBudget,
   textHash,
-} from "@rakazo/core";
+} from "@autobots/core";
+import { useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, useState } from "react";
 import { readAgentDocument } from "../../../lib/bots/agent-document";
 import {

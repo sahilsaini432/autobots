@@ -1,12 +1,12 @@
-import { createRouterClient, onError } from "@orpc/server";
 import {
   EncryptedSecretStore,
   loadConnection,
   saveConnection,
   storeBotSecret,
-} from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { encodeExternalLoginReference, IDENTITY_CONFIRMATION_REQUIRED } from "@rakazo/contracts";
+} from "@autobots/adapters";
+import type { Actor } from "@autobots/contracts";
+import { encodeExternalLoginReference, IDENTITY_CONFIRMATION_REQUIRED } from "@autobots/contracts";
+import { createRouterClient, onError } from "@orpc/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   fakeCredentialProvider,

@@ -1,5 +1,4 @@
-import { ORPCError } from "@orpc/server";
-import type { SavedDeploymentModel } from "@rakazo/adapters";
+import type { SavedDeploymentModel } from "@autobots/adapters";
 import {
   adminDeploymentModel,
   deploymentModelRole,
@@ -9,8 +8,8 @@ import {
   resolveMemberMainModel,
   sandboxKindCapabilities,
   selectConfiguredModel,
-} from "@rakazo/adapters";
-import type { Actor, Me } from "@rakazo/contracts";
+} from "@autobots/adapters";
+import type { Actor, Me } from "@autobots/contracts";
 import {
   AccountChatPreferencesSchema,
   attachmentMaxBytes,
@@ -19,13 +18,14 @@ import {
   LAB_FEATURES,
   resolveBotAvatarSet,
   resolveLabs,
-} from "@rakazo/contracts";
-import { chatPreferencesSelect } from "@rakazo/db";
+} from "@autobots/contracts";
+import { chatPreferencesSelect } from "@autobots/db";
+import { ORPCError } from "@orpc/server";
 import { isAdmin } from "../auth/admins.js";
 import { effectiveSandboxProvider } from "../computers/computer-provider-config.js";
 import type { RouterDeps } from "../router.js";
 
-export { createAdapterContext as computerContext } from "@rakazo/adapter-kit";
+export { createAdapterContext as computerContext } from "@autobots/adapter-kit";
 
 function hostCredentials(active: boolean, provider: string) {
   return active

@@ -1,4 +1,4 @@
-import type { UserDeviceSummary } from "@rakazo/contracts";
+import type { UserDeviceSummary } from "@autobots/contracts";
 import { z } from "zod";
 import type { HostComputerRequest } from "./host-computer-protocol.js";
 import { hostComputerRequest } from "./host-computer-protocol.js";

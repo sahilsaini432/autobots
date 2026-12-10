@@ -6,10 +6,10 @@ import {
   ExpoPushProvider,
   FakeComposioClient,
   PrismaPushTokenStore,
-} from "@rakazo/adapters";
-import type { createApp } from "@rakazo/api/app";
-import type { appContract, RpcOutput, Space, SpaceNavigation } from "@rakazo/contracts";
-import { APPROVAL_RULES_CHANGED } from "@rakazo/contracts";
+} from "@autobots/adapters";
+import type { createApp } from "@autobots/api/app";
+import type { appContract, RpcOutput, Space, SpaceNavigation } from "@autobots/contracts";
+import { APPROVAL_RULES_CHANGED } from "@autobots/contracts";
 import {
   claimSpaceDeletionForMember,
   deleteClaimedSpaceForMember,
@@ -21,7 +21,7 @@ import {
   runAsTenant,
   setSpaceSettingOverride,
   withLease,
-} from "@rakazo/db";
+} from "@autobots/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { BotIntroHarness } from "../discard-bot-intro.js";
 import { discardBotIntroFromCreate } from "../discard-bot-intro.js";
@@ -59,7 +59,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
 
   beforeAll(async () => {
     dataDir = mkdtempSync(path.join(tmpdir(), "rakazo-authz-"));
-    const { createApp } = await import("@rakazo/api/app");
+    const { createApp } = await import("@autobots/api/app");
     handles = await createApp({
       databaseUrl: process.env.DATABASE_URL!,
       encryptionKey,

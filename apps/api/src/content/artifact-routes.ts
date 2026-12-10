@@ -1,13 +1,13 @@
-import type { Actor } from "@rakazo/contracts";
+import type { Actor } from "@autobots/contracts";
 import {
   ARTIFACT_NAME_MAX_LENGTH,
   attachmentMaxBytes,
   attachmentSizeLabel,
   hasNoNulByte,
-} from "@rakazo/contracts";
-import { AttachmentValidationError, ClientError } from "@rakazo/core";
-import { createGroupRepos, createRepos, IsolationError, runAsTenant } from "@rakazo/db";
-import { getLogger, warnExpectedFailure } from "@rakazo/logging";
+} from "@autobots/contracts";
+import { AttachmentValidationError, ClientError } from "@autobots/core";
+import { createGroupRepos, createRepos, IsolationError, runAsTenant } from "@autobots/db";
+import { getLogger, warnExpectedFailure } from "@autobots/logging";
 import type { Context, Hono } from "hono";
 import type { isTrustedOrigin } from "../auth/trusted-origins.js";
 import { clientErrorStatus } from "../client-error-status.js";

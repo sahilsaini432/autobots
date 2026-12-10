@@ -1,5 +1,5 @@
+import { builtinAgentSkillRecords, routineComputerFingerprint } from "@autobots/adapters";
 import { createRouterClient } from "@orpc/server";
-import { builtinAgentSkillRecords, routineComputerFingerprint } from "@rakazo/adapters";
 import { describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router-test-support.js";

@@ -1,4 +1,4 @@
-import type { AdapterContext, ComputerRef, ProcessEvent } from "@rakazo/adapter-kit";
+import type { AdapterContext, ComputerRef, ProcessEvent } from "@autobots/adapter-kit";
 import { describe, expect, it } from "vitest";
 import {
   MachineRecords,

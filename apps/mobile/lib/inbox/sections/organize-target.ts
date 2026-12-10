@@ -1,4 +1,4 @@
-import type { SpaceBot, SpaceGroup } from "@rakazo/contracts";
+import type { SpaceBot, SpaceGroup } from "@autobots/contracts";
 import { captureApiRequestContext, rpc } from "../../api/api";
 import type { MobileBot, MobileBotSection, MobileGroup, MobileSpace } from "../../api/mobile-types";
 

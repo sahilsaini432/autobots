@@ -1,8 +1,8 @@
+import type { PlanLimitWindow } from "@autobots/contracts";
+import { planUsagePercent } from "@autobots/contracts";
+import { formatTimeUntil } from "@autobots/core";
+import { Progress } from "@autobots/ui-web";
 import { useLingui } from "@lingui/react/macro";
-import type { PlanLimitWindow } from "@rakazo/contracts";
-import { planUsagePercent } from "@rakazo/contracts";
-import { formatTimeUntil } from "@rakazo/core";
-import { Progress } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { useSpaceQueries } from "../../lib/query/query";
 import { SettingsGroup } from "../settings/SettingsRows";

@@ -1,9 +1,9 @@
-import type { AgentRunRequest } from "@rakazo/adapter-kit";
-import { isModelCredentialRejected } from "@rakazo/adapter-kit";
-import type { ModelRoleChoice } from "@rakazo/contracts";
-import { AI_CONSENT_REQUIRED, modelRoleConnectionId } from "@rakazo/contracts";
-import { MISSING_MODEL_RUN_ERROR } from "@rakazo/core";
-import { getLogger } from "@rakazo/logging";
+import type { AgentRunRequest } from "@autobots/adapter-kit";
+import { isModelCredentialRejected } from "@autobots/adapter-kit";
+import type { ModelRoleChoice } from "@autobots/contracts";
+import { AI_CONSENT_REQUIRED, modelRoleConnectionId } from "@autobots/contracts";
+import { MISSING_MODEL_RUN_ERROR } from "@autobots/core";
+import { getLogger } from "@autobots/logging";
 import type { SavedDeploymentModel } from "../../models/deployment-model.js";
 import {
   restoredModelsIncludeDeclinedRecipient,

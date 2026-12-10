@@ -4,8 +4,8 @@ import type {
   ProductAnalytics,
   RealtimeFanout,
   SecretStore,
-} from "@rakazo/adapter-kit";
-import type { PrismaClient, ThreadEvents } from "@rakazo/db";
+} from "@autobots/adapter-kit";
+import type { PrismaClient, ThreadEvents } from "@autobots/db";
 import {
   createThreadEvents,
   describeRowSecurity,
@@ -16,8 +16,8 @@ import {
   rowSecurityWarning,
   timeZoneWarning,
   verifyContentKeys,
-} from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@autobots/db";
+import { bestEffort, getLogger } from "@autobots/logging";
 import type { Experiments } from "../analytics/experiments.js";
 import { addExperimentTags, createExperiments } from "../analytics/experiments.js";
 import { createProductAnalytics } from "../analytics/product-analytics.js";

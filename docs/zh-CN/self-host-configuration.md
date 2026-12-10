@@ -106,7 +106,7 @@ Autobots 使用两个 Postgres 登录：
 - 所有者（Compose 中为 `POSTGRES_USER`，Compose 之外为 `DATABASE_MIGRATION_URL`）运行迁移并拥有表。
 - 应用登录（Compose 中为 `rakazo_app` 和 `POSTGRES_APP_PASSWORD`，或 `DATABASE_URL`）不是超级用户，不能绕过行级安全，不能创建对象，只能读写应用表。
 
-`pnpm db:migrate`（容器内为预构建的 `pnpm --filter @rakazo/api db:deploy`，一次性 `migrate` 容器会在 API 启动前运行）以所有者身份应用迁移和任务队列 schema。只有该容器拿到所有者登录，因此 API 或 worker 中运行的代码找不到能绕过行级安全的登录。随后它会创建 `DATABASE_URL` 指定的应用登录或更新其密码，并授予 `rakazo_app` 角色。如果迁移运行的角色没有 `CREATEROLE`（部分托管 Postgres 如此），请自行创建登录并执行 `GRANT rakazo_app TO <login>`。
+`pnpm db:migrate`（容器内为预构建的 `pnpm --filter @autobots/api db:deploy`，一次性 `migrate` 容器会在 API 启动前运行）以所有者身份应用迁移和任务队列 schema。只有该容器拿到所有者登录，因此 API 或 worker 中运行的代码找不到能绕过行级安全的登录。随后它会创建 `DATABASE_URL` 指定的应用登录或更新其密码，并授予 `rakazo_app` 角色。如果迁移运行的角色没有 `CREATEROLE`（部分托管 Postgres 如此），请自行创建登录并执行 `GRANT rakazo_app TO <login>`。
 
 消息、事件、会话、记忆、工件、密钥、模型和语音凭据、技能、机器人、运行、任务、例程、连接、MCP 服务器、登录状态、计算机、看板和工单、消息身份和发件箱、外部会话、引导消息、用量、草稿项和审批规则都有行级安全。每个已登录请求只能看到自己 Space 的行，加上用户自己的账号级凭据。漏掉 Space 过滤条件的查询不会返回其他 Space 的行。代表某个运行、例程、计算机、技能、会话或云端智能体执行的后台任务使用该行的 Space 和用户身份，因此智能体工具有同样的兜底保护。安全事件只在系统作用域写入和读取。对账器、队列扫描、聊天投递和 webhook 在 `packages/db` 的命名系统作用域（`runAsSystem`）中运行。该作用域还会发送一个从应用登录密码派生的键，`pnpm db:migrate` 会注册它，因此某个 Space 中的 SQL 无法把自己切换到系统作用域。如果 `DATABASE_URL` 中的应用登录没有密码，就没有该键，`pnpm db:migrate` 会警告。任务队列表（`graphile_worker`）只保存任务元数据，不含 Space 内容：graphile-worker 为它们启用行级安全，`pnpm db:migrate` 添加策略，让应用登录可以访问所有行。
 

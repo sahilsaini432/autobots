@@ -1,5 +1,5 @@
 /** @jsxRuntime automatic */
-import type { TransactionalEmail } from "@rakazo/adapter-kit";
+import type { TransactionalEmail } from "@autobots/adapter-kit";
 import { Section, Text } from "react-email";
 import { Button, emailText, FinePrint, message } from "./email.js";
 import { emailCopy, emailCopyAvailable } from "./email-copy/deployment-copy.js";

@@ -1,6 +1,6 @@
-import type { RealtimeFanout } from "@rakazo/adapter-kit";
-import { DATABASE_KEEPALIVE } from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
+import type { RealtimeFanout } from "@autobots/adapter-kit";
+import { DATABASE_KEEPALIVE } from "@autobots/db";
+import { bestEffort } from "@autobots/logging";
 import type { Notification } from "pg";
 import { Client } from "pg";
 

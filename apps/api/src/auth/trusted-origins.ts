@@ -1,4 +1,4 @@
-import { buildTrustedOrigins } from "@rakazo/auth";
+import { buildTrustedOrigins } from "@autobots/auth";
 import type { AppEnv } from "../env.js";
 
 type OriginEnv = Pick<AppEnv, "webOrigin" | "apiUrl" | "authUrl"> & {

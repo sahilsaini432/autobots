@@ -5,11 +5,11 @@ import type { RakazoDesktop } from "../../lib/platform/desktop";
 import { createQueryRoot } from "../../lib/query/query-root.test-support";
 
 const toastError = vi.hoisted(() => vi.fn());
-vi.mock("@rakazo/ui-web", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@rakazo/ui-web")>()),
+vi.mock("@autobots/ui-web", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@autobots/ui-web")>()),
   toast: { error: toastError },
 }));
-vi.mock("@rakazo/i18n/app-icon", () => ({ appIconLabel: (icon: string) => icon }));
+vi.mock("@autobots/i18n/app-icon", () => ({ appIconLabel: (icon: string) => icon }));
 vi.mock("../../lib/query/rpc", () => ({
   rpc: {},
   rpcForSpace: () => ({}),

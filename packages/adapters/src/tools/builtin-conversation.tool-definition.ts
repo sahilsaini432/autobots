@@ -1,4 +1,4 @@
-import type { ConnectorTool } from "@rakazo/adapter-kit";
+import type { ConnectorTool } from "@autobots/adapter-kit";
 import {
   BotSecretName,
   botSecretDestinationSchema,
@@ -10,8 +10,8 @@ import {
   ProductsInputSchema,
   SecretAskPurpose,
   SecretHttpRequest,
-} from "@rakazo/contracts";
-import { botMemoryMaxBytes } from "@rakazo/core/node/bot-memory-limit";
+} from "@autobots/contracts";
+import { botMemoryMaxBytes } from "@autobots/core/node/bot-memory-limit";
 import { z } from "zod";
 import { messageUserMaxLength } from "../runs/lifecycle/user-progress.js";
 import { allowPrivateHttpSecretOrigins } from "../secrets/bot-secrets.js";

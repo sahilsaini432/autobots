@@ -1,5 +1,5 @@
-import { uploadSizeFromEnv } from "@rakazo/core";
-import { resolveEncryptionKey } from "@rakazo/core/node/secrets-guard";
+import { uploadSizeFromEnv } from "@autobots/core";
+import { resolveEncryptionKey } from "@autobots/core/node/secrets-guard";
 import { describe, expect, it } from "vitest";
 import { mcpStdioOptionsFromEnv } from "../../mcp/mcp-connector.js";
 import { resolveDeploymentModel } from "../../models/deployment-model.js";

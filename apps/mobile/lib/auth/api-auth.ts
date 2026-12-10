@@ -1,13 +1,13 @@
-import { t } from "@lingui/core/macro";
-import type { AccountSecurity, AuthCapabilities } from "@rakazo/contracts";
+import type { AccountSecurity, AuthCapabilities } from "@autobots/contracts";
 import {
   accountSecuritySchema,
   authCapabilitiesSchema,
   legacyAccountSecurity,
   legacyAuthCapabilitiesSchema,
   SIGNUP_SURFACE_HEADER,
-} from "@rakazo/contracts";
-import { displayName, signupRequiresEmailVerification, textHash } from "@rakazo/core";
+} from "@autobots/contracts";
+import { displayName, signupRequiresEmailVerification, textHash } from "@autobots/core";
+import { t } from "@lingui/core/macro";
 import { Platform } from "react-native";
 import type { PendingSignOut } from "../api/api";
 import {

@@ -1,9 +1,9 @@
-import type { AgentRunModel } from "@rakazo/adapter-kit";
-import { isModelCredentialRejected } from "@rakazo/adapter-kit";
-import { modelRoleConnectionId } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
-import { appliedModelRole } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+import type { AgentRunModel } from "@autobots/adapter-kit";
+import { isModelCredentialRejected } from "@autobots/adapter-kit";
+import { modelRoleConnectionId } from "@autobots/contracts";
+import type { PrismaClient } from "@autobots/db";
+import { appliedModelRole } from "@autobots/db";
+import { getLogger } from "@autobots/logging";
 import { PINNED_PROVIDER_NOT_CONNECTED } from "../models/model-selection.js";
 import { isTerminalModelSetupError } from "../runs/turn/run-model.js";
 import { restoreTurnCheckpoint } from "../runs/turn/turn-checkpoint.js";

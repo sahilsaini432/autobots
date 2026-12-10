@@ -1,6 +1,5 @@
-import { useLingui } from "@lingui/react/macro";
-import { useNativeLinkConfirm } from "@rakazo/chat-ui/native";
-import type { PageDetail } from "@rakazo/contracts";
+import { useNativeLinkConfirm } from "@autobots/chat-ui/native";
+import type { PageDetail } from "@autobots/contracts";
 import {
   pageAskAnswer,
   pageAskRequest,
@@ -9,8 +8,9 @@ import {
   pageLinkRequest,
   pageReplyText,
   pageStateRequest,
-} from "@rakazo/core";
-import { webTokensForAppearance } from "@rakazo/ui-tokens";
+} from "@autobots/core";
+import { webTokensForAppearance } from "@autobots/ui-tokens";
+import { useLingui } from "@lingui/react/macro";
 import * as Clipboard from "expo-clipboard";
 import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";

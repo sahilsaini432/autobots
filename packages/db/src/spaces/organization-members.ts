@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import type { OrganizationRole } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
+import type { OrganizationRole } from "@autobots/contracts";
+import { ClientError } from "@autobots/core";
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
 import { IsolationError } from "../database/scope.js";

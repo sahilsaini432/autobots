@@ -1,12 +1,12 @@
 import { createHash, randomUUID } from "node:crypto";
+import { ClientError } from "@autobots/core";
+import type { PrismaClient } from "@autobots/db";
+import { runAsSystem } from "@autobots/db";
+import { bestEffort } from "@autobots/logging";
 import { cimd } from "@better-auth/cimd";
 import { fetchClientMetadataResource } from "@better-auth/cimd/node";
 import { mcp } from "@better-auth/mcp";
 import { createResourceServerChallenge } from "@better-auth/oauth-provider";
-import { ClientError } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { runAsSystem } from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
 import type { BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthMiddleware, isAPIError } from "better-auth/api";
 import {

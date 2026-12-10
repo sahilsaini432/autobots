@@ -1,4 +1,4 @@
-import type { RakazoDesktop } from "@rakazo/contracts";
+import type { RakazoDesktop } from "@autobots/contracts";
 import { useEffect, useRef, useState } from "react";
 
 /**

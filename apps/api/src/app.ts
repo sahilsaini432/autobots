@@ -12,7 +12,7 @@ import type {
   SandboxProvider,
   TransactionalEmailProvider,
   WebProvider,
-} from "@rakazo/adapter-kit";
+} from "@autobots/adapter-kit";
 import type {
   ComposioProvider,
   ConnectorRegistry,
@@ -22,7 +22,7 @@ import type {
   RemoteConnectorDependencies,
   RunRuntimeEnv,
   UserDeviceGateway,
-} from "@rakazo/adapters";
+} from "@autobots/adapters";
 import {
   CodexCatalogCache,
   closeServerFoundation,
@@ -62,12 +62,12 @@ import {
   userDeviceInternalAddress,
   verifyModelServesAgents,
   withHostComputerScreen,
-} from "@rakazo/adapters";
-import { createAuth, emailCopyAvailable, isBlockedAuthPath } from "@rakazo/auth";
-import type { ModelCredential } from "@rakazo/contracts";
-import { SERVER_BUILD_HEADER } from "@rakazo/contracts";
-import { encryptionKeyWarning } from "@rakazo/core/node/secrets-guard";
-import type { Pool, PrismaClient } from "@rakazo/db";
+} from "@autobots/adapters";
+import { createAuth, emailCopyAvailable, isBlockedAuthPath } from "@autobots/auth";
+import type { ModelCredential } from "@autobots/contracts";
+import { SERVER_BUILD_HEADER } from "@autobots/contracts";
+import { encryptionKeyWarning } from "@autobots/core/node/secrets-guard";
+import type { Pool, PrismaClient } from "@autobots/db";
 import {
   configureProviderTransactionPool,
   createBoardEvents,
@@ -75,17 +75,17 @@ import {
   createPool,
   parsePositiveInteger,
   runAsSystem,
-} from "@rakazo/db";
-import type { Logger } from "@rakazo/logging";
+} from "@autobots/db";
+import type { Logger } from "@autobots/logging";
 import {
   bestEffort,
   createServiceLogger,
   getLogger,
   installLogger,
   SERVICE_NAMES,
-} from "@rakazo/logging";
-import { requestLogging } from "@rakazo/logging/hono";
-import { MarkdownMemoryStore } from "@rakazo/memory";
+} from "@autobots/logging";
+import { requestLogging } from "@autobots/logging/hono";
+import { MarkdownMemoryStore } from "@autobots/memory";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { finishStalledOrganizationDeletions } from "./account/account-deletion.js";

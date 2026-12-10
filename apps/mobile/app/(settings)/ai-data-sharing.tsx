@@ -1,8 +1,8 @@
+import type { AiRecipient } from "@autobots/contracts";
+import { AI_PRIVACY_URL } from "@autobots/contracts";
+import { writeSaved } from "@autobots/core/query";
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import type { AiRecipient } from "@rakazo/contracts";
-import { AI_PRIVACY_URL } from "@rakazo/contracts";
-import { writeSaved } from "@rakazo/core/query";
 import { useIsFocused } from "expo-router";
 import { useEffect } from "react";
 import { ActivityIndicator, Alert, ScrollView, StyleSheet } from "react-native";

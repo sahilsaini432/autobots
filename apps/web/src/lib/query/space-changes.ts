@@ -1,6 +1,6 @@
-import type { SpaceChangeKind } from "@rakazo/contracts";
-import { CAPABILITY_READ_PATHS } from "@rakazo/contracts";
-import { refreshQueriesAfterSignal } from "@rakazo/core";
+import type { SpaceChangeKind } from "@autobots/contracts";
+import { CAPABILITY_READ_PATHS } from "@autobots/contracts";
+import { refreshQueriesAfterSignal } from "@autobots/core";
 import type { QueryFilters } from "@tanstack/react-query";
 import { queryClient } from "./query";
 import type { RpcClient } from "./rpc";

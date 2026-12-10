@@ -1,3 +1,4 @@
+import { getLogContext, getLogger } from "@autobots/logging";
 import type {
   SpanAttributes,
   SpanLink,
@@ -6,7 +7,6 @@ import type {
 } from "@earendil-works/pi-telemetry";
 import type { Attributes, Context, Link, Span, SpanContext, Tracer } from "@opentelemetry/api";
 import type { SpanExporter } from "@opentelemetry/sdk-trace";
-import { getLogContext, getLogger } from "@rakazo/logging";
 
 // The OTel packages load on demand: this module is only reached through a dynamic import, and
 // bundling inlines it, so static imports here would still load with every server bundle.

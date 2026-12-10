@@ -1,4 +1,4 @@
-import { pageKitPalette } from "@rakazo/ui-tokens";
+import { pageKitPalette } from "@autobots/ui-tokens";
 import type { ReactNode } from "react";
 import { useEffect, useId, useRef, useState } from "react";
 import { hostConfirmsActions, hostMessage } from "./host-messages.js";

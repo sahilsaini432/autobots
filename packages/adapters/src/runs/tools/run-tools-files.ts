@@ -1,8 +1,8 @@
 import path from "node:path";
-import type { ComputerFile } from "@rakazo/adapter-kit";
-import { SandboxFileTooLargeError, SecretStoreUnavailableError } from "@rakazo/adapter-kit";
-import type { MessageBlock } from "@rakazo/contracts";
-import { ATTACHMENT_MAX_BYTES, ProductItemSchema, ProductsInputSchema } from "@rakazo/contracts";
+import type { ComputerFile } from "@autobots/adapter-kit";
+import { SandboxFileTooLargeError, SecretStoreUnavailableError } from "@autobots/adapter-kit";
+import type { MessageBlock } from "@autobots/contracts";
+import { ATTACHMENT_MAX_BYTES, ProductItemSchema, ProductsInputSchema } from "@autobots/contracts";
 import {
   cloudAgentHttpsUrl,
   containsSecret,
@@ -14,10 +14,10 @@ import {
   redactSecrets,
   selectableMessageText,
   stripDirectionalControls,
-} from "@rakazo/core";
-import { messageReplyPreview } from "@rakazo/core/message-quote";
-import type { Artifact, Prisma } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@autobots/core";
+import { messageReplyPreview } from "@autobots/core/message-quote";
+import type { Artifact, Prisma } from "@autobots/db";
+import { getLogger } from "@autobots/logging";
 import { z } from "zod";
 import {
   resolveDuplicateEffectGate,

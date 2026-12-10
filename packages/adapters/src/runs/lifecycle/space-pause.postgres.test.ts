@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import type { BackgroundJob } from "@rakazo/adapter-kit";
-import type { PrismaClient } from "@rakazo/db";
+import type { BackgroundJob } from "@autobots/adapter-kit";
+import type { PrismaClient } from "@autobots/db";
 import {
   appendEvent,
   asSystem,
@@ -8,7 +8,7 @@ import {
   provisionMessagingIdentity,
   runAsSystem,
   setSpacePaused,
-} from "@rakazo/db";
+} from "@autobots/db";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { createRunExecutor } from "../executor/executor.js";
 import { createJobReconciler } from "../wakeups/job-reconciler.js";

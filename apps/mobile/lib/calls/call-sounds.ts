@@ -1,4 +1,4 @@
-import { nextWaitUnit } from "@rakazo/core/call-client";
+import { nextWaitUnit } from "@autobots/core/call-client";
 import type { AudioPlayer } from "expo-audio";
 import * as SecureStore from "expo-secure-store";
 import { activateVoiceAudio, callAudioActive } from "../voice/voice";

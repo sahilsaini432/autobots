@@ -1,5 +1,5 @@
-import type { AgentRunModel } from "@rakazo/adapter-kit";
-import { expectLinearTime } from "@rakazo/contracts/test-timing";
+import type { AgentRunModel } from "@autobots/adapter-kit";
+import { expectLinearTime } from "@autobots/contracts/test-timing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   autoReviewMinConfidence,

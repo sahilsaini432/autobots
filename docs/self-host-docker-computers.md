@@ -90,7 +90,7 @@ rules cannot reach.
 To see the supervisor's current egress decision, run this from the Compose install directory:
 
 ```bash
-docker compose -f docker-compose.images.yml exec supervisor pnpm --filter @rakazo/sandbox-supervisor egress
+docker compose -f docker-compose.images.yml exec supervisor pnpm --filter @autobots/sandbox-supervisor egress
 ```
 
 Use the same Compose files and project options you used to start the stack. The report shows

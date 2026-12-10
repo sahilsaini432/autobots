@@ -1,6 +1,10 @@
+import type { AuthCapabilities } from "@autobots/contracts";
+import {
+  hostMatchesPasskeyRpId,
+  passkeyOfferDismissedKey,
+  shouldOfferPasskey,
+} from "@autobots/core";
 import { t } from "@lingui/core/macro";
-import type { AuthCapabilities } from "@rakazo/contracts";
-import { hostMatchesPasskeyRpId, passkeyOfferDismissedKey, shouldOfferPasskey } from "@rakazo/core";
 import Constants from "expo-constants";
 import * as SecureStore from "expo-secure-store";
 import { Alert, Platform } from "react-native";

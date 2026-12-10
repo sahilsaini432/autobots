@@ -1,7 +1,5 @@
-import { ORPCError, onError, os } from "@orpc/server";
-import { RPCHandler } from "@orpc/server/fetch";
-import { WorkspacePathError } from "@rakazo/adapters";
-import { ClientError } from "@rakazo/core";
+import { WorkspacePathError } from "@autobots/adapters";
+import { ClientError } from "@autobots/core";
 import {
   BotSectionNameConflictError,
   CannotDeleteDefaultSpaceError,
@@ -24,8 +22,10 @@ import {
   SpaceNotFoundError,
   SpaceOwnerCannotLeaveError,
   SpaceOwnerRequiredError,
-} from "@rakazo/db";
-import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
+} from "@autobots/db";
+import { createLogger, createTestSink, installLogger } from "@autobots/logging";
+import { ORPCError, onError, os } from "@orpc/server";
+import { RPCHandler } from "@orpc/server/fetch";
 import { afterEach, describe, expect, it } from "vitest";
 import { ArtifactListCursorError } from "./content/artifacts.js";
 import { PageListCursorError, PageShareConflictError } from "./content/pages.js";

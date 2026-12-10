@@ -1,4 +1,4 @@
-import { modelRoleChoiceKey } from "@rakazo/contracts";
+import { modelRoleChoiceKey } from "@autobots/contracts";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { PrismaClient } from "../database/client.js";
 import { createDb } from "../database/client.js";

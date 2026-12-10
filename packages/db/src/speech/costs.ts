@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import type { VoiceUsage } from "@rakazo/adapter-kit";
-import { ClientError, sanitizeJsonValue } from "@rakazo/core";
+import type { VoiceUsage } from "@autobots/adapter-kit";
+import { ClientError, sanitizeJsonValue } from "@autobots/core";
 import type { PrismaClient } from "../database/client.js";
 import { currentDbContext, runAsSystem } from "../database/row-security.js";
 import { storedText } from "../database/text-sanitization.js";

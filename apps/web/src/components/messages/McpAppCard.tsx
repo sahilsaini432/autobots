@@ -1,10 +1,10 @@
+import { useTimeout } from "@autobots/chat-ui/hooks";
+import { useExternalLinkOpener } from "@autobots/chat-ui/web";
+import type { MessageBlock } from "@autobots/contracts";
+import { MCP_APP_VIEWER_PATH } from "@autobots/contracts/content-security-policy";
+import { createMcpAppHost, mcpAppCardHeight, mcpAppCsp, mcpAppDocument } from "@autobots/core";
+import { cn } from "@autobots/ui-web";
 import { useLingui } from "@lingui/react/macro";
-import { useTimeout } from "@rakazo/chat-ui/hooks";
-import { useExternalLinkOpener } from "@rakazo/chat-ui/web";
-import type { MessageBlock } from "@rakazo/contracts";
-import { MCP_APP_VIEWER_PATH } from "@rakazo/contracts/content-security-policy";
-import { createMcpAppHost, mcpAppCardHeight, mcpAppCsp, mcpAppDocument } from "@rakazo/core";
-import { cn } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { composerDraftKey, offerComposerText } from "../../lib/composer/composer-draft";

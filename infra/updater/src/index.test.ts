@@ -1,8 +1,8 @@
 import { chmod, lstat, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import type { ServerUpdateRun } from "@rakazo/contracts";
-import { deferred } from "@rakazo/core/test-async";
+import type { ServerUpdateRun } from "@autobots/contracts";
+import { deferred } from "@autobots/core/test-async";
 import { afterEach, describe, expect, it } from "vitest";
 import type { UpdaterCommandRunner } from "./index.js";
 import {

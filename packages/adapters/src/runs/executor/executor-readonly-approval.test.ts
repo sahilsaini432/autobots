@@ -5,24 +5,27 @@ import type {
   BrowserProvider,
   ConnectorCall,
   ConnectorTool,
-} from "@rakazo/adapter-kit";
-import { MemoryRevisionConflictError } from "@rakazo/adapter-kit";
+} from "@autobots/adapter-kit";
+import { MemoryRevisionConflictError } from "@autobots/adapter-kit";
 import type {
   ModelRoleSettings,
   ReplyMode,
   ScopedBatchAction,
   SpendingLimit,
-} from "@rakazo/contracts";
+} from "@autobots/contracts";
 import {
   BOT_INSTRUCTIONS_MAX_LENGTH,
   CATALOG_APPROVAL_TOOL,
   connectionToolRuleValue,
-} from "@rakazo/contracts";
-import type { ActionApprovalRule } from "@rakazo/core";
-import { inboundRoutineBlock } from "@rakazo/core";
-import { approvalEffectKey, toolEffectIdempotencyKey } from "@rakazo/core/node/approval-effect-key";
-import type { PrismaClient } from "@rakazo/db";
-import { createPendingSteeringRun, sendUserMessage } from "@rakazo/db";
+} from "@autobots/contracts";
+import type { ActionApprovalRule } from "@autobots/core";
+import { inboundRoutineBlock } from "@autobots/core";
+import {
+  approvalEffectKey,
+  toolEffectIdempotencyKey,
+} from "@autobots/core/node/approval-effect-key";
+import type { PrismaClient } from "@autobots/db";
+import { createPendingSteeringRun, sendUserMessage } from "@autobots/db";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   boundDirectApprovalRequest,

@@ -1,11 +1,9 @@
-import { expo } from "@better-auth/expo";
-import { passkey } from "@better-auth/passkey";
-import type { ProductAnalytics, TransactionalEmailProvider } from "@rakazo/adapter-kit";
+import type { ProductAnalytics, TransactionalEmailProvider } from "@autobots/adapter-kit";
 import {
   EXACT_SIGN_IN_CALLBACK_URL,
   LAST_SIGN_IN_COOKIE,
   SignupAttribution,
-} from "@rakazo/contracts";
+} from "@autobots/contracts";
 import {
   displayName,
   emailAllowed,
@@ -15,8 +13,8 @@ import {
   parseEnvFlag,
   signupAttributionFromHeaders,
   signupPolicyFromEnv,
-} from "@rakazo/core";
-import type { PrismaClient, SecurityEventType } from "@rakazo/db";
+} from "@autobots/core";
+import type { PrismaClient, SecurityEventType } from "@autobots/db";
 import {
   bootstrapUserSpace,
   clearAccountIdentity,
@@ -24,7 +22,9 @@ import {
   recordSecurityEvent,
   runAsSystem,
   SpaceDeletionInProgressError,
-} from "@rakazo/db";
+} from "@autobots/db";
+import { expo } from "@better-auth/expo";
+import { passkey } from "@better-auth/passkey";
 import type { BetterAuthOptions, BetterAuthPlugin } from "better-auth";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";

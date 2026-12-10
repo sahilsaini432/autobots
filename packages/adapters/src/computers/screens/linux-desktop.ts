@@ -15,8 +15,8 @@ import type {
   ScreenSession,
   SnapshotRef,
   TerminalRequest,
-} from "@rakazo/adapter-kit";
-import type { DesktopEnvironment } from "@rakazo/core/node/desktop-runtime";
+} from "@autobots/adapter-kit";
+import type { DesktopEnvironment } from "@autobots/core/node/desktop-runtime";
 import {
   BROWSER_APPLICATIONS,
   BROWSER_STILL_RUNNING_EXIT,
@@ -33,8 +33,8 @@ import {
   screenPorts,
   shellQuote,
   stopAllDesktopBrowsersCommand,
-} from "@rakazo/core/node/desktop-runtime";
-import { getLogger } from "@rakazo/logging";
+} from "@autobots/core/node/desktop-runtime";
+import { getLogger } from "@autobots/logging";
 import {
   BrowserStillRunningError,
   BrowserStoppedReleaseError,

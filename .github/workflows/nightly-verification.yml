@@ -40,7 +40,7 @@ jobs:
       - run: pnpm db:generate
       - name: Install Chromium
         timeout-minutes: 5
-        run: pnpm --filter @rakazo/web exec playwright install chromium
+        run: pnpm --filter @autobots/web exec playwright install chromium
       - name: Wait for Postgres
         run: bash .github/actions/start-postgres/wait.sh
       - name: Measure

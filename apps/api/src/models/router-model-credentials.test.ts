@@ -1,10 +1,10 @@
+import type { PiOAuthConnected, PiOAuthPersist } from "@autobots/adapters";
+import * as adapters from "@autobots/adapters";
+import { ModelSignInError } from "@autobots/adapters";
+import type { Actor } from "@autobots/contracts";
+import { MODEL_KEY_FORMAT_ERROR } from "@autobots/contracts";
+import { accountPreferencesChangesScope } from "@autobots/db";
 import { RPCHandler } from "@orpc/server/fetch";
-import type { PiOAuthConnected, PiOAuthPersist } from "@rakazo/adapters";
-import * as adapters from "@rakazo/adapters";
-import { ModelSignInError } from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { MODEL_KEY_FORMAT_ERROR } from "@rakazo/contracts";
-import { accountPreferencesChangesScope } from "@rakazo/db";
 import { describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import type { RouterHandler } from "../router-test-support.js";

@@ -1,8 +1,8 @@
 import { setTimeout as sleep } from "node:timers/promises";
-import type { JobPublisher, JobQueueOrder, JobWorkerHost } from "@rakazo/adapter-kit";
-import { liveModelCatalogEnabled, unwrapEnvFromKeyManager } from "@rakazo/adapters";
-import { loadRootEnv } from "@rakazo/core/node/load-root-env";
-import { stopOnShutdownSignals } from "@rakazo/core/node/shutdown-signals";
+import type { JobPublisher, JobQueueOrder, JobWorkerHost } from "@autobots/adapter-kit";
+import { liveModelCatalogEnabled, unwrapEnvFromKeyManager } from "@autobots/adapters";
+import { loadRootEnv } from "@autobots/core/node/load-root-env";
+import { stopOnShutdownSignals } from "@autobots/core/node/shutdown-signals";
 import { startWorkerHealth } from "./health.js";
 
 loadRootEnv();
@@ -55,13 +55,13 @@ import {
   userDeviceForwardSecret,
   withHostComputerScreen,
   withRunWorker,
-} from "@rakazo/adapters";
-import { abortableDelay, parseEnvFlag } from "@rakazo/core";
+} from "@autobots/adapters";
+import { abortableDelay, parseEnvFlag } from "@autobots/core";
 import {
   MAX_SANDBOX_COMMAND_TIMEOUT_MS,
   sandboxCommandTimeoutExceedsMax,
-} from "@rakazo/core/node/sandbox-command";
-import { resolveEncryptionKey, resolveSupervisorToken } from "@rakazo/core/node/secrets-guard";
+} from "@autobots/core/node/sandbox-command";
+import { resolveEncryptionKey, resolveSupervisorToken } from "@autobots/core/node/secrets-guard";
 import {
   createBoardEvents,
   createDb,
@@ -69,11 +69,11 @@ import {
   databaseOutage,
   parsePositiveInteger,
   runAsSystem,
-} from "@rakazo/db";
-import { bestEffort, SERVICE_NAMES } from "@rakazo/logging";
-import { createRootLogger } from "@rakazo/logging/axiom";
-import { watchEventLoopStalls } from "@rakazo/logging/event-loop";
-import { MarkdownMemoryStore } from "@rakazo/memory";
+} from "@autobots/db";
+import { bestEffort, SERVICE_NAMES } from "@autobots/logging";
+import { createRootLogger } from "@autobots/logging/axiom";
+import { watchEventLoopStalls } from "@autobots/logging/event-loop";
+import { MarkdownMemoryStore } from "@autobots/memory";
 
 const logger = await createRootLogger(SERVICE_NAMES.worker);
 

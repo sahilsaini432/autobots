@@ -2,8 +2,8 @@ import {
   DecisionProviderError,
   SecretNotFoundError,
   SecretStoreUnavailableError,
-} from "@rakazo/adapter-kit";
-import { ContentDecryptionError } from "@rakazo/db";
+} from "@autobots/adapter-kit";
+import { ContentDecryptionError } from "@autobots/db";
 import { DataRetentionRefusedError } from "../models/endpoints/data-retention.js";
 import {
   ModelConnectionGoneError,

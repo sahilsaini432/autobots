@@ -1,5 +1,5 @@
+import { AI_DISCLOSURE_VERSION, AI_PRIVACY_URL } from "@autobots/contracts";
 import { expect, test } from "@playwright/test";
-import { AI_DISCLOSURE_VERSION, AI_PRIVACY_URL } from "@rakazo/contracts";
 import {
   captureScreenshot,
   chooseOption,

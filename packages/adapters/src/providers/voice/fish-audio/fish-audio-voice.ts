@@ -8,9 +8,9 @@ import type {
   VoiceSynthesizeRequest,
   VoiceTranscribeRequest,
   VoiceVerifyResult,
-} from "@rakazo/adapter-kit";
-import { deadlineSignal, ResponseTooLargeError } from "@rakazo/core";
-import { getLogger } from "@rakazo/logging";
+} from "@autobots/adapter-kit";
+import { deadlineSignal, ResponseTooLargeError } from "@autobots/core";
+import { getLogger } from "@autobots/logging";
 import {
   isSpeechModelId,
   readVoiceAudio,

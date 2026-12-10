@@ -1,6 +1,6 @@
-import type { AutoReviewResult } from "@rakazo/adapter-kit";
-import { DecisionProviderError } from "@rakazo/adapter-kit";
-import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
+import type { AutoReviewResult } from "@autobots/adapter-kit";
+import { DecisionProviderError } from "@autobots/adapter-kit";
+import { createLogger, createTestSink, installLogger } from "@autobots/logging";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DataRetentionRefusedError } from "../models/endpoints/data-retention.js";
 import {

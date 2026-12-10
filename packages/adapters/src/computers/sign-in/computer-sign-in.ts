@@ -1,5 +1,5 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { ClientError, cancelResponseBody, readBoundedJsonResponse } from "@rakazo/core";
+import { ClientError, cancelResponseBody, readBoundedJsonResponse } from "@autobots/core";
 import * as z from "zod";
 import type {
   ComputerSignInDefinition,

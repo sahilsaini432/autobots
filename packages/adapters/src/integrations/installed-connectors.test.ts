@@ -1,8 +1,8 @@
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
+import { MCP_SOURCE_PRESETS } from "@autobots/core";
+import { approvalEffectKey } from "@autobots/core/node/approval-effect-key";
 import { validateToolArguments } from "@earendil-works/pi-ai/utils/validation";
-import { MCP_SOURCE_PRESETS } from "@rakazo/core";
-import { approvalEffectKey } from "@rakazo/core/node/approval-effect-key";
 import { describe, expect, it, vi } from "vitest";
 import {
   approvedCatalogReplay,

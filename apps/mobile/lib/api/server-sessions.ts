@@ -1,4 +1,4 @@
-import { parseServerHeaders } from "@rakazo/contracts";
+import { parseServerHeaders } from "@autobots/contracts";
 import * as SecureStore from "expo-secure-store";
 import { currentSessionGeneration } from "./session";
 

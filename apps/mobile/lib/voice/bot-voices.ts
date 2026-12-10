@@ -1,6 +1,6 @@
-import type { SpeechLocale } from "@rakazo/core";
-import { speechLocaleTag } from "@rakazo/core";
-import { isNoveltyVoice, pickUnusedVoice } from "@rakazo/core/voice-assignment";
+import type { SpeechLocale } from "@autobots/core";
+import { speechLocaleTag } from "@autobots/core";
+import { isNoveltyVoice, pickUnusedVoice } from "@autobots/core/voice-assignment";
 import { File, Paths } from "expo-file-system";
 import { getLocales } from "expo-localization";
 import type * as ExpoSpeech from "expo-speech";

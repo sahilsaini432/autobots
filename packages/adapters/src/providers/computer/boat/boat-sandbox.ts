@@ -2,16 +2,6 @@ import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import type {
-  BoatApi,
-  Sandbox as BoatMachine,
-  Command200Response,
-  CommandResponse,
-  FileUrlResponse,
-  SandboxStateEnum,
-  SandboxTypeEnum,
-  SavedSnapshot,
-} from "@boatdev/sdk";
-import type {
   AdapterContext,
   CommandRequest,
   ComputerFileEntry,
@@ -28,7 +18,7 @@ import type {
   UnreferencedMachine,
   UnreferencedMachineRecords,
   WorkspaceExportLimits,
-} from "@rakazo/adapter-kit";
+} from "@autobots/adapter-kit";
 import {
   SandboxDamagedError,
   SandboxDiskTooLargeError,
@@ -39,11 +29,21 @@ import {
   SandboxUnresponsiveError,
   WorkspaceSaveFailedError,
   WorkspaceTooLargeError,
-} from "@rakazo/adapter-kit";
-import type { ComputerSize } from "@rakazo/contracts";
-import { retry } from "@rakazo/core";
-import { boundedSandboxCommandTimeoutMs } from "@rakazo/core/node/sandbox-command";
-import { getLogger } from "@rakazo/logging";
+} from "@autobots/adapter-kit";
+import type { ComputerSize } from "@autobots/contracts";
+import { retry } from "@autobots/core";
+import { boundedSandboxCommandTimeoutMs } from "@autobots/core/node/sandbox-command";
+import { getLogger } from "@autobots/logging";
+import type {
+  BoatApi,
+  Sandbox as BoatMachine,
+  Command200Response,
+  CommandResponse,
+  FileUrlResponse,
+  SandboxStateEnum,
+  SandboxTypeEnum,
+  SavedSnapshot,
+} from "@boatdev/sdk";
 import {
   installAgentBrowserCommand,
   installPageBrowserCommand,

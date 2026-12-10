@@ -1,20 +1,20 @@
-import { Trans, useLingui } from "@lingui/react/macro";
-import type { Bot } from "@rakazo/contracts";
+import type { Bot } from "@autobots/contracts";
 import {
   BOT_COLOR_LIST,
   BOT_DESCRIPTION_MAX_LENGTH,
   GROK_BOT_EXPORT_PATH,
   RAKAZO_BOT_EXPORT_PATH,
-} from "@rakazo/contracts";
-import type { AgentImportAssistant } from "@rakazo/core";
+} from "@autobots/contracts";
+import type { AgentImportAssistant } from "@autobots/core";
 import {
   AGENT_IMPORT_ASSISTANTS,
   AGENT_IMPORT_PROMPT,
   agentImportSelection,
   GROK_BOT_EXPORT_PROMPT,
   grokBotExportJson,
-} from "@rakazo/core";
-import { Button, CopyTextFallback, Spinner, Textarea, useCopyText } from "@rakazo/ui-web";
+} from "@autobots/core";
+import { Button, CopyTextFallback, Spinner, Textarea, useCopyText } from "@autobots/ui-web";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { ArrowLeft, Check, Copy, MessagesSquare, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useCallback, useId, useMemo, useState } from "react";

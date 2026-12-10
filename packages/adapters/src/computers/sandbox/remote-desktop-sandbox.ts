@@ -13,12 +13,12 @@ import type {
   StreamedPortableFile,
   TerminalRequest,
   WorkspaceExportLimits,
-} from "@rakazo/adapter-kit";
-import { SandboxFileTooLargeError } from "@rakazo/adapter-kit";
-import type { ComputerSize } from "@rakazo/contracts";
-import { retry } from "@rakazo/core";
-import { boundedSandboxCommandTimeoutMs } from "@rakazo/core/node/sandbox-command";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@autobots/adapter-kit";
+import { SandboxFileTooLargeError } from "@autobots/adapter-kit";
+import type { ComputerSize } from "@autobots/contracts";
+import { retry } from "@autobots/core";
+import { boundedSandboxCommandTimeoutMs } from "@autobots/core/node/sandbox-command";
+import { bestEffort, getLogger } from "@autobots/logging";
 import { installPageBrowserCommand, privatePageInput } from "../../browser/page-browser-install.js";
 import { readWorkspaceArchive } from "../../storage/workspace-archive.js";
 import {

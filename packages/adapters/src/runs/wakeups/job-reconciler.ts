@@ -1,10 +1,10 @@
 import { setImmediate } from "node:timers/promises";
-import type { JobPublisher, NotificationProvider } from "@rakazo/adapter-kit";
-import { routineWakeupJob, runContinueJob } from "@rakazo/adapter-kit";
-import { BACKGROUND_HELPER_TRIGGER, stuckWorkStatusMessages } from "@rakazo/core";
-import type { DatabaseOutage, Pool, PrismaClient, ThreadEvents } from "@rakazo/db";
-import { databaseOutage, reconcileComputerRuns, storedMessageBlocks } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+import type { JobPublisher, NotificationProvider } from "@autobots/adapter-kit";
+import { routineWakeupJob, runContinueJob } from "@autobots/adapter-kit";
+import { BACKGROUND_HELPER_TRIGGER, stuckWorkStatusMessages } from "@autobots/core";
+import type { DatabaseOutage, Pool, PrismaClient, ThreadEvents } from "@autobots/db";
+import { databaseOutage, reconcileComputerRuns, storedMessageBlocks } from "@autobots/db";
+import { getLogger } from "@autobots/logging";
 import type { PoolClient } from "pg";
 import { scheduleComputerControlExpiry } from "../../computers/screens/computer-control.js";
 import { returnBotMessageOutcome } from "../../messaging/bot-messages.js";

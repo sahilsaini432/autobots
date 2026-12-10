@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
+
+import { deferred, flush } from "@autobots/core/test-async";
 import { i18n } from "@lingui/core";
-import { deferred, flush } from "@rakazo/core/test-async";
 import { notifyManager } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { act, useEffect } from "react";

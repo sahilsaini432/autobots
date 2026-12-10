@@ -1,7 +1,7 @@
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { runJobKey } from "@rakazo/adapter-kit";
+import { runJobKey } from "@autobots/adapter-kit";
 import {
   ComposioConnector,
   createJobReconciler,
@@ -18,26 +18,26 @@ import {
   returnHelperOutcome,
   startBackgroundHelper,
   toComputerRef,
-} from "@rakazo/adapters";
-import type { createApp } from "@rakazo/api/app";
-import type { MessageBlock, ThreadSnapshot } from "@rakazo/contracts";
+} from "@autobots/adapters";
+import type { createApp } from "@autobots/api/app";
+import type { MessageBlock, ThreadSnapshot } from "@autobots/contracts";
 import {
   ACTIVE_RUN_STATUSES,
   answerableAskMessageIds,
   ONCE_ROUTINE_CRON,
   settleRunSubagents,
   stuckWorkStatusMessages,
-} from "@rakazo/core";
-import { openScreenCapability } from "@rakazo/core/node/screen-capability";
-import { resolveScreenProxySecret } from "@rakazo/core/node/secrets-guard";
-import { deferred } from "@rakazo/core/test-async";
+} from "@autobots/core";
+import { openScreenCapability } from "@autobots/core/node/screen-capability";
+import { resolveScreenProxySecret } from "@autobots/core/node/secrets-guard";
+import { deferred } from "@autobots/core/test-async";
 import {
   appendEvent,
   createThreadEvents,
   createThreadMessage,
   RunHistoryWriteError,
   runAsSystem,
-} from "@rakazo/db";
+} from "@autobots/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { BotIntroHarness } from "../discard-bot-intro.js";
 import { discardBotIntroFromCreate } from "../discard-bot-intro.js";
@@ -151,7 +151,7 @@ describeJourneys("required product journeys", () => {
 
   beforeAll(async () => {
     dataDir = mkdtempSync(path.join(tmpdir(), "rakazo-journey-"));
-    const { createApp } = await import("@rakazo/api/app");
+    const { createApp } = await import("@autobots/api/app");
     const handles = await createApp({
       modelConnectionFetch: createModelConnectionFixtureFetch(listPiCatalog()),
       databaseUrl: process.env.DATABASE_URL!,

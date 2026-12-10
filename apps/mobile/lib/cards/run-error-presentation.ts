@@ -1,5 +1,5 @@
+import type { normalizeRunError, RunErrorRecovery } from "@autobots/core";
 import { t } from "@lingui/core/macro";
-import type { normalizeRunError, RunErrorRecovery } from "@rakazo/core";
 
 /** The label of the one action that fixes the failure; transient failures have none. */
 export function runErrorActionLabel(error: { recovery?: RunErrorRecovery; kind?: string }) {

@@ -1,5 +1,5 @@
+import { connectionToolRuleValue } from "@autobots/contracts";
 import { expect, test } from "@playwright/test";
-import { connectionToolRuleValue } from "@rakazo/contracts";
 import {
   captureScreenshot,
   completeOnboarding,

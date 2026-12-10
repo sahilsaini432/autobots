@@ -1,4 +1,4 @@
-import type { AdapterContext, MemorySnapshot, MemoryStore } from "@rakazo/adapter-kit";
+import type { AdapterContext, MemorySnapshot, MemoryStore } from "@autobots/adapter-kit";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { loadAgentMemoryContext } from "./memory-context.js";
 import { agentMemoryMaxBytes, buildAgentMemoryPrompt } from "./memory-context.prompt.js";

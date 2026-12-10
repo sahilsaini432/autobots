@@ -1,5 +1,4 @@
-import { ORPCError } from "@orpc/server";
-import { organizationInvitationEmail } from "@rakazo/auth";
+import { organizationInvitationEmail } from "@autobots/auth";
 import {
   acceptOrganizationInvitation,
   cancelOrganizationInvitation,
@@ -18,7 +17,8 @@ import {
   revokeOrganizationMember,
   runAsSystem,
   setOrganizationMemberRole,
-} from "@rakazo/db";
+} from "@autobots/db";
+import { ORPCError } from "@orpc/server";
 import { deleteOrganization } from "../account/account-deletion.js";
 import { invitationRecipientKey, sendInvitationEmail } from "../email/invitation-email.js";
 import type { RouterDeps } from "../router.js";

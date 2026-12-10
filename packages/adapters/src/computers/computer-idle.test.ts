@@ -1,8 +1,7 @@
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { FetchError } from "@boatdev/sdk";
-import type { AgentHomeStore, JobPublisher, SandboxProvider } from "@rakazo/adapter-kit";
+import type { AgentHomeStore, JobPublisher, SandboxProvider } from "@autobots/adapter-kit";
 import {
   SandboxDamagedError,
   SandboxDiskTooLargeError,
@@ -12,9 +11,10 @@ import {
   SandboxUnresponsiveError,
   WorkspaceSaveFailedError,
   WorkspaceTooLargeError,
-} from "@rakazo/adapter-kit";
-import type { PrismaClient, ThreadEvents } from "@rakazo/db";
-import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
+} from "@autobots/adapter-kit";
+import type { PrismaClient, ThreadEvents } from "@autobots/db";
+import { createLogger, createTestSink, installLogger } from "@autobots/logging";
+import { FetchError } from "@boatdev/sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   boatError,

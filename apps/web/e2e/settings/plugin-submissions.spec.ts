@@ -1,5 +1,5 @@
+import type { PluginSubmission } from "@autobots/contracts";
 import { expect, test } from "@playwright/test";
-import type { PluginSubmission } from "@rakazo/contracts";
 import { captureScreenshot, completeOnboarding, makeAdmin, signup } from "../helpers/helpers";
 
 test.afterEach(async ({ page }) => {

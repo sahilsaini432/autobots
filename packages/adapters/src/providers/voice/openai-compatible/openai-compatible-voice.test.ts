@@ -1,4 +1,4 @@
-import { ConnectionSetupError } from "@rakazo/contracts";
+import { ConnectionSetupError } from "@autobots/contracts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PRIVATE_MODEL_ENDPOINT_MESSAGE } from "../../../models/endpoints/openai-compatible-url.js";
 import {

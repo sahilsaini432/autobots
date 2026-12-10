@@ -1,4 +1,4 @@
-import { MCP_OAUTH_REDIRECT_MISMATCH } from "@rakazo/contracts";
+import { MCP_OAUTH_REDIRECT_MISMATCH } from "@autobots/contracts";
 import { isAbortError, isTimeoutError } from "./async.js";
 
 /** Only reviewed, public documentation links belong here; never use URLs from an error body. */

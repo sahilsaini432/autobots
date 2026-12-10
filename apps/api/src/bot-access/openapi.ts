@@ -1,5 +1,9 @@
-import { API_KEY_RATE_LIMIT } from "@rakazo/auth";
-import { CreateTaskInputSchema, PublicTaskSchema, TaskMessageInputSchema } from "@rakazo/contracts";
+import { API_KEY_RATE_LIMIT } from "@autobots/auth";
+import {
+  CreateTaskInputSchema,
+  PublicTaskSchema,
+  TaskMessageInputSchema,
+} from "@autobots/contracts";
 import * as z from "zod";
 import { ChatCompletionRequestSchema } from "./openai-compat.js";
 

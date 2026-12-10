@@ -1,6 +1,6 @@
+import type { PluginRepoFetcher } from "@autobots/adapters";
+import type { Actor } from "@autobots/contracts";
 import { createRouterClient } from "@orpc/server";
-import type { PluginRepoFetcher } from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
 import { describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";

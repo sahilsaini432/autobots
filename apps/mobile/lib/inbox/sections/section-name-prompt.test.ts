@@ -1,4 +1,4 @@
-import { BOT_SECTION_NAME_MAX_LENGTH } from "@rakazo/contracts";
+import { BOT_SECTION_NAME_MAX_LENGTH } from "@autobots/contracts";
 import { Alert } from "react-native";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { promptSectionName } from "./section-name-prompt";

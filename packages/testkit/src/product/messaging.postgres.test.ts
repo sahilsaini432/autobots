@@ -8,14 +8,14 @@ import {
   MessagingDelivery,
   ScriptedAgentRuntime,
   SendBlueEmulator,
-} from "@rakazo/adapters";
-import type { PrismaClient } from "@rakazo/db";
+} from "@autobots/adapters";
+import type { PrismaClient } from "@autobots/db";
 import {
   createThreadEvents,
   createThreadMessage,
   formatMessagingLinkCode,
   issueMessagingLinkCode,
-} from "@rakazo/db";
+} from "@autobots/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { asSystem } from "../system-db.js";
 
@@ -104,7 +104,7 @@ describeMessaging("messaging surface journeys", () => {
 
   beforeAll(async () => {
     dataDir = mkdtempSync(path.join(tmpdir(), "rakazo-messaging-"));
-    const { createApp } = await import("@rakazo/api/app");
+    const { createApp } = await import("@autobots/api/app");
     const handles = await createApp({
       databaseUrl: process.env.DATABASE_URL!,
       dataDir,

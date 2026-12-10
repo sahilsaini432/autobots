@@ -1,4 +1,4 @@
-import { deferred } from "@rakazo/core/test-async";
+import { deferred } from "@autobots/core/test-async";
 import { describe, expect, it, vi } from "vitest";
 import type { CuaToolClient, CuaToolResult } from "./cua-host-screen.js";
 import { createCuaHostScreen } from "./cua-host-screen.js";

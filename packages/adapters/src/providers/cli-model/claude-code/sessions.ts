@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, symlinkSync } from "node:fs";
 import { readdir, readFile, rm, stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { bestEffort } from "@rakazo/logging";
+import { bestEffort } from "@autobots/logging";
 import { privateFolder } from "../../../cli-models/cli-process.js";
 
 /**

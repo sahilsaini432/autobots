@@ -158,6 +158,6 @@ From a checkout of the repository, run:
 
 ```sh
 pnpm install
-pnpm --filter @rakazo/cli build
+pnpm --filter @autobots/cli build
 alias rakazo="node $PWD/apps/cli/dist/rakazo.js"
 ```

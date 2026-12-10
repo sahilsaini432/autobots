@@ -11,7 +11,7 @@ import type {
   SandboxProvider,
   SecretStore,
   TransactionalEmailProvider,
-} from "@rakazo/adapter-kit";
+} from "@autobots/adapter-kit";
 import type {
   CloudAgentConnection,
   CodexLiveCatalog,
@@ -42,11 +42,11 @@ import type {
   UserDeviceGateway,
   verifyModelServesAgents,
   WorkActivities,
-} from "@rakazo/adapters";
-import { computerProviderRegistry, computerSignInClient } from "@rakazo/adapters";
-import type { Auth } from "@rakazo/auth";
-import type { LabFeature, ModelCredential, NavLink } from "@rakazo/contracts";
-import type { BoardEvents, PrismaClient, ThreadEvents } from "@rakazo/db";
+} from "@autobots/adapters";
+import { computerProviderRegistry, computerSignInClient } from "@autobots/adapters";
+import type { Auth } from "@autobots/auth";
+import type { LabFeature, ModelCredential, NavLink } from "@autobots/contracts";
+import type { BoardEvents, PrismaClient, ThreadEvents } from "@autobots/db";
 import { apiKeysRoutes } from "./bot-access/api-key-routes.js";
 import type { VoiceDeps } from "./calls/voice.js";
 import type { AppEnv } from "./env.js";

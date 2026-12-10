@@ -1,8 +1,8 @@
-import type { ArtifactStore } from "@rakazo/adapter-kit";
-import type { Actor } from "@rakazo/contracts";
-import { MCP_APP_MIME_TYPE } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
-import { asSystem, createDb, IsolationError, runAsTenant } from "@rakazo/db";
+import type { ArtifactStore } from "@autobots/adapter-kit";
+import type { Actor } from "@autobots/contracts";
+import { MCP_APP_MIME_TYPE } from "@autobots/contracts";
+import type { PrismaClient } from "@autobots/db";
+import { asSystem, createDb, IsolationError, runAsTenant } from "@autobots/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createOwnedArtifact, listSpaceArtifacts } from "./artifacts.js";
 

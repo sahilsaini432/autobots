@@ -1,18 +1,18 @@
-import { createRouterClient } from "@orpc/server";
-import { RPCHandler } from "@orpc/server/fetch";
-import type { BackgroundJob } from "@rakazo/adapter-kit";
+import type { BackgroundJob } from "@autobots/adapter-kit";
 import {
   ConnectorAuthUnavailableError,
   connectionCleanupJob,
   connectionCleanupJobKey,
-} from "@rakazo/adapter-kit";
-import { providerScopeKey } from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { CONNECTOR_AUTH_UNAVAILABLE } from "@rakazo/contracts";
-import { deferred } from "@rakazo/core/test-async";
-import type { PrismaClient } from "@rakazo/db";
-import { connectionIn, IsolationError, runProviderTransaction } from "@rakazo/db";
-import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
+} from "@autobots/adapter-kit";
+import { providerScopeKey } from "@autobots/adapters";
+import type { Actor } from "@autobots/contracts";
+import { CONNECTOR_AUTH_UNAVAILABLE } from "@autobots/contracts";
+import { deferred } from "@autobots/core/test-async";
+import type { PrismaClient } from "@autobots/db";
+import { connectionIn, IsolationError, runProviderTransaction } from "@autobots/db";
+import { createLogger, createTestSink, installLogger } from "@autobots/logging";
+import { createRouterClient } from "@orpc/server";
+import { RPCHandler } from "@orpc/server/fetch";
 import { describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { appHandler, createRouter, handle } from "../router-test-support.js";

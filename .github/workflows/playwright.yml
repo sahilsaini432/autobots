@@ -66,7 +66,7 @@ jobs:
         timeout-minutes: 5
         # Skip --with-deps: GitHub ubuntu-latest already has Chromium's OS libraries,
         # and apt-get against azure.archive.ubuntu.com can stall until the job timeout.
-        run: pnpm --filter @rakazo/web exec playwright install chromium
+        run: pnpm --filter @autobots/web exec playwright install chromium
       # Chinese, Japanese, and Korean pages render as boxes in screenshots without these fonts. The
       # .deb is cached so a hit needs no network; no assertion depends on the glyphs, so a failed
       # download only warns instead of failing the shard.
@@ -164,7 +164,7 @@ jobs:
           playwright: "true"
       - name: Install Chromium
         timeout-minutes: 5
-        run: pnpm --filter @rakazo/web exec playwright install chromium
+        run: pnpm --filter @autobots/web exec playwright install chromium
       - name: Install agent-browser
         if: matrix.agent_browser
         timeout-minutes: 2

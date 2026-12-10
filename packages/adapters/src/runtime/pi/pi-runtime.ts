@@ -1,3 +1,20 @@
+import type {
+  AdapterContext,
+  AgentRunRequest,
+  AgentRuntime,
+  AgentRuntimeEvent,
+  AgentSteeringMessage,
+  AgentUsage,
+  ModelCallObserver,
+} from "@autobots/adapter-kit";
+import { ModelAccountError, ModelOutputError, TransientModelError } from "@autobots/adapter-kit";
+import {
+  MISSING_TOOL_FINAL_RESPONSE_ERROR,
+  MODEL_IMAGE_INPUT_ERROR,
+  MODEL_OUTPUT_CUT_ERROR,
+  modelFallbackFailure,
+} from "@autobots/core";
+import { getLogger } from "@autobots/logging";
 import type { AgentToolResult } from "@earendil-works/pi-agent-core";
 import { Agent } from "@earendil-works/pi-agent-core";
 import type {
@@ -9,23 +26,6 @@ import type {
   Model,
 } from "@earendil-works/pi-ai";
 import { validateToolArguments } from "@earendil-works/pi-ai";
-import type {
-  AdapterContext,
-  AgentRunRequest,
-  AgentRuntime,
-  AgentRuntimeEvent,
-  AgentSteeringMessage,
-  AgentUsage,
-  ModelCallObserver,
-} from "@rakazo/adapter-kit";
-import { ModelAccountError, ModelOutputError, TransientModelError } from "@rakazo/adapter-kit";
-import {
-  MISSING_TOOL_FINAL_RESPONSE_ERROR,
-  MODEL_IMAGE_INPUT_ERROR,
-  MODEL_OUTPUT_CUT_ERROR,
-  modelFallbackFailure,
-} from "@rakazo/core";
-import { getLogger } from "@rakazo/logging";
 import {
   isTerminatingReplyResult,
   terminatingReplyText,
@@ -139,7 +139,7 @@ const MAX_SILENT_TOOL_CONTINUATIONS = 3;
 // Shown as a failed-run error, not an assistant message. Asking the user to
 // continue stores that sentence as the reply, and the next "continue" runs
 // tools and misses a final answer again.
-export { MISSING_TOOL_FINAL_RESPONSE_ERROR } from "@rakazo/core";
+export { MISSING_TOOL_FINAL_RESPONSE_ERROR } from "@autobots/core";
 
 export interface PiAgentRuntimeOptions {
   /** Directory where Pi JSONL sessions are written. Omit to disable recording. */

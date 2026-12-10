@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
+import type { MessagingOutbound } from "@autobots/adapter-kit";
+import { deadlineSignal, withAbort } from "@autobots/core";
+import { getLogger } from "@autobots/logging";
 import { TelegramAdapter, TelegramFormatConverter } from "@chat-adapter/telegram";
-import type { MessagingOutbound } from "@rakazo/adapter-kit";
-import { deadlineSignal, withAbort } from "@rakazo/core";
-import { getLogger } from "@rakazo/logging";
 import type { AdapterPostableMessage, CardElement, Root } from "chat";
 import {
   convertEmojiPlaceholders,

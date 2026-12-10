@@ -1,4 +1,3 @@
-import { t } from "@lingui/core/macro";
 import {
   ANDROID_APK_URL,
   ANDROID_APP_STORE_URL,
@@ -6,8 +5,9 @@ import {
   CLIENT_BUILD_HEADER,
   formatClientBuild,
   IOS_APP_STORE_URL,
-} from "@rakazo/contracts";
-import { bestEffort } from "@rakazo/logging/best-effort";
+} from "@autobots/contracts";
+import { bestEffort } from "@autobots/logging/best-effort";
+import { t } from "@lingui/core/macro";
 import { requireOptionalNativeModule } from "expo-modules-core";
 import * as Updates from "expo-updates";
 import type { AppStateStatus } from "react-native";

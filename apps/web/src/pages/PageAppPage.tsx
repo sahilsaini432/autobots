@@ -1,10 +1,10 @@
-import { Trans, useLingui } from "@lingui/react/macro";
 import {
   PAGE_WEB_APP_SPACE_PARAM,
   pageWebAppIconUrl,
   pageWebAppManifestUrl,
-} from "@rakazo/contracts";
-import { Button, SectionHeading } from "@rakazo/ui-web";
+} from "@autobots/contracts";
+import { Button, SectionHeading } from "@autobots/ui-web";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";

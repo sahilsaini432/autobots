@@ -1,9 +1,9 @@
 import path from "node:path";
-import type { AgentToolExecutionResult, ProcessEvent } from "@rakazo/adapter-kit";
-import type { ApprovalMode } from "@rakazo/core";
-import { redactSecrets } from "@rakazo/core";
-import { sandboxCommandTimeoutMs } from "@rakazo/core/node/sandbox-command";
-import { bestEffort, getLogger } from "@rakazo/logging";
+import type { AgentToolExecutionResult, ProcessEvent } from "@autobots/adapter-kit";
+import type { ApprovalMode } from "@autobots/core";
+import { redactSecrets } from "@autobots/core";
+import { sandboxCommandTimeoutMs } from "@autobots/core/node/sandbox-command";
+import { bestEffort, getLogger } from "@autobots/logging";
 import { z } from "zod";
 import type { HostComputerEnvironment } from "../../computers/host/host-computer-protocol.js";
 import { nativeShellCommandArgv } from "../../computers/host/native-shell.js";

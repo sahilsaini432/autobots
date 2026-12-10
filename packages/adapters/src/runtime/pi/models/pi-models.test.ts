@@ -2,10 +2,10 @@ import {
   ConnectionSetupError,
   DEFAULT_MODEL_CONTEXT_WINDOW,
   MODEL_KEY_FORMAT_ERROR,
-} from "@rakazo/contracts";
-import { expectLinearTime } from "@rakazo/contracts/test-timing";
-import { modelSettingsRequest } from "@rakazo/core";
-import { deferred } from "@rakazo/core/test-async";
+} from "@autobots/contracts";
+import { expectLinearTime } from "@autobots/contracts/test-timing";
+import { modelSettingsRequest } from "@autobots/core";
+import { deferred } from "@autobots/core/test-async";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { COMPATIBLE_ENDPOINT_PRESETS } from "../../../models/endpoints/openai-compatible-url.js";
 import type { SpaceCatalogAuth } from "../../../models/model-selection.js";

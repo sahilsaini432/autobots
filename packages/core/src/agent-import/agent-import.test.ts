@@ -1,12 +1,12 @@
-import type { AgentImportFile } from "@rakazo/contracts";
+import type { AgentImportFile } from "@autobots/contracts";
 import {
   AGENT_IMPORT_MAX_FILES,
   BOT_INSTRUCTIONS_MAX_LENGTH,
   RAKAZO_BOT_EXPORT_PATH,
   RAKAZO_EXPORT_MAX_BYTES,
   ROUTINE_NAME_MAX_LENGTH,
-} from "@rakazo/contracts";
-import { expectLinearTime } from "@rakazo/contracts/test-timing";
+} from "@autobots/contracts";
+import { expectLinearTime } from "@autobots/contracts/test-timing";
 import { strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { parseSkillMd } from "../skills/agent-skill.js";

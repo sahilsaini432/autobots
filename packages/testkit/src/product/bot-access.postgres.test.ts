@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type { createApp } from "@rakazo/api/app";
+import type { createApp } from "@autobots/api/app";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { discardBotIntroRun } from "../discard-bot-intro.js";
 import { sessionCookieHeader } from "../index.js";
@@ -90,7 +90,7 @@ describe.skipIf(!databaseUrl)("bot access with an API key, through the composed 
 
   beforeAll(async () => {
     dataDir = await mkdtemp(path.join(tmpdir(), "rakazo-bot-access-"));
-    const { createApp } = await import("@rakazo/api/app");
+    const { createApp } = await import("@autobots/api/app");
     handles = await createApp({
       databaseUrl: databaseUrl!,
       dataDir,

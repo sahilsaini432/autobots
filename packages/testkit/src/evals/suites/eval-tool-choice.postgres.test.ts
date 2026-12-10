@@ -47,8 +47,8 @@ describe.skipIf(!databaseAvailable)("tool-choice eval through the product", () =
       const model = await startModelEmulator({ apiKey: fixtureKey, steps: steps() });
       const dataDir = await mkdtemp(path.join(tmpdir(), "rakazo-tool-choice-eval-"));
       try {
-        const { createApp } = await import("@rakazo/api/app");
-        const { PiAgentRuntime } = await import("@rakazo/adapters");
+        const { createApp } = await import("@autobots/api/app");
+        const { PiAgentRuntime } = await import("@autobots/adapters");
         const result = await runTrial(scenario, 1, {
           connection: {
             provider: model.model.provider,

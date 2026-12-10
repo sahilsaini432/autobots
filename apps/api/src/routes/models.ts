@@ -1,10 +1,9 @@
-import { ORPCError } from "@orpc/server";
 import {
   isSignInRetryRequest,
   isTransientModelError,
   SecretStoreUnavailableError,
-} from "@rakazo/adapter-kit";
-import type { CatalogReads, PiOAuthPersist } from "@rakazo/adapters";
+} from "@autobots/adapter-kit";
+import type { CatalogReads, PiOAuthPersist } from "@autobots/adapters";
 import {
   assertModelProviderAllowed,
   compatibleEndpointPreset,
@@ -24,17 +23,17 @@ import {
   storedOpenAiCompatibleProbeKey,
   subscriptionSignInChoice,
   UNAVAILABLE_MODEL_FOR_AUTH_MESSAGE,
-} from "@rakazo/adapters";
-import type { Actor, ModelCredential, ThinkingLevel } from "@rakazo/contracts";
+} from "@autobots/adapters";
+import type { Actor, ModelCredential, ThinkingLevel } from "@autobots/contracts";
 import {
   backupChoiceKey,
   ConnectionSetupError,
   canonicalPiProviderId,
   OPENAI_COMPATIBLE_PROVIDER_ID,
   usableModelId,
-} from "@rakazo/contracts";
-import { ClientError, clampCatalogThinkingLevel } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+} from "@autobots/contracts";
+import { ClientError, clampCatalogThinkingLevel } from "@autobots/core";
+import type { PrismaClient } from "@autobots/db";
 import {
   accountPreferencesChangesScope,
   appliedModelRole,
@@ -51,9 +50,10 @@ import {
   updateModelRole,
   withTransactionRetry,
   writeModelRole,
-} from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
-import { markExpectedFailure } from "@rakazo/logging/hono";
+} from "@autobots/db";
+import { bestEffort, getLogger } from "@autobots/logging";
+import { markExpectedFailure } from "@autobots/logging/hono";
+import { ORPCError } from "@orpc/server";
 import {
   assertCompatibleDefaultChange,
   disconnectedModelChoices,

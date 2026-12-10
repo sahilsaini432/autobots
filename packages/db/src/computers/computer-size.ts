@@ -1,5 +1,5 @@
-import type { ComputerSize } from "@rakazo/contracts";
-import { ComputerSizeSchema } from "@rakazo/contracts";
+import type { ComputerSize } from "@autobots/contracts";
+import { ComputerSizeSchema } from "@autobots/contracts";
 import type { PrismaClient } from "../database/client.js";
 
 /**

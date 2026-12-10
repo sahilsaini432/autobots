@@ -1,14 +1,14 @@
-import type { MediaGenerationProvider, SecretStore } from "@rakazo/adapter-kit";
-import type { MediaModelRole, ModelRoleSettings } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
+import type { MediaGenerationProvider, SecretStore } from "@autobots/adapter-kit";
+import type { MediaModelRole, ModelRoleSettings } from "@autobots/contracts";
+import type { PrismaClient } from "@autobots/db";
 import {
   appliedModelRole,
   JsonColumnMismatchError,
   newestModelCredentialOrder,
   readJsonColumn,
   reportJsonColumnOnce,
-} from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+} from "@autobots/db";
+import { getLogger } from "@autobots/logging";
 import { z } from "zod";
 import {
   modelProviderAllowed,

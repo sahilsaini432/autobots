@@ -1,8 +1,6 @@
-import { ph } from "@lingui/core/macro";
-import { useLingui } from "@lingui/react/macro";
-import { useListSearch } from "@rakazo/chat-ui/hooks";
-import { useCompatibleModelDiscovery } from "@rakazo/chat-ui/model-discovery";
-import type { ModelApiProtocol, ModelHeaderRow, ThinkingLevel } from "@rakazo/contracts";
+import { useListSearch } from "@autobots/chat-ui/hooks";
+import { useCompatibleModelDiscovery } from "@autobots/chat-ui/model-discovery";
+import type { ModelApiProtocol, ModelHeaderRow, ThinkingLevel } from "@autobots/contracts";
 import {
   compatibleEndpointPresets,
   matchCompatibleEndpointPreset,
@@ -12,7 +10,7 @@ import {
   OPENAI_COMPATIBLE_PROVIDER_ID,
   providerDisplayName,
   savedCompatibleEndpointMatches,
-} from "@rakazo/contracts";
+} from "@autobots/contracts";
 import {
   compatibleConnectionReady,
   compatibleModelRows,
@@ -25,8 +23,10 @@ import {
   sameCompatibleModelEndpoint,
   sanitizeModelConnectionError,
   savedCompatibleModelIds,
-} from "@rakazo/core";
-import { localizeModelEntry } from "@rakazo/i18n/model-provider";
+} from "@autobots/core";
+import { localizeModelEntry } from "@autobots/i18n/model-provider";
+import { ph } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react/macro";
 import { useFocusEffect, useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {

@@ -1,8 +1,8 @@
-import { SecretStoreUnavailableError } from "@rakazo/adapter-kit";
-import * as adapters from "@rakazo/adapters";
-import { listPiCatalog, serializeModelSecret } from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { getLogger } from "@rakazo/logging";
+import { SecretStoreUnavailableError } from "@autobots/adapter-kit";
+import * as adapters from "@autobots/adapters";
+import { listPiCatalog, serializeModelSecret } from "@autobots/adapters";
+import type { Actor } from "@autobots/contracts";
+import { getLogger } from "@autobots/logging";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {

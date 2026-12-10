@@ -1,7 +1,7 @@
+import type { Actor } from "@autobots/contracts";
+import { IDENTITY_CONFIRMATION_REQUIRED } from "@autobots/contracts";
+import type { PrismaClient } from "@autobots/db";
 import { createRouterClient } from "@orpc/server";
-import type { Actor } from "@rakazo/contracts";
-import { IDENTITY_CONFIRMATION_REQUIRED } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
 import { describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router-test-support.js";

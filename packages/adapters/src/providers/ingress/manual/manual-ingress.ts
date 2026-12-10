@@ -1,4 +1,4 @@
-import type { IngressProvider, IngressStatus } from "@rakazo/adapter-kit";
+import type { IngressProvider, IngressStatus } from "@autobots/adapter-kit";
 
 /** The operator runs the tunnel or port forward; this only knows the address they gave it. */
 export class ManualIngressProvider implements IngressProvider {

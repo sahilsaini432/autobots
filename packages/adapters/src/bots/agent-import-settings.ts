@@ -7,14 +7,14 @@ import type {
   CreateRoutineInput,
   McpServerConfigInput,
   RakazoBotImport,
-} from "@rakazo/contracts";
+} from "@autobots/contracts";
 import {
   AGENT_IMPORT_MAX_FILE_LENGTH,
   isValidTimeZone,
   McpServerConfigInput as McpServerConfigSchema,
   RAKAZO_BOT_EXPORT_PATH,
-} from "@rakazo/contracts";
-import type { GrokBot, RoutineTriggersAvailable } from "@rakazo/core";
+} from "@autobots/contracts";
+import type { GrokBot, RoutineTriggersAvailable } from "@autobots/core";
 import {
   AGENT_IMPORT_PROVIDER_KEYS,
   grokRoutineTrigger,
@@ -30,7 +30,7 @@ import {
   readAgentImportConfig,
   readGrokBotExportJson,
   readRakazoBotImportJson,
-} from "@rakazo/core";
+} from "@autobots/core";
 import { isCatalogProviderBaseUrl, listPiCatalog } from "../runtime/pi/models/pi-models.js";
 
 /**

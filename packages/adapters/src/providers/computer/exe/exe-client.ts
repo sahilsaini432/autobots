@@ -1,8 +1,8 @@
 import { randomBytes } from "node:crypto";
+import { deadlineSignal } from "@autobots/core";
+import { bestEffort } from "@autobots/logging";
 import type * as ExeSdk from "@exedev/sdk";
 import type { ExedevClient as Sdk, VM } from "@exedev/sdk";
-import { deadlineSignal } from "@rakazo/core";
-import { bestEffort } from "@rakazo/logging";
 
 /** Lifetime of the API tokens Autobots signs with an SSH key; a fresh one is signed before it ends. */
 const SIGNED_TOKEN_MS = 60 * 60_000;

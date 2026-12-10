@@ -2,17 +2,16 @@ import { randomBytes } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { createRouterClient } from "@orpc/server";
 import type {
   ArtifactStore,
   ComputerRef,
   JobPublisher,
   SandboxProvider,
-} from "@rakazo/adapter-kit";
-import { ObjectAgentHomeStore, PrismaAgentHomeRecords } from "@rakazo/adapters";
-import type { Actor } from "@rakazo/contracts";
-import { deferred } from "@rakazo/core/test-async";
-import type { PrismaClient, SpaceKeyRecord, SpaceKeyStore } from "@rakazo/db";
+} from "@autobots/adapter-kit";
+import { ObjectAgentHomeStore, PrismaAgentHomeRecords } from "@autobots/adapters";
+import type { Actor } from "@autobots/contracts";
+import { deferred } from "@autobots/core/test-async";
+import type { PrismaClient, SpaceKeyRecord, SpaceKeyStore } from "@autobots/db";
 import {
   asSystem,
   bootstrapUserSpace,
@@ -25,7 +24,8 @@ import {
   LocalKeyProvider,
   requireMembership,
   runAsSystem,
-} from "@rakazo/db";
+} from "@autobots/db";
+import { createRouterClient } from "@orpc/server";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryObjectStorage } from "../../../../packages/adapters/src/storage/object-storage.test-support.js";
 import {

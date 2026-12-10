@@ -34,7 +34,7 @@ your own branded build, use your own Expo and store accounts.
    build (or in a local untracked `.env`), because `expo-constants` evaluates
    `app.config.ts` again during the native build phase.
 5. Before a native iOS or Android build, run
-   `pnpm --filter @rakazo/mobile exec expo install --check`. Attachment pickers
+   `pnpm --filter @autobots/mobile exec expo install --check`. Attachment pickers
    and other Expo native modules must match the SDK. Use
    `pnpm exec expo install --fix` from `apps/mobile` if that check fails.
 

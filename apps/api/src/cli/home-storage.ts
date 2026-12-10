@@ -5,9 +5,9 @@ import {
   homeStorageMode,
   ObjectAgentHomeStore,
   unwrapEnvFromKeyManager,
-} from "@rakazo/adapters";
-import { loadRootEnv } from "@rakazo/core/node/load-root-env";
-import { createDb, runAsSystem } from "@rakazo/db";
+} from "@autobots/adapters";
+import { loadRootEnv } from "@autobots/core/node/load-root-env";
+import { createDb, runAsSystem } from "@autobots/db";
 
 loadRootEnv();
 await unwrapEnvFromKeyManager();

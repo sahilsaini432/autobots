@@ -1,5 +1,5 @@
-import type { DeviceActionId, DeviceActionResult } from "@rakazo/contracts";
-import { APP_USAGE_TODAY } from "@rakazo/contracts";
+import type { DeviceActionId, DeviceActionResult } from "@autobots/contracts";
+import { APP_USAGE_TODAY } from "@autobots/contracts";
 
 export const PHONE_UNAVAILABLE = {
   error: "That phone is not paired, or the user turned this off on it. Tell the user.",

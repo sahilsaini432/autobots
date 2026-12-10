@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
-import type { Boxd, Machine } from "@boxd-sh/sdk";
 import type {
   AdapterContext,
   CommandRequest,
@@ -13,15 +12,16 @@ import type {
   UnreferencedMachine,
   UnreferencedMachineRecords,
   WorkspaceExportLimits,
-} from "@rakazo/adapter-kit";
+} from "@autobots/adapter-kit";
 import {
   SandboxFileTooLargeError,
   SandboxRateLimitError,
   SandboxUnavailableError,
   WorkspaceTooLargeError,
-} from "@rakazo/adapter-kit";
-import { withAbort } from "@rakazo/core";
-import { boundedSandboxCommandTimeoutMs } from "@rakazo/core/node/sandbox-command";
+} from "@autobots/adapter-kit";
+import { withAbort } from "@autobots/core";
+import { boundedSandboxCommandTimeoutMs } from "@autobots/core/node/sandbox-command";
+import type { Boxd, Machine } from "@boxd-sh/sdk";
 import {
   BASE_SNAPSHOT_BUILD_TIMEOUT_MS,
   BaseSnapshotCache,

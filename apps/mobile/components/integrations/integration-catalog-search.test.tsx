@@ -2,8 +2,8 @@
 import {
   CATALOG_SEARCH_QUERY_MAX_LENGTH,
   CATALOG_SEARCH_QUERY_MIN_LENGTH,
-} from "@rakazo/contracts";
-import { deferred, flush } from "@rakazo/core/test-async";
+} from "@autobots/contracts";
+import { deferred, flush } from "@autobots/core/test-async";
 import type { ReactNode } from "react";
 import { act, createElement } from "react";
 import type { Root } from "react-dom/client";

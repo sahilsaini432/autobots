@@ -1,5 +1,5 @@
-import type { AgentRunRequest, AutoReviewRequest } from "@rakazo/adapter-kit";
-import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
+import type { AgentRunRequest, AutoReviewRequest } from "@autobots/adapter-kit";
+import { createLogger, createTestSink, installLogger } from "@autobots/logging";
 import { afterEach, expect, it, vi } from "vitest";
 import type { AutoReviewCandidate } from "../../approvals/auto-review-backups.js";
 import { reviewWithBackups } from "../../approvals/auto-review-backups.js";

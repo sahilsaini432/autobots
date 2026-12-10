@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
-import type { AgentRunModel, AgentRuntime, SecretStore } from "@rakazo/adapter-kit";
-import { redactSecrets, savedThinkingLevel } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { findModelCredential, findModelCredentialById, recordUsage } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+import type { AgentRunModel, AgentRuntime, SecretStore } from "@autobots/adapter-kit";
+import { redactSecrets, savedThinkingLevel } from "@autobots/core";
+import type { PrismaClient } from "@autobots/db";
+import { findModelCredential, findModelCredentialById, recordUsage } from "@autobots/db";
+import { getLogger } from "@autobots/logging";
 import {
   loadAdminDeploymentModelKey,
   matchingAdminDeploymentModel,

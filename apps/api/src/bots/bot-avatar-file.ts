@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
-import { BOT_AVATAR_FILE_PATH, botAvatarFileUrl, isBotAvatarValue } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
-import { runAsTenant } from "@rakazo/db";
+import { BOT_AVATAR_FILE_PATH, botAvatarFileUrl, isBotAvatarValue } from "@autobots/contracts";
+import type { PrismaClient } from "@autobots/db";
+import { runAsTenant } from "@autobots/db";
 import type { Hono } from "hono";
 import { matchesIfNoneMatch } from "../http/conditional-request.js";
 

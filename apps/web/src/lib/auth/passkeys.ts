@@ -1,5 +1,5 @@
+import { hostMatchesPasskeyRpId } from "@autobots/core";
 import { t } from "@lingui/core/macro";
-import { hostMatchesPasskeyRpId } from "@rakazo/core";
 import { WebAuthnAbortService } from "@simplewebauthn/browser";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { RakazoDesktop } from "../platform/desktop";

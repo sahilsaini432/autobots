@@ -1,4 +1,4 @@
-import { SandboxRateLimitError, SandboxSizeUnavailableError } from "@rakazo/adapter-kit";
+import { SandboxRateLimitError, SandboxSizeUnavailableError } from "@autobots/adapter-kit";
 import { describe, expect, it } from "vitest";
 import { DigitalOceanApi } from "./digitalocean-api.js";
 import { DigitalOceanEmulator, emulatedDigitalOcean } from "./digitalocean-sandbox.test-support.js";

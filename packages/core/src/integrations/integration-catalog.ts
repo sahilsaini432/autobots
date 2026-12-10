@@ -4,13 +4,13 @@ import type {
   IntegrationCatalogSurface,
   McpServer,
   McpSourcePreset,
-} from "@rakazo/contracts";
+} from "@autobots/contracts";
 import {
   CATALOG_SEARCH_QUERY_MAX_LENGTH,
   CATALOG_SEARCH_QUERY_MIN_LENGTH,
   isLoopbackHost,
   McpRemoteEndpointSchema,
-} from "@rakazo/contracts";
+} from "@autobots/contracts";
 
 type SourcePreset = McpSourcePreset & {
   /** Web origins the service accepts sign-in from, besides this machine. Omitted: any. */

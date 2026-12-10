@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 
+import type { AgentSkillCatalogEntry, ThreadMessage } from "@autobots/contracts";
+import type { ComposerMention } from "@autobots/core";
+import { MODEL_REQUIRED_SEND_ERROR, resolveComposerSendPlan } from "@autobots/core";
+import type { Deferred } from "@autobots/core/test-async";
+import { deferred } from "@autobots/core/test-async";
 import { i18n } from "@lingui/core";
-import type { AgentSkillCatalogEntry, ThreadMessage } from "@rakazo/contracts";
-import type { ComposerMention } from "@rakazo/core";
-import { MODEL_REQUIRED_SEND_ERROR, resolveComposerSendPlan } from "@rakazo/core";
-import type { Deferred } from "@rakazo/core/test-async";
-import { deferred } from "@rakazo/core/test-async";
 import type { ComponentProps } from "react";
 import { act, createRef } from "react";
 import type { Root } from "react-dom/client";

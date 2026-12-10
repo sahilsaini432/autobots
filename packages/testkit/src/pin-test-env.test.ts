@@ -1,5 +1,5 @@
-import type { AdapterContext } from "@rakazo/adapter-kit";
-import { createSecretStore } from "@rakazo/adapters";
+import type { AdapterContext } from "@autobots/adapter-kit";
+import { createSecretStore } from "@autobots/adapters";
 import { describe, expect, it, vi } from "vitest";
 import { pinLocalSecretStore } from "./pin-secret-store.js";
 

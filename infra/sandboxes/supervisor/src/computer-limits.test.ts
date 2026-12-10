@@ -1,5 +1,5 @@
 import { Readable } from "node:stream";
-import { createLogger, createTestSink, installLogger, runWithLogContext } from "@rakazo/logging";
+import { createLogger, createTestSink, installLogger, runWithLogContext } from "@autobots/logging";
 import type Docker from "dockerode";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { warnNearLimits } from "./computer-limits.js";

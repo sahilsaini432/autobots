@@ -2,9 +2,9 @@ import type { ChildProcess } from "node:child_process";
 import { execFileSync, spawn } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import path from "node:path";
+import { abortableDelay } from "@autobots/core";
+import { createPool } from "@autobots/db";
 import type { CDPSession } from "@playwright/test";
-import { abortableDelay } from "@rakazo/core";
-import { createPool } from "@rakazo/db";
 import { disposableDatabaseEnv, startPostgres } from "../cli/postgres.js";
 
 export const repositoryRoot = path.resolve(import.meta.dirname, "../../../..");
@@ -89,8 +89,8 @@ async function adminQuery(url: string, sql: string) {
 }
 
 export function migrateDatabase(env: NodeJS.ProcessEnv) {
-  run("pnpm", ["--filter", "@rakazo/db", "generate"], env);
-  run("pnpm", ["--filter", "@rakazo/db", "exec", "prisma", "migrate", "deploy"], env);
+  run("pnpm", ["--filter", "@autobots/db", "generate"], env);
+  run("pnpm", ["--filter", "@autobots/db", "exec", "prisma", "migrate", "deploy"], env);
 }
 
 export function run(command: string, args: string[], env: NodeJS.ProcessEnv) {
@@ -107,7 +107,7 @@ export function startPreview(env: NodeJS.ProcessEnv, port: number) {
     "pnpm",
     [
       "--filter",
-      "@rakazo/web",
+      "@autobots/web",
       "exec",
       "vite",
       "preview",

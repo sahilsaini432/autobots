@@ -6,7 +6,7 @@ import type {
   JobPublisher,
   RealtimeFanout,
   SandboxProvider,
-} from "@rakazo/adapter-kit";
+} from "@autobots/adapter-kit";
 import {
   computerControlExpireJobKey,
   machineCleanupJobKey,
@@ -14,9 +14,9 @@ import {
   SandboxSizeUnavailableError,
   SandboxUnavailableError,
   SandboxUnresponsiveError,
-} from "@rakazo/adapter-kit";
-import type { ComputerSize, ComputerState, ComputerUpdate } from "@rakazo/contracts";
-import { COMPUTER_BUSY_ERROR, COMPUTER_RECOVERY_REQUIRED_ERROR } from "@rakazo/contracts";
+} from "@autobots/adapter-kit";
+import type { ComputerSize, ComputerState, ComputerUpdate } from "@autobots/contracts";
+import { COMPUTER_BUSY_ERROR, COMPUTER_RECOVERY_REQUIRED_ERROR } from "@autobots/contracts";
 import {
   ACTIVE_RUN_STATUSES,
   abortableDelay,
@@ -29,9 +29,9 @@ import {
   RELEASED_CONTROL,
   stoppedComputer,
   WakeLatch,
-} from "@rakazo/core";
-import { parseScreenLeaseId, screenLeaseId } from "@rakazo/core/node/screen-lease";
-import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
+} from "@autobots/core";
+import { parseScreenLeaseId, screenLeaseId } from "@autobots/core/node/screen-lease";
+import type { Prisma, PrismaClient, ThreadEvents } from "@autobots/db";
 import {
   computerLeaseTopic,
   expireComputerExecutionLeases,
@@ -42,8 +42,8 @@ import {
   spaceTakesWork,
   startComputerSize,
   withTransactionRetry,
-} from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
+} from "@autobots/db";
+import { bestEffort, getLogger } from "@autobots/logging";
 import { resolveAgentHomePath } from "../storage/home.js";
 import { ObjectAgentHomeStore } from "../storage/home-object-store.js";
 import { announceComputerStatus } from "./computer-status-events.js";

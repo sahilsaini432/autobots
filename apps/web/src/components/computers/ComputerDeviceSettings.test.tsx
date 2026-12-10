@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
+
+import type { RakazoDesktop, UserDeviceList } from "@autobots/contracts";
+import { deferred, flush } from "@autobots/core/test-async";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
-import type { RakazoDesktop, UserDeviceList } from "@rakazo/contracts";
-import { deferred, flush } from "@rakazo/core/test-async";
 import { QueryClient } from "@tanstack/react-query";
 import type { ComponentProps, ReactNode } from "react";
 import { act } from "react";
@@ -13,7 +14,7 @@ import { rpc } from "../../lib/query/rpc";
 import { ComputerDeviceSettings } from "./ComputerDeviceSettings";
 
 const toastError = vi.hoisted(() => vi.fn());
-vi.mock("@rakazo/ui-web", () => ({
+vi.mock("@autobots/ui-web", () => ({
   SectionHeading: ({ children }: { children?: ReactNode }) => <h3>{children}</h3>,
   toast: { error: toastError },
   Button: ({

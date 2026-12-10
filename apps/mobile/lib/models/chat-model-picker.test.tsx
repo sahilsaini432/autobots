@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
+import { deferred } from "@autobots/core/test-async";
 import { i18n } from "@lingui/core";
-import { deferred } from "@rakazo/core/test-async";
 import { notifyManager } from "@tanstack/react-query";
 import type { CSSProperties, ReactNode, Ref } from "react";
 import { act, createElement, useEffect, useImperativeHandle } from "react";

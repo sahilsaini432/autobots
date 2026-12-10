@@ -1,6 +1,6 @@
+import { isServerUnreachable } from "@autobots/core/user-error";
+import { botRemovalWarning } from "@autobots/i18n/bot-removal";
 import { ph, t } from "@lingui/core/macro";
-import { isServerUnreachable } from "@rakazo/core/user-error";
-import { botRemovalWarning } from "@rakazo/i18n/bot-removal";
 import { Alert } from "react-native";
 import type { ApiRequestContext } from "../api/api";
 import { captureApiRequestContext, rpc } from "../api/api";

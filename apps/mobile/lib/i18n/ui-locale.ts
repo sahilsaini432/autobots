@@ -1,5 +1,5 @@
-import { AppLocaleSchema } from "@rakazo/contracts";
-import { matchUiLocale } from "@rakazo/core";
+import { AppLocaleSchema } from "@autobots/contracts";
+import { matchUiLocale } from "@autobots/core";
 
 /** The app languages mobile ships catalogs for. */
 const SHIPPED_LOCALES = [

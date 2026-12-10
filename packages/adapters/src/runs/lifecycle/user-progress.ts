@@ -1,5 +1,5 @@
-import type { MessageBlock } from "@rakazo/contracts";
-import { isToolActivityBlock, sliceWellFormed } from "@rakazo/core";
+import type { MessageBlock } from "@autobots/contracts";
+import { isToolActivityBlock, sliceWellFormed } from "@autobots/core";
 
 /**
  * Keep mid-turn progress beats short; prefer a few high-signal updates. Mid-turn

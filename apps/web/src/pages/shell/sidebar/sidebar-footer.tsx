@@ -1,6 +1,5 @@
-import { Trans, useLingui } from "@lingui/react/macro";
-import type { NavLink, SwitchableAccount } from "@rakazo/contracts";
-import { ANDROID_APP_STORE_URL, IOS_APP_STORE_URL } from "@rakazo/contracts";
+import type { NavLink, SwitchableAccount } from "@autobots/contracts";
+import { ANDROID_APP_STORE_URL, IOS_APP_STORE_URL } from "@autobots/contracts";
 import {
   AppMarkStack,
   Button,
@@ -8,7 +7,8 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@rakazo/ui-web";
+} from "@autobots/ui-web";
+import { Trans, useLingui } from "@lingui/react/macro";
 import {
   BookOpen,
   Building2,

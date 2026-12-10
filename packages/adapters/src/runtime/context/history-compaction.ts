@@ -1,9 +1,9 @@
-import type { AgentRunRequest, AgentRuntime, JobPublisher } from "@rakazo/adapter-kit";
-import { historyCompactJob } from "@rakazo/adapter-kit";
-import { blocksToAgentHistoryText, botMessageContext } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { recordUsage, runAsTenant, storedMessageBlocks } from "@rakazo/db";
-import { getLogger, unwrapJobPayload } from "@rakazo/logging";
+import type { AgentRunRequest, AgentRuntime, JobPublisher } from "@autobots/adapter-kit";
+import { historyCompactJob } from "@autobots/adapter-kit";
+import { blocksToAgentHistoryText, botMessageContext } from "@autobots/core";
+import type { PrismaClient } from "@autobots/db";
+import { recordUsage, runAsTenant, storedMessageBlocks } from "@autobots/db";
+import { getLogger, unwrapJobPayload } from "@autobots/logging";
 import type {
   ConfiguredMemoryProvider,
   MemoryProviderResolver,

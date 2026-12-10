@@ -1,6 +1,6 @@
+import type { Actor } from "@autobots/contracts";
+import { appContract } from "@autobots/contracts";
 import { createRouterClient } from "@orpc/server";
-import type { Actor } from "@rakazo/contracts";
-import { appContract } from "@rakazo/contracts";
 import { describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { createRouter } from "../router.js";

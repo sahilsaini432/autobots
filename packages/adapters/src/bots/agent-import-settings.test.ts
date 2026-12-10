@@ -1,4 +1,4 @@
-import { agentImportUpload, parseGrokBotExport, readAgentImportFolder } from "@rakazo/core";
+import { agentImportUpload, parseGrokBotExport, readAgentImportFolder } from "@autobots/core";
 import { describe, expect, it } from "vitest";
 import {
   intervalCron,

@@ -9,16 +9,16 @@ import type {
   MessagingSurface,
   SecretStore,
   WorkspaceExportLimits,
-} from "@rakazo/adapter-kit";
-import type { LabFeature } from "@rakazo/contracts";
+} from "@autobots/adapter-kit";
+import type { LabFeature } from "@autobots/contracts";
 import {
   attachmentCountFromEnv,
   availableChatApps,
   messagingProviderName,
   uploadSizeFromEnv,
-} from "@rakazo/core";
-import { resolveEncryptionKey } from "@rakazo/core/node/secrets-guard";
-import type { PrismaClient, ThreadEvents } from "@rakazo/db";
+} from "@autobots/core";
+import { resolveEncryptionKey } from "@autobots/core/node/secrets-guard";
+import type { PrismaClient, ThreadEvents } from "@autobots/db";
 import {
   chatHistoryRetentionDays,
   createChatHistoryPruner,
@@ -26,7 +26,7 @@ import {
   createSecurityEventPruner,
   pruneRoutineItems,
   securityEventRetentionDays,
-} from "@rakazo/db";
+} from "@autobots/db";
 import { cliModelRuntime } from "../../cli-models/runtime.js";
 import { reconcileCloudAgents } from "../../cloud-agents/cloud-agent-service.js";
 import { createIdleComputerSweeper } from "../../computers/computer-idle.js";

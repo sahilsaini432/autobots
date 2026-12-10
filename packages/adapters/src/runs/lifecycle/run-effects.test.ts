@@ -1,5 +1,5 @@
-import { expectLinearTime } from "@rakazo/contracts/test-timing";
-import { RunHistoryWriteError } from "@rakazo/db";
+import { expectLinearTime } from "@autobots/contracts/test-timing";
+import { RunHistoryWriteError } from "@autobots/db";
 import { describe, expect, it, vi } from "vitest";
 import {
   buildApprovalContinuation,

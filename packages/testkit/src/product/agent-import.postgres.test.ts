@@ -6,21 +6,21 @@ import {
   EncryptedSecretStore,
   InMemoryRealtimeFanout,
   resolveBotWorkspacePath,
-} from "@rakazo/adapters";
-import type { AgentImportPlan, Bot, ExportManifest, MemoryDocument } from "@rakazo/contracts";
-import { RAKAZO_BOT_EXPORT_PATH } from "@rakazo/contracts";
+} from "@autobots/adapters";
+import type { AgentImportPlan, Bot, ExportManifest, MemoryDocument } from "@autobots/contracts";
+import { RAKAZO_BOT_EXPORT_PATH } from "@autobots/contracts";
 import {
   agentImportSelection,
   agentImportUncheckedByDefault,
   readRakazoBotArchive,
   readRakazoBotExport,
-} from "@rakazo/core";
-import { resolveEncryptionKey } from "@rakazo/core/node/secrets-guard";
-import type { Prisma, PrismaClient } from "@rakazo/db";
-import { createDb } from "@rakazo/db";
+} from "@autobots/core";
+import { resolveEncryptionKey } from "@autobots/core/node/secrets-guard";
+import type { Prisma, PrismaClient } from "@autobots/db";
+import { createDb } from "@autobots/db";
 import { strFromU8, unzipSync } from "fflate";
 import { afterAll, beforeAll, describe, expect, it, onTestFinished } from "vitest";
-// The app's own logger module (the API resolves `@rakazo/logging` to this file).
+// The app's own logger module (the API resolves `@autobots/logging` to this file).
 import { createLogger, createTestSink, installLogger } from "../../../logging/src/index.js";
 import { sessionCookieHeader } from "../index.js";
 import { asSystem } from "../system-db.js";
@@ -129,7 +129,7 @@ describeIntegration("agent import", () => {
 
   beforeAll(async () => {
     dataDir = mkdtempSync(path.join(tmpdir(), "rakazo-agent-import-"));
-    const { createApp } = await import("@rakazo/api/app");
+    const { createApp } = await import("@autobots/api/app");
     const handles = await createApp({
       databaseUrl: process.env.DATABASE_URL!,
       dataDir,
@@ -1085,7 +1085,7 @@ describeIntegration("agent import", () => {
     expect(made.status).toBe(200);
     const { token } = (await made.json()) as { token: string };
     // Another server of the same deployment delivers it.
-    const { createApp } = await import("@rakazo/api/app");
+    const { createApp } = await import("@autobots/api/app");
     const replica = await createApp({
       databaseUrl: process.env.DATABASE_URL!,
       dataDir,

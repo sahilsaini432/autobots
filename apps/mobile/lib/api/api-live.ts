@@ -1,5 +1,5 @@
-import type { PageAskEvent } from "@rakazo/contracts";
-import { PageAskEventSchema, SpaceChangeKind } from "@rakazo/contracts";
+import type { PageAskEvent } from "@autobots/contracts";
+import { PageAskEventSchema, SpaceChangeKind } from "@autobots/contracts";
 import {
   cancelResponseBody,
   displayIdentityEvent,
@@ -8,8 +8,8 @@ import {
   isUnreachableStatus,
   MAX_RPC_RESPONSE_BYTES,
   newClientId,
-} from "@rakazo/core";
-import { identityLabels } from "@rakazo/i18n/identity-display";
+} from "@autobots/core";
+import { identityLabels } from "@autobots/i18n/identity-display";
 import {
   beginMobileAvatarFeed,
   mobileLogoAvatarActivity,

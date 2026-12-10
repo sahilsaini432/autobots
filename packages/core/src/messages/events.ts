@@ -4,7 +4,7 @@ import type {
   ThreadMessage,
   ToolHistory,
   ToolStepCall,
-} from "@rakazo/contracts";
+} from "@autobots/contracts";
 import { preserveIdentitySource } from "../bots/identity-source.js";
 import { cloudAgentBlockFromPayload } from "../integrations/cloud-agent.js";
 import { sliceWellFormed } from "../primitives/slice-well-formed.js";

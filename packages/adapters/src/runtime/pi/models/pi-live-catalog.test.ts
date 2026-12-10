@@ -1,6 +1,6 @@
-import { DEFAULT_MODEL_CONTEXT_WINDOW } from "@rakazo/contracts";
-import type { Deferred } from "@rakazo/core/test-async";
-import { deferred } from "@rakazo/core/test-async";
+import { DEFAULT_MODEL_CONTEXT_WINDOW } from "@autobots/contracts";
+import type { Deferred } from "@autobots/core/test-async";
+import { deferred } from "@autobots/core/test-async";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { REASONING_MODEL_MAX_TOKENS } from "../pi-runtime-limits.js";
 import { cardOutputCeiling, resolveRuntimeModel } from "../pi-runtime-models.js";

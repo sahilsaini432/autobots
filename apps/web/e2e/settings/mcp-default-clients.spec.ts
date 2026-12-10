@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
+import type { McpDefaultOAuthClients } from "@autobots/contracts";
 import type { Route } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import type { McpDefaultOAuthClients } from "@rakazo/contracts";
 import { captureScreenshot, completeOnboarding, signup } from "../helpers/helpers";
 
 async function asAdmin(route: Route) {

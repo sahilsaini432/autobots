@@ -1,6 +1,6 @@
+import type { ConnectorTool } from "@autobots/adapter-kit";
 import type { JsonObject, JsonValue } from "@earendil-works/pi-ai";
 import { validateToolArguments } from "@earendil-works/pi-ai/utils/validation";
-import type { ConnectorTool } from "@rakazo/adapter-kit";
 import { describe, expect, it, vi } from "vitest";
 import { parametersFor } from "../runtime/pi/tools/pi-runtime-tool-parameters.js";
 import { parseConnectorToolArgs } from "../tools/lazy-tool-catalog.js";

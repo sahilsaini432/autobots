@@ -1,6 +1,6 @@
+import type { AdapterContext, ConnectorEvent, ConnectorTool } from "@autobots/adapter-kit";
+import { createLogger, createTestSink, installLogger } from "@autobots/logging";
 import type { ToolkitConnectionState } from "@composio/core";
-import type { AdapterContext, ConnectorEvent, ConnectorTool } from "@rakazo/adapter-kit";
-import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { collectPages, filterCatalog } from "../../../integrations/connector-catalog.js";
 import { ConnectorRegistry } from "../../../integrations/connector-registry.js";

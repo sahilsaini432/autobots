@@ -1,4 +1,4 @@
-import type { IntegrationCatalogResult, IntegrationCatalogSurface } from "@rakazo/contracts";
+import type { IntegrationCatalogResult, IntegrationCatalogSurface } from "@autobots/contracts";
 import { describe, expect, it } from "vitest";
 import { browseMcpPresets, mcpSourcePresetsFor, signInMcpServers } from "./integration-catalog.js";
 

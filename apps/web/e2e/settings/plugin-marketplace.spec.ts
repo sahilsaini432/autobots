@@ -1,13 +1,13 @@
-import { expect, test } from "@playwright/test";
 import type {
   AgentSkillCatalogEntry,
   BotMcpServer,
   CapabilityInstall,
   McpServer,
   OrganizationList,
-} from "@rakazo/contracts";
-import { MCP_OAUTH_CLIENT_REQUIRED } from "@rakazo/contracts";
-import { mcpAppLogo } from "@rakazo/core";
+} from "@autobots/contracts";
+import { MCP_OAUTH_CLIENT_REQUIRED } from "@autobots/contracts";
+import { mcpAppLogo } from "@autobots/core";
+import { expect, test } from "@playwright/test";
 import {
   activeBotId,
   captureScreenshot,

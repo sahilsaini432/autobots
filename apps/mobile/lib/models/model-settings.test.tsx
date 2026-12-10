@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
-import { i18n } from "@lingui/core";
+
 import type {
   MediaModelsView,
   ModelCatalogEntry,
   ModelCredential,
   ModelRoleView,
-} from "@rakazo/contracts";
-
-import { MAX_MODEL_CONTEXT_WINDOW, MAX_MODEL_MAX_TOKENS } from "@rakazo/contracts";
-import { deferred } from "@rakazo/core/test-async";
+} from "@autobots/contracts";
+import { MAX_MODEL_CONTEXT_WINDOW, MAX_MODEL_MAX_TOKENS } from "@autobots/contracts";
+import { deferred } from "@autobots/core/test-async";
+import { i18n } from "@lingui/core";
 import { notifyManager } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { act, createElement, useEffect } from "react";

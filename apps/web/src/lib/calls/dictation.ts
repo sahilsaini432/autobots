@@ -1,4 +1,3 @@
-import { t } from "@lingui/core/macro";
 import {
   cancelResponseBody,
   combineTranscript,
@@ -10,7 +9,8 @@ import {
   speechLocaleTag,
   VOICE_RESPONSE_TIMEOUT_MS,
   withAbort,
-} from "@rakazo/core";
+} from "@autobots/core";
+import { t } from "@lingui/core/macro";
 import { getActiveUiLocale } from "../locale/i18n.js";
 import { desktopBridge } from "../platform/desktop.js";
 import { selectedSpaceId, withSpaceHeaders } from "../query/rpc.js";

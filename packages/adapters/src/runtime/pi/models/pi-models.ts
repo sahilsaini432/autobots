@@ -1,13 +1,10 @@
-import type { Api, Model } from "@earendil-works/pi-ai";
-import { getSupportedThinkingLevels } from "@earendil-works/pi-ai";
-import { builtinModels } from "@earendil-works/pi-ai/providers/all";
 import type {
   CompatibleEndpointPreset,
   ModelCatalogEntry,
   ModelOAuthSignInMode,
   ModelRoutingField,
   ThinkingLevel,
-} from "@rakazo/contracts";
+} from "@autobots/contracts";
 import {
   assertHeaderSafeApiKey,
   ConnectionSetupError,
@@ -15,7 +12,10 @@ import {
   DEFAULT_MODEL_CONTEXT_WINDOW,
   MODEL_KEY_REJECTED_ERROR,
   trimEndChars,
-} from "@rakazo/contracts";
+} from "@autobots/contracts";
+import type { Api, Model } from "@earendil-works/pi-ai";
+import { getSupportedThinkingLevels } from "@earendil-works/pi-ai";
+import { builtinModels } from "@earendil-works/pi-ai/providers/all";
 import { cloudflareRoutingFields } from "../../../models/endpoints/cloudflare-ai-gateway.js";
 import {
   COMPATIBLE_ENDPOINT_PRESETS,

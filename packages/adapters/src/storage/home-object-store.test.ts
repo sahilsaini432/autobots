@@ -2,16 +2,16 @@ import { randomBytes } from "node:crypto";
 import { mkdir, mkdtemp, readdir, readFile, rm, stat, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type { PortableFile, SandboxProvider, StreamedPortableFile } from "@rakazo/adapter-kit";
-import { WorkspaceTooLargeError } from "@rakazo/adapter-kit";
-import { deferred } from "@rakazo/core/test-async";
-import type { PrismaClient, SpaceKeyRecord, SpaceKeyStore } from "@rakazo/db";
+import type { PortableFile, SandboxProvider, StreamedPortableFile } from "@autobots/adapter-kit";
+import { WorkspaceTooLargeError } from "@autobots/adapter-kit";
+import { deferred } from "@autobots/core/test-async";
+import type { PrismaClient, SpaceKeyRecord, SpaceKeyStore } from "@autobots/db";
 import {
   ContentDecryptionError,
   ContentKeyRing,
   LeaseLostError,
   LocalKeyProvider,
-} from "@rakazo/db";
+} from "@autobots/db";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   checkpointAndStopComputer,

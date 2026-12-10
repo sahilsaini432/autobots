@@ -98,7 +98,7 @@ Docker Desktop、rootless Docker 和 nftables 后端不支持这套规则；需�
 启动后，在安装目录查看监督服务对新计算机采用的出站模式：
 
 ```bash
-docker compose -f docker-compose.images.yml exec supervisor pnpm --filter @rakazo/sandbox-supervisor egress
+docker compose -f docker-compose.images.yml exec supervisor pnpm --filter @autobots/sandbox-supervisor egress
 ```
 
 使用与启动时相同的 Compose 文件和项目选项。输出会显示防火墙检查是否通过、是否失败，以及 `auto` 是否已回退到开放出站。修改主机规则后，重新创建监督服务即可重新检查。

@@ -1,10 +1,13 @@
-import { useLingui } from "@lingui/react/macro";
-import type { SignupSurvey as SignupSurveyAnswers, SignupSurveyTeamSize } from "@rakazo/contracts";
+import type {
+  SignupSurvey as SignupSurveyAnswers,
+  SignupSurveyTeamSize,
+} from "@autobots/contracts";
 import {
   SIGNUP_SURVEY_TEAM_SIZE_CHOICES,
   signupSurveyAnswers,
   signupSurveyAsksTeamSize,
-} from "@rakazo/contracts";
+} from "@autobots/contracts";
+import { useLingui } from "@lingui/react/macro";
 import { useContext, useState } from "react";
 import {
   KeyboardAvoidingView,

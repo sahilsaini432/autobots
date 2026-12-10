@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { ensureScreenCommand } from "@rakazo/core/node/desktop-runtime";
+import { ensureScreenCommand } from "@autobots/core/node/desktop-runtime";
 import { describe, expect, it } from "vitest";
 
 it("sets an explicit Unix session bus address in the computer image environment", () => {

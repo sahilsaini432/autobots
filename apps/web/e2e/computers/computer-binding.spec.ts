@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { createDb, runAsSystem } from "@autobots/db";
 import { expect, test } from "@playwright/test";
-import { createDb, runAsSystem } from "@rakazo/db";
 import {
   captureScreenshot,
   completeOnboarding,

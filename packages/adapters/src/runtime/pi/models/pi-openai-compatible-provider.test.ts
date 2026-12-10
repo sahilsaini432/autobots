@@ -3,18 +3,18 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { Socket } from "node:net";
 import {
+  ConnectionSetupError,
+  ModelConnectInputSchema,
+  OPENAI_COMPATIBLE_PROVIDER_ID,
+} from "@autobots/contracts";
+import { deferred } from "@autobots/core/test-async";
+import {
   createModels,
   fauxAssistantMessage,
   fauxProvider,
   normalizeContext,
 } from "@earendil-works/pi-ai";
 import { builtinModels } from "@earendil-works/pi-ai/providers/all";
-import {
-  ConnectionSetupError,
-  ModelConnectInputSchema,
-  OPENAI_COMPATIBLE_PROVIDER_ID,
-} from "@rakazo/contracts";
-import { deferred } from "@rakazo/core/test-async";
 import { fetch as undiciFetch } from "undici";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {

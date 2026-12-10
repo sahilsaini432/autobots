@@ -1,5 +1,5 @@
-import type { RakazoBotImport } from "@rakazo/contracts";
-import { AGENT_IMPORT_MAX_FILES, RakazoBotImportSchema } from "@rakazo/contracts";
+import type { RakazoBotImport } from "@autobots/contracts";
+import { AGENT_IMPORT_MAX_FILES, RakazoBotImportSchema } from "@autobots/contracts";
 import { isRecord } from "../primitives/records.js";
 import { GrokBotExportError } from "./bot-export-error.js";
 

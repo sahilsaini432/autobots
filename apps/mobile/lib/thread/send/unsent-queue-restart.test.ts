@@ -1,4 +1,4 @@
-import { flush } from "@rakazo/core/test-async";
+import { flush } from "@autobots/core/test-async";
 import { beforeEach, expect, it, vi } from "vitest";
 
 // Storage that outlives a restart: the keychain and the saved outbox.

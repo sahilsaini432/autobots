@@ -1,3 +1,6 @@
+import type { AgentModelOAuthCredential, AgentRunRequest } from "@autobots/adapter-kit";
+import { canonicalPiProviderId } from "@autobots/contracts";
+import { withAbort } from "@autobots/core";
 import type {
   AuthOperationOptions,
   Credential,
@@ -5,9 +8,6 @@ import type {
   CredentialStore,
   OAuthCredential,
 } from "@earendil-works/pi-ai";
-import type { AgentModelOAuthCredential, AgentRunRequest } from "@rakazo/adapter-kit";
-import { canonicalPiProviderId } from "@rakazo/contracts";
-import { withAbort } from "@rakazo/core";
 import type { RetireModelCredential } from "./pi-oauth.js";
 import {
   isRetiredModelCredentialError,

@@ -7,8 +7,8 @@ import type {
   SemanticMemoryResponse,
   SemanticMemoryResult,
   SemanticMemorySaveRequest,
-} from "@rakazo/adapter-kit";
-import { byteLength, withAbort } from "@rakazo/core";
+} from "@autobots/adapter-kit";
+import { byteLength, withAbort } from "@autobots/core";
 import {
   assertLocalServiceBaseUrlSync,
   LocalServiceHost,

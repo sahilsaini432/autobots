@@ -1,7 +1,7 @@
+import type { AgentImportNeed, AgentImportStatus } from "@autobots/contracts";
+import { englishImportNeed, importNeedMessage } from "@autobots/i18n/import-need";
 import { i18n } from "@lingui/core";
 import { useLingui } from "@lingui/react/macro";
-import type { AgentImportNeed, AgentImportStatus } from "@rakazo/contracts";
-import { englishImportNeed, importNeedMessage } from "@rakazo/i18n/import-need";
 
 /** Short labels for what an imported item needs, shared by the preview and the chat checklist. */
 export function useImportStatusText() {

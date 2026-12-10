@@ -1,4 +1,4 @@
-import type { BotSecretDestination } from "@rakazo/contracts";
+import type { BotSecretDestination } from "@autobots/contracts";
 import {
   AUTHENTICATOR_KEY_UNREADABLE,
   BotSecretAuth,
@@ -14,8 +14,8 @@ import {
   LOGIN_FIELD_LIMIT,
   LoginFieldLabels,
   OneTimeCodeTarget,
-} from "@rakazo/contracts";
-import { isRecord } from "@rakazo/core";
+} from "@autobots/contracts";
+import { isRecord } from "@autobots/core";
 import { z } from "zod";
 import { VaultItemRefusedError } from "./vault/vault-access.js";
 

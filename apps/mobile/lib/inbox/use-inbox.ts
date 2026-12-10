@@ -1,6 +1,6 @@
+import { isRetryableError, reportUiLocale } from "@autobots/core";
+import { needsFirstBot } from "@autobots/core/first-bot";
 import { useLingui } from "@lingui/react/macro";
-import { isRetryableError, reportUiLocale } from "@rakazo/core";
-import { needsFirstBot } from "@rakazo/core/first-bot";
 import { useRouter } from "expo-router";
 import type { RefObject } from "react";
 import { useCallback, useRef, useState } from "react";

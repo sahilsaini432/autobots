@@ -1,9 +1,9 @@
 import { createServer } from "node:http";
 import type { AddressInfo, Server, Socket } from "node:net";
 import { createServer as createTcpServer } from "node:net";
-import { isTransientModelError } from "@rakazo/adapter-kit";
-import { normalizeRunError } from "@rakazo/core";
-import { deferred } from "@rakazo/core/test-async";
+import { isTransientModelError } from "@autobots/adapter-kit";
+import { normalizeRunError } from "@autobots/core";
+import { deferred } from "@autobots/core/test-async";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { withModelServerCheck } from "./pi-model-server-check.js";
 

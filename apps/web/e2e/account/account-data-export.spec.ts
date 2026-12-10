@@ -1,5 +1,5 @@
+import { ACCOUNT_EXPORT_PAGE_PATH } from "@autobots/contracts";
 import { expect, test } from "@playwright/test";
-import { ACCOUNT_EXPORT_PAGE_PATH } from "@rakazo/contracts";
 import { captureScreenshot, completeOnboarding, rpc, signup } from "../helpers/helpers";
 
 test("exports the account shown on its own page after confirming identity", async ({

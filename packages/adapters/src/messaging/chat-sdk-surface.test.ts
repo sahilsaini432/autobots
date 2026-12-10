@@ -1,8 +1,8 @@
 import { createHmac } from "node:crypto";
+import type { AdapterContext, MessagingInboundEvent } from "@autobots/adapter-kit";
+import { MAX_RETRY_AFTER_MS } from "@autobots/core";
 import { createSlackAdapter } from "@chat-adapter/slack";
 import { createMockAdapter, createTestMessage } from "@chat-adapter/tests";
-import type { AdapterContext, MessagingInboundEvent } from "@rakazo/adapter-kit";
-import { MAX_RETRY_AFTER_MS } from "@rakazo/core";
 import type { Adapter, ChatInstance } from "chat";
 import { describe, expect, it, vi } from "vitest";
 import {

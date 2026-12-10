@@ -1,7 +1,7 @@
+import { isLocalhostOrLoopbackIp } from "@autobots/contracts";
+import { COMPUTER_SCREEN_PATH } from "@autobots/contracts/content-security-policy";
+import { sliceWellFormed } from "@autobots/core";
 import { t } from "@lingui/core/macro";
-import { isLocalhostOrLoopbackIp } from "@rakazo/contracts";
-import { COMPUTER_SCREEN_PATH } from "@rakazo/contracts/content-security-policy";
-import { sliceWellFormed } from "@rakazo/core";
 import { errorText } from "../query/user-error";
 
 export interface ComputerScreenResult {

@@ -4,8 +4,8 @@ import type {
   CommandRequest,
   ComputerRef,
   ProcessEvent,
-} from "@rakazo/adapter-kit";
-import { computerObservation, FakeSandboxProvider } from "@rakazo/adapters";
+} from "@autobots/adapter-kit";
+import { computerObservation, FakeSandboxProvider } from "@autobots/adapters";
 import type { ComputerScript } from "./scripted-shell.js";
 import { scriptedShell } from "./scripted-shell.js";
 

@@ -1,8 +1,8 @@
+import { screenLeaseIdForRun } from "@autobots/adapters";
+import type { Actor, Bot } from "@autobots/contracts";
+import type { PrismaClient } from "@autobots/db";
 import { createRouterClient, onError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
-import { screenLeaseIdForRun } from "@rakazo/adapters";
-import type { Actor, Bot } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";
 import { botIntroPrompt } from "../router.js";

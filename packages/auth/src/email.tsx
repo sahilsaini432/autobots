@@ -1,7 +1,7 @@
 /** @jsxRuntime automatic */
-import type { TransactionalEmail } from "@rakazo/adapter-kit";
-import { displayName, matchUiLocale, textDirectionForLocale, translate } from "@rakazo/core";
-import { webLightTokens as lightTokens, webDarkTokens } from "@rakazo/ui-tokens";
+import type { TransactionalEmail } from "@autobots/adapter-kit";
+import { displayName, matchUiLocale, textDirectionForLocale, translate } from "@autobots/core";
+import { webLightTokens as lightTokens, webDarkTokens } from "@autobots/ui-tokens";
 import type { ReactNode } from "react";
 import { Fragment } from "react";
 import {

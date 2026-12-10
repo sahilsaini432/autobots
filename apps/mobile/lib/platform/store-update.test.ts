@@ -12,7 +12,7 @@ vi.mock("expo-application", () => ({
   },
 }));
 vi.mock("react-native", () => ({ Linking: { openURL: state.openURL }, Platform: { OS: "ios" } }));
-vi.mock("@rakazo/contracts", () => ({
+vi.mock("@autobots/contracts", () => ({
   IOS_APP_STORE_URL: "https://apps.apple.com/app/rakazo/id6801531099",
 }));
 vi.mock("@tanstack/react-query", () => ({ useQuery: vi.fn() }));

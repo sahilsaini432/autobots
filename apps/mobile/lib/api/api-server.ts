@@ -1,5 +1,5 @@
+import { bestEffort } from "@autobots/logging/best-effort";
 import { t } from "@lingui/core/macro";
-import { bestEffort } from "@rakazo/logging/best-effort";
 import * as SecureStore from "expo-secure-store";
 import { resumeLiveNotifications } from "../notifications/live-notifications";
 import type { PendingSignOut } from "./api";

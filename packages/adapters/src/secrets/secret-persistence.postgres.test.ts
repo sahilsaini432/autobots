@@ -3,11 +3,11 @@ import type {
   JobPublisher,
   SecretPutOptions,
   SecretStore,
-} from "@rakazo/adapter-kit";
-import { dispatchBackgroundJob } from "@rakazo/adapter-kit";
-import type { PrismaClient } from "@rakazo/db";
-import { asSystem, createDb, runAsSystem, runAsTenant } from "@rakazo/db";
-import { unwrapJobPayload } from "@rakazo/logging";
+} from "@autobots/adapter-kit";
+import { dispatchBackgroundJob } from "@autobots/adapter-kit";
+import type { PrismaClient } from "@autobots/db";
+import { asSystem, createDb, runAsSystem, runAsTenant } from "@autobots/db";
+import { unwrapJobPayload } from "@autobots/logging";
 import { Pool } from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createBackgroundJobHandlers } from "../runs/wakeups/background-job-handlers.js";

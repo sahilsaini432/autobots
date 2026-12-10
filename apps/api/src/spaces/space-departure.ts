@@ -1,7 +1,7 @@
-import type { JobPublisher, SandboxProvider } from "@rakazo/adapter-kit";
-import { expireComputerControl, stopCancelledGroupRuns, wakeRun } from "@rakazo/adapters";
-import type { PrismaClient, SpaceDeparture, ThreadEvents } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+import type { JobPublisher, SandboxProvider } from "@autobots/adapter-kit";
+import { expireComputerControl, stopCancelledGroupRuns, wakeRun } from "@autobots/adapters";
+import type { PrismaClient, SpaceDeparture, ThreadEvents } from "@autobots/db";
+import { getLogger } from "@autobots/logging";
 
 /**
  * After someone leaves a Space, is removed, or deletes their account: tell clients their runs

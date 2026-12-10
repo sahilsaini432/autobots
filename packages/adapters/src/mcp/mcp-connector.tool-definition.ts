@@ -1,5 +1,5 @@
-import type { ConnectorTool } from "@rakazo/adapter-kit";
-import type { McpServer } from "@rakazo/db";
+import type { ConnectorTool } from "@autobots/adapter-kit";
+import type { McpServer } from "@autobots/db";
 import { MAX_GROUP_LENGTH } from "../tools/lazy-tool-catalog.tool-definition.js";
 
 /** Route name of the stand-in tool for an assigned server whose discovery failed. */

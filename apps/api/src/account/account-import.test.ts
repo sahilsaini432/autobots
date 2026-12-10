@@ -1,7 +1,7 @@
 import { link, mkdtemp, open, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Actor } from "@rakazo/contracts";
+import type { Actor } from "@autobots/contracts";
 import { describe, expect, it } from "vitest";
 import { zipStream } from "./account-export.js";
 import type { AccountImportDeps, ArchiveEntry, ArchiveSink } from "./account-import.js";

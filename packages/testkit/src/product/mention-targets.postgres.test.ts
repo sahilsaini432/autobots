@@ -1,9 +1,9 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { ComposioConnector, FakeComposioClient } from "@rakazo/adapters";
-import type { createApp } from "@rakazo/api/app";
-import { deferred } from "@rakazo/core/test-async";
+import { ComposioConnector, FakeComposioClient } from "@autobots/adapters";
+import type { createApp } from "@autobots/api/app";
+import { deferred } from "@autobots/core/test-async";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { sessionCookieHeader } from "../index.js";
 import { asSystem } from "../system-db.js";
@@ -27,7 +27,7 @@ describeWithDatabase("structured @ mention targets", () => {
 
   beforeAll(async () => {
     dataDir = mkdtempSync(path.join(tmpdir(), "rakazo-mention-targets-"));
-    const { createApp } = await import("@rakazo/api/app");
+    const { createApp } = await import("@autobots/api/app");
     handles = await createApp({
       databaseUrl: process.env.DATABASE_URL!,
       dataDir,

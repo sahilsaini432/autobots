@@ -1,9 +1,9 @@
 import { createHash, randomUUID } from "node:crypto";
-import type { UnreferencedMachine, UnreferencedMachineRecords } from "@rakazo/adapter-kit";
-import { SandboxRateLimitError, SandboxSizeUnavailableError } from "@rakazo/adapter-kit";
-import type { ComputerSize } from "@rakazo/contracts";
-import { pollUntil, retry } from "@rakazo/core";
-import { bestEffort, getLogger } from "@rakazo/logging";
+import type { UnreferencedMachine, UnreferencedMachineRecords } from "@autobots/adapter-kit";
+import { SandboxRateLimitError, SandboxSizeUnavailableError } from "@autobots/adapter-kit";
+import type { ComputerSize } from "@autobots/contracts";
+import { pollUntil, retry } from "@autobots/core";
+import { bestEffort, getLogger } from "@autobots/logging";
 import { encodeTarEntry } from "../../../computers/sandbox/exec-computer.js";
 import type {
   CommandResult,
