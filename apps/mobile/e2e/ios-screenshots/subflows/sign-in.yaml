@@ -25,7 +25,6 @@ appId: io.github.sahilsaini432.autobots
 - tapOn:
     text: "Don't allow"
     optional: true
-# A new account answers the signup survey before the inbox.
 - extendedWaitUntil:
-    visible: "Account|Settings|.*How did you hear about us.*"
+    visible: "Account|Settings"
     timeout: 40000

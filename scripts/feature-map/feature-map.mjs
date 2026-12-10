@@ -42,9 +42,9 @@ export const areas = [
       },
       {
         id: "onboarding",
-        name: "Onboarding and signup survey",
+        name: "Onboarding",
         web: ["/onboarding/:step?"],
-        mobile: ["(settings)/signup-survey"],
+        mobile: [],
       },
       {
         id: "invites",

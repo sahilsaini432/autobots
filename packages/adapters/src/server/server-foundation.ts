@@ -19,7 +19,7 @@ import {
 } from "@autobots/db";
 import { bestEffort, getLogger } from "@autobots/logging";
 import type { Experiments } from "../analytics/experiments.js";
-import { addExperimentTags, createExperiments } from "../analytics/experiments.js";
+import { createExperiments } from "../analytics/experiments.js";
 import { createProductAnalytics } from "../analytics/product-analytics.js";
 import { ChatSdkMessagingSurface } from "../messaging/chat-sdk-surface.js";
 import { installedMessaging } from "../messaging/messaging-composition.js";
@@ -127,7 +127,7 @@ export async function startServerFoundation(input: {
       masterKeyIds: unreadableMasterKeys,
     });
   const experiments = createExperiments(input.runningExperiments);
-  const analytics = addExperimentTags(createProductAnalytics(), experiments);
+  const analytics = createProductAnalytics();
   const events = createThreadEvents(prisma, realtime, {
     analytics,
     runSecretWriter: createRunSecretWriter(secrets),

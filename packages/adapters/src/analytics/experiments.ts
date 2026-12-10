@@ -1,6 +1,5 @@
 import { createHash } from "node:crypto";
-import type { ProductAnalytics } from "@autobots/adapter-kit";
-import type { AnalyticsEvent, ExperimentCatalog } from "@autobots/contracts";
+import type { ExperimentCatalog } from "@autobots/contracts";
 import { EXPERIMENTS } from "@autobots/contracts";
 
 /** `runningKeys` is the deployment's `EXPERIMENTS` setting: comma-separated keys. Unknown keys are ignored. */
@@ -32,29 +31,3 @@ export function createExperiments<C extends ExperimentCatalog = typeof EXPERIMEN
 
 export type Experiments = ReturnType<typeof createExperiments<typeof EXPERIMENTS>>;
 
-const surveyOrderEvents = new Set<AnalyticsEvent["name"]>([
-  "account_created",
-  "screen_viewed",
-  "run_completed",
-]);
-
-/** Use the account assignment even when a worker finishes the run later. */
-export function addExperimentTags(
-  analytics: ProductAnalytics | undefined,
-  experiments: Experiments,
-): ProductAnalytics | undefined {
-  if (!analytics || !experiments.running("signup-survey-order")) return analytics;
-  return {
-    ...analytics,
-    capture(userId, event, identity, tags) {
-      // Outcomes join to this signup cohort. Accounts outside it are never enrolled by an outcome.
-      const eligibleSignup =
-        event.name !== "account_created" || event.surface === "web" || event.surface === "desktop";
-      const orderTags =
-        eligibleSignup && surveyOrderEvents.has(event.name)
-          ? experiments.tags("signup-survey-order", userId)
-          : undefined;
-      analytics.capture(userId, event, identity, orderTags ? { ...tags, ...orderTags } : tags);
-    },
-  };
-}
