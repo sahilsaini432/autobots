@@ -21,7 +21,6 @@ it("validates live-only models against the caller's account catalog before readi
   const deps = {
     prisma: {},
     secretStore: {},
-    billingEnabled: false,
     codexCatalog: catalog,
   } as unknown as ExecutorDeps;
   const scope = { userId: "fixture-user", spaceId: "fixture-space" };
@@ -54,7 +53,6 @@ it("refuses a run on a stored connection to a provider the allowlist leaves out"
     const deps = {
       prisma: {},
       secretStore: {},
-      billingEnabled: false,
     } as unknown as ExecutorDeps;
     await expect(
       resolveConnectedModelKey(

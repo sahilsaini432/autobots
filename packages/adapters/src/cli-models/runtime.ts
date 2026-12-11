@@ -7,7 +7,7 @@ import { personalCliRuntime } from "./personal-cli-runtime.js";
 export function cliModelRuntime(
   env: Pick<RunRuntimeEnv, "defaultProvider" | "defaultModel" | "deploymentModelConfigured">,
   runtime: AgentRuntime,
-  deps: { prisma: PrismaClient; billingEnabled?: boolean },
+  deps: { prisma: PrismaClient },
 ): AgentRuntime {
   if (!env.deploymentModelConfigured) return runtime;
   const throughCli = personalCliRuntime(

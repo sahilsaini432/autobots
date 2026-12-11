@@ -59,7 +59,7 @@ describe("modelDisconnectPreview", () => {
     expect(prisma.userModelRoleChoice.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
-          OR: [{ credentialId: { in: ["only"] } }, { credentialId: null, creditOfferingId: null }],
+          OR: [{ credentialId: { in: ["only"] } }, { credentialId: null }],
         }),
       }),
     );

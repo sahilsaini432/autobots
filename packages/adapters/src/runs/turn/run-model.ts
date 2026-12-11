@@ -81,14 +81,10 @@ export async function fleetPrepareDeps(
   deps: ExecutorDeps,
   scope: { userId: string; spaceId: string },
 ): Promise<FleetPrepareDeps> {
-  const hostedProvider = (await modelCreditBillingEnabled(deps))
-    ? resolveDeploymentModel().provider
-    : undefined;
   return {
     prisma: deps.prisma,
     ...(deps.inboundEmailDomain ? { inboundEmailDomain: deps.inboundEmailDomain } : {}),
     modelChange: {
-      hostedProvider,
       secretStore: deps.secretStore,
       codexCatalog: deps.codexCatalog,
       refreshExpiredCredential: (credentialScope, secretId, provider) =>
@@ -108,7 +104,6 @@ export async function fleetPrepareDeps(
           override: null,
           overrideCredential: null,
           main,
-          hostedProvider,
           defaults: {
             settings,
             deployment: deps.deploymentModelConfigured ? resolveDeploymentModel() : null,
@@ -147,13 +142,6 @@ function assertCompatibleModelEnabled(
   }
 }
 
-/** Hosted model credits are not sold; only a caller that says otherwise enables them. */
-export async function modelCreditBillingEnabled(
-  deps: Pick<ExecutorDeps, "billingEnabled">,
-): Promise<boolean> {
-  return deps.billingEnabled === true;
-}
-
 export async function resolveModelKey(...args: Parameters<typeof resolveModelKeyMaterial>) {
   const [deps, userId, spaceId, , provider] = args;
   const selectedConnection = args[7]?.connectionId;
@@ -170,12 +158,6 @@ export async function resolveModelKey(...args: Parameters<typeof resolveModelKey
   const operatorFunded = args[7]?.operatorFunded === true;
   if (operatorFunded && (args[3] || args[7]?.requireStoredSecret))
     throw new UnavailableModelForAuthError("Conflicting model funding sources");
-  const billingEnabled = !operatorFunded && (await modelCreditBillingEnabled(deps));
-  if (!args[3] && billingEnabled) {
-    args[3] = null;
-    // Funded managed backups use deployment credentials just like the primary.
-    args[7] = { ...args[7], requireStoredSecret: false };
-  }
   const credential = args[3];
   const material = await resolveModelKeyMaterial(...args);
   const deployment = resolveDeploymentModel();
@@ -372,8 +354,6 @@ async function resolveModelKeyMaterial(
       if (!row) {
         if (fixedPersonalConnection)
           throw new RetiredModelCredentialError("Connect that model provider again.");
-        if (await modelCreditBillingEnabled(deps))
-          throw new ModelConnectionGoneError("Connect that model provider again.");
         if (requireStoredSecret)
           throw new ModelConnectionGoneError("Backup model credential is no longer available");
         if (credential.provider === OPENAI_COMPATIBLE_PROVIDER_ID) {
@@ -473,10 +453,9 @@ async function resolveModelKeyMaterial(
   cloudflareProviderEnv({ provider });
   const admin = !operatorFunded && matchingAdminDeploymentModel(adminSettings, provider, modelId);
   return {
-    apiKey:
-      admin && !(await modelCreditBillingEnabled(deps))
-        ? await loadAdminDeploymentModelKey(deps.secretStore, admin.cipher)
-        : operatorModelKey(deps, provider),
+    apiKey: admin
+      ? await loadAdminDeploymentModelKey(deps.secretStore, admin.cipher)
+      : operatorModelKey(deps, provider),
     redact: [],
   };
 }
@@ -552,17 +531,15 @@ export async function resolveConnectedModelKey(
         registerSecrets,
       ),
     };
-  const billingEnabled = await modelCreditBillingEnabled(deps);
-  const hostedProvider = billingEnabled ? resolveDeploymentModel().provider : undefined;
   const validationError = await validateConnectedModelChoice(
     deps.prisma,
     deps.secretStore,
     scope,
     provider,
     modelId,
-    { hostedProvider, credentialId, codexCatalog: deps.codexCatalog },
+    { credentialId, codexCatalog: deps.codexCatalog },
   );
-  if (validationError === PINNED_PROVIDER_NOT_CONNECTED && !credentialId && !billingEnabled) {
+  if (validationError === PINNED_PROVIDER_NOT_CONNECTED && !credentialId) {
     const adminSettings = await deps.prisma.deploymentSettings.findUnique({
       where: { id: "default" },
     });
@@ -590,7 +567,7 @@ export async function resolveConnectedModelKey(
     { credentialId },
   );
   if (credentialId && !credential) throw new Error(PINNED_PROVIDER_NOT_CONNECTED);
-  if (!credential && provider !== hostedProvider) throw new Error(PINNED_PROVIDER_NOT_CONNECTED);
+  if (!credential) throw new Error(PINNED_PROVIDER_NOT_CONNECTED);
   const resolved = await resolveModelKey(
     deps,
     scope.userId,
@@ -674,9 +651,6 @@ export async function resolveRunModel(
     override,
     overrideCredential,
     main,
-    hostedProvider: (await modelCreditBillingEnabled(deps))
-      ? resolveDeploymentModel().provider
-      : undefined,
     defaults: {
       settings,
       deployment: deps.deploymentModelConfigured ? resolveDeploymentModel() : null,

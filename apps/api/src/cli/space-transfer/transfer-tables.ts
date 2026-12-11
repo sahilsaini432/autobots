@@ -316,7 +316,6 @@ export const TABLE_PLANS: Readonly<Record<string, TablePlan>> = {
   security_events: { skip: AUDIT },
   deployment_settings: { skip: INSTALL },
   integration_provider_configs: { skip: INSTALL },
-  plugin_submissions: { skip: INSTALL },
   _prisma_migrations: { skip: INSTALL },
   // Made by the migration runner only once it holds back a deferred migration.
   _deferred_migrations: { skip: INSTALL, optional: true },

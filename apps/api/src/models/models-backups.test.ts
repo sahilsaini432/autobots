@@ -41,11 +41,17 @@ describe("model backup settings API", () => {
 
     const save = await call("models/setRole", { role: "main", primary });
     expect(save.response.status).toBe(200);
-    expect((await save.response.json()).json).toMatchObject({ primary, deploymentPrimary: null });
+    expect((await save.response.json()).json).toMatchObject({
+      primary,
+      deploymentPrimary: expect.anything(),
+    });
     expect(roles()).toEqual([expect.objectContaining({ ...primary, position: 0 })]);
     const read = await call("models/role", { role: "main" });
     expect(read.response.status).toBe(200);
-    expect((await read.response.json()).json).toMatchObject({ primary, deploymentPrimary: null });
+    expect((await read.response.json()).json).toMatchObject({
+      primary,
+      deploymentPrimary: expect.anything(),
+    });
   });
 
   it("replaces a Space's organization model only when a main model is chosen", async () => {
@@ -382,36 +388,6 @@ describe("role-based model settings API", () => {
         });
       },
     );
-
-    it.each([true, false])(
-      "says whether the deployment pays for its approval default with credits on: %s",
-      async (credits) => {
-        clearApprovalEnvironment();
-        vi.stubEnv("OPENROUTER_API_KEY", "fake-key");
-        const { call } = setup({ credits });
-        for (const procedure of ["models/role", "models/setRole"]) {
-          const { response } = await call(procedure, { role: "approval" });
-          expect(response.status).toBe(200);
-          const view = (await response.json()).json;
-          expect(view.deploymentPrimary).toMatchObject({ provider: "openrouter" });
-          expect(view.deploymentIncluded).toBe(credits ? true : undefined);
-        }
-        const main = await call("models/role", { role: "main" });
-        expect((await main.response.json()).json.deploymentIncluded).toBeUndefined();
-      },
-    );
-
-    it("marks a verifier the deployment pays for as included", async () => {
-      clearApprovalEnvironment();
-      vi.stubEnv("AUTOBOTS_AUTO_REVIEW_PROVIDER", "jev");
-      vi.stubEnv("TYPESAFE_API_KEY", "fake-key");
-      const { call } = setup({ credits: true });
-      const { response } = await call("models/role", { role: "approval" });
-      expect((await response.json()).json).toMatchObject({
-        deploymentPrimary: { provider: "jev" },
-        deploymentIncluded: true,
-      });
-    });
 
     it("preserves a saved approval model when its connection is unavailable", async () => {
       clearApprovalEnvironment();
@@ -950,30 +926,4 @@ describe("role-based model settings API", () => {
     const legacy = await call("models/backups", {});
     expect((await legacy.response.json()).json).toEqual(backups);
   });
-});
-
-it("lets a deployment-managed model lead the main model like any other purpose", async () => {
-  vi.stubEnv("PI_DEFAULT_PROVIDER", "openrouter");
-  vi.stubEnv("OPENROUTER_API_KEY", "fake-hosted-key");
-  try {
-    const { call, prisma, roles } = setup({ credits: true });
-    const primary = { provider: availableModel.provider, modelId: availableModel.id };
-    const catalog = await call("models/forRole", { role: "main" });
-    expect((await catalog.response.json()).json).toContainEqual(
-      expect.objectContaining({ id: primary.modelId, managed: true }),
-    );
-    const main = await call("models/setRole", { role: "main", primary });
-    expect(main.response.status).toBe(200);
-    expect(roles()).toEqual([expect.objectContaining({ role: "main", position: 0 })]);
-    const preferences = prisma.userModelPreference as unknown as {
-      upsert: ReturnType<typeof vi.fn>;
-      updateMany: ReturnType<typeof vi.fn>;
-    };
-    expect(preferences.upsert).not.toHaveBeenCalled();
-    expect(preferences.updateMany).not.toHaveBeenCalled();
-    const approval = await call("models/setRole", { role: "approval", primary });
-    expect(approval.response.status).toBe(200);
-  } finally {
-    vi.unstubAllEnvs();
-  }
 });

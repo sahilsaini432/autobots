@@ -408,13 +408,7 @@ type JobReconcilerDeps = Parameters<typeof createJobReconciler>[0];
 export function createRunReconciler(
   deps: Pick<
     ExecutorDeps,
-    | "prisma"
-    | "jobs"
-    | "events"
-    | "notifications"
-    | "billingEnabled"
-    | "mediaGeneration"
-    | "secretStore"
+    "prisma" | "jobs" | "events" | "notifications" | "mediaGeneration" | "secretStore"
   > & {
     cloudAgent: NonNullable<ExecutorDeps["cloudAgent"]> | null;
     userCloudAgents?: ExecutorDeps["userCloudAgents"];

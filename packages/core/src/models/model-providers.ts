@@ -328,10 +328,8 @@ export function connectionForModelChoice<C extends CredentialModelRef>(
     provider: string;
     modelId: string;
     credentialId?: string | null;
-    creditOfferingId?: string | null;
   },
 ): C | undefined {
-  if (choice.creditOfferingId) return undefined;
   if (choice.credentialId) return credentials.find((entry) => entry.id === choice.credentialId);
   const provider = credentials.filter(
     (entry) => canonicalPiProviderId(entry.provider) === canonicalPiProviderId(choice.provider),

@@ -58,7 +58,6 @@
     "@autobots/db": "workspace:*",
     "@autobots/logging": "workspace:*",
     "@autobots/page-kit": "workspace:*",
-    "@stripe/link-sdk": "0.15.0",
     "chat": "4.44.0",
     "chat-adapter-sendblue": "0.2.0",
     "eventsource-parser": "3.1.1",

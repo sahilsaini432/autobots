@@ -201,21 +201,9 @@ Emulator 无网络调用地模拟运行创建、未知运行状态、归档或�
 
 默认为 `PAYMENT_WALLET_PROVIDER=none`。核心工作流不需要钱包；未配置时用户看不到与支付相关的内容。
 
-### 启用 Link
+### 钱包提供商
 
-在 API 和 worker 上配置相同值：
-
-```dotenv
-PAYMENT_WALLET_PROVIDER=link
-# 可选。默认使用 Link 的公开登录 client。
-PAYMENT_WALLET_CLIENT_ID=
-```
-
-用户会在 Settings 中看到 Link 连接按钮。连接会打开 Link 登录页并要求确认。连接后，机器人获得 `request_purchase`、`purchase_status` 和 `paid_request`。每个请求写明金额和原因；用户在 Link 中批准或拒绝。购买在请求 Link 之前，也会计入用户的[支出限额](../approvals.md#spending-limit)。
-
-Link 仅对位于美国和加拿大的用户可用。
-
-未知或空值会回退到 `none`，不会在启动时失败。
+目前没有内置的生产钱包提供商。`PAYMENT_WALLET_PROVIDER=emulator` 仅用于开发和测试。未知或空值会回退到 `none`，不会在启动时失败。
 
 ### 购买如何支付
 

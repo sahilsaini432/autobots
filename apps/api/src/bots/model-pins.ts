@@ -154,7 +154,7 @@ export function disconnectedModelChoices(
     OR: [
       { credentialId: { in: credentialIds } },
       // Legacy choices without a funding pin ran on the provider's last connection.
-      ...(lastConnection ? [{ credentialId: null, creditOfferingId: null }] : []),
+      ...(lastConnection ? [{ credentialId: null }] : []),
     ],
   };
 }

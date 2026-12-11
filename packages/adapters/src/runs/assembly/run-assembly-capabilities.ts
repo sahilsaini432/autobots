@@ -79,11 +79,7 @@ import {
   USER_COMPUTER_SHELL_TOOL,
   userComputerOwner,
 } from "../tools/run-tools-user-computer.js";
-import {
-  modelCreditBillingEnabled,
-  resolvedModelRunFields,
-  runtimeFallbackModel,
-} from "../turn/run-model.js";
+import { resolvedModelRunFields, runtimeFallbackModel } from "../turn/run-model.js";
 import { runModelBackups, startRunModel } from "../turn/run-model-start.js";
 import { RECENT_TURN_IMAGE_TURNS } from "../turn/run-turn-images.js";
 import { refreshTakeoverContinuePlan } from "../turn/takeover-resume.js";
@@ -117,12 +113,7 @@ export async function startTurnModel(
   };
   const runtimeFallback = runtimeFallbackModel(deps.runtime);
   const pinError =
-    !pinnedComputerModels &&
-    run.modelPinned &&
-    !(
-      (await modelCreditBillingEnabled(deps)) &&
-      modelChoice.modelProvider === runDeployment?.provider
-    )
+    !pinnedComputerModels && run.modelPinned
       ? pinnedModelCredentialError(modelChoice, overrideCredential)
       : undefined;
   const selected = pinnedComputerModels
@@ -138,9 +129,6 @@ export async function startTurnModel(
         override: modelChoice,
         overrideCredential,
         main,
-        hostedProvider: (await modelCreditBillingEnabled(deps))
-          ? resolveDeploymentModel().provider
-          : undefined,
         defaults,
       });
   const selectedProvider = selected.provider ?? runtimeFallback?.provider;

@@ -21,7 +21,6 @@ export function setupModelSettings(
     credentialProvider?: string;
     allowPrivateEndpoint?: boolean;
     codexCatalog?: RouterDeps["codexCatalog"];
-    credits?: boolean;
     existing?: Array<Record<string, unknown>>;
     /** An openai-compatible connection with this stored list and own model. */
     compatible?: { enabledModelIds: string[]; defaultModel: string; baseUrl?: string };
@@ -113,7 +112,7 @@ export function setupModelSettings(
     bot: { findMany: vi.fn(async () => []) },
     routine: { findMany: vi.fn(async () => []) },
     space: {
-      findFirst: vi.fn(async () => ({ organization: { modelCredits: { mode: "credits" } } })),
+      findFirst: vi.fn(async () => null),
       findUnique: vi.fn(async () => null),
     },
     userModelRoleChoice,
@@ -123,7 +122,6 @@ export function setupModelSettings(
     userModelCredential: {
       findMany: vi.fn(
         async ({ where }: { where: { userId: string; provider?: string | { in: string[] } } }) =>
-          !options.credits &&
           where.userId === owner.userId &&
           (!where.provider ||
             (typeof where.provider === "string"
@@ -133,7 +131,7 @@ export function setupModelSettings(
             : [],
       ),
       findFirst: vi.fn(async ({ where }: { where: { id?: string; userId: string } }) =>
-        !options.credits && where.userId === owner.userId && where.id === credential.id
+        where.userId === owner.userId && where.id === credential.id
           ? { ...credential, userPreferences: [] }
           : null,
       ),
@@ -156,7 +154,6 @@ export function setupModelSettings(
   });
   const deps = {
     codexCatalog: options.codexCatalog,
-    billing: options.credits ? { modelCreditsEnabled: true } : undefined,
     prisma,
     events: { publishSpaceChange: vi.fn(async () => undefined) },
     secrets: {

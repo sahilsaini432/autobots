@@ -3448,7 +3448,6 @@ description: Prepare standup notes
       const executor = createRunExecutor(
         executorDeps({
           prisma,
-          billingEnabled: false,
           deploymentModelKey: deploymentKey,
           secretStore: { load: vi.fn(async () => plaintext), put: vi.fn() },
           runtime: fakeRuntime(runtimeRun),
@@ -3578,145 +3577,6 @@ description: Prepare standup notes
       expect.objectContaining({
         outcome: "failed",
         error: "Connect that model provider first",
-      }),
-    );
-    expect(runtimeRun).not.toHaveBeenCalled();
-  });
-
-  it("fails a run once the organization's own-key plan has no access", async () => {
-    const runtimeRun = vi.fn();
-    const finalizeRun = vi.fn(async () => ({ continuationRunId: null }));
-    const run = {
-      id: "run-1",
-      botId: "bot-1",
-      threadId: "thread-1",
-      taskId: "task-1",
-      userId: "user-1",
-      spaceId: "ws-1",
-      status: "queued",
-      trigger: "user",
-      routineId: null,
-      modelProvider: null,
-      modelId: null,
-      thinkingLevel: null,
-      modelPinned: false,
-      sourceMessageId: null,
-      checkpoint: null,
-      leaseFence: 0,
-    };
-    const prisma = {
-      $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn(prisma)),
-      $queryRaw: vi.fn(async () => []),
-      user: { findUnique: vi.fn(async () => null) },
-      // One read answers both "still a member" and "whose plan pays".
-      spaceMember: {
-        findUnique: vi.fn(async () => ({
-          id: "member-1",
-          member: {
-            role: "owner",
-            organization: {
-              modelCredits: {
-                mode: "byok",
-                balanceMicros: 0n,
-                byokFreeUntil: new Date(Date.now() - 1000),
-              },
-              billing: null,
-            },
-          },
-        })),
-      },
-      run: {
-        findUnique: vi.fn(async () => run),
-        findUniqueOrThrow: vi.fn(async () => ({ status: "leased", startedAt: null })),
-        updateMany: vi.fn(async () => ({ count: 1 })),
-      },
-      bot: {
-        findUniqueOrThrow: vi.fn(async (args: { select?: { computerId?: boolean } }) =>
-          args.select?.computerId
-            ? { computerId: "computer-1", computerSwitching: false }
-            : {
-                id: "bot-1",
-                name: "Assistant",
-                modelProvider: null,
-                modelId: null,
-                thinkingLevel: null,
-                memoryScope: "isolated",
-                computer: { id: "computer-1", scope: "private" },
-              },
-        ),
-      },
-      computer: {
-        findUniqueOrThrow: vi.fn(async () => ({ scope: "private", state: "running" })),
-      },
-      attempt: {
-        create: vi.fn(async () => ({ id: "attempt-1" })),
-        updateMany: vi.fn(async () => ({ count: 1 })),
-      },
-      thread: {
-        findUniqueOrThrow: vi.fn(async () => ({
-          id: "thread-1",
-          groupId: null,
-          historyCompactionSummary: null,
-          historyCompactedUpToSeq: null,
-          historyCompactionGeneration: 0,
-        })),
-      },
-      steeringMessage: { findMany: vi.fn(async () => []) },
-      message: { findMany: vi.fn(async () => []) },
-      task: { findUniqueOrThrow: vi.fn(async () => ({ id: "task-1", prompt: "hello" })) },
-      connection: { findMany: vi.fn(async () => []) },
-      space: {
-        findFirst: vi.fn(async () => ({ organization: { modelCredits: { mode: "byok" } } })),
-        findUnique: vi.fn(async () => ({ organizationId: "org-1" })),
-      },
-      member: { findUnique: vi.fn(async () => ({ role: "owner" })) },
-      organization: {
-        findUnique: vi.fn(async () => ({
-          modelCredits: {
-            mode: "byok",
-            balanceMicros: 0n,
-            byokFreeUntil: new Date(Date.now() - 1000),
-          },
-          billing: null,
-        })),
-      },
-      userModelPreference: {
-        findFirst: vi.fn(async (args: { where: { isDefault?: boolean } }) =>
-          args.where.isDefault
-            ? modelPreference({
-                provider: "openrouter",
-                secretId: "secret-or",
-                modelId: "deepseek/deepseek-v4-flash-0731",
-              })
-            : null,
-        ),
-      },
-      userModelCredential: { findMany: vi.fn(async () => []), findFirst: vi.fn(async () => null) },
-      deploymentSettings: { findUnique: vi.fn(async () => null) },
-      taughtSkill: { findMany: vi.fn(async () => []) },
-      secret: { findMany: vi.fn(async () => []) },
-      vaultCredential: { findMany: vi.fn(async () => []) },
-      agentSkill: { findMany: vi.fn(async () => []) },
-      scratchpadItem: { findMany: vi.fn(async () => []), count: vi.fn(async () => 0) },
-    } as unknown as PrismaClient;
-    withSpaceMain(prisma, "openrouter", "deepseek/deepseek-v4-flash-0731");
-    const executor = createRunExecutor(
-      executorDeps({
-        prisma,
-        billingEnabled: true,
-        runtime: fakeRuntime(runtimeRun),
-        memoryProviders: { resolve: vi.fn(async () => null) },
-        memory: { read: vi.fn(async () => ({ documents: [] })) },
-        events: { append: vi.fn(async () => undefined), finalizeRun },
-      }),
-    );
-
-    await executor.continueRun("run-1", "worker-1");
-
-    expect(finalizeRun).toHaveBeenCalledWith(
-      expect.objectContaining({
-        outcome: "failed",
-        error: "Subscribe in Billing to keep running bots.",
       }),
     );
     expect(runtimeRun).not.toHaveBeenCalled();
@@ -3858,7 +3718,6 @@ description: Prepare standup notes
       },
     } as unknown as PrismaClient;
     const executor = createRunExecutor({
-      billingEnabled: false,
       prisma,
       secretStore: { load: vi.fn(() => plaintext), put: vi.fn() },
     } as unknown as Parameters<typeof createRunExecutor>[0]);
@@ -4107,7 +3966,7 @@ description: Prepare standup notes
         plaintext,
         modelId,
         {
-          executor: { billingEnabled: false, deploymentModelKey: "fixture-deployment-key" },
+          executor: { deploymentModelKey: "fixture-deployment-key" },
           prisma: (base) => ({
             run: {
               ...base.run,
@@ -4800,7 +4659,6 @@ description: Prepare standup notes
       vi.stubEnv("PI_DEFAULT_CREDENTIALS", "host");
       try {
         const executor = createRunExecutor({
-          billingEnabled: false,
           runtime: { describe: () => ({ capabilities: { scripted: provider === "scripted" } }) },
           prisma: {
             userModelPreference: { findFirst: async () => null },

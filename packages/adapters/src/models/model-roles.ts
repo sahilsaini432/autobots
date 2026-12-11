@@ -23,7 +23,6 @@ export type DeploymentModelDefaults = {
   /** The environment's model, when the deployment can run it. */
   deployment?: { provider: string; model: string } | null;
   env?: NodeJS.ProcessEnv;
-  includedApproval?: boolean;
 };
 
 /** What runs for a purpose without a member's choice, in the same shape as one. */
@@ -32,7 +31,7 @@ export function deploymentModelRole(
   defaults: DeploymentModelDefaults,
 ): ModelRoleSettings {
   if (role === "approval") {
-    const checker = resolveAutoReviewChecker(defaults.env, defaults.includedApproval);
+    const checker = resolveAutoReviewChecker(defaults.env);
     return {
       primary: checker ? { provider: checker.provider, modelId: checker.model } : null,
       backups: [],
@@ -136,16 +135,14 @@ export async function resolveMemberMainModel(
   if (organization) return organization;
   const { primary } = await appliedModelRole(deps.prisma, scope, "main");
   if (!primary) return null;
-  const credential = primary.creditOfferingId
-    ? null
-    : await findConnectedModelCredential(
-        deps.prisma,
-        deps.secretStore,
-        scope,
-        primary.provider,
-        primary.modelId,
-        { credentialId: primary.credentialId },
-      );
+  const credential = await findConnectedModelCredential(
+    deps.prisma,
+    deps.secretStore,
+    scope,
+    primary.provider,
+    primary.modelId,
+    { credentialId: primary.credentialId },
+  );
   return { ...primary, credential };
 }
 
@@ -153,23 +150,18 @@ export async function resolveMemberMainModel(
 export function selectConfiguredModel(input: {
   /** The bot's or the run's own model; null follows the main model. */
   override: ModelChoice | null;
-  hostedProvider?: string;
   overrideCredential: ModelCredential;
   main: MemberMainModel | null;
   defaults: DeploymentModelDefaults;
 }) {
   const { override: bot, overrideCredential, main } = input;
   const hasOverride = Boolean(bot?.modelProvider && usableModelId(bot.modelId));
-  // A model runs on its own connection, or on the deployment's for its funded provider.
-  const runnable = (provider: string | null | undefined, credential: ModelCredential) =>
-    Boolean(credential || (provider && input.hostedProvider && provider === input.hostedProvider));
   // The override provider, model and credential must win together.
-  const useOverride = hasOverride && runnable(bot?.modelProvider, overrideCredential);
+  const useOverride = hasOverride && Boolean(overrideCredential);
   const useMain =
     !useOverride &&
     main !== null &&
-    (Boolean(main.credentialId || main.organizationConnectionId) ||
-      runnable(main.provider, main.credential));
+    Boolean(main.credentialId || main.organizationConnectionId || main.credential);
   const fallback = deploymentModelRole("main", input.defaults).primary;
   const selected = useOverride
     ? {

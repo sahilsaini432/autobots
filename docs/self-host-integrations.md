@@ -434,21 +434,9 @@ Bots can buy things with their user's wallet. Each user connects their own walle
 
 The default is `PAYMENT_WALLET_PROVIDER=none`. Core workflows do not require a wallet, and with none configured users see nothing related to payments.
 
-### Enable Link
+### Wallet providers
 
-Configure the API and worker with the same values:
-
-```dotenv
-PAYMENT_WALLET_PROVIDER=link
-# Optional. Defaults to Link's public sign-in client.
-PAYMENT_WALLET_CLIENT_ID=
-```
-
-Users then see a Link connect button in Settings. Connecting opens Link's sign-in page with a code to confirm. Once connected, bots get `request_purchase`, `purchase_status` and `paid_request`. Each request names the amount and reason; the user approves or denies it in Link. A purchase also counts against the user's [spending limit](./approvals.md#spending-limit), if they set one, before Link is asked.
-
-Link is available to users in the US and Canada only.
-
-Unknown or blank values fall back to `none` instead of failing at boot.
+No production wallet provider is built in. Set `PAYMENT_WALLET_PROVIDER=emulator` for development and tests only. Unknown or blank values fall back to `none` instead of failing at boot.
 
 ### How a purchase is paid
 
@@ -458,8 +446,8 @@ Unknown or blank values fall back to `none` instead of failing at boot.
 
 ### Disconnecting
 
-Disconnecting in Settings revokes the connection with the provider. If the provider revokes it first (for example, the user signs out of the connection in Link), purchase tools stop working until the user connects again.
+Disconnecting in Settings revokes the connection with the provider. If the provider revokes it first, purchase tools stop working until the user connects again.
 
 ### Offline wallet verification
 
-`PAYMENT_WALLET_PROVIDER=emulator` runs an in-process wallet for development and tests. Sign-in completes immediately; purchases are approved on the next status check, and amounts above 1,000.00 are denied. It fills the test card `4242 4242 4242 4242`, issues fake pay tokens, and pays Stripe challenges in 402 responses with a fake token. A shared conformance suite runs against the emulator and against the Link adapter backed by a fake Link API and a fake paid API, without network calls.
+`PAYMENT_WALLET_PROVIDER=emulator` runs an in-process wallet for development and tests. Sign-in completes immediately; purchases are approved on the next status check, and amounts above 1,000.00 are denied. It fills the test card `4242 4242 4242 4242`, issues fake pay tokens, and pays Stripe challenges in 402 responses with a fake token. A shared conformance suite runs against the emulator and a fake paid API, without network calls.

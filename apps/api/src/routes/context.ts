@@ -13,7 +13,6 @@ import {
   createFaviconResolver,
   decisionModelCatalog,
   deploymentModelRole,
-  deploymentPaysForReview,
   findConnectedModelCredential,
   hasReadyModelCredential,
   hiddenCatalogModel,
@@ -30,7 +29,6 @@ import {
   providerLiveCatalogsForSpace,
   savedCatalogSelections,
   scriptedCatalogEntry,
-  spaceCanRunCatalogModel,
   validateConnectedModelChoice,
   withLiveModelSettings,
 } from "@autobots/adapters";
@@ -205,30 +203,18 @@ export function createRouterContext(deps: RouterDeps) {
           )
         : []),
     ];
-    // Legacy decision protocols have their own prices, outside the bundled chat catalog.
-    const canRun = (entry: ModelCatalogEntry) =>
-      entry.protocol === "decisions" || spaceCanRunCatalogModel(auth, entry);
     // A connected provider's saved choice stays listed after new users stop being offered it.
     if (
       !selected &&
       merged.some(
         (entry) =>
-          (auth.byProvider[entry.provider] ||
-            auth.byModel[entry.provider] ||
-            entry.provider === auth.managedProvider ||
-            auth.managedProviders?.includes(entry.provider)) &&
-          (hiddenCatalogModel(entry) || !canRun(entry)),
+          (auth.byProvider[entry.provider] || auth.byModel[entry.provider]) &&
+          hiddenCatalogModel(entry),
       )
     )
       selected = await savedCatalogSelections(deps.prisma, actor.userId);
     // A saved choice stays listed so its role can still be edited; its runs ask for a key.
-    return offeredCatalog(merged, selected)
-      .filter((entry) => canRun(entry) || selected?.has(`${entry.provider}:${entry.id}`))
-      .map((entry) =>
-        entry.provider === auth.managedProvider || auth.managedProviders?.includes(entry.provider)
-          ? { ...entry, managed: true }
-          : entry,
-      );
+    return offeredCatalog(merged, selected);
   };
 
   // Shown where a member chose no model, so the list names what actually runs and whether
@@ -236,7 +222,7 @@ export function createRouterContext(deps: RouterDeps) {
   const deploymentDefault = async (
     actor: Actor,
     role: ModelRole,
-  ): Promise<Pick<ModelRoleView, "deploymentPrimary" | "deploymentIncluded">> => {
+  ): Promise<Pick<ModelRoleView, "deploymentPrimary">> => {
     if (role === "main") {
       const settings = await deps.prisma.deploymentSettings.findUnique({
         where: { id: "default" },
@@ -281,14 +267,7 @@ export function createRouterContext(deps: RouterDeps) {
         deploymentPrimary = null;
       }
     }
-    return role === "approval" &&
-      deploymentPrimary &&
-      deploymentPaysForReview(
-        { provider: deploymentPrimary.provider, model: deploymentPrimary.modelId },
-        false,
-      )
-      ? { deploymentPrimary, deploymentIncluded: true }
-      : { deploymentPrimary };
+    return { deploymentPrimary };
   };
   /**
    * The main role also says whether its model reads images where runs use it, so settings

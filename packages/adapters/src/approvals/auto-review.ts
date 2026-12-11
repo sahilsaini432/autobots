@@ -24,7 +24,7 @@ import {
   buildAutoReviewPrompt,
   truncateReviewText,
 } from "./auto-review.prompt.js";
-import { decisionModel, includedDecisionModel } from "./decision-models.js";
+import { decisionModel } from "./decision-models.js";
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 const MAX_ARGS_CHARS = 8_000;
@@ -39,9 +39,7 @@ export type AutoReviewChecker = {
   thinkingLevel?: AgentRunModel["thinkingLevel"];
   /** The connection the approval choice is pinned to. */
   credentialId?: string;
-  creditOfferingId?: string;
   /** The deployment's operator-funded reviewer, added last so a member's unusable choice still gets a decision. */
-  included?: true;
 };
 
 export type AutoReviewJudgeResult = AutoReviewResult;
@@ -104,7 +102,6 @@ export function resolveAutoReviewProviderKind(
  */
 export function resolveAutoReviewChecker(
   env: NodeJS.ProcessEnv = process.env,
-  included = false,
 ): AutoReviewChecker | null {
   const kind = resolveAutoReviewProviderKind(env);
   if (kind === "jev") {
@@ -123,11 +120,6 @@ export function resolveAutoReviewChecker(
     return { provider: overrideProvider, model: overrideModel };
   }
 
-  if (included && !overrideProvider && !overrideModel) {
-    const model = includedDecisionModel(env);
-    if (model) return { provider: model.provider, model: model.id };
-  }
-
   const localIds = localModelIds(env);
   if (localIds[0]) {
     return { provider: LOCAL_PROVIDER_ID, model: localIds[0]! };
@@ -136,43 +128,6 @@ export function resolveAutoReviewChecker(
   const deployment = resolveDeploymentModel(env);
   if (!deployment.model) return null;
   return { provider: deployment.provider, model: deployment.model };
-}
-
-/**
- * The deployment's operator-funded reviewer, when hosted credits include one. It is what a
- * member who chose no approval model runs, and needs no connection or credits of theirs.
- */
-export function includedReviewChecker(
-  creditsEnabled: boolean,
-  env: NodeJS.ProcessEnv = process.env,
-): AutoReviewChecker | null {
-  if (!creditsEnabled) return null;
-  const checker = resolveAutoReviewChecker(env, true);
-  if (
-    !checker ||
-    !decisionModel(checker.provider, checker.model) ||
-    !isAutoReviewCheckerConfigured({ env, checker })
-  )
-    return null;
-  return { ...checker, included: true };
-}
-
-/**
- * Whether the deployment pays for its default reviewer, as runs fund it for a member who chose
- * no approval model: with hosted credits on, a configured decision model or verifier.
- */
-export function deploymentPaysForReview(
-  checker: AutoReviewChecker,
-  creditsEnabled: boolean,
-  env: NodeJS.ProcessEnv = process.env,
-): boolean {
-  return (
-    creditsEnabled &&
-    (Boolean(decisionModel(checker.provider, checker.model)) ||
-      checker.provider === JEV_AUTO_REVIEW_PROVIDER ||
-      checker.provider === SCRIPTED_AUTO_REVIEW_PROVIDER) &&
-    isAutoReviewCheckerConfigured({ env, checker })
-  );
 }
 
 /**

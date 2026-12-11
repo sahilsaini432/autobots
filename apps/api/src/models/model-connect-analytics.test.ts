@@ -10,7 +10,6 @@ import type { RouterDeps } from "../router.js";
 import {
   modelConnectErrorKind,
   modelConnectProperties,
-  recordCreditsChoice,
   recordSignInEnded,
   recordSignInStep,
   signInRecorder,
@@ -158,27 +157,6 @@ describe("model connect analytics", () => {
       ],
     ]);
     expect(modelSetup).not.toHaveBeenCalled();
-  });
-
-  it("connects a credits choice at once when credits can run a model, else waits for the purchase", async () => {
-    const { deps, capture, updateMany } = measuredDeps();
-    modelSetup.mockResolvedValue({ needsModel: true });
-    const started = await startModelConnect(deps, actor, "credits", undefined, { surface: "ios" });
-
-    await recordCreditsChoice(deps, actor, started);
-    expect(capture).toHaveBeenCalledTimes(1);
-    expect(updateMany).toHaveBeenCalledWith({
-      where: { id: "user-1", modelConnectStarts: 1 },
-      data: { pendingCreditsConnect: 1 },
-    });
-
-    modelSetup.mockResolvedValue({ needsModel: false });
-    await recordCreditsChoice(deps, actor, started);
-    expect(updateMany).toHaveBeenCalledTimes(1);
-    expect(capture.mock.calls[1]).toEqual([
-      "user-1",
-      { name: "model_connected", method: "credits", surface: "ios", attempt: 1 },
-    ]);
   });
 
   const signIn: PiOAuthPending = {

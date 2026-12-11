@@ -25,7 +25,6 @@ import {
   routineRunModelPin,
   runModelChoice,
   selectDefaultCredentialId,
-  spaceCanRunCatalogModel,
   subscriptionSignInChoice,
   validateBotModelChange,
   validateConnectedModelChoice,
@@ -348,123 +347,6 @@ describe("space catalog auth", () => {
       (entry) => entry.provider === "openai-codex" && entry.id === spark,
     );
   }
-
-  it.each(["credits", "byok"])("keeps saved keys while selecting %s funding", async (mode) => {
-    vi.stubEnv("PI_DEFAULT_PROVIDER", "openrouter");
-    vi.stubEnv("OPENROUTER_API_KEY", "fixture-deployment-key");
-    try {
-      const { prisma } = authPrisma({
-        credentials: [
-          {
-            ...storedCredential("personal", "personal-secret", "2026-01-01T00:00:00.000Z"),
-            provider: "openrouter",
-          },
-        ],
-        preferences: [],
-        secrets: [{ id: "personal-secret", ciphertext: "fixture-ciphertext" }],
-      });
-      // Funding never replaces a key the member connected.
-      Object.assign(prisma.userModelCredential, {
-        findFirst: vi.fn().mockResolvedValue({ id: "personal" }),
-      });
-      Object.assign(prisma, {
-        space: {
-          findFirst: vi
-            .fn()
-            .mockResolvedValue({ organization: { modelCredits: { mode, balanceMicros: 1n } } }),
-        },
-      });
-      const load = vi.fn().mockResolvedValue("fixture-personal-key");
-      const auth = await modelCredentialAuthKindsForSpace(prisma, { load }, scope, "openrouter");
-      expect(auth.byProvider.openrouter).toBe("api_key");
-      expect(auth.managedProvider).toBeUndefined();
-      expect(auth.secretIdByProvider?.openrouter).toBe("personal-secret");
-      expect(load).toHaveBeenCalledOnce();
-    } finally {
-      vi.unstubAllEnvs();
-    }
-  });
-
-  it("keeps personal models outside an approved provider's credit offering", async () => {
-    const models = listPiCatalog().filter((entry) => entry.provider === "openrouter");
-    const [approved, personal] = models;
-    expect(approved).toBeDefined();
-    expect(personal).toBeDefined();
-    vi.stubEnv(
-      "MODEL_CREDIT_OFFERINGS",
-      JSON.stringify({
-        defaultOfferingId: "approved",
-        offerings: [
-          {
-            id: "approved",
-            connectionId: "operator",
-            provider: "openrouter",
-            modelId: approved!.id,
-            price: { input: 1, output: 1, cacheRead: 0, cacheWrite: 0 },
-          },
-        ],
-      }),
-    );
-    try {
-      const { prisma } = authPrisma({
-        credentials: [
-          {
-            ...storedCredential("personal", "personal-secret", "2026-01-01T00:00:00.000Z"),
-            provider: "openrouter",
-          },
-        ],
-        preferences: [],
-        secrets: [{ id: "personal-secret", ciphertext: "fake-ciphertext" }],
-      });
-      Object.assign(prisma, {
-        space: {
-          findFirst: vi.fn(async () => ({ organization: { modelCredits: { mode: "credits" } } })),
-        },
-      });
-      const auth = await modelCredentialAuthKindsForSpace(
-        prisma,
-        { load: vi.fn(async () => "fake-personal-key") },
-        scope,
-        "openrouter",
-      );
-      expect(auth.managedProviders).toContain("openrouter");
-      expect(auth.secretIdByProvider.openrouter).toBe("personal-secret");
-      expect(spaceCanRunCatalogModel(auth, personal!)).toBe(true);
-      expect(spaceCanRunCatalogModel({ ...auth, secretIdByProvider: {} }, personal!)).toBe(false);
-    } finally {
-      vi.unstubAllEnvs();
-    }
-  });
-
-  it("retains hosted catalog access alongside a saved personal connection", async () => {
-    vi.stubEnv("PI_DEFAULT_PROVIDER", "openrouter");
-    vi.stubEnv("OPENROUTER_API_KEY", "fixture-deployment-key");
-    try {
-      const { prisma } = authPrisma({
-        credentials: [storedCredential("cred-oauth", "secret-oauth", "2026-01-01T00:00:00.000Z")],
-        preferences: [],
-        secrets: [{ id: "secret-oauth", ciphertext: "cipher-oauth" }],
-      });
-      Object.assign(prisma, {
-        space: {
-          findFirst: vi
-            .fn()
-            .mockResolvedValue({ organization: { modelCredits: { mode: "credits" } } }),
-        },
-      });
-      const auth = await modelCredentialAuthKindsForSpace(
-        prisma,
-        { load: vi.fn().mockResolvedValue(oauth) },
-        scope,
-        "openrouter",
-      );
-      expect(auth.managedProvider).toBe("openrouter");
-      expect(auth.byProvider.openrouter).toBe("api_key");
-      expect(auth.byProvider["openai-codex"]).toBe("oauth");
-    } finally {
-      vi.unstubAllEnvs();
-    }
-  });
 
   it("uses the saved preference instead of a newer account credential", async () => {
     const { prisma, credentialFindMany } = authPrisma({

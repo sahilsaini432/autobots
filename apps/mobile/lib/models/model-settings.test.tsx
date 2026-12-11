@@ -1272,69 +1272,6 @@ describe("connection success with a failed refresh", () => {
   });
 });
 
-it("names a default the deployment pays for as included instead of by its provider", async () => {
-  saved.roleSettings = {
-    primary: null,
-    backups: [],
-    deploymentPrimary: { provider: "openrouter", modelId: "default-model" },
-    deploymentIncluded: true,
-  };
-  await remount(async () => {
-    await act(async () => root.render(createElement(Models)));
-  });
-  expect(container.textContent).toContain("Included");
-});
-
-it("keeps native picker credit and personal selections distinct for the same model", async () => {
-  saved.roleSettings.deploymentPrimary = { provider: "openrouter", modelId: "default-model" };
-  saved.roleCatalog = [
-    {
-      provider: "anthropic",
-      providerName: "Anthropic",
-      id: "model-example",
-      label: "Example",
-      billing: "",
-      creditOfferingId: "offering-example",
-    },
-  ];
-  saved.extraCredentials = [
-    {
-      id: "personal-example",
-      provider: "anthropic",
-      label: "Personal",
-      hasKey: true,
-      isDefault: false,
-    },
-  ];
-  await remount(async () => {
-    await act(async () => root.render(createElement(Models)));
-  });
-  const add = [...container.querySelectorAll("button")].find((button) =>
-    button.textContent?.includes("Add fallback"),
-  );
-  await act(async () => add!.click());
-  const request = modelPickerRequest(
-    (push.mock.calls.at(-1)![0] as { params: { requestId: string } }).params.requestId,
-  )!;
-  const credit = request.choices.find((choice) => choice.providerLabel === "Autobots credits")!;
-  const personal = request.choices.find((choice) => choice.providerLabel?.includes("Personal"))!;
-  expect(credit.key).not.toBe(personal.key);
-  await act(async () => {
-    request.onSelect(credit);
-  });
-  expect(saved.roleSettings.backups).toEqual([
-    { provider: "anthropic", modelId: "model-example", creditOfferingId: "offering-example" },
-  ]);
-  await act(async () => {
-    request.onSelect(personal);
-  });
-  expect(saved.roleSettings.backups).toContainEqual({
-    provider: "anthropic",
-    modelId: "model-example",
-    credentialId: "personal-example",
-  });
-});
-
 it("runs the main model on an organization model until another model is picked", async () => {
   const personal = {
     provider: "anthropic",

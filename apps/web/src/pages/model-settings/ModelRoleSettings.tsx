@@ -100,7 +100,6 @@ const emptyDragImage = () => {
 const choiceOf = (option: RoleModelOption): ModelRoleChoice => ({
   provider: option.provider,
   modelId: option.id,
-  ...(option.creditOfferingId ? { creditOfferingId: option.creditOfferingId } : {}),
   ...(option.credentialId ? { credentialId: option.credentialId } : {}),
 });
 
@@ -210,8 +209,7 @@ export function ModelRoleSettings({
       label: choice.label,
       billing: "",
     }),
-    creditOfferingId: choice.creditOfferingId,
-    providerName: choice.creditOfferingId ? t`Autobots credits` : choice.connectionName,
+    providerName: choice.connectionName,
     ...(choice.credentialId ? { credentialId: choice.credentialId } : {}),
   }));
   const queries = spaceQueries(userId, spaceId);
@@ -267,9 +265,8 @@ export function ModelRoleSettings({
       : [];
   const providerName = (choice: ModelRoleChoice) => {
     const named =
-      (choice.creditOfferingId ? t`Autobots credits` : undefined) ||
-      (choice.credentialId &&
-        options.find((option) => option.credentialId === choice.credentialId)?.providerName);
+      choice.credentialId &&
+      options.find((option) => option.credentialId === choice.credentialId)?.providerName;
     if (named) return named;
     const entry = entryFor(choice);
     return entry?.managed
@@ -279,12 +276,7 @@ export function ModelRoleSettings({
   // What runs when the member chose no first model; named in the empty row and offered to
   // return to from the picker.
   const deployment = settings?.deploymentPrimary ?? null;
-  // The deployment pays for its default, so it reads as included rather than as a provider bill.
-  const deploymentSource = deployment
-    ? settings?.deploymentIncluded
-      ? t`Included`
-      : providerName(deployment)
-    : undefined;
+  const deploymentSource = deployment ? providerName(deployment) : undefined;
   const modelLabel = (choice: ModelBackupChoice) => entryFor(choice)?.label ?? choice.modelId;
   const busy = state.busy || state.stale || !settings;
   // Picks build their change from the settings loaded when they save, so a reload in flight
@@ -499,7 +491,7 @@ export function ModelRoleSettings({
                 current={choice}
                 defaultOption={
                   isPrimary && role !== "main" && deployment
-                    ? { label: modelLabel(deployment), included: settings?.deploymentIncluded }
+                    ? { label: modelLabel(deployment) }
                     : undefined
                 }
                 providers={providers}

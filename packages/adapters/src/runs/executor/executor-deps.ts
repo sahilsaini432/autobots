@@ -59,7 +59,6 @@ export interface ExecutorDeps {
   };
   secrets: string[];
   secretStore: SecretStore;
-  billingEnabled?: boolean;
   /** Measures when a run first spends an own-key plan's credit grant. */
   analytics?: ProductAnalytics;
   deploymentModelKey?: string;

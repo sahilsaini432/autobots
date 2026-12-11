@@ -47,7 +47,6 @@ export async function assertThreadImageInput(
   configuration?: {
     secrets: Pick<SecretStore, "load">;
     deployment: { provider: string; model: string } | null;
-    hostedProvider?: string;
     codexCatalog?: CodexLiveCatalog;
   },
 ) {
@@ -84,7 +83,6 @@ export async function assertThreadImageInput(
       settings: await prisma.deploymentSettings.findUnique({ where: { id: "default" } }),
       deployment: configuration?.deployment ?? null,
     },
-    hostedProvider: configuration?.hostedProvider,
   });
   const provider = running ? run.modelProvider : selected.provider;
   const id = running ? run.modelId : selected.id;
@@ -201,10 +199,8 @@ async function mainModelWithoutSecrets(prisma: PrismaClient, actor: Actor) {
   if (!primary) return null;
   return {
     ...primary,
-    credential: primary.creditOfferingId
-      ? null
-      : primary.credentialId
-        ? await findModelCredentialById(prisma, actor, primary.credentialId, primary.provider)
-        : await findModelCredential(prisma, actor, primary.provider, primary.modelId),
+    credential: primary.credentialId
+      ? await findModelCredentialById(prisma, actor, primary.credentialId, primary.provider)
+      : await findModelCredential(prisma, actor, primary.provider, primary.modelId),
   };
 }

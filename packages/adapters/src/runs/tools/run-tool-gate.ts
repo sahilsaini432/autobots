@@ -419,7 +419,6 @@ export async function gateToolCall(
             model: reviewSettings.primary.modelId,
             thinkingLevel: reviewSettings.primary.thinkingLevel,
             credentialId: reviewSettings.primary.credentialId,
-            creditOfferingId: reviewSettings.primary.creditOfferingId,
           }
         : null
       : resolveAutoReviewChecker();

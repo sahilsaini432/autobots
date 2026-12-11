@@ -182,9 +182,7 @@ export class ModelConnectionGoneError extends Error {
   }
 }
 
-export type SpaceCatalogAuth = {
-  managedProvider?: string;
-  managedProviders?: string[];
+type SpaceCatalogAuth = {
   byProvider: Partial<Record<string, ModelCredentialAuthKind>>;
   /** Model-specific kinds. `"disconnected"` blocks the provider fallback. */
   byModel: Partial<
@@ -201,27 +199,6 @@ export type SpaceCatalogAuth = {
   modelSettingsBySecretId?: Partial<Record<string, Record<string, ModelSettings>>>;
 };
 
-/** Whether this space would run the model on Autobots credits rather than a member's own connection. */
-function runsOnHostedCredits(
-  auth: SpaceCatalogAuth,
-  entry: { provider: string; id: string },
-): boolean {
-  return (
-    (entry.provider === auth.managedProvider ||
-      auth.managedProviders?.includes(entry.provider) === true) &&
-    !auth.secretIdByModel[entry.provider]?.[entry.id] &&
-    !auth.secretIdByProvider[entry.provider]
-  );
-}
-
-/** A hosted model runs only on the deployment's own connection, so only a connected model qualifies. */
-export function spaceCanRunCatalogModel(
-  auth: SpaceCatalogAuth,
-  entry: { provider: string; id: string },
-): boolean {
-  return !runsOnHostedCredits(auth, entry);
-}
-
 /**
  * Auth kinds for the credentials `chooseModelCredential` would select in this space.
  * Each catalog model uses the preference that owns that model id, then the provider
@@ -232,23 +209,7 @@ export async function modelCredentialAuthKindsForSpace(
   prisma: PrismaClient,
   secretStore: Pick<SecretStore, "load">,
   scope: Pick<Actor, "userId" | "spaceId">,
-  hostedProvider?: string,
 ): Promise<SpaceCatalogAuth> {
-  const allowlist = modelProviderAllowlist();
-  const providers = hostedProvider ? [hostedProvider] : [];
-  const managedProviders = hostedProvider
-    ? (
-        await Promise.all(
-          [...new Set(providers)].map(async (provider) =>
-            (await hasHostedModelCredits(prisma, scope, provider)) ? provider : null,
-          ),
-        )
-      ).filter(
-        (provider): provider is string =>
-          provider !== null && modelProviderAllowed(allowlist, provider),
-      )
-    : [];
-  const hosted = hostedProvider && managedProviders.includes(hostedProvider);
   // Start with connections so a concurrent detach can only leave an empty list of preferences.
   const accountRows = await prisma.userModelCredential.findMany({
     where: { userId: scope.userId },
@@ -263,6 +224,7 @@ export async function modelCredentialAuthKindsForSpace(
       },
     },
   });
+  const allowlist = modelProviderAllowlist();
   // Filter refused providers before loading secrets for catalog choices.
   const rows =
     allowlist === null
@@ -319,14 +281,12 @@ export async function modelCredentialAuthKindsForSpace(
     });
   }
   const empty: SpaceCatalogAuth = {
-    managedProvider: hosted ? hostedProvider : undefined,
     byProvider: {},
     byModel: {},
     secretIdByProvider: {},
     secretIdByModel: {},
     modelSettingsBySecretId: {},
   };
-  for (const provider of managedProviders) empty.byProvider[provider] = "api_key";
   if (selections.length === 0) return empty;
 
   const secrets = await prisma.secret.findMany({
@@ -374,8 +334,6 @@ export async function modelCredentialAuthKindsForSpace(
     if (kind) auth.byProvider[selection.provider] = kind;
     auth.secretIdByProvider[selection.provider] = selection.secretId;
   }
-  if (hosted && hostedProvider && !auth.byProvider[hostedProvider])
-    auth.byProvider[hostedProvider] = "api_key";
   return auth;
 }
 
@@ -639,7 +597,6 @@ export type ConnectedModelResolution = {
   credentialId?: string | null;
   /** A bot's connection: it serves the model when the member owns it, else selection runs as usual. */
   preferredCredentialId?: string | null;
-  hostedProvider?: string;
   codexCatalog?: CodexLiveCatalog;
   reads?: CatalogReads;
   /** Preview a connection save using the same runtime selection. */
@@ -776,7 +733,6 @@ export async function hasReadyModelCredential(
 }
 
 export type BotModelChangeDeps = {
-  hostedProvider?: string;
   prisma: PrismaClient;
   secretStore: Pick<SecretStore, "load">;
   codexCatalog?: CodexLiveCatalog;
@@ -826,30 +782,15 @@ export async function validateBotModelChange(
     if (!modelProviderAllowed(modelProviderAllowlist(), provider)) {
       return { ok: false, error: MODEL_PROVIDER_NOT_ALLOWED_ERROR };
     }
-    const hosted =
-      !credentialId &&
-      Boolean(deps.hostedProvider) &&
-      (await hasHostedModelCredits(deps.prisma, scope, provider));
-    const credential = hosted
-      ? null
-      : await findConnectedModelCredential(deps.prisma, deps.secretStore, scope, provider, model, {
-          credentialId,
-        });
-    if (!credential) {
-      if (hosted && isCatalogModelChoice(provider, model)) {
-        const allowed = listPiCatalog().find(
-          (entry) => entry.provider === provider && entry.id === model,
-        )?.thinkingLevels;
-        if (
-          input.thinkingLevel &&
-          allowed &&
-          !allowed.some((level) => level === input.thinkingLevel)
-        )
-          return { ok: false, error: "Unsupported thinking level" };
-        return { ok: true, provider, model, thinkingLevel: input.thinkingLevel ?? null };
-      }
-      return { ok: false, error: PINNED_PROVIDER_NOT_CONNECTED };
-    }
+    const credential = await findConnectedModelCredential(
+      deps.prisma,
+      deps.secretStore,
+      scope,
+      provider,
+      model,
+      { credentialId },
+    );
+    if (!credential) return { ok: false, error: PINNED_PROVIDER_NOT_CONNECTED };
     const inCatalog =
       isCatalogModelChoice(provider, model) ||
       (await credentialLiveListsModel(
@@ -1008,9 +949,6 @@ export async function validateConnectedModelChoice(
   modelId: string,
   resolution: ConnectedModelResolution = {},
 ) {
-  if (resolution.hostedProvider && (await hasHostedModelCredits(prisma, actor, provider))) {
-    return isCatalogModelChoice(provider, modelId) ? undefined : UNKNOWN_PROVIDER_MODEL;
-  }
   const credential = await findConnectedModelCredential(
     prisma,
     secretStore,
@@ -1166,14 +1104,4 @@ export function pinnedModelCredentialError(
     return UNKNOWN_PROVIDER_MODEL;
   }
   return undefined;
-}
-
-/** Hosted model credits are not sold, so a server key never stands in for a connection. */
-export async function hasHostedModelCredits(
-  _prisma: PrismaClient,
-  _scope: { userId: string; spaceId: string },
-  _provider: string,
-  _allowPersonal = false,
-): Promise<boolean> {
-  return false;
 }

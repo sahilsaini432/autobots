@@ -228,7 +228,6 @@ function oauthExecutor(
     isRemote: () => false,
   };
   const executor = createRunExecutor({
-    billingEnabled: false,
     // As the API and worker build it, so a replaced or unsaved copy is removed.
     prisma: withSecretPersistence(prisma, secretStore as never),
     secretStore,

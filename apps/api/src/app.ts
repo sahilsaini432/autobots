@@ -448,7 +448,6 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   });
   const paymentWallet = await createPaymentWalletProvider({
     PAYMENT_WALLET_PROVIDER: env.paymentWalletProvider,
-    PAYMENT_WALLET_CLIENT_ID: env.paymentWalletClientId,
   });
   // One cache serves models.list, selection checks and run model resolution: a list warms runs.
   const codexCatalog = new CodexCatalogCache();

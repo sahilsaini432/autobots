@@ -343,11 +343,7 @@ const STORED_MODEL_SECRET_BILLING = {
   openai_compatible: "custom_endpoint",
 } as const satisfies Record<StoredModelSecret["kind"], ModelBilling>;
 
-/** Who pays for a call: credits when metered, else the user's stored connection, else the deployment. */
-export function modelBilling(funding: {
-  credits?: boolean;
-  secret?: Pick<StoredModelSecret, "kind">;
-}): ModelBilling {
-  if (funding.credits) return "credits";
+/** Who pays for a call: the user's stored connection, else the deployment. */
+export function modelBilling(funding: { secret?: Pick<StoredModelSecret, "kind"> }): ModelBilling {
   return funding.secret ? STORED_MODEL_SECRET_BILLING[funding.secret.kind] : "deployment";
 }

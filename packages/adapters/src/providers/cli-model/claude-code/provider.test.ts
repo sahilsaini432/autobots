@@ -18,7 +18,6 @@ import type {
 import { builtinModels } from "@earendil-works/pi-ai/providers/all";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  PERSONAL_CLI_BILLING_REFUSAL,
   PERSONAL_CLI_SHARED_REFUSAL,
   personalCliAccessCheck,
 } from "../../../cli-models/personal-access.js";
@@ -872,15 +871,6 @@ describe("personalCliAccessCheck", () => {
     expect(await check()).toBeUndefined();
     db.count.mockResolvedValue(2);
     expect(await check()).toBe(PERSONAL_CLI_SHARED_REFUSAL);
-  });
-
-  it("refuses a server that sells model usage", async () => {
-    expect(await personalCliAccessCheck({ prisma: prisma(1, true).client })()).toBe(
-      PERSONAL_CLI_BILLING_REFUSAL,
-    );
-    expect(await personalCliAccessCheck({ prisma: prisma(1).client, billingEnabled: true })()).toBe(
-      PERSONAL_CLI_BILLING_REFUSAL,
-    );
   });
 });
 
