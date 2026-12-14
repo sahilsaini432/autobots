@@ -1,6 +1,8 @@
+using Autobots.Auth.Spaces;
 using Autobots.Data.Entities;
 using Autobots.Data.Persistence;
 using Microsoft.AspNetCore.Authentication.BearerToken;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Routing;
@@ -29,7 +31,14 @@ public static class AuthExtensions
                     return Task.CompletedTask;
                 };
             }));
-        services.AddAuthorization();
+        services.AddAuthorization(options =>
+        {
+            options.AddPolicy(SpacePolicies.Member, p => p.RequireAuthenticatedUser().AddRequirements(new SpaceRoleRequirement(SpaceRoles.Member)));
+            options.AddPolicy(SpacePolicies.Admin, p => p.RequireAuthenticatedUser().AddRequirements(new SpaceRoleRequirement(SpaceRoles.Admin)));
+            options.AddPolicy(SpacePolicies.Owner, p => p.RequireAuthenticatedUser().AddRequirements(new SpaceRoleRequirement(SpaceRoles.Owner)));
+        });
+        services.AddScoped<IAuthorizationHandler, SpaceRoleHandler>();
+        services.AddScoped<SpaceService>();
         services.AddIdentityCore<Account>(options =>
             {
                 options.User.RequireUniqueEmail = true;
@@ -48,6 +57,7 @@ public static class AuthExtensions
     public static IEndpointRouteBuilder MapAutobotsAuth(this IEndpointRouteBuilder app)
     {
         AuthEndpoints.Map(app);
+        SpaceEndpoints.Map(app);
         return app;
     }
 }

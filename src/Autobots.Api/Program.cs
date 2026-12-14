@@ -17,3 +17,6 @@ app.MapDefaultEndpoints();
 app.MapGet("/ping", () => Results.Ok(new { service = "api", time = DateTimeOffset.UtcNow }));
 app.MapAutobotsAuth();
 app.Run();
+
+/// <summary>Lets the integration tests start the API in memory.</summary>
+public partial class Program;

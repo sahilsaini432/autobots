@@ -1,5 +1,7 @@
 using System.Security.Claims;
+using Autobots.Auth.Spaces;
 using Autobots.Data.Entities;
+using Autobots.Data.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -26,7 +28,7 @@ internal static class AuthEndpoints
         app.MapGet("/api/me", Me).RequireAuthorization();
     }
 
-    private static async Task<IResult> SignUp(SignUpRequest request, UserManager<Account> users, IEmailSender email, CancellationToken cancellationToken)
+    private static async Task<IResult> SignUp(SignUpRequest request, UserManager<Account> users, SpaceService spaces, IEmailSender email, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrEmpty(request.Password))
         {
@@ -34,6 +36,8 @@ internal static class AuthEndpoints
         }
 
         var account = new Account { Email = request.Email.Trim(), UserName = request.Email.Trim(), Name = request.Name?.Trim() ?? "" };
+        // Identity saves the account with every tracked change, so the account and its personal space are saved together or not at all.
+        spaces.AddPersonalSpace(account);
         var result = await users.CreateAsync(account, request.Password);
         if (result.Succeeded)
         {
