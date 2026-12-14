@@ -2,10 +2,36 @@
 <html lang="en">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Autobots</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <title>@(ViewData["Title"] is string title ? $"{title} - Autobots" : "Autobots")</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icons/icon-192.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/css/site.css" />
+    <script src="/js/htmx.min.js" defer></script>
+    <script src="/js/app.js" defer></script>
 </head>
 <body>
-    @RenderBody()
+    <header class="bar">
+        <a href="/" class="brand">Autobots</a>
+        @if (ViewData["SignedIn"] is true)
+        {
+            @await Component.InvokeAsync("SpaceSwitcher")
+        }
+        <span class="spacer"></span>
+        <button type="button" id="install-button" class="button" hidden>Install</button>
+        @if (ViewData["SignedIn"] is true)
+        {
+            <form asp-antiforgery="true" method="post" action="/sign-out">
+                <button type="submit" class="button">Sign out</button>
+            </form>
+        }
+    </header>
+    <main>
+        @RenderBody()
+    </main>
 </body>
 </html>

@@ -1,2 +1,8 @@
-<h1>Autobots</h1>
-<p>Placeholder page. The API answered with status @ViewData["ApiStatus"].</p>
+@model Autobots.Web.Services.AccountInfo
+@{
+    ViewData["Title"] = "Home";
+}
+<section class="panel wide">
+    <h1>@(string.IsNullOrWhiteSpace(Model.Name) ? Model.Email : Model.Name)</h1>
+    <p class="muted">No bots yet.</p>
+</section>

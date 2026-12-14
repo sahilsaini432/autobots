@@ -1,13 +1,37 @@
+using Autobots.Web.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Autobots.Web.Controllers;
 
-public sealed class HomeController(IHttpClientFactory httpClientFactory) : Controller
+public sealed class HomeController(IApiClient api) : Controller
 {
+    public const string SpaceCookie = "autobots_space";
+
+    [HttpGet("/")]
     public async Task<IActionResult> Index(CancellationToken cancellationToken)
     {
-        using var response = await httpClientFactory.CreateClient("api").GetAsync("/ping", cancellationToken);
-        ViewData["ApiStatus"] = (int)response.StatusCode;
-        return View();
+        if (await api.GetMeAsync(cancellationToken) is not { } account)
+        {
+            return Redirect("/sign-in");
+        }
+
+        ViewData["SignedIn"] = true;
+        return View(account);
+    }
+
+    [HttpGet("/offline")]
+    public IActionResult Offline() => View();
+
+    [HttpPost("/spaces/switch")]
+    public async Task<IActionResult> SwitchSpace(Guid spaceId, CancellationToken cancellationToken)
+    {
+        var spaces = await api.GetSpacesAsync(cancellationToken);
+        if (spaces.Any(s => s.Id == spaceId))
+        {
+            Response.Cookies.Append(SpaceCookie, spaceId.ToString(), new CookieOptions { HttpOnly = true, SameSite = SameSiteMode.Lax, MaxAge = TimeSpan.FromDays(365) });
+        }
+
+        Response.Headers["HX-Redirect"] = "/";
+        return NoContent();
     }
 }

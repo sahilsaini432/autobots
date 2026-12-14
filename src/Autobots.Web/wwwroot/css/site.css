@@ -1,0 +1,129 @@
+/* Design tokens ported from packages/ui-tokens/src/tokens.css. Dark is the default. The system theme picks light. */
+:root {  color-scheme: dark;
+  --background: #0a0a0a;
+  --dialog: #161616;
+  --foreground: #f5f5f5;
+  --card: #232323;
+  --card-foreground: #f5f5f5;
+  --primary: #f5f5f5;
+  --primary-foreground: #121212;
+  --secondary: #f5f5f514;
+  --secondary-foreground: #f5f5f5;
+  --muted-foreground: #f5f5f5a8;
+  --accent: #f5f5f51a;
+  --accent-foreground: #f5f5f5;
+  --destructive: #ff6463;
+  --destructive-fill: #cf2b35;
+  --destructive-foreground: #ffffff;
+  --border: #f5f5f51a;
+  --input: #f5f5f538;
+  --ring: #1884fc;
+  --link: #4d9bff;
+  --overlay: #000000b2;
+  --primary-hover: #dbdbdb;
+  --primary-disabled: #f5f5f521;
+  --radius: 0.75rem;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {  color-scheme: light;
+  --background: #ffffff;
+  --dialog: #ffffff;
+  --foreground: #1c1c1c;
+  --card: #f2f2f2;
+  --card-foreground: #1c1c1c;
+  --primary: #1c1c1c;
+  --primary-foreground: #fcfcfc;
+  --secondary: #1c1c1c0f;
+  --secondary-foreground: #1c1c1c;
+  --muted-foreground: #1c1c1cad;
+  --accent: #1c1c1c0f;
+  --accent-foreground: #1c1c1c;
+  --destructive: #cd2834;
+  --destructive-fill: #e72e3b;
+  --destructive-foreground: #ffffff;
+  --border: #1c1c1c1f;
+  --input: #1c1c1c3d;
+  --ring: #1e86fc;
+  --link: #0b6dd3;
+  --overlay: #00000080;
+  --primary-hover: #363636;
+  --primary-disabled: #1c1c1c26;
+  --radius: 0.75rem;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--background);
+  color: var(--foreground);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+a { color: var(--link); }
+h1 { font-size: 1.5rem; line-height: 1.25; margin: 0 0 1rem; }
+.muted { color: var(--muted-foreground); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.bar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 1rem;
+  padding-top: calc(0.5rem + env(safe-area-inset-top));
+  background: var(--background);
+  border-bottom: 1px solid var(--border);
+}
+.bar form { margin: 0; }
+.brand { color: var(--foreground); font-weight: 600; text-decoration: none; }
+.spacer { flex: 1; }
+.space-name { color: var(--muted-foreground); }
+
+main { padding: 1.5rem 1rem calc(1.5rem + env(safe-area-inset-bottom)); }
+.panel { max-width: 24rem; margin: 0 auto; }
+.panel.wide { max-width: 48rem; }
+.stack { display: grid; gap: 1rem; margin-bottom: 1rem; }
+
+label { display: grid; gap: 0.25rem; font-size: 0.875rem; color: var(--muted-foreground); }
+input, select {
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  background: var(--background);
+  color: var(--foreground);
+  font: inherit;
+}
+:is(input, select, button, a):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+.button {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--secondary);
+  color: var(--foreground);
+  font: inherit;
+  cursor: pointer;
+}
+.button:hover { background: var(--accent); }
+.button.primary { background: var(--primary); color: var(--primary-foreground); }
+.button.primary:hover { background: var(--primary-hover); }
+.button[hidden] { display: none; }
+
+.notice {
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--destructive);
+  border-radius: var(--radius);
+  color: var(--destructive);
+}
+
+@media (min-width: 40rem) {
+  main { padding-top: 3rem; }
+}
