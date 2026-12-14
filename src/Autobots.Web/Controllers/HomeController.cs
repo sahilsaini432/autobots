@@ -1,9 +1,10 @@
+using Autobots.Web.Models;
 using Autobots.Web.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Autobots.Web.Controllers;
 
-public sealed class HomeController(IApiClient api) : Controller
+public sealed class HomeController(IApiClient api, IBotApiClient bots) : Controller
 {
     public const string SpaceCookie = "autobots_space";
 
@@ -16,7 +17,9 @@ public sealed class HomeController(IApiClient api) : Controller
         }
 
         ViewData["SignedIn"] = true;
-        return View(account);
+        var space = await BotSpaces.CurrentAsync(api, Request, cancellationToken);
+        var list = space is { } id ? await bots.ListAsync(id, cancellationToken) : [];
+        return View(new BotListPage(list, string.IsNullOrWhiteSpace(account.Name) ? account.Email ?? "" : account.Name));
     }
 
     [HttpGet("/offline")]

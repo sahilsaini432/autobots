@@ -15,7 +15,11 @@ public sealed partial class WebShellTests : IDisposable
     public WebShellTests()
     {
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
-            builder.ConfigureTestServices(services => services.AddScoped<IApiClient>(_ => _api)));
+            builder.ConfigureTestServices(services =>
+            {
+                services.AddScoped<IApiClient>(_ => _api);
+                services.AddScoped<IBotApiClient>(_ => new FakeBotApiClient());
+            }));
     }
 
     public void Dispose() => _factory.Dispose();

@@ -1,0 +1,98 @@
+using Autobots.Web.Models;
+using Autobots.Web.Services;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Autobots.Web.Controllers;
+
+public sealed class BotsController(IApiClient api, IBotApiClient bots) : Controller
+{
+    [HttpGet("/bots/new")]
+    public async Task<IActionResult> New(CancellationToken cancellationToken) =>
+        await CurrentSpaceAsync(cancellationToken) is null ? SignIn() : Form(BotForm.Empty());
+
+    [HttpPost("/bots")]
+    public async Task<IActionResult> Create(string? name, string? description, string? instructions, string? color, CancellationToken cancellationToken)
+    {
+        if (await CurrentSpaceAsync(cancellationToken) is not { } space)
+        {
+            return SignIn();
+        }
+
+        var input = ToInput(name, description, instructions, color);
+        var result = await bots.CreateAsync(space, input, cancellationToken);
+        return result.Succeeded ? Redirect("/") : Form(new BotForm(null, input.Name, input.Description, input.Instructions, input.Color, result.Error));
+    }
+
+    [HttpGet("/bots/{id:guid}")]
+    public async Task<IActionResult> Settings(Guid id, CancellationToken cancellationToken)
+    {
+        if (await CurrentSpaceAsync(cancellationToken) is not { } space)
+        {
+            return SignIn();
+        }
+
+        var result = await bots.GetAsync(space, id, cancellationToken);
+        return result.Bot is { } bot ? Form(BotForm.From(bot)) : NotFound();
+    }
+
+    [HttpPost("/bots/{id:guid}")]
+    public async Task<IActionResult> Save(Guid id, string? name, string? description, string? instructions, string? color, CancellationToken cancellationToken)
+    {
+        if (await CurrentSpaceAsync(cancellationToken) is not { } space)
+        {
+            return SignIn();
+        }
+
+        var input = ToInput(name, description, instructions, color);
+        var result = await bots.UpdateAsync(space, id, input, cancellationToken);
+        if (result.Missing)
+        {
+            return NotFound();
+        }
+
+        return result.Succeeded ? Redirect("/") : Form(new BotForm(id, input.Name, input.Description, input.Instructions, input.Color, result.Error));
+    }
+
+    [HttpPost("/bots/{id:guid}/archive")]
+    public async Task<IActionResult> Archive(Guid id, CancellationToken cancellationToken)
+    {
+        if (await CurrentSpaceAsync(cancellationToken) is not { } space)
+        {
+            return SignIn();
+        }
+
+        var result = await bots.ArchiveAsync(space, id, cancellationToken);
+        return result.Missing ? NotFound() : Redirect("/");
+    }
+
+    /// <summary>Returns the space that the browser chose, or the first space of the account.</summary>
+    internal async Task<Guid?> CurrentSpaceAsync(CancellationToken cancellationToken) =>
+        await BotSpaces.CurrentAsync(api, Request, cancellationToken);
+
+    private ViewResult Form(BotForm form)
+    {
+        ViewData["SignedIn"] = true;
+        ViewData["Title"] = form.BotId is null ? "New bot" : "Bot settings";
+        return View("Form", form);
+    }
+
+    private RedirectResult SignIn() => Redirect("/sign-in");
+
+    private static BotInput ToInput(string? name, string? description, string? instructions, string? color) =>
+        new((name ?? "").Trim(), (description ?? "").Trim(), (instructions ?? "").Trim(), BotColors.All.Contains(color ?? "") ? color! : BotColors.All[0]);
+}
+
+internal static class BotSpaces
+{
+    public static async Task<Guid?> CurrentAsync(IApiClient api, HttpRequest request, CancellationToken cancellationToken)
+    {
+        if (await api.GetMeAsync(cancellationToken) is null)
+        {
+            return null;
+        }
+
+        var spaces = await api.GetSpacesAsync(cancellationToken);
+        var saved = Guid.TryParse(request.Cookies[HomeController.SpaceCookie], out var id) ? id : (Guid?)null;
+        return (spaces.FirstOrDefault(s => s.Id == saved) ?? (spaces.Count > 0 ? spaces[0] : null))?.Id;
+    }
+}

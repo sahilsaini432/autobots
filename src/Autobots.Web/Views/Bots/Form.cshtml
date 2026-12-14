@@ -1,0 +1,38 @@
+@model Autobots.Web.Models.BotForm
+@{
+    var isNew = Model.BotId is null;
+}
+<section class="panel">
+    <h1>@(isNew ? "New bot" : "Bot settings")</h1>
+    <form asp-antiforgery="true" method="post" action="@(isNew ? "/bots" : $"/bots/{Model.BotId}")" class="stack">
+        @if (Model.Error is not null)
+        {
+            <p class="notice" role="alert">@Model.Error</p>
+        }
+        <label>Name
+            <input type="text" name="name" value="@Model.Name" maxlength="80" required autofocus />
+        </label>
+        <label>Description
+            <input type="text" name="description" value="@Model.Description" maxlength="500" />
+        </label>
+        <label>Instructions
+            <textarea name="instructions" rows="8" maxlength="20000">@Model.Instructions</textarea>
+        </label>
+        <label>Avatar color
+            <select name="color">
+                @foreach (var color in Autobots.Web.Services.BotColors.All)
+                {
+                    <option value="@color" selected="@(color == Model.Color)">@(char.ToUpperInvariant(color[0]) + color[1..])</option>
+                }
+            </select>
+        </label>
+        <button type="submit" class="button primary">@(isNew ? "Create bot" : "Save")</button>
+    </form>
+    @if (!isNew)
+    {
+        <form asp-antiforgery="true" method="post" action="/bots/@Model.BotId/archive" hx-boost="true" hx-confirm="Archive this bot?">
+            <button type="submit" class="button">Archive bot</button>
+        </form>
+    }
+    <p class="muted"><a href="/">Back to bots</a></p>
+</section>

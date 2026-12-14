@@ -1,0 +1,53 @@
+using Autobots.Web.Services;
+
+namespace Autobots.Web.Tests;
+
+/// <summary>A fake bot API for the web tests. It keeps bots in memory and records the calls.</summary>
+internal sealed class FakeBotApiClient : IBotApiClient
+{
+    public List<BotInfo> Bots { get; } = [];
+
+    public List<string> Calls { get; } = [];
+
+    public string? CreateError { get; set; }
+
+    public Task<IReadOnlyList<BotInfo>> ListAsync(Guid spaceId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<BotInfo>>(Bots.ToList());
+
+    public Task<BotResult> GetAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken) =>
+        Task.FromResult(Bots.FirstOrDefault(b => b.Id == botId) is { } bot ? new BotResult(true, null, bot) : Missing());
+
+    public Task<BotResult> CreateAsync(Guid spaceId, BotInput input, CancellationToken cancellationToken)
+    {
+        Calls.Add($"create {spaceId} {input.Name}");
+        if (CreateError is not null)
+        {
+            return Task.FromResult(new BotResult(false, CreateError));
+        }
+
+        var bot = new BotInfo(Guid.NewGuid(), input.Name, input.Description, input.Instructions, input.Color);
+        Bots.Add(bot);
+        return Task.FromResult(new BotResult(true, null, bot));
+    }
+
+    public Task<BotResult> UpdateAsync(Guid spaceId, Guid botId, BotInput input, CancellationToken cancellationToken)
+    {
+        Calls.Add($"update {botId} {input.Name}");
+        var index = Bots.FindIndex(b => b.Id == botId);
+        if (index < 0)
+        {
+            return Task.FromResult(Missing());
+        }
+
+        Bots[index] = new BotInfo(botId, input.Name, input.Description, input.Instructions, input.Color);
+        return Task.FromResult(new BotResult(true, null, Bots[index]));
+    }
+
+    public Task<BotResult> ArchiveAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken)
+    {
+        Calls.Add($"archive {botId}");
+        return Task.FromResult(Bots.RemoveAll(b => b.Id == botId) > 0 ? new BotResult(true, null) : Missing());
+    }
+
+    private static BotResult Missing() => new(false, "This bot is not available.", Missing: true);
+}
