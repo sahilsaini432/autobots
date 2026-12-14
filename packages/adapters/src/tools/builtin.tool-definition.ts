@@ -1,5 +1,4 @@
 import type { ConnectorTool } from "@autobots/adapter-kit";
-import { FLEET_TOOL_NAMES } from "@autobots/contracts";
 import { phoneAppUsageTool } from "../devices/tools/phone-app-usage.tool-definition.js";
 import { personalCalendarTools } from "../personal-calendar/personal-calendar.tool-definition.js";
 import { routineItemsTool } from "../routines/items/routine-items.tool-definition.js";
@@ -9,15 +8,6 @@ import { fleetTools } from "./builtin-fleet.tool-definition.js";
 import { memoryTools } from "./builtin-memory.tool-definition.js";
 import { serviceTools } from "./builtin-services.tool-definition.js";
 import { workTools } from "./builtin-work.tool-definition.js";
-
-export const DELEGATION_TOOL_NAMES = new Set<string>([
-  "run_subagent",
-  "spawn_bot",
-  "archive_bot",
-  "handoff_to_bot",
-  "message_bot",
-  ...FLEET_TOOL_NAMES,
-]);
 
 export const builtinAgentTools: ConnectorTool[] = [
   ...computerTools,

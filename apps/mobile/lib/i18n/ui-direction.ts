@@ -4,10 +4,6 @@ import { I18nManager, Platform } from "react-native";
 
 let directionReloadScheduled = false;
 
-export function resolveMobileUiLocale(): string {
-  return Intl.DateTimeFormat().resolvedOptions().locale || "en";
-}
-
 /**
  * Apply layout direction for a UI locale.
  * Default is English (LTR): all supported mobile UI locales use LTR.

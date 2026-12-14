@@ -517,10 +517,6 @@ with socket.create_connection(('127.0.0.1', port), timeout=2) as connection:
     connection.recv(4096)
 `;
 
-export function browserCloseProgram() {
-  return CLOSE_BROWSER;
-}
-
 /** Exit status of a browser stop that found a browser open on the profile again. */
 export const BROWSER_STILL_RUNNING_EXIT = 76;
 /**

@@ -19,13 +19,6 @@ import type { ExecutorDeps } from "../executor/executor-deps.js";
 const COMPLETION_NOTIFICATION_MAX_CHARS = 180;
 const NOTIFY_RECIPIENTS_AT_ONCE = 5;
 
-export async function runNotificationsEnabled(
-  prisma: PrismaClient,
-  run: { spaceId: string; userId: string; botId: string; threadId: string },
-): Promise<boolean> {
-  return (await runNotice(prisma, run)).enabled;
-}
-
 async function runNotice(
   prisma: PrismaClient,
   run: { spaceId: string; userId: string; botId: string; threadId: string },

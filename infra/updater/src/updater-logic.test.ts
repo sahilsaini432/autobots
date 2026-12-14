@@ -1,4 +1,4 @@
-import { DEFAULT_COMPOSE_PROJECT_NAME, isLocalImageTag } from "@autobots/core";
+import { DEFAULT_COMPOSE_PROJECT_NAME } from "@autobots/core";
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_COMPOSE_FILE,
@@ -317,15 +317,6 @@ describe("readTagState", () => {
   it("ignores values in the file that are not usable tags", () => {
     const contents = "AUTOBOTS_IMAGE_TAG=-rm\nAUTOBOTS_IMAGE_TAG_PREVIOUS=$(id)\n";
     expect(readTagState(contents)).toEqual({ currentTag: "local", previousTag: null });
-  });
-
-  /**
-   * The fallback has to be a tag no registry serves. A deployment that has never been pinned has
-   * only ever built its images locally, so a fallback of `latest` would send both a first
-   * `docker compose up` and a rollback to a registry that may have nothing under that name.
-   */
-  it("falls back to a tag that is local-only, so nothing tries to pull it", () => {
-    expect(isLocalImageTag(readTagState("").currentTag)).toBe(true);
   });
 });
 

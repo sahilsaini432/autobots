@@ -464,16 +464,6 @@ function getLocalStorage(): Pick<Storage, "getItem" | "setItem"> | null {
   }
 }
 
-export function resolveAppearancePreference(
-  options: ResolveAppearancePreferenceOptions = {},
-): AppearancePreference {
-  const stored =
-    options.stored !== undefined
-      ? options.stored
-      : readStoredAppearance(options.storage ?? getLocalStorage());
-  return normalizeAppearancePreference(stored);
-}
-
 export function persistAppearancePreference(
   preference: AppearancePreference,
   storage: Pick<Storage, "setItem"> | null = getLocalStorage(),
@@ -501,15 +491,6 @@ export function tokensForAppearance(appearance: ResolvedAppearance): ColorTokens
 /** The web and Electron palette; `tokensForAppearance` is the mobile one. */
 export function webTokensForAppearance(appearance: ResolvedAppearance): WebColorTokens {
   return appearance === "light" ? webLightTokens : webDarkTokens;
-}
-
-function readStoredAppearance(storage: Pick<Storage, "getItem"> | null | undefined): string | null {
-  if (!storage) return null;
-  try {
-    return storage.getItem(UI_APPEARANCE_STORAGE_KEY);
-  } catch {
-    return null;
-  }
 }
 
 /** `cardForeground` -> `--card-foreground` */

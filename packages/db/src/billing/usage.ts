@@ -3,7 +3,7 @@ import { withTransactionRetry } from "../database/transaction-retry.js";
 import type { PrismaClient } from "../generated/prisma/client.js";
 
 type UsageEvent = Extract<AgentRuntimeEvent, { type: "usage" }>;
-export interface UsageAttribution {
+interface UsageAttribution {
   fundingSource?: "customer" | "operator";
   spaceId: string;
   userId: string;

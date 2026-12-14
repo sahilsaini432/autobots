@@ -585,10 +585,6 @@ export function trackToolCallStreak(
 
 export type ToolNameStreak = { name: string | undefined; count: number };
 
-export function trackToolNameStreak(streak: ToolNameStreak, name: string): ToolNameStreak {
-  return name === streak.name ? { name, count: streak.count + 1 } : { name, count: 1 };
-}
-
 const SENTENCE_END_RE = /[.!?]["'”’)\]]*\s*$/;
 
 /** True once `text` ends at a sentence boundary (or is empty) — safe to flush without cutting a clause. */
@@ -629,11 +625,6 @@ export function humanizeToolName(name: string): string {
 export function appToolLabel(name: string, appSlug: string): string {
   const prefix = `${appSlug}_`.toLowerCase();
   return humanizeToolName(name.toLowerCase().startsWith(prefix) ? name.slice(prefix.length) : name);
-}
-
-/** Reverses humanizeToolName for a typed name; rules match tool names ignoring case. */
-export function toolNameFromLabel(label: string): string {
-  return label.trim().replace(/\s+/g, "_");
 }
 
 export function progressMessageText(

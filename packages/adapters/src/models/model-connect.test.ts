@@ -3,7 +3,6 @@ import {
   MODEL_KEY_FORMAT_ERROR,
   ModelConnectInputSchema,
 } from "@autobots/contracts";
-import { canUseCompatibleModelAsDefault } from "@autobots/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   CLOUDFLARE_AI_GATEWAY_CONFIG_MESSAGE,
@@ -462,33 +461,6 @@ describe("modelCredentialDto", () => {
       visionModelIds: ["qwen3-4b"],
       modelDefaults: { "qwen3-4b": { images: true, reasoning: true } },
     });
-  });
-
-  it.each([
-    { name: "legacy secret", enabledModelIds: undefined, expected: undefined },
-    { name: "listed secret with the default", enabledModelIds: ["Y", "X"], expected: ["Y", "X"] },
-    { name: "listed secret without the default", enabledModelIds: ["X"], expected: ["Y", "X"] },
-  ])("exposes the effective enabled models for a $name", ({ enabledModelIds, expected }) => {
-    const plaintext = serializeModelSecret({
-      kind: "openai_compatible",
-      baseUrl: "https://example.invalid/v1",
-      ...(enabledModelIds ? { enabledModelIds } : {}),
-    });
-    const row = {
-      id: "cred-listed",
-      provider: "openai-compatible",
-      label: "Server",
-      isDefault: true,
-      defaultModel: "Y",
-    };
-    const dto = modelCredentialDto(row, plaintext);
-    expect(dto.enabledModelIds).toEqual(expected);
-    if (enabledModelIds === undefined) {
-      expect(dto).not.toHaveProperty("enabledModelIds");
-      expect(canUseCompatibleModelAsDefault(dto.enabledModelIds, "new-default")).toBe(true);
-    } else {
-      expect(canUseCompatibleModelAsDefault(dto.enabledModelIds, "new-default")).toBe(false);
-    }
   });
 
   it("projects image support for the selected model only", () => {

@@ -188,29 +188,3 @@ export function connectedBackupOptions(
   }
   return options;
 }
-
-export function moveBackupChoice(
-  choices: ModelBackupChoice[],
-  index: number,
-  direction: -1 | 1,
-): ModelBackupChoice[] {
-  const target = index + direction;
-  if (index < 0 || index >= choices.length || target < 0 || target >= choices.length) {
-    return choices;
-  }
-  const next = [...choices];
-  [next[index], next[target]] = [next[target]!, next[index]!];
-  return next;
-}
-
-export function sameBackupChoices(left: ModelBackupChoice[], right: ModelBackupChoice[]): boolean {
-  return (
-    left.length === right.length &&
-    left.every(
-      (choice, index) =>
-        canonicalPiProviderId(choice.provider) ===
-          canonicalPiProviderId(right[index]?.provider ?? "") &&
-        choice.modelId === right[index]?.modelId,
-    )
-  );
-}

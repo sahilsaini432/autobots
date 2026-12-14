@@ -27,24 +27,6 @@ export function isPendingTakeoverComputer(block: MessageBlock): boolean {
   return block.kind === "computer" && block.state === TAKEOVER_COMPUTER_PENDING_STATE;
 }
 
-/**
- * Settle pending takeover computer cards. Returns null when none are pending,
- * so a second release or resume does not write the message again.
- */
-export function releasedTakeoverComputerBlocks(
-  blocks: readonly MessageBlock[],
-  reason: unknown,
-): MessageBlock[] | null {
-  const state = takeoverComputerSettledState(reason);
-  let changed = false;
-  const next = blocks.map((block) => {
-    if (!isPendingTakeoverComputer(block)) return block;
-    changed = true;
-    return { ...block, state };
-  });
-  return changed ? next : null;
-}
-
 /** Remove this run's live message and obsolete unscoped progress without reordering history. */
 export function takeLiveMessage<Message extends { id: string; runId?: string | null }>(
   messages: readonly Message[],

@@ -56,27 +56,6 @@ export function notificationOpenTarget(data: unknown): NotificationRoute | null 
   return null;
 }
 
-export function notificationOpenTargetFromLink(url: string): NotificationRoute | null {
-  let parsed: URL;
-  try {
-    parsed = new URL(url);
-  } catch {
-    return null;
-  }
-  if (parsed.protocol !== "autobots:") return null;
-  const screen = (parsed.hostname || parsed.pathname.replace(/^\//, "")).replace(/\/$/, "");
-  const data: Record<string, string> = {};
-  for (const [key, value] of parsed.searchParams) data[key] = value;
-  if (screen === "thread") {
-    delete data.groupId;
-  } else if (screen === "group-thread") {
-    delete data.botId;
-  } else {
-    return null;
-  }
-  return notificationOpenTarget(data);
-}
-
 export function notificationResponseRoute(
   response: {
     actionIdentifier: string;

@@ -1,7 +1,6 @@
 import { DEFAULT_MODEL_MAX_TOKENS } from "@autobots/contracts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  billedPromptTokens,
   clipToolResultContent,
   clipToolResultText,
   effectiveOutputReserve,
@@ -94,67 +93,6 @@ describe("extended model inference timeouts", () => {
   it("does not extend connection timeout validation", () => {
     vi.stubEnv("MODEL_CONNECT_TIMEOUT_MS", "13800000");
     expect(modelConnectTimeoutMs()).toBe(MODEL_CONNECT_TIMEOUT_MS);
-  });
-});
-
-describe("billedPromptTokens", () => {
-  it("adds cache read and write onto uncached input so the meter matches provider cost", () => {
-    expect(
-      billedPromptTokens({
-        input: 12,
-        output: 40,
-        cacheRead: 8_000,
-        cacheWrite: 200,
-      }),
-    ).toEqual({
-      inputTokens: 8_212,
-      outputTokens: 40,
-      cacheReadTokens: 8_000,
-      cacheWriteTokens: 200,
-    });
-  });
-
-  it("keeps uncached-only usage unchanged when cache fields are absent", () => {
-    expect(billedPromptTokens({ input: 100, output: 20 })).toEqual({
-      inputTokens: 100,
-      outputTokens: 20,
-      cacheReadTokens: 0,
-      cacheWriteTokens: 0,
-    });
-  });
-
-  it("treats a fully cached prompt as billed input rather than zero", () => {
-    expect(
-      billedPromptTokens({
-        input: 0,
-        output: 15,
-        cacheRead: 12_500,
-        cacheWrite: 0,
-      }),
-    ).toEqual({
-      inputTokens: 12_500,
-      outputTokens: 15,
-      cacheReadTokens: 12_500,
-      cacheWriteTokens: 0,
-    });
-  });
-
-  it("reports the cache halves alongside the billed total", () => {
-    expect(billedPromptTokens({ input: 100, cacheRead: 40, cacheWrite: 10, output: 5 })).toEqual({
-      inputTokens: 150,
-      cacheReadTokens: 40,
-      cacheWriteTokens: 10,
-      outputTokens: 5,
-    });
-  });
-
-  it("floors missing or negative cache counts at zero", () => {
-    expect(billedPromptTokens({ input: 100, cacheRead: -40, output: 5 })).toEqual({
-      inputTokens: 100,
-      cacheReadTokens: 0,
-      cacheWriteTokens: 0,
-      outputTokens: 5,
-    });
   });
 });
 

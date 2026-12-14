@@ -108,31 +108,6 @@ export function clipToolResultContent<T>(
 }
 
 /**
- * Prompt tokens providers bill, including cache read/write rather than the uncached remainder.
- * The cache halves are reported alongside so downstream views can show what a cache hit saved.
- */
-export function billedPromptTokens(usage: {
-  input?: number;
-  output?: number;
-  cacheRead?: number;
-  cacheWrite?: number;
-}): {
-  inputTokens: number;
-  outputTokens: number;
-  cacheReadTokens: number;
-  cacheWriteTokens: number;
-} {
-  const cacheReadTokens = nonNegativeCount(usage.cacheRead);
-  const cacheWriteTokens = nonNegativeCount(usage.cacheWrite);
-  return {
-    inputTokens: nonNegativeCount(usage.input) + cacheReadTokens + cacheWriteTokens,
-    outputTokens: nonNegativeCount(usage.output),
-    cacheReadTokens,
-    cacheWriteTokens,
-  };
-}
-
-/**
  * A reasoning model spends this same budget on its thinking, so the modest default
  * can be consumed before the reply starts. Wide enough for thinking plus an answer,
  * still far below a model card's 128k ceiling.
@@ -190,8 +165,4 @@ export function resolveCompletionMaxTokens(
       ? Math.min(modelMaxTokens, optionCap)
       : optionCap;
   return contextWindow === undefined ? maxTokens : effectiveOutputReserve(contextWindow, maxTokens);
-}
-
-function nonNegativeCount(value: number | undefined): number {
-  return typeof value === "number" && Number.isFinite(value) ? Math.max(0, value) : 0;
 }

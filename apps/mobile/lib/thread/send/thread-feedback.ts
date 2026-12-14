@@ -26,12 +26,6 @@ export type ComposerSnapshot = {
 /** A picked passage as a send carries it. */
 export type ReplyQuoteInput = { messageId: string; text: string; comment?: string };
 
-export function settleComposer(submitted: ComposerSnapshot, current: ComposerSnapshot) {
-  return {
-    clearComposer: JSON.stringify(current) === JSON.stringify(submitted),
-  };
-}
-
 export type SendPayload = {
   originThreadKey: string;
   displayText: string;

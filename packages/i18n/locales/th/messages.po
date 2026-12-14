@@ -1668,7 +1668,6 @@ msgstr "ทุกอย่างที่ใช้ key นี้จะหยุ�
 #: apps/web/src/components/messages/SecretAskCard.tsx
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 #: apps/web/src/components/vault/kinds.tsx
-#: apps/web/src/lib/models/localized-provider-hint.ts
 #: apps/web/src/pages/model-settings/compatible-key-field.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 #: apps/web/src/pages/model-settings/deployment-model-settings.tsx
@@ -1938,11 +1937,6 @@ msgstr "อัตโนมัติ"
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 msgid "Autobots"
 msgstr "Autobots"
-
-#: apps/mobile/components/models/model-role-settings.tsx
-#: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
-msgid "Autobots credits"
-msgstr "เครดิต Autobots"
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "autobots-shared and IDs starting with bot- are reserved for Autobots."
@@ -6691,12 +6685,6 @@ msgstr "คัดกรองกล่องจดหมาย"
 msgid "Include API keys"
 msgstr "รวม API key ด้วย"
 
-#: apps/mobile/components/models/model-role-settings.tsx
-#: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
-#: apps/web/src/pages/model-settings/role-model-picker.tsx
-msgid "Included"
-msgstr "รวมอยู่แล้ว"
-
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
 msgid "Input"
 msgstr "อินพุต"
@@ -11196,7 +11184,6 @@ msgstr "ความหนาแน่นของแถบด้านข้า
 #: apps/mobile/components/inbox/inbox-error-state.tsx
 #: apps/mobile/components/integrations/connected-apps.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
-#: apps/web/src/lib/models/localized-provider-hint.ts
 #: apps/web/src/pages/auth/Auth.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 #: apps/web/src/pages/onboarding/use-onboarding-model.ts
@@ -11392,10 +11379,6 @@ msgstr "ข้าม"
 #: packages/i18n/src/image-skip.ts
 msgid "Skip {name} for the model"
 msgstr "ข้าม {name} สำหรับโมเดล"
-
-#: apps/web/src/lib/models/localized-provider-hint.ts
-msgid "Skip or deploy key"
-msgstr "ข้ามหรือใช้ deploy key"
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "Skip unrelated memories"

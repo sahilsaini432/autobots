@@ -109,51 +109,12 @@ const WORKSPACE_FILES = new Set<string>([
 /** A path starting with one of these has no upload root. */
 const SOURCE_FOLDERS = new Set(["skills", "memory", "memories", ".agents"]);
 const WORKSPACE_FOLDER = /^workspace(?:-[^/]+)?$/;
-const CONFIG_PATHS = [...AGENT_IMPORT_CONFIG_FILES];
 
 /** Clients send only these paths, so unrelated files stay on the device. */
 export function isAgentImportCandidate(path: string): boolean {
   if (AGENT_IMPORT_CONFIG_FILES.has(path)) return true;
   if (isPrivatePath(path)) return false;
   return WORKSPACE_FILES.has(path) || isOpenClawDailyMemory(path) || isSkillPath(path);
-}
-
-/** A folder picker visits only import paths and the names that describe a skill's extra files. */
-export function isAgentImportFolderEntry(path: string): boolean {
-  const first = path.split("/", 1)[0] ?? "";
-  const relative = WORKSPACE_FOLDER.test(first) ? path.slice(first.length + 1) : path;
-  return (
-    relative === "" ||
-    SOURCE_FOLDERS.has(relative) ||
-    CONFIG_PATHS.some((file) => file.startsWith(`${relative}/`)) ||
-    isAgentImportCandidate(relative) ||
-    relative.startsWith("skills/") ||
-    relative === ".agents/skills" ||
-    relative.startsWith(".agents/skills/")
-  );
-}
-
-/** Files only an OpenClaw or Hermes agent keeps (AGENTS.md alone is common in projects). */
-const AGENT_SIGNATURES = new Set([
-  "openclaw.json",
-  "SOUL.md",
-  "IDENTITY.md",
-  "HERMES.md",
-  ".hermes.md",
-]);
-
-/** Decides from names alone, before anything is read or sent. */
-export function isAgentHome(paths: readonly string[]): boolean {
-  if (paths.some((path) => path.startsWith(".openclaw/") || path.startsWith(".hermes/"))) {
-    return true;
-  }
-  const homes = [...agentImportFolder(paths).files.values()];
-  return homes.some(
-    (home) =>
-      AGENT_SIGNATURES.has(home) ||
-      home.startsWith("memories/") ||
-      AGENT_SIGNATURES.has(home.split("/").slice(1).join("/")),
-  );
 }
 
 /**

@@ -554,14 +554,6 @@ function isCurrentDeviceSpeechSession(session: number): boolean {
   return session === deviceSpeechSession;
 }
 
-export async function speakWithDeviceVoice(
-  text: string,
-  botId?: string,
-  messageId?: string,
-): Promise<boolean> {
-  return speakOnDevice(text, botId, messageId);
-}
-
 async function speakOnDevice(
   text: string,
   botId?: string,
@@ -650,15 +642,6 @@ function speakOneUtterance(Speech: typeof ExpoSpeech, text: string, voice?: stri
       onError: (error) => reject(error instanceof Error ? error : new Error(String(error))),
     });
   });
-}
-
-export async function speakUtterance(
-  text: string,
-  opts: SpeechOptions & { requestContext?: ApiRequestContext } = {},
-): Promise<Uint8Array> {
-  const requestContext = opts.requestContext ?? (await captureApiRequestContext());
-  await ensureVoiceConsent(requestContext, opts.scope);
-  return renderUtterance(text, opts, requestContext);
 }
 
 /** Asks before audio or text reaches a voice recipient the user has not allowed yet; throws AiConsentBlocked on a refusal. */

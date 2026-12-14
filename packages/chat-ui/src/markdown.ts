@@ -200,11 +200,6 @@ type LinkifyRules = {
   add(schema: string, definition: null): unknown;
 };
 
-type LinkifyParser = {
-  set(options: { linkify: boolean }): unknown;
-  linkify: LinkifyRules;
-};
-
 type ExplicitLinkMatch = {
   index: number;
   lastIndex: number;
@@ -219,18 +214,6 @@ function applyExplicitLinkRules(linkify: LinkifyRules) {
   linkify.set({ fuzzyLink: false });
   linkify.add("ftp:", null);
   linkify.add("//", null);
-}
-
-/**
- * Turn bare http(s) URLs and email addresses into links, as the web renderer's GFM autolinks
- * do. Bare domains stay text: fuzzy matching would also link file names like setup.py or
- * notes.md. ftp: and protocol-relative URLs stay text because sanitizeMarkdownUrl would not
- * open them.
- */
-export function linkifyExplicitUrls<T extends LinkifyParser>(parser: T): T {
-  parser.set({ linkify: true });
-  applyExplicitLinkRules(parser.linkify);
-  return parser;
 }
 
 const plainTextLinkify: ExplicitLinkify = new LinkifyIt();

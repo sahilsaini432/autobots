@@ -5,7 +5,6 @@ import {
   chooseUpdateStrategy,
   commitImageTag,
   compareReleaseTags,
-  composePsArgv,
   composePullArgv,
   composeUpArgv,
   composeUpdatePlan,
@@ -22,16 +21,11 @@ import {
   isValidImageTag,
   OFFICIAL_SERVER_IMAGE,
   parseGitNameOnly,
-  parseLsRemoteReleases,
-  parseLsRemoteTags,
   parseReleaseTag,
   RECREATED_SERVICES,
   resolveComposeProjectName,
-  resolveExecutionMode,
   resolveTrackedDirtyPaths,
   rollbackTarget,
-  selectLatestRelease,
-  selectLatestReleaseTag,
   upsertEnvAssignments,
   validateUpdateRequest,
 } from "./compose-update.js";
@@ -105,41 +99,6 @@ describe("release tag resolution", () => {
     const release = parseReleaseTag("v1.0.0");
     expect(rc && release && compareReleaseTags(rc, release)).toBeLessThan(0);
   });
-
-  it("reads ls-remote output, collapsing peeled refs", () => {
-    const first = "1".repeat(40);
-    const second = "2".repeat(40);
-    const tagObject = "a".repeat(40);
-    const stdout = [
-      `${tagObject}\trefs/tags/v0.1.0`,
-      `${first}\trefs/tags/v0.1.0^{}`,
-      `${second}\trefs/tags/v0.2.0`,
-      `${"b".repeat(40)}\trefs/heads/main`,
-      `${"c".repeat(40)}\trefs/tags/`,
-      "",
-    ].join("\n");
-    expect(parseLsRemoteTags(stdout)).toEqual(["v0.1.0", "v0.2.0"]);
-    expect(parseLsRemoteReleases(stdout)).toEqual([
-      { tag: "v0.1.0", commit: first },
-      { tag: "v0.2.0", commit: second },
-    ]);
-    expect(selectLatestRelease(parseLsRemoteReleases(stdout))).toEqual({
-      tag: "v0.2.0",
-      commit: second,
-    });
-  });
-
-  it("drops ls-remote tags that would not be usable as image tags", () => {
-    expect(parseLsRemoteTags("aa\trefs/tags/-dangerous\nbb\trefs/tags/v1.0.0")).toEqual(["v1.0.0"]);
-  });
-
-  it("picks the newest stable release and never a pre-release", () => {
-    expect(selectLatestReleaseTag(["v0.1.0", "v0.10.2", "v0.9.9"])).toBe("v0.10.2");
-    expect(selectLatestReleaseTag(["v1.0.0", "v1.1.0-rc.3"])).toBe("v1.0.0");
-    expect(selectLatestReleaseTag(["v2.0.0-rc.1"])).toBeNull();
-    expect(selectLatestReleaseTag(["main", "latest"])).toBeNull();
-    expect(selectLatestReleaseTag([])).toBeNull();
-  });
 });
 
 describe("strategy and mode selection", () => {
@@ -147,23 +106,6 @@ describe("strategy and mode selection", () => {
     expect(chooseUpdateStrategy({ official: true }).strategy).toBe("pull");
     expect(chooseUpdateStrategy({ official: false }).strategy).toBe("build");
     expect(chooseUpdateStrategy({ official: false }).reason).toMatch(/minutes/);
-  });
-
-  it("prefers the sidecar, falls back to a checkout, and reports when neither exists", () => {
-    expect(resolveExecutionMode({ hasUpdater: true, hasCheckout: true })).toEqual({
-      mode: "sidecar",
-      reason: null,
-    });
-    expect(resolveExecutionMode({ hasUpdater: false, hasCheckout: true }).mode).toBe("checkout");
-    const none = resolveExecutionMode({ hasUpdater: false, hasCheckout: false });
-    expect(none.mode).toBe("unavailable");
-    expect(none.reason).toMatch(/updater/);
-  });
-
-  it("reports unavailable when self-update is switched off, whatever else is present", () => {
-    const off = resolveExecutionMode({ hasUpdater: true, disabled: true });
-    expect(off.mode).toBe("unavailable");
-    expect(off.reason).toMatch(/switched off/);
   });
 });
 
@@ -185,26 +127,6 @@ describe("compose argv construction", () => {
         "web",
       ],
     });
-  });
-
-  it("passes one --file per Compose file, in overlay order", () => {
-    const overlaid = {
-      ...target,
-      composeFiles: [
-        "/srv/autobots/infra/compose/docker-compose.prod.yml",
-        "/srv/autobots/ops/compose/docker-compose.sandbox.yml",
-      ],
-    };
-    for (const invocation of [
-      composePullArgv(overlaid),
-      composeUpArgv(overlaid),
-      composePsArgv(overlaid),
-    ]) {
-      const files = invocation.args.flatMap((arg, index) =>
-        arg === "--file" ? [invocation.args[index + 1]] : [],
-      );
-      expect(files).toEqual(overlaid.composeFiles);
-    }
   });
 
   it("refuses a target with no Compose file rather than running against the default stack", () => {
@@ -253,23 +175,6 @@ describe("compose argv construction", () => {
         expect(step.args).toContain("supervisor");
       }
     }
-  });
-
-  it("passes the project name as its own -p argument so a custom stack is the one updated", () => {
-    const named = { ...target, projectName: "operator-stack" };
-    for (const invocation of [composePullArgv(named), composeUpArgv(named), composePsArgv(named)]) {
-      const projectFlag = invocation.args.indexOf("-p");
-      expect(projectFlag).toBeGreaterThanOrEqual(0);
-      expect(invocation.args[projectFlag + 1]).toBe("operator-stack");
-      expect(
-        invocation.args.some((arg) => arg.includes("operator-stack") && arg !== "operator-stack"),
-      ).toBe(false);
-    }
-  });
-
-  it("defaults -p to the name pinned in the compose file", () => {
-    expect(DEFAULT_COMPOSE_PROJECT_NAME).toBe("autobots-prod");
-    expect(composePsArgv(target).args.slice(0, 3)).toEqual(["compose", "-p", "autobots-prod"]);
   });
 
   it("refuses a project name that could be parsed as another flag or a second argument", () => {

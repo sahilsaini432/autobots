@@ -56,10 +56,6 @@ vi.mock("../../lib/query/rpc", () => {
     createSpaceRpc: () => rpc,
   };
 });
-vi.mock("../../lib/models/localized-provider-hint", () => ({
-  localizedProviderHint: () => "API key",
-  providerRowHint: () => null,
-}));
 vi.mock("@autobots/ui-web", async (importOriginal) => {
   const actual = await importOriginal<UiWebModule>();
   const Pass = ({ children }: { children?: ReactNode }) => <div>{children}</div>;

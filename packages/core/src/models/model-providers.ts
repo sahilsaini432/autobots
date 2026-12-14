@@ -720,17 +720,6 @@ export function toggleEnabledModelId(
   return enabled ? [...new Set([...enabledIds, id])] : enabledIds.filter((entry) => entry !== id);
 }
 
-/**
- * Whether "Use this model" may switch the default to `modelId`. The server
- * refuses ids outside a saved list; an unread list (undefined) is not checked.
- */
-export function canUseCompatibleModelAsDefault(
-  savedIds: readonly string[] | undefined,
-  modelId: string,
-): boolean {
-  return savedIds === undefined || savedIds.includes(modelId);
-}
-
 export const modelCatalogSearchText = (entry: ModelCatalogEntry) => [
   entry.label,
   entry.id,

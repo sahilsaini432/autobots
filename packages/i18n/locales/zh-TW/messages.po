@@ -1675,7 +1675,6 @@ msgstr "所有使用此金鑰的項目都將停止運作。"
 #: apps/web/src/components/messages/SecretAskCard.tsx
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 #: apps/web/src/components/vault/kinds.tsx
-#: apps/web/src/lib/models/localized-provider-hint.ts
 #: apps/web/src/pages/model-settings/compatible-key-field.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 #: apps/web/src/pages/model-settings/deployment-model-settings.tsx
@@ -1945,11 +1944,6 @@ msgstr "自動"
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 msgid "Autobots"
 msgstr "Autobots"
-
-#: apps/mobile/components/models/model-role-settings.tsx
-#: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
-msgid "Autobots credits"
-msgstr "Autobots 額度"
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "autobots-shared and IDs starting with bot- are reserved for Autobots."
@@ -6698,12 +6692,6 @@ msgstr "收件匣整理"
 msgid "Include API keys"
 msgstr "包含 API 金鑰"
 
-#: apps/mobile/components/models/model-role-settings.tsx
-#: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
-#: apps/web/src/pages/model-settings/role-model-picker.tsx
-msgid "Included"
-msgstr "已包含"
-
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
 msgid "Input"
 msgstr "輸入"
@@ -11203,7 +11191,6 @@ msgstr "側邊欄密度"
 #: apps/mobile/components/inbox/inbox-error-state.tsx
 #: apps/mobile/components/integrations/connected-apps.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
-#: apps/web/src/lib/models/localized-provider-hint.ts
 #: apps/web/src/pages/auth/Auth.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 #: apps/web/src/pages/onboarding/use-onboarding-model.ts
@@ -11399,10 +11386,6 @@ msgstr "跳過"
 #: packages/i18n/src/image-skip.ts
 msgid "Skip {name} for the model"
 msgstr "讓模型略過 {name}"
-
-#: apps/web/src/lib/models/localized-provider-hint.ts
-msgid "Skip or deploy key"
-msgstr "跳過或使用部署金鑰"
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "Skip unrelated memories"

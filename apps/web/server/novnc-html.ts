@@ -9,10 +9,6 @@ const NOVNC_PAGES = new Set(["vnc.html", "vnc_lite.html", "embed.html"]);
 /** Browser-extension script URLs. Their errors must not replace the screen. */
 export const NOVNC_EXTENSION_ERROR = /^[a-z-]+-extension:/;
 
-export function isNovncExtensionError(filename: string) {
-  return NOVNC_EXTENSION_ERROR.test(filename);
-}
-
 /** Whether an upstream path is a noVNC page, whichever provider serves it. */
 export function isNovncPage(path: string) {
   const { pathname } = new URL(path, "http://upstream.invalid");

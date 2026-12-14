@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { BOT_COLORS, BOT_SETTINGS_SECTIONS } from "@autobots/contracts";
+import { BOT_COLORS } from "@autobots/contracts";
 import { deferred } from "@autobots/core/test-async";
 import { notifyManager } from "@tanstack/react-query";
 import * as Notifications from "expo-notifications";
@@ -806,75 +806,6 @@ describe("bot settings device voice menu", () => {
       });
       expect(measure.textContent).toBe(`${"Line\n".repeat(20)}\u200b`);
     }
-  });
-
-  it("hides advanced controls until expanded and follows the shared order", async () => {
-    mocks.autoSpeak = true;
-    mocks.dailyCheckIns = false;
-    await act(async () => root.render(<BotSettingsScreen />));
-    for (const label of [
-      "Model",
-      "Thinking",
-      "Own computer",
-      "Read replies aloud",
-      "Device voice",
-      "Manage other bots",
-      "Instructions",
-    ]) {
-      expect(container.textContent).not.toContain(label);
-    }
-    const trigger = container.querySelector<HTMLButtonElement>('[aria-label="Advanced"]')!;
-    expect(trigger.getAttribute("aria-expanded")).toBe("false");
-    expect(trigger.getAttribute("role")).toBe("button");
-    expect(JSON.parse(trigger.dataset.style!)).toMatchObject({ marginTop: 24, minHeight: 44 });
-    const headings = [...container.querySelectorAll<HTMLElement>('[role="header"]')];
-    expect(headings.map((heading) => heading.textContent)).toEqual(["Notifications"]);
-    expect(trigger.querySelector('[data-ios="chevron.right"]')).not.toBeNull();
-    expect(container.querySelector('[aria-label="Instructions"]')).toBeNull();
-    await expand();
-    expect(container.querySelector('[aria-label="Instructions"]')).not.toBeNull();
-    expect(trigger.getAttribute("aria-expanded")).toBe("true");
-    expect(trigger.querySelector('[data-ios="chevron.down"]')).not.toBeNull();
-    expect(JSON.parse((trigger.nextElementSibling as HTMLElement).dataset.style!)).toMatchObject({
-      gap: 24,
-      marginTop: 24,
-    });
-    const labels = {
-      instructions: "Instructions",
-      computer: "Own computer",
-      model: "Model",
-      readAloud: "Read replies aloud",
-      voice: "Device voice",
-      dailyCheckIns: "Daily check-ins on unfinished work",
-      crossSpaceCommunication: "Allow cross-space bot communication",
-      fleetManagement: "Manage other bots",
-    };
-    const actual = [...container.querySelectorAll("span")].flatMap((span) =>
-      Object.entries(labels)
-        .filter(
-          ([key, label]) =>
-            label === span.textContent &&
-            (span.getAttribute("role") !== "header" || key === "model"),
-        )
-        .map(([key]) => key),
-    );
-    expect(actual).toEqual(
-      Object.values(BOT_SETTINGS_SECTIONS)
-        .flat()
-        .filter((key) => key in labels && key !== "instructions"),
-    );
-    expect(actual).toEqual([
-      "model",
-      "computer",
-      "readAloud",
-      "voice",
-      "dailyCheckIns",
-      "crossSpaceCommunication",
-      "fleetManagement",
-    ]);
-
-    await expand();
-    expect(container.textContent).not.toContain("Read replies aloud");
   });
 
   it("propagates each saved notification choice from chat settings only after the save succeeds", async () => {

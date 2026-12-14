@@ -1674,7 +1674,6 @@ msgstr "Todo lo que use esta clave dejará de funcionar."
 #: apps/web/src/components/messages/SecretAskCard.tsx
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 #: apps/web/src/components/vault/kinds.tsx
-#: apps/web/src/lib/models/localized-provider-hint.ts
 #: apps/web/src/pages/model-settings/compatible-key-field.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 #: apps/web/src/pages/model-settings/deployment-model-settings.tsx
@@ -1944,11 +1943,6 @@ msgstr "Auto"
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 msgid "Autobots"
 msgstr "Autobots"
-
-#: apps/mobile/components/models/model-role-settings.tsx
-#: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
-msgid "Autobots credits"
-msgstr "Créditos de Autobots"
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "autobots-shared and IDs starting with bot- are reserved for Autobots."
@@ -6697,12 +6691,6 @@ msgstr "Clasificación del correo"
 msgid "Include API keys"
 msgstr "Incluir claves de API"
 
-#: apps/mobile/components/models/model-role-settings.tsx
-#: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
-#: apps/web/src/pages/model-settings/role-model-picker.tsx
-msgid "Included"
-msgstr "Incluido"
-
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
 msgid "Input"
 msgstr "Entrada"
@@ -11202,7 +11190,6 @@ msgstr "Densidad de la barra lateral"
 #: apps/mobile/components/inbox/inbox-error-state.tsx
 #: apps/mobile/components/integrations/connected-apps.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
-#: apps/web/src/lib/models/localized-provider-hint.ts
 #: apps/web/src/pages/auth/Auth.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 #: apps/web/src/pages/onboarding/use-onboarding-model.ts
@@ -11398,10 +11385,6 @@ msgstr "Omitir"
 #: packages/i18n/src/image-skip.ts
 msgid "Skip {name} for the model"
 msgstr "Omitir {name} para el modelo"
-
-#: apps/web/src/lib/models/localized-provider-hint.ts
-msgid "Skip or deploy key"
-msgstr "Omitir o desplegar clave"
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "Skip unrelated memories"

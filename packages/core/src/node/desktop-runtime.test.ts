@@ -21,7 +21,6 @@ import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   BROWSER_STILL_RUNNING_EXIT,
-  browserCloseProgram,
   browserProfilePathForScreen,
   DEFAULT_DESKTOP_ENV,
   desktopControlCommand,
@@ -1214,56 +1213,6 @@ describe("shared Linux desktop lifecycle", () => {
           ),
         );
         if (Number.isSafeInteger(browser) && browser > 0) process.kill(browser, "SIGKILL");
-      }
-    },
-  );
-
-  it.skipIf(process.platform !== "linux")(
-    "reads the debugging port from a space-joined Chromium command line",
-    () => {
-      const root = mkdtempSync(path.join(tmpdir(), "desktop-port-"));
-      roots.push(root);
-      const ready = path.join(root, "ready");
-      const python = spawnSync("python3", ["-c", "import sys; print(sys.executable)"], {
-        encoding: "utf8",
-      }).stdout.trim();
-      const joiner = path.join(root, "join-cmdline.py");
-      writeFileSync(joiner, JOINED_COMMAND);
-      const child = spawn(
-        python,
-        [
-          joiner,
-          "--user-data-dir=/tmp/my --type=renderer --remote-debugging-port=1 profile",
-          "--remote-debugging-port=9444",
-        ],
-        { stdio: "ignore", detached: true, env: { ...process.env, JOINED_READY: ready } },
-      );
-      try {
-        waitForReady(ready);
-        const result = spawnSync(
-          python,
-          [
-            "-c",
-            browserCloseProgram(),
-            String(child.pid),
-            "/tmp/my --type=renderer --remote-debugging-port=1 profile",
-            "--print-port",
-          ],
-          {
-            encoding: "utf8",
-            timeout: 5_000,
-          },
-        );
-        expect(result.status, result.stderr).toBe(0);
-        expect(result.stdout.trim()).toBe("9444");
-      } finally {
-        if (child.pid) {
-          try {
-            process.kill(-child.pid, "SIGKILL");
-          } catch {
-            child.kill("SIGKILL");
-          }
-        }
       }
     },
   );

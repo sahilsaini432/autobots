@@ -1669,7 +1669,6 @@ msgstr "Усе, що використовує цей ключ, перестан�
 #: apps/web/src/components/messages/SecretAskCard.tsx
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 #: apps/web/src/components/vault/kinds.tsx
-#: apps/web/src/lib/models/localized-provider-hint.ts
 #: apps/web/src/pages/model-settings/compatible-key-field.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 #: apps/web/src/pages/model-settings/deployment-model-settings.tsx
@@ -1939,11 +1938,6 @@ msgstr "Авто"
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
 msgid "Autobots"
 msgstr "Autobots"
-
-#: apps/mobile/components/models/model-role-settings.tsx
-#: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
-msgid "Autobots credits"
-msgstr "Кредити Autobots"
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "autobots-shared and IDs starting with bot- are reserved for Autobots."
@@ -6692,12 +6686,6 @@ msgstr "Розбір вхідних"
 msgid "Include API keys"
 msgstr "Включити ключі API"
 
-#: apps/mobile/components/models/model-role-settings.tsx
-#: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
-#: apps/web/src/pages/model-settings/role-model-picker.tsx
-msgid "Included"
-msgstr "Включено"
-
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
 msgid "Input"
 msgstr "Вхідні дані"
@@ -11197,7 +11185,6 @@ msgstr "Щільність бічної панелі"
 #: apps/mobile/components/inbox/inbox-error-state.tsx
 #: apps/mobile/components/integrations/connected-apps.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
-#: apps/web/src/lib/models/localized-provider-hint.ts
 #: apps/web/src/pages/auth/Auth.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 #: apps/web/src/pages/onboarding/use-onboarding-model.ts
@@ -11393,10 +11380,6 @@ msgstr "Пропустити"
 #: packages/i18n/src/image-skip.ts
 msgid "Skip {name} for the model"
 msgstr "Пропустити {name} для моделі"
-
-#: apps/web/src/lib/models/localized-provider-hint.ts
-msgid "Skip or deploy key"
-msgstr "Ключ пропускання або розгортання"
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "Skip unrelated memories"
