@@ -1,0 +1,26 @@
+@model (IReadOnlyList<Autobots.Web.Services.RoleInfo> Roles, Autobots.Web.Models.ModelsPage Page, string Scope)
+<ul class="rows">
+    @foreach (var (id, label) in Autobots.Web.Models.ModelsPage.Roles)
+    {
+        var current = Model.Roles.FirstOrDefault(r => r.Role == id);
+        <li>
+            <form asp-antiforgery="true" method="post" action="/settings/models/roles" class="row">
+                <input type="hidden" name="scope" value="@Model.Scope" />
+                <input type="hidden" name="role" value="@id" />
+                <label>@label
+                    <select name="connectionId">
+                        <option value="">@(Model.Scope == "space" ? "Use my account choice" : "None")</option>
+                        @foreach (var connection in Model.Page.Connections)
+                        {
+                            <option value="@connection.Id" selected="@(current?.ConnectionId == connection.Id)">@connection.Name</option>
+                        }
+                    </select>
+                </label>
+                <label>Model
+                    <input type="text" name="modelId" maxlength="200" value="@current?.ModelId" />
+                </label>
+                <button type="submit" class="button">Save</button>
+            </form>
+        </li>
+    }
+</ul>

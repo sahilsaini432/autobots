@@ -5,7 +5,10 @@ namespace Autobots.Data.Entities;
 public sealed class ModelConnection
 {
     public Guid Id { get; set; } = Ids.New();
-    public Guid SpaceId { get; set; }
+    /// <summary>Set when a space owns the connection. Exactly one of <see cref="SpaceId"/> and <see cref="AccountId"/> is set.</summary>
+    public Guid? SpaceId { get; set; }
+    /// <summary>Set when an account owns the connection and can use it in any of its spaces.</summary>
+    public Guid? AccountId { get; set; }
     public required string Name { get; set; }
     /// <summary>Protocol: <c>openai-compatible</c> or <c>anthropic</c>.</summary>
     public required string Kind { get; set; }
@@ -13,6 +16,18 @@ public sealed class ModelConnection
     public string? EncryptedApiKey { get; set; }
     public string? DefaultModelId { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+}
+
+/// <summary>The model for one role. A row with <see cref="SpaceId"/> overrides the row with <see cref="AccountId"/>.</summary>
+public sealed class ModelRoleAssignment
+{
+    public Guid Id { get; set; } = Ids.New();
+    public Guid? AccountId { get; set; }
+    public Guid? SpaceId { get; set; }
+    /// <summary>One of <c>main</c>, <c>approval</c>, <c>computer-use</c>.</summary>
+    public required string Role { get; set; }
+    public Guid ModelConnectionId { get; set; }
+    public required string ModelId { get; set; }
 }
 
 public sealed class Bot

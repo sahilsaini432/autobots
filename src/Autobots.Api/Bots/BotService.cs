@@ -94,7 +94,8 @@ internal sealed class BotService(AutobotsDbContext db)
         }
 
         if (request.ModelConnectionId is { } connectionId
-            && !await db.ModelConnections.AnyAsync(c => c.Id == connectionId && c.SpaceId == bot.SpaceId, ct))
+            && !await db.ModelConnections.AnyAsync(c => c.Id == connectionId
+                && (c.SpaceId == bot.SpaceId || db.SpaceMembers.Any(m => m.SpaceId == bot.SpaceId && m.AccountId == c.AccountId)), ct))
         {
             throw new InvalidRequestException("This model connection is not in the space.");
         }

@@ -16,6 +16,9 @@ public sealed class ApiFixture : IAsyncLifetime
 
     public string? SkipReason { get; private set; }
 
+    /// <summary>The connection string of the test database. Tests read it to check what is stored.</summary>
+    public string ConnectionString { get; private set; } = "";
+
     public async ValueTask InitializeAsync()
     {
         try
@@ -29,7 +32,7 @@ public sealed class ApiFixture : IAsyncLifetime
             return;
         }
 
-        var connectionString = _postgres.GetConnectionString();
+        var connectionString = ConnectionString = _postgres.GetConnectionString();
         var options = DatabaseOptions.Configure(new DbContextOptionsBuilder<AutobotsDbContext>(), connectionString).Options;
         await using (var db = new AutobotsDbContext(options))
         {
@@ -39,6 +42,16 @@ public sealed class ApiFixture : IAsyncLifetime
         // Aspire reads the connection string while the builder is created, so use an environment variable.
         Environment.SetEnvironmentVariable("ConnectionStrings__autobots", connectionString);
         _factory = new WebApplicationFactory<Program>();
+    }
+
+    /// <summary>The services of the running API. Tests use them to call server code directly.</summary>
+    public IServiceProvider Services
+    {
+        get
+        {
+            Assert.SkipUnless(SkipReason is null, SkipReason ?? "");
+            return _factory!.Services;
+        }
     }
 
     /// <summary>A client with its own cookie jar and no session.</summary>

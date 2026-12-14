@@ -9,7 +9,10 @@ public sealed class BotApiClient(HttpClient http, IHttpContextAccessor accessor)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    private sealed record BotDto(Guid Id, string Name, string? Description, string? Instructions, string? Color);
+    /// <summary>The bot as the API sends it. The model fields are not shown in the form, but an update must send them back.</summary>
+    private sealed record BotDto(
+        Guid Id, string Name, string? Description, string? Instructions, string? Color,
+        Guid? ModelConnectionId = null, string? ModelId = null, string? ThinkingLevel = null, Guid? ComputerId = null);
 
     public async Task<IReadOnlyList<BotInfo>> ListAsync(Guid spaceId, CancellationToken cancellationToken)
     {
@@ -39,7 +42,26 @@ public sealed class BotApiClient(HttpClient http, IHttpContextAccessor accessor)
 
     public async Task<BotResult> UpdateAsync(Guid spaceId, Guid botId, BotInput input, CancellationToken cancellationToken)
     {
-        using var response = await SendAsync(HttpMethod.Put, Path(spaceId, botId), input, cancellationToken);
+        // The API replaces all fields on save, so read the current bot and send back the fields that the form does not show.
+        using var current = await SendAsync(HttpMethod.Get, Path(spaceId, botId), null, cancellationToken);
+        if (!current.IsSuccessStatusCode)
+        {
+            return await ToResultAsync(current, cancellationToken);
+        }
+
+        var bot = await current.Content.ReadFromJsonAsync<BotDto>(Json, cancellationToken);
+        var body = new
+        {
+            input.Name,
+            input.Description,
+            input.Instructions,
+            input.Color,
+            bot?.ModelConnectionId,
+            bot?.ModelId,
+            bot?.ThinkingLevel,
+            bot?.ComputerId,
+        };
+        using var response = await SendAsync(HttpMethod.Put, Path(spaceId, botId), body, cancellationToken);
         return await ToResultAsync(response, cancellationToken);
     }
 

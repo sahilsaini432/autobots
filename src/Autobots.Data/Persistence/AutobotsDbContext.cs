@@ -5,11 +5,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Autobots.Data.Persistence;
 
-public sealed class AutobotsDbContext(DbContextOptions<AutobotsDbContext> options) : IdentityUserContext<Account, Guid>(options)
+public sealed class AutobotsDbContext(DbContextOptions<AutobotsDbContext> options) : IdentityUserContext<Account, Guid>(options), Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.IDataProtectionKeyContext
 {
     public DbSet<Space> Spaces => Set<Space>();
     public DbSet<SpaceMember> SpaceMembers => Set<SpaceMember>();
     public DbSet<ModelConnection> ModelConnections => Set<ModelConnection>();
+    public DbSet<ModelRoleAssignment> ModelRoleAssignments => Set<ModelRoleAssignment>();
+    public DbSet<Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey> DataProtectionKeys => Set<Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey>();
     public DbSet<Bot> Bots => Set<Bot>();
     public DbSet<BotSecret> BotSecrets => Set<BotSecret>();
     public DbSet<Skill> Skills => Set<Skill>();
@@ -61,7 +63,21 @@ public sealed class AutobotsDbContext(DbContextOptions<AutobotsDbContext> option
             e.HasOne<Account>().WithMany().HasForeignKey(m => m.AccountId).OnDelete(DeleteBehavior.Cascade);
         });
 
-        builder.Entity<ModelConnection>().HasOne<Space>().WithMany().HasForeignKey(c => c.SpaceId).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<ModelConnection>(e =>
+        {
+            e.HasOne<Space>().WithMany().HasForeignKey(c => c.SpaceId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Account>().WithMany().HasForeignKey(c => c.AccountId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<ModelRoleAssignment>(e =>
+        {
+            e.HasOne<Account>().WithMany().HasForeignKey(a => a.AccountId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Space>().WithMany().HasForeignKey(a => a.SpaceId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<ModelConnection>().WithMany().HasForeignKey(a => a.ModelConnectionId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(a => new { a.AccountId, a.Role }).IsUnique().HasFilter("space_id IS NULL");
+            e.HasIndex(a => new { a.SpaceId, a.Role }).IsUnique().HasFilter("account_id IS NULL");
+            e.ToTable(t => t.HasCheckConstraint("ck_model_role_assignments_one_owner", "(account_id IS NULL) <> (space_id IS NULL)"));
+        });
 
         builder.Entity<Bot>(e =>
         {

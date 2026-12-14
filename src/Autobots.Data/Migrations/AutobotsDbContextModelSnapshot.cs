@@ -760,6 +760,10 @@ namespace Autobots.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<Guid?>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
                     b.Property<string>("BaseUrl")
                         .HasColumnType("text")
                         .HasColumnName("base_url");
@@ -786,17 +790,71 @@ namespace Autobots.Data.Migrations
                         .HasColumnType("text")
                         .HasColumnName("name");
 
-                    b.Property<Guid>("SpaceId")
+                    b.Property<Guid?>("SpaceId")
                         .HasColumnType("uuid")
                         .HasColumnName("space_id");
 
                     b.HasKey("Id")
                         .HasName("pk_model_connections");
 
+                    b.HasIndex("AccountId")
+                        .HasDatabaseName("ix_model_connections_account_id");
+
                     b.HasIndex("SpaceId")
                         .HasDatabaseName("ix_model_connections_space_id");
 
                     b.ToTable("model_connections", (string)null);
+                });
+
+            modelBuilder.Entity("Autobots.Data.Entities.ModelRoleAssignment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<Guid>("ModelConnectionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("model_connection_id");
+
+                    b.Property<string>("ModelId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("model_id");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("role");
+
+                    b.Property<Guid?>("SpaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("space_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_model_role_assignments");
+
+                    b.HasIndex("ModelConnectionId")
+                        .HasDatabaseName("ix_model_role_assignments_model_connection_id");
+
+                    b.HasIndex("AccountId", "Role")
+                        .IsUnique()
+                        .HasDatabaseName("ix_model_role_assignments_account_id_role")
+                        .HasFilter("space_id IS NULL");
+
+                    b.HasIndex("SpaceId", "Role")
+                        .IsUnique()
+                        .HasDatabaseName("ix_model_role_assignments_space_id_role")
+                        .HasFilter("account_id IS NULL");
+
+                    b.ToTable("model_role_assignments", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_model_role_assignments_one_owner", "(account_id IS NULL) <> (space_id IS NULL)");
+                        });
                 });
 
             modelBuilder.Entity("Autobots.Data.Entities.Page", b =>
@@ -1185,6 +1243,29 @@ namespace Autobots.Data.Migrations
                     b.ToTable("space_members", (string)null);
                 });
 
+            modelBuilder.Entity("Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("FriendlyName")
+                        .HasColumnType("text")
+                        .HasColumnName("friendly_name");
+
+                    b.Property<string>("Xml")
+                        .HasColumnType("text")
+                        .HasColumnName("xml");
+
+                    b.HasKey("Id")
+                        .HasName("pk_data_protection_keys");
+
+                    b.ToTable("data_protection_keys", (string)null);
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>
                 {
                     b.Property<int>("Id")
@@ -1479,12 +1560,39 @@ namespace Autobots.Data.Migrations
 
             modelBuilder.Entity("Autobots.Data.Entities.ModelConnection", b =>
                 {
+                    b.HasOne("Autobots.Data.Entities.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_model_connections_accounts_account_id");
+
                     b.HasOne("Autobots.Data.Entities.Space", null)
                         .WithMany()
                         .HasForeignKey("SpaceId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
                         .HasConstraintName("fk_model_connections_spaces_space_id");
+                });
+
+            modelBuilder.Entity("Autobots.Data.Entities.ModelRoleAssignment", b =>
+                {
+                    b.HasOne("Autobots.Data.Entities.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_model_role_assignments_accounts_account_id");
+
+                    b.HasOne("Autobots.Data.Entities.ModelConnection", null)
+                        .WithMany()
+                        .HasForeignKey("ModelConnectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_model_role_assignments_model_connections_model_connection_id");
+
+                    b.HasOne("Autobots.Data.Entities.Space", null)
+                        .WithMany()
+                        .HasForeignKey("SpaceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_model_role_assignments_spaces_space_id");
                 });
 
             modelBuilder.Entity("Autobots.Data.Entities.Page", b =>

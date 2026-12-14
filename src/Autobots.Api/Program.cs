@@ -1,6 +1,7 @@
 using Autobots.Api.Bots;
 using Autobots.Auth;
 using Autobots.Data.Persistence;
+using Autobots.Models;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -11,6 +12,7 @@ builder.AddNpgsqlDbContext<AutobotsDbContext>("autobots", configureDbContextOpti
         .UseNpgsql(npgsql => npgsql.MigrationsAssembly(typeof(AutobotsDbContext).Assembly.GetName().Name)));
 builder.Services.AddAutobotsAuth(builder.Configuration);
 builder.Services.AddBots();
+builder.Services.AddModels();
 
 var app = builder.Build();
 app.UseAuthentication();
@@ -19,6 +21,7 @@ app.MapDefaultEndpoints();
 app.MapGet("/ping", () => Results.Ok(new { service = "api", time = DateTimeOffset.UtcNow }));
 app.MapAutobotsAuth();
 app.MapBots();
+app.MapModels();
 app.Run();
 
 /// <summary>Lets the integration tests start the API in memory.</summary>
