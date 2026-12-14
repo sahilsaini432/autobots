@@ -1,11 +1,12 @@
 using Autobots.Data.Entities;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace Autobots.Data.Persistence;
 
-public sealed class AutobotsDbContext(DbContextOptions<AutobotsDbContext> options) : DbContext(options)
+public sealed class AutobotsDbContext(DbContextOptions<AutobotsDbContext> options) : IdentityUserContext<Account, Guid>(options)
 {
-    public DbSet<Account> Accounts => Set<Account>();
     public DbSet<Space> Spaces => Set<Space>();
     public DbSet<SpaceMember> SpaceMembers => Set<SpaceMember>();
     public DbSet<ModelConnection> ModelConnections => Set<ModelConnection>();
@@ -30,22 +31,30 @@ public sealed class AutobotsDbContext(DbContextOptions<AutobotsDbContext> option
     public DbSet<Experiment> Experiments => Set<Experiment>();
     public DbSet<Lease> Leases => Set<Lease>();
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    protected override void OnModelCreating(ModelBuilder builder)
     {
-        modelBuilder.HasSequence<long>("leases_fence_seq");
+        builder.HasSequence<long>("leases_fence_seq");
 
-        modelBuilder.Entity<Account>().HasIndex(a => a.Email).IsUnique();
+        base.OnModelCreating(builder);
+        builder.Entity<Account>(e =>
+        {
+            e.ToTable("accounts");
+            e.HasIndex(a => a.NormalizedEmail).IsUnique();
+        });
+        builder.Entity<IdentityUserClaim<Guid>>().ToTable("account_claims");
+        builder.Entity<IdentityUserLogin<Guid>>().ToTable("account_logins");
+        builder.Entity<IdentityUserToken<Guid>>().ToTable("account_tokens");
 
-        modelBuilder.Entity<SpaceMember>(e =>
+        builder.Entity<SpaceMember>(e =>
         {
             e.HasKey(m => new { m.SpaceId, m.AccountId });
             e.HasOne<Space>().WithMany().HasForeignKey(m => m.SpaceId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Account>().WithMany().HasForeignKey(m => m.AccountId).OnDelete(DeleteBehavior.Cascade);
         });
 
-        modelBuilder.Entity<ModelConnection>().HasOne<Space>().WithMany().HasForeignKey(c => c.SpaceId).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<ModelConnection>().HasOne<Space>().WithMany().HasForeignKey(c => c.SpaceId).OnDelete(DeleteBehavior.Cascade);
 
-        modelBuilder.Entity<Bot>(e =>
+        builder.Entity<Bot>(e =>
         {
             e.HasOne<Space>().WithMany().HasForeignKey(b => b.SpaceId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<ModelConnection>().WithMany().HasForeignKey(b => b.ModelConnectionId).OnDelete(DeleteBehavior.SetNull);
@@ -53,55 +62,55 @@ public sealed class AutobotsDbContext(DbContextOptions<AutobotsDbContext> option
             e.HasIndex(b => new { b.SpaceId, b.Name });
         });
 
-        modelBuilder.Entity<BotSecret>(e =>
+        builder.Entity<BotSecret>(e =>
         {
             e.HasOne<Bot>().WithMany().HasForeignKey(s => s.BotId).OnDelete(DeleteBehavior.Cascade);
             e.HasIndex(s => new { s.BotId, s.Name }).IsUnique();
         });
 
-        modelBuilder.Entity<Skill>(e =>
+        builder.Entity<Skill>(e =>
         {
             e.HasOne<Space>().WithMany().HasForeignKey(s => s.SpaceId).OnDelete(DeleteBehavior.Cascade);
             e.Property(s => s.Files).HasJsonColumn();
         });
 
-        modelBuilder.Entity<BotSkill>(e =>
+        builder.Entity<BotSkill>(e =>
         {
             e.HasKey(s => new { s.BotId, s.SkillId });
             e.HasOne<Bot>().WithMany().HasForeignKey(s => s.BotId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Skill>().WithMany().HasForeignKey(s => s.SkillId).OnDelete(DeleteBehavior.Cascade);
         });
 
-        modelBuilder.Entity<MemoryEntry>(e =>
+        builder.Entity<MemoryEntry>(e =>
         {
             e.HasOne<Space>().WithMany().HasForeignKey(m => m.SpaceId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Bot>().WithMany().HasForeignKey(m => m.BotId).OnDelete(DeleteBehavior.Cascade);
             e.HasIndex(m => new { m.SpaceId, m.BotId });
         });
 
-        modelBuilder.Entity<Integration>().HasOne<Space>().WithMany().HasForeignKey(i => i.SpaceId).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<Integration>().HasOne<Space>().WithMany().HasForeignKey(i => i.SpaceId).OnDelete(DeleteBehavior.Cascade);
 
-        modelBuilder.Entity<BotIntegration>(e =>
+        builder.Entity<BotIntegration>(e =>
         {
             e.HasKey(i => new { i.BotId, i.IntegrationId });
             e.HasOne<Bot>().WithMany().HasForeignKey(i => i.BotId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Integration>().WithMany().HasForeignKey(i => i.IntegrationId).OnDelete(DeleteBehavior.Cascade);
         });
 
-        modelBuilder.Entity<Page>(e =>
+        builder.Entity<Page>(e =>
         {
             e.HasOne<Space>().WithMany().HasForeignKey(p => p.SpaceId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Bot>().WithMany().HasForeignKey(p => p.BotId).OnDelete(DeleteBehavior.SetNull);
             e.HasIndex(p => p.ShareToken).IsUnique();
         });
 
-        modelBuilder.Entity<PageVersion>(e =>
+        builder.Entity<PageVersion>(e =>
         {
             e.HasOne<Page>().WithMany().HasForeignKey(v => v.PageId).OnDelete(DeleteBehavior.Cascade);
             e.HasIndex(v => new { v.PageId, v.Version }).IsUnique();
         });
 
-        modelBuilder.Entity<ChatThread>(e =>
+        builder.Entity<ChatThread>(e =>
         {
             e.ToTable("threads");
             e.HasOne<Space>().WithMany().HasForeignKey(t => t.SpaceId).OnDelete(DeleteBehavior.Cascade);
@@ -110,7 +119,7 @@ public sealed class AutobotsDbContext(DbContextOptions<AutobotsDbContext> option
             e.HasIndex(t => new { t.SpaceId, t.AccountId });
         });
 
-        modelBuilder.Entity<Message>(e =>
+        builder.Entity<Message>(e =>
         {
             e.HasOne<ChatThread>().WithMany().HasForeignKey(m => m.ThreadId).OnDelete(DeleteBehavior.Cascade);
             e.Property(m => m.Blocks).HasJsonColumn();
@@ -119,13 +128,13 @@ public sealed class AutobotsDbContext(DbContextOptions<AutobotsDbContext> option
             e.HasIndex(m => m.RunId);
         });
 
-        modelBuilder.Entity<Attachment>(e =>
+        builder.Entity<Attachment>(e =>
         {
             e.HasOne<Space>().WithMany().HasForeignKey(a => a.SpaceId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Message>().WithMany().HasForeignKey(a => a.MessageId).OnDelete(DeleteBehavior.Cascade);
         });
 
-        modelBuilder.Entity<Run>(e =>
+        builder.Entity<Run>(e =>
         {
             e.HasOne<Space>().WithMany().HasForeignKey(r => r.SpaceId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Bot>().WithMany().HasForeignKey(r => r.BotId).OnDelete(DeleteBehavior.Cascade);
@@ -137,7 +146,7 @@ public sealed class AutobotsDbContext(DbContextOptions<AutobotsDbContext> option
             e.HasIndex(r => new { r.ThreadId, r.Status, r.CreatedAt });
         });
 
-        modelBuilder.Entity<Approval>(e =>
+        builder.Entity<Approval>(e =>
         {
             e.HasOne<Space>().WithMany().HasForeignKey(a => a.SpaceId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Run>().WithMany().HasForeignKey(a => a.RunId).OnDelete(DeleteBehavior.Cascade);
@@ -145,25 +154,25 @@ public sealed class AutobotsDbContext(DbContextOptions<AutobotsDbContext> option
             e.HasIndex(a => new { a.Status, a.CreatedAt });
         });
 
-        modelBuilder.Entity<Routine>(e =>
+        builder.Entity<Routine>(e =>
         {
             e.HasOne<Space>().WithMany().HasForeignKey(r => r.SpaceId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Bot>().WithMany().HasForeignKey(r => r.BotId).OnDelete(DeleteBehavior.Cascade);
             e.HasIndex(r => r.NextRunAt);
         });
 
-        modelBuilder.Entity<Computer>().HasOne<Space>().WithMany().HasForeignKey(c => c.SpaceId).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<Computer>().HasOne<Space>().WithMany().HasForeignKey(c => c.SpaceId).OnDelete(DeleteBehavior.Cascade);
 
-        modelBuilder.Entity<Screen>().HasOne<Computer>().WithMany().HasForeignKey(s => s.ComputerId).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<Screen>().HasOne<Computer>().WithMany().HasForeignKey(s => s.ComputerId).OnDelete(DeleteBehavior.Cascade);
 
-        modelBuilder.Entity<BackupJob>().HasOne<Space>().WithMany().HasForeignKey(j => j.SpaceId).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<BackupJob>().HasOne<Space>().WithMany().HasForeignKey(j => j.SpaceId).OnDelete(DeleteBehavior.Cascade);
 
-        modelBuilder.Entity<Experiment>(e =>
+        builder.Entity<Experiment>(e =>
         {
             e.HasKey(x => x.Key);
             e.Property(x => x.Variants).HasJsonColumn();
         });
 
-        modelBuilder.Entity<Lease>().HasKey(l => l.Key);
+        builder.Entity<Lease>().HasKey(l => l.Key);
     }
 }

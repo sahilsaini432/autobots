@@ -1,0 +1,17 @@
+@host = http://localhost:5080
+
+### Sign up
+POST {{host}}/api/auth/sign-up
+Content-Type: application/json
+
+{ "email": "dev@example.test", "password": "correct-horse-1", "name": "Dev" }
+
+### Sign in (returns a bearer token)
+POST {{host}}/api/auth/sign-in
+Content-Type: application/json
+
+{ "email": "dev@example.test", "password": "correct-horse-1" }
+
+### Who am I (paste the accessToken from the sign-in answer)
+GET {{host}}/api/me
+Authorization: Bearer <accessToken>

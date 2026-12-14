@@ -1,11 +1,13 @@
+using Microsoft.AspNetCore.Identity;
+
 namespace Autobots.Data.Entities;
 
-public sealed class Account
+/// <summary>A person who signs in. Identity owns the email, password hash and security stamp.</summary>
+public sealed class Account : IdentityUser<Guid>
 {
-    public Guid Id { get; set; } = Ids.New();
-    public required string Email { get; set; }
+    public Account() => Id = Ids.New();
+
     public string Name { get; set; } = "";
-    public string? PasswordHash { get; set; }
     public bool IsAdmin { get; set; }
     public string TimeZone { get; set; } = "UTC";
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
