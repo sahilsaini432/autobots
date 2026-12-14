@@ -22,22 +22,9 @@ interface ComposeService {
 
 const repoRoot = path.resolve(import.meta.dirname, "../../..");
 const composeFile = path.resolve(repoRoot, "infra/compose/docker-compose.images.yml");
-const publishWorkflowFile = path.resolve(repoRoot, ".github/workflows/publish-server-image.yml");
 const compose = parse(readFileSync(composeFile, "utf8"), { merge: true }) as {
   services: Record<string, ComposeService>;
 };
-const publishWorkflow = parse(readFileSync(publishWorkflowFile, "utf8")) as {
-  jobs?: {
-    publish?: {
-      strategy?: {
-        matrix?: {
-          include?: Array<{ name?: string }>;
-        };
-      };
-    };
-  };
-};
-
 const interpolated = (name: string, fallback = "") => `\${${name}:-${fallback}}`;
 
 const appServices = ["api", "worker", "web", "supervisor", "migrate"] as const;
@@ -124,33 +111,6 @@ describe("the images compose file", () => {
     );
     expect(compose.services.api?.environment?.AUTOBOTS_UPDATER_TOKEN).toBeUndefined();
     expect(compose.services.worker?.environment?.AUTOBOTS_UPDATER_TOKEN).toBeUndefined();
-  });
-
-  it("only references first-party images that the publish matrix publishes", () => {
-    const published = new Set(
-      (publishWorkflow.jobs?.publish?.strategy?.matrix?.include ?? [])
-        .map((entry) => entry.name)
-        .filter((name): name is string => typeof name === "string" && name.length > 0),
-    );
-    const referenced = new Set<string>();
-    for (const service of Object.values(compose.services)) {
-      for (const name of firstPartyImageNames(service.image)) {
-        referenced.add(name);
-      }
-      for (const value of Object.values(service.environment ?? {})) {
-        for (const name of firstPartyImageNames(value)) {
-          referenced.add(name);
-        }
-      }
-    }
-    expect(published.size).toBeGreaterThan(0);
-    expect(referenced.has("computer")).toBe(true);
-    for (const name of referenced) {
-      expect(
-        published.has(name),
-        `${name} referenced by images compose but omitted from publish matrix`,
-      ).toBe(true);
-    }
   });
 
   it("passes optional HTTP(S)_PROXY / NO_PROXY into api and worker", () => {

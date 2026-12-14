@@ -154,7 +154,7 @@ because a Space can have more than one account for the same app.
 
 ## Published images and tags
 
-`.github/workflows/publish-server-image.yml` publishes to `ghcr.io/<owner>/<repo>/…`, derived from
+The CI publish workflow publishes to `ghcr.io/<owner>/<repo>/…`, derived from
 `${{ github.repository }}` rather than hardcoded, so a fork's CI fills the fork's own namespace. For
 this repository that is:
 
@@ -195,8 +195,7 @@ stable `vX.Y.Z` has been published, GHCR may only have `edge` and `sha-*` tags; 
 `latest` unless that tag exists in the registry.
 
 Building the images yourself does not need QEMU. `docker compose up --build` builds for the host's
-own architecture, and a fork publishing multi-arch images should do what `publish-server-image.yml`
-does: build each architecture on a native runner (GitHub Actions provides `ubuntu-24.04-arm` for
+own architecture, and a fork publishing multi-arch images should do the same: build each architecture on a native runner (GitHub Actions provides `ubuntu-24.04-arm` for
 public repositories) and merge the digests into one manifest. QEMU emulation
 (`docker/setup-qemu-action`, `binfmt`) still works if you have no native arm64 machine, but it is
 many times slower, hours rather than minutes for the `computer` image.

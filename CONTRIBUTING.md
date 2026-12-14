@@ -38,12 +38,6 @@ Run `pnpm install --frozen-lockfile` when you need to run or test the worktree.
 | `pnpm check`                | TypeScript checks via `tsrs`.                                                                                                                       |
 | `pnpm lint`                 | Biome lint and format check.                                                                                                                        |
 
-PR CI always runs `pnpm lint`. Typechecks and unit tests target affected packages and
-their dependents unless a change requires checking all packages. Production builds
-(including Electron smoke tests), Postgres integration tests, and web E2E run according to the
-[changed-area classification](.github/scripts/changed-areas.sh) in the
-[CI workflow](.github/workflows/ci.yml).
-
 Ordinary test processes (`NODE_ENV=test`) do not load the checkout's `.env`.
 Verification CLIs load configuration before starting isolated test processes;
 live canaries explicitly enabled with `VERIFY_PROVIDERS` also opt into loading it.
@@ -53,11 +47,8 @@ live canaries explicitly enabled with `VERIFY_PROVIDERS` also opt into loading i
 Add or change web and mobile strings in code only, with Lingui's `t` or `<Trans>`; leave the
 `messages.po` catalogs alone in feature pull requests (adding a UI language, below, is the
 one exception). Every production build extracts the
-source strings first, so a new string shows in English until someone translates it. After a
-merge to main, the
-[translation catalogs workflow](.github/workflows/translation-catalogs.yml) keeps one
-"Update translation catalogs" pull request in step with main. Translate by editing `msgstr`
-entries on that pull request, or in a separate translation-only pull request once it merges.
+source strings first, so a new string shows in English until someone translates it. Translate by editing `msgstr`
+entries in a separate translation-only pull request.
 
 ## Adding a UI language
 

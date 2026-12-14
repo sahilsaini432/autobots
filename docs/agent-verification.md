@@ -149,7 +149,7 @@ not support. Provider conformance tests remain separate. Live runs retain error 
 
 ## Weekly exploratory QA
 
-`.github/workflows/exploratory-qa.yml` lets a real model use the web app the way
+The exploratory QA script (`scripts/exploratory-qa/explore.mjs`) lets a real model use the web app the way
 a person would, once a week. It builds the pull request preview image (Postgres,
 the app and emulated services, with the public demo account and fake data only),
 starts it on the runner, and gives each of up to six workers one section of
