@@ -33,6 +33,16 @@ internal sealed class FakeChatApiClient : IChatApiClient
     public Task<IReadOnlyList<MessageInfo>?> ListMessagesAsync(Guid spaceId, Guid threadId, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<MessageInfo>?>(threadId == ThreadId ? Messages.ToList() : null);
 
+    public RunInfo Run { get; set; } = RunInfo.Idle;
+
+    public Task<RunInfo> GetRunAsync(Guid spaceId, Guid threadId, CancellationToken cancellationToken) => Task.FromResult(Run);
+
+    public Task<bool> StopRunAsync(Guid spaceId, Guid threadId, CancellationToken cancellationToken)
+    {
+        Calls.Add("stop");
+        return Task.FromResult(true);
+    }
+
     public async Task<ChatResult> SendAsync(Guid spaceId, Guid threadId, string text, string? nonce, IReadOnlyList<UploadFile> files, CancellationToken cancellationToken)
     {
         var names = new List<string>();

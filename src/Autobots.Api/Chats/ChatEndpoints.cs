@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Autobots.Auth;
 using Autobots.Auth.Spaces;
+using Autobots.Data.Persistence;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Autobots.Api.Chats;
@@ -50,6 +51,14 @@ public static class ChatExtensions
         {
             var (message, created) = await service.SendAsync(id, AccountId(user), threadId, request, ct);
             return created ? Results.Created($"/api/spaces/{id}/threads/{threadId}/messages?afterSeq={message.Seq - 1}", message) : Results.Ok(message);
+        });
+
+        group.MapGet("/threads/{threadId:guid}/run", async (Guid id, Guid threadId, ClaimsPrincipal user, ChatService service, CancellationToken ct) =>
+            Results.Ok(await service.RunStateAsync(id, AccountId(user), threadId, ct)));
+        group.MapPost("/threads/{threadId:guid}/run/stop", async (Guid id, Guid threadId, ClaimsPrincipal user, ChatService service, CancellationToken ct) =>
+        {
+            await service.StopRunAsync(id, AccountId(user), threadId, ct);
+            return Results.NoContent();
         });
 
         // The upload route reads the form itself, so the minimal API needs no antiforgery check. The API uses a bearer token or a cookie that the web app forwards.

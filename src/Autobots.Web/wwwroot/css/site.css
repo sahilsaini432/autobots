@@ -194,6 +194,7 @@ textarea:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .message .markdown code { font-size: 0.9em; }
 .message .markdown table { border-collapse: collapse; }
 .message .markdown th, .message .markdown td { padding: 0.25rem 0.5rem; border: 1px solid var(--border); }
+.run-state { display: flex; align-items: center; gap: 0.75rem; margin: 0.5rem 0; }
 .attachment { display: inline-flex; gap: 0.5rem; margin-top: 0.25rem; color: var(--link); }
 .composer { position: sticky; bottom: 0; display: grid; gap: 0.5rem; padding: 0.5rem 0 max(0.5rem, env(safe-area-inset-bottom)); background: var(--background); }
 .composer textarea { resize: vertical; }

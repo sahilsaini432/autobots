@@ -59,5 +59,5 @@ The Web app streams the download and sets `Content-Disposition: attachment` and 
 
 ## Not done yet
 
-- A bot reply. Messages have the role `user` only.
+- Tools for the bot. See `docs/dotnet/agent-runs.md` for bot replies.
 - Edit and delete of single messages.

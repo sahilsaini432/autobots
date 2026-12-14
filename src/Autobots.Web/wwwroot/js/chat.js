@@ -77,6 +77,20 @@
 
   const form = document.getElementById("composer");
   if (!form) return;
+
+  // The list is replaced after each signal, so one handler on the list serves every Stop button.
+  live.addEventListener("click", async (event) => {
+    const button = event.target.closest("[data-stop-run]");
+    if (!button) return;
+    button.disabled = true;
+    const token = form.querySelector("input[name=__RequestVerificationToken]");
+    await fetch(button.dataset.stopRun, {
+      method: "POST",
+      body: new URLSearchParams(token ? { __RequestVerificationToken: token.value } : {}),
+      credentials: "same-origin",
+    }).catch(() => {});
+    refresh();
+  });
   const text = form.querySelector("textarea");
   const files = form.querySelector("input[type=file]");
   const error = document.getElementById("composer-error");

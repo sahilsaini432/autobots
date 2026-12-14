@@ -31,6 +31,7 @@ public sealed class AutobotsDbContext(DbContextOptions<AutobotsDbContext> option
     public DbSet<Screen> Screens => Set<Screen>();
     public DbSet<BackupJob> BackupJobs => Set<BackupJob>();
     public DbSet<Experiment> Experiments => Set<Experiment>();
+    public DbSet<RunJob> RunJobs => Set<RunJob>();
     public DbSet<Lease> Leases => Set<Lease>();
     public DbSet<ApiKey> ApiKeys => Set<ApiKey>();
 
@@ -169,6 +170,13 @@ public sealed class AutobotsDbContext(DbContextOptions<AutobotsDbContext> option
             e.HasIndex(r => new { r.Status, r.WakeAt });
             e.HasIndex(r => new { r.Status, r.LeaseExpiresAt });
             e.HasIndex(r => new { r.ThreadId, r.Status, r.CreatedAt });
+        });
+
+        builder.Entity<RunJob>(e =>
+        {
+            e.HasKey(j => j.RunId);
+            e.HasOne<Run>().WithOne().HasForeignKey<RunJob>(j => j.RunId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(j => j.RunAt);
         });
 
         builder.Entity<Approval>(e =>

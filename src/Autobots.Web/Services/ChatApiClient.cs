@@ -16,6 +16,8 @@ public sealed class ChatApiClient(HttpClient http, IHttpContextAccessor accessor
 
     private sealed record MessageDto(Guid Id, int Seq, string Role, List<BlockDto>? Blocks, DateTimeOffset CreatedAt);
 
+    private sealed record RunDto(string Status, string? Error);
+
     private sealed record AttachmentDto(Guid Id);
 
     public async Task<IReadOnlyList<ThreadInfo>> ListThreadsAsync(Guid spaceId, CancellationToken cancellationToken)
@@ -59,6 +61,26 @@ public sealed class ChatApiClient(HttpClient http, IHttpContextAccessor accessor
             m.Role,
             (m.Blocks ?? []).Select(b => new BlockInfo(b.Type, b.Text ?? "", b.Type == "attachment" ? b.Id : null, b.FileName ?? "", b.SizeBytes)).ToList(),
             m.CreatedAt)).ToList();
+    }
+
+    public async Task<RunInfo> GetRunAsync(Guid spaceId, Guid threadId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var response = await SendAsync(HttpMethod.Get, Path(spaceId, $"threads/{threadId}/run"), null, cancellationToken);
+            var run = response.IsSuccessStatusCode ? await response.Content.ReadFromJsonAsync<RunDto>(Json, cancellationToken) : null;
+            return run is null ? RunInfo.Idle : new RunInfo(run.Status, run.Error);
+        }
+        catch (Exception e) when (e is HttpRequestException or JsonException)
+        {
+            return RunInfo.Idle;
+        }
+    }
+
+    public async Task<bool> StopRunAsync(Guid spaceId, Guid threadId, CancellationToken cancellationToken)
+    {
+        using var response = await SendAsync(HttpMethod.Post, Path(spaceId, $"threads/{threadId}/run/stop"), null, cancellationToken);
+        return response.IsSuccessStatusCode;
     }
 
     public async Task<ChatResult> SendAsync(Guid spaceId, Guid threadId, string text, string? nonce, IReadOnlyList<UploadFile> files, CancellationToken cancellationToken)

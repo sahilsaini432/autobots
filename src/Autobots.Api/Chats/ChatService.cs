@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Autobots.Agent;
 using Autobots.Auth;
 using Autobots.Data.Entities;
 using Autobots.Data.Persistence;
@@ -17,7 +18,7 @@ public sealed record ThreadRequest(Guid? BotId);
 public sealed record MessageRequest(string? Text, List<Guid>? AttachmentIds, string? ClientNonce);
 
 /// <summary>Threads and messages. A thread belongs to one account, so other members of the space cannot see it.</summary>
-internal sealed class ChatService(AutobotsDbContext db, ISignalPublisher signals, AttachmentStore files)
+internal sealed class ChatService(AutobotsDbContext db, ISignalPublisher signals, AttachmentStore files, RunOptions runOptions, IRunWaker runs)
 {
     public const int MaxText = 20000;
     public const int MaxAttachments = 10;
@@ -140,6 +141,7 @@ internal sealed class ChatService(AutobotsDbContext db, ISignalPublisher signals
             });
         }
 
+        Guid? newRunId = null;
         var message = new Message { ThreadId = threadId, Role = "user", Blocks = blocks, AuthorAccountId = accountId, ClientNonce = nonce };
         try
         {
@@ -161,6 +163,8 @@ internal sealed class ChatService(AutobotsDbContext db, ISignalPublisher signals
                 }
 
                 await db.SaveChangesAsync(ct);
+                // The thread row is locked now. A bot thread gets a run, or its active run takes the message as steering.
+                newRunId = await RunDispatch.AttachAsync(db, thread, runOptions, ct);
                 await transaction.CommitAsync(ct);
             });
         }
@@ -173,7 +177,23 @@ internal sealed class ChatService(AutobotsDbContext db, ISignalPublisher signals
 
         await signals.PublishAsync(ChatTopics.Thread(threadId), ct);
         await signals.PublishAsync(ChatTopics.Threads(spaceId, accountId), ct);
+        if (newRunId is { } runId)
+        {
+            // The run starts here at once. The backup job in the same transaction covers a crash before this line.
+            runs.Wake(runId);
+        }
+
         return (ToDto(message), true);
+    }
+
+    /// <summary>Stops the active run of the thread. Returns false when no run is active.</summary>
+    public async Task<bool> StopRunAsync(Guid spaceId, Guid accountId, Guid threadId, CancellationToken ct) =>
+        await RunDispatch.StopAsync(db, signals, await FindAsync(spaceId, accountId, threadId, ct), ct);
+
+    public async Task<RunStateDto> RunStateAsync(Guid spaceId, Guid accountId, Guid threadId, CancellationToken ct)
+    {
+        await FindAsync(spaceId, accountId, threadId, ct);
+        return await RunDispatch.StateAsync(db, threadId, ct);
     }
 
     private Task<Message?> FindByNonceAsync(Guid threadId, string nonce, CancellationToken ct) =>

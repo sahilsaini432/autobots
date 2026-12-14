@@ -1,6 +1,9 @@
+using Autobots.Agent;
 using Autobots.Data.Persistence;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.PostgreSql;
 
 namespace Autobots.Api.IntegrationTests;
@@ -16,6 +19,19 @@ public sealed class ApiFixture : IAsyncLifetime
     private string? _dataDir;
 
     public string? SkipReason { get; private set; }
+
+    /// <summary>The model of every api instance. A test sets <see cref="FakeModel.Script"/> to say what the model answers.</summary>
+    public FakeModel Model { get; } = new();
+
+    /// <summary>Short timings, so a stopped run is noticed in milliseconds and a partial reply is written at each token.</summary>
+    public static RunOptions FastRuns() => new() { FlushInterval = TimeSpan.Zero, HeartbeatInterval = TimeSpan.FromMilliseconds(200) };
+
+    private WebApplicationFactory<Program> NewInstance() => new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        builder.ConfigureTestServices(services =>
+        {
+            services.AddSingleton<IChatClientFactory>(Model);
+            services.AddSingleton(FastRuns());
+        }));
 
     /// <summary>The connection string of the test database. Tests read it to check what is stored.</summary>
     public string ConnectionString { get; private set; } = "";
@@ -44,7 +60,7 @@ public sealed class ApiFixture : IAsyncLifetime
         Environment.SetEnvironmentVariable("ConnectionStrings__autobots", connectionString);
         _dataDir = Directory.CreateTempSubdirectory("autobots-test-").FullName;
         Environment.SetEnvironmentVariable("DATA_DIR", _dataDir);
-        _factory = new WebApplicationFactory<Program>();
+        _factory = NewInstance();
     }
 
     /// <summary>The services of the running API. Tests use them to call server code directly.</summary>
@@ -71,7 +87,7 @@ public sealed class ApiFixture : IAsyncLifetime
     public WebApplicationFactory<Program> StartSecondInstance()
     {
         Assert.SkipUnless(SkipReason is null, SkipReason ?? "");
-        var second = new WebApplicationFactory<Program>();
+        var second = NewInstance();
         second.CreateClient().Dispose();
         return second;
     }

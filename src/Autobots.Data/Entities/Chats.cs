@@ -66,6 +66,18 @@ public sealed class Run
     public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
 }
 
+/// <summary>
+/// The durable backup of a run. The row is written in the same transaction that makes the run due, and deleted when the run ends.
+/// When <see cref="RunAt"/> passes, a worker starts the run again, so a lost start or a failed attempt does not lose the run.
+/// </summary>
+public sealed class RunJob
+{
+    public Guid RunId { get; set; }
+    public DateTimeOffset RunAt { get; set; }
+    /// <summary>The number of attempts that failed cleanly.</summary>
+    public int Attempts { get; set; }
+}
+
 public sealed class Approval
 {
     public Guid Id { get; set; } = Ids.New();

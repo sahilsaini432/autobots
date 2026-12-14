@@ -71,6 +71,25 @@ public sealed partial class ChatPagesTests : IDisposable
     }
 
     [Fact]
+    public async Task The_messages_fragment_shows_a_stop_button_while_a_reply_runs_and_the_error_when_it_failed()
+    {
+        _chats.Run = new RunInfo("running", null);
+        using var running = await Client().GetAsync($"/chats/{_chats.ThreadId}/messages", TestContext.Current.CancellationToken);
+        var body = await BodyAsync(running);
+        Assert.Contains($"data-stop-run=\"/chats/{_chats.ThreadId}/run/stop\"", body, StringComparison.Ordinal);
+
+        _chats.Run = new RunInfo("failed", "No model is set for the main role.");
+        using var failed = await Client().GetAsync($"/chats/{_chats.ThreadId}/messages", TestContext.Current.CancellationToken);
+        body = await BodyAsync(failed);
+        Assert.DoesNotContain("data-stop-run", body, StringComparison.Ordinal);
+        Assert.Contains("No model is set for the main role.", body, StringComparison.Ordinal);
+
+        _chats.Run = RunInfo.Idle;
+        using var idle = await Client().GetAsync($"/chats/{_chats.ThreadId}/messages", TestContext.Current.CancellationToken);
+        Assert.DoesNotContain("run-state", await BodyAsync(idle), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task An_unknown_thread_is_not_found_and_a_signed_out_visitor_goes_to_sign_in()
     {
         using var missing = await Client().GetAsync($"/chats/{Guid.NewGuid()}", TestContext.Current.CancellationToken);

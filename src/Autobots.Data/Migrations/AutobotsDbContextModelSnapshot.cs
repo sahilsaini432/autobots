@@ -1110,6 +1110,29 @@ namespace Autobots.Data.Migrations
                     b.ToTable("runs", (string)null);
                 });
 
+            modelBuilder.Entity("Autobots.Data.Entities.RunJob", b =>
+                {
+                    b.Property<Guid>("RunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("run_id");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempts");
+
+                    b.Property<DateTimeOffset>("RunAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("run_at");
+
+                    b.HasKey("RunId")
+                        .HasName("pk_run_jobs");
+
+                    b.HasIndex("RunAt")
+                        .HasDatabaseName("ix_run_jobs_run_at");
+
+                    b.ToTable("run_jobs", (string)null);
+                });
+
             modelBuilder.Entity("Autobots.Data.Entities.Screen", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1666,6 +1689,16 @@ namespace Autobots.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_runs_threads_thread_id");
+                });
+
+            modelBuilder.Entity("Autobots.Data.Entities.RunJob", b =>
+                {
+                    b.HasOne("Autobots.Data.Entities.Run", null)
+                        .WithOne()
+                        .HasForeignKey("Autobots.Data.Entities.RunJob", "RunId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_run_jobs_runs_run_id");
                 });
 
             modelBuilder.Entity("Autobots.Data.Entities.Screen", b =>

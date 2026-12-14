@@ -1,3 +1,4 @@
+using Autobots.Agent;
 using Autobots.Api.Bots;
 using Autobots.Api.Chats;
 using Autobots.Auth;
@@ -14,6 +15,7 @@ builder.AddNpgsqlDbContext<AutobotsDbContext>("autobots", configureDbContextOpti
 builder.Services.AddAutobotsAuth(builder.Configuration);
 builder.Services.AddBots();
 builder.Services.AddModels();
+builder.Services.AddAgent();
 builder.Services.AddChats();
 
 var app = builder.Build();

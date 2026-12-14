@@ -23,6 +23,17 @@
         }
     </article>
 }
+@if (Model.Run is { Active: true })
+{
+    <p class="run-state muted" data-run-state="@Model.Run.Status">
+        <span>@(Model.Run.Status == "queued" ? "Starting..." : "Replying...")</span>
+        <button type="button" class="button" data-stop-run="/chats/@Model.ThreadId/run/stop">Stop</button>
+    </p>
+}
+else if (Model.Run is { Status: "failed" })
+{
+    <p class="run-state notice" role="alert" data-run-state="failed">The reply failed. @Model.Run.Error</p>
+}
 @functions {
     private static string FormatSize(long bytes) => bytes switch
     {

@@ -12,7 +12,10 @@ public sealed class LeaseLostException(string key) : Exception($"Lost the lease 
 public sealed class LeaseStore(AutobotsDbContext db)
 {
     /// <summary>Returns the fence of the new lease, or null when another process holds it.</summary>
-    public async Task<long?> TakeAsync(string key, TimeSpan ttl, CancellationToken cancellationToken = default)
+    public Task<long?> TakeAsync(string key, TimeSpan ttl, CancellationToken cancellationToken = default) =>
+        db.Database.CreateExecutionStrategy().ExecuteAsync(ct => TakeCoreAsync(key, ttl, ct), cancellationToken);
+
+    private async Task<long?> TakeCoreAsync(string key, TimeSpan ttl, CancellationToken cancellationToken)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var (lease, now) = await LockAsync(key, cancellationToken);
@@ -29,7 +32,10 @@ public sealed class LeaseStore(AutobotsDbContext db)
         return fence;
     }
 
-    public async Task<bool> RenewAsync(string key, long fence, TimeSpan ttl, CancellationToken cancellationToken = default)
+    public Task<bool> RenewAsync(string key, long fence, TimeSpan ttl, CancellationToken cancellationToken = default) =>
+        db.Database.CreateExecutionStrategy().ExecuteAsync(ct => RenewCoreAsync(key, fence, ttl, ct), cancellationToken);
+
+    private async Task<bool> RenewCoreAsync(string key, long fence, TimeSpan ttl, CancellationToken cancellationToken)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var (lease, now) = await LockAsync(key, cancellationToken);
@@ -39,7 +45,10 @@ public sealed class LeaseStore(AutobotsDbContext db)
         return renewed;
     }
 
-    public async Task ReleaseAsync(string key, long fence, CancellationToken cancellationToken = default)
+    public Task ReleaseAsync(string key, long fence, CancellationToken cancellationToken = default) =>
+        db.Database.CreateExecutionStrategy().ExecuteAsync(ct => ReleaseCoreAsync(key, fence, ct), cancellationToken);
+
+    private async Task ReleaseCoreAsync(string key, long fence, CancellationToken cancellationToken)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var (lease, now) = await LockAsync(key, cancellationToken);

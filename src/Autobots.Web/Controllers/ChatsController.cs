@@ -58,9 +58,10 @@ public sealed class ChatsController(IApiClient api, IBotApiClient bots, IChatApi
         }
 
         var name = NameOf(await BotNamesAsync(space, cancellationToken), thread.Thread.BotId);
+        var run = await chats.GetRunAsync(space, id, cancellationToken);
         ViewData["SignedIn"] = true;
         ViewData["Title"] = name;
-        return View(new ChatPage(id, name, new MessageListModel(id, name, messages), $"thread:{id:D}"));
+        return View(new ChatPage(id, name, new MessageListModel(id, name, messages, run), $"thread:{id:D}"));
     }
 
     /// <summary>The message list as an HTML fragment. The page reads it again after each signal.</summary>
@@ -81,8 +82,21 @@ public sealed class ChatsController(IApiClient api, IBotApiClient bots, IChatApi
         }
 
         var name = NameOf(await BotNamesAsync(space, cancellationToken), thread.Thread.BotId);
+        var run = await chats.GetRunAsync(space, id, cancellationToken);
         Response.Headers.CacheControl = "no-store";
-        return PartialView("_Messages", new MessageListModel(id, name, messages));
+        return PartialView("_Messages", new MessageListModel(id, name, messages, run));
+    }
+
+    /// <summary>Stops the reply that is running in a chat.</summary>
+    [HttpPost("/chats/{id:guid}/run/stop")]
+    public async Task<IActionResult> Stop(Guid id, CancellationToken cancellationToken)
+    {
+        if (await CurrentAsync(cancellationToken) is not { } here)
+        {
+            return Unauthorized();
+        }
+
+        return await chats.StopRunAsync(here.Space, id, cancellationToken) ? NoContent() : NotFound();
     }
 
     [HttpPost("/chats/{id:guid}/messages")]
