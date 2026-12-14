@@ -6,6 +6,7 @@
     <div class="row">
         <h1>@Model.AccountName</h1>
         <span class="spacer"></span>
+        <a href="/chats" class="button">Chats</a>
         <a href="/bots/new" class="button primary">New bot</a>
     </div>
     @if (Model.Bots.Count == 0)
@@ -28,6 +29,10 @@
                             }
                         </span>
                     </a>
+                    <form asp-antiforgery="true" method="post" action="/chats">
+                        <input type="hidden" name="botId" value="@bot.Id" />
+                        <button type="submit" class="button">Chat</button>
+                    </form>
                 </li>
             }
         </ul>

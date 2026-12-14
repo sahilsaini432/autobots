@@ -1,0 +1,24 @@
+@model Autobots.Web.Models.ChatPage
+<section class="panel wide chat">
+    <div class="row">
+        <a href="/chats" class="button" aria-label="Back to chats">Chats</a>
+        <h1>@Model.BotName</h1>
+    </div>
+    <div id="messages" class="messages" aria-live="polite" data-live-topic="@Model.Topic" data-live-url="/chats/@Model.ThreadId/messages">
+        @await Html.PartialAsync("_Messages", Model.Messages)
+    </div>
+    <form id="composer" asp-antiforgery="true" method="post" action="/chats/@Model.ThreadId/messages" enctype="multipart/form-data" class="composer">
+        <p id="composer-error" class="notice" role="alert" hidden></p>
+        <textarea name="text" rows="2" maxlength="20000" placeholder="Message" aria-label="Message" autofocus></textarea>
+        <div class="row">
+            <label class="button file-button">Attach
+                <input type="file" name="files" multiple hidden />
+            </label>
+            <span id="composer-files" class="muted"></span>
+            <span class="spacer"></span>
+            <button type="submit" class="button primary">Send</button>
+        </div>
+    </form>
+</section>
+<script src="/js/signalr.min.js" defer></script>
+<script src="/js/chat.js" defer></script>

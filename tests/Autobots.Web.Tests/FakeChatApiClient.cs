@@ -1,0 +1,51 @@
+using Autobots.Web.Services;
+
+namespace Autobots.Web.Tests;
+
+/// <summary>A fake chat API for the web tests. It keeps one thread in memory and records the calls.</summary>
+internal sealed class FakeChatApiClient : IChatApiClient
+{
+    public Guid ThreadId { get; } = Guid.NewGuid();
+
+    public Guid? BotId { get; set; }
+
+    public List<MessageInfo> Messages { get; } = [];
+
+    public List<string> Calls { get; } = [];
+
+    public string? SendError { get; set; }
+
+    public Task<IReadOnlyList<ThreadInfo>> ListThreadsAsync(Guid spaceId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<ThreadInfo>>([new ThreadInfo(ThreadId, BotId, "Last words", DateTimeOffset.UtcNow)]);
+
+    public Task<ChatResult> CreateThreadAsync(Guid spaceId, Guid? botId, CancellationToken cancellationToken)
+    {
+        Calls.Add($"create {botId}");
+        BotId = botId;
+        return Task.FromResult(new ChatResult(true, null, new ThreadInfo(ThreadId, botId, "", DateTimeOffset.UtcNow)));
+    }
+
+    public Task<ChatResult> GetThreadAsync(Guid spaceId, Guid threadId, CancellationToken cancellationToken) =>
+        Task.FromResult(threadId == ThreadId
+            ? new ChatResult(true, null, new ThreadInfo(ThreadId, BotId, "", DateTimeOffset.UtcNow))
+            : new ChatResult(false, "This chat is not available.", Missing: true));
+
+    public Task<IReadOnlyList<MessageInfo>?> ListMessagesAsync(Guid spaceId, Guid threadId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<MessageInfo>?>(threadId == ThreadId ? Messages.ToList() : null);
+
+    public async Task<ChatResult> SendAsync(Guid spaceId, Guid threadId, string text, string? nonce, IReadOnlyList<UploadFile> files, CancellationToken cancellationToken)
+    {
+        var names = new List<string>();
+        foreach (var file in files)
+        {
+            using var reader = new StreamReader(file.Content);
+            names.Add($"{file.FileName}={await reader.ReadToEndAsync(cancellationToken)}");
+        }
+
+        Calls.Add($"send [{text}] nonce={nonce} files={string.Join(",", names)}");
+        return SendError is null ? new ChatResult(true, null) : new ChatResult(false, SendError);
+    }
+
+    public Task<AttachmentFile?> OpenAttachmentAsync(Guid spaceId, Guid attachmentId, CancellationToken cancellationToken) =>
+        Task.FromResult<AttachmentFile?>(new AttachmentFile("a.txt", "text/plain", new MemoryStream("file body"u8.ToArray())));
+}

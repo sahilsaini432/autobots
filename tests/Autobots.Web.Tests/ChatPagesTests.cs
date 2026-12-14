@@ -1,0 +1,168 @@
+using System.Net;
+using System.Text.RegularExpressions;
+using Autobots.Web.Services;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Autobots.Web.Tests;
+
+public sealed partial class ChatPagesTests : IDisposable
+{
+    private readonly FakeApiClient _api = new()
+    {
+        Me = new AccountInfo(Guid.NewGuid(), "a@example.com", "Ada"),
+        Spaces = [new SpaceInfo(Guid.NewGuid(), "Home", "personal", "owner")],
+    };
+
+    private readonly FakeBotApiClient _bots = new();
+    private readonly FakeChatApiClient _chats = new();
+    private readonly WebApplicationFactory<Program> _factory;
+
+    public ChatPagesTests()
+    {
+        _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+            builder.ConfigureTestServices(services =>
+            {
+                services.AddScoped<IApiClient>(_ => _api);
+                services.AddScoped<IBotApiClient>(_ => _bots);
+                services.AddScoped<IChatApiClient>(_ => _chats);
+            }));
+    }
+
+    public void Dispose() => _factory.Dispose();
+
+    private HttpClient Client() => _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = false });
+
+    private static async Task<string> BodyAsync(HttpResponseMessage response) =>
+        await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+
+    private static MessageInfo Message(string role, params BlockInfo[] blocks) => new(Guid.NewGuid(), 0, role, blocks, DateTimeOffset.UtcNow);
+
+    private static BlockInfo Text(string text) => new("text", text, null, "", 0);
+
+    [Fact]
+    public async Task The_thread_page_renders_markdown_and_escapes_html_and_bad_links()
+    {
+        _chats.Messages.Add(Message("user", Text("Hello **bold** <script>alert(1)</script> [x](javascript:alert(1))")));
+        using var response = await Client().GetAsync($"/chats/{_chats.ThreadId}", TestContext.Current.CancellationToken);
+
+        var body = await BodyAsync(response);
+        Assert.Contains("<strong>bold</strong>", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("<script>alert", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("javascript:", body, StringComparison.Ordinal);
+        Assert.Contains($"data-live-topic=\"thread:{_chats.ThreadId:D}\"", body, StringComparison.Ordinal);
+        Assert.Contains("/js/signalr.min.js", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_messages_fragment_shows_an_attachment_as_a_download_link_without_ids_as_text()
+    {
+        var fileId = Guid.NewGuid();
+        _chats.Messages.Add(Message("user", new BlockInfo("attachment", "", fileId, "notes.txt", 2048)));
+        using var response = await Client().GetAsync($"/chats/{_chats.ThreadId}/messages", TestContext.Current.CancellationToken);
+
+        var body = await BodyAsync(response);
+        Assert.Contains($"href=\"/chats/{_chats.ThreadId}/files/{fileId}\"", body, StringComparison.Ordinal);
+        Assert.Contains("notes.txt", body, StringComparison.Ordinal);
+        Assert.Contains("2 KB", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("<html", body, StringComparison.Ordinal);
+        Assert.Equal("no-store", response.Headers.CacheControl?.ToString());
+    }
+
+    [Fact]
+    public async Task An_unknown_thread_is_not_found_and_a_signed_out_visitor_goes_to_sign_in()
+    {
+        using var missing = await Client().GetAsync($"/chats/{Guid.NewGuid()}", TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+
+        _api.Me = null;
+        using var page = await Client().GetAsync("/chats", TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.Redirect, page.StatusCode);
+        Assert.Equal("/sign-in", page.Headers.Location?.OriginalString);
+        using var fragment = await Client().GetAsync($"/chats/{_chats.ThreadId}/messages", TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.Unauthorized, fragment.StatusCode);
+    }
+
+    [Fact]
+    public async Task The_chat_list_shows_the_bot_name_and_the_last_words_and_subscribes_to_the_thread_list_topic()
+    {
+        var bot = new BotInfo(Guid.NewGuid(), "Helper", "", "", "blue");
+        _bots.Bots.Add(bot);
+        _chats.BotId = bot.Id;
+        using var response = await Client().GetAsync("/chats", TestContext.Current.CancellationToken);
+
+        var body = await BodyAsync(response);
+        Assert.Contains("Helper", body, StringComparison.Ordinal);
+        Assert.Contains("Last words", body, StringComparison.Ordinal);
+        Assert.Contains($"data-live-topic=\"threads:{_api.Spaces[0].Id:D}:{_api.Me!.Id:D}\"", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Starting_a_chat_with_a_bot_opens_the_new_thread()
+    {
+        var botId = Guid.NewGuid();
+        using var response = await PostFormAsync("/chats", "/chats", new() { ["botId"] = botId.ToString() });
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal($"/chats/{_chats.ThreadId}", response.Headers.Location?.OriginalString);
+        Assert.Equal($"create {botId}", Assert.Single(_chats.Calls));
+    }
+
+    [Fact]
+    public async Task Sending_a_message_passes_the_text_the_key_and_the_files_to_the_api()
+    {
+        var path = $"/chats/{_chats.ThreadId}/messages";
+        using var response = await PostFormAsync($"/chats/{_chats.ThreadId}", path, new() { ["text"] = "Hi", ["nonce"] = "k1" }, ("files", "a.txt", "abc"));
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal("send [Hi] nonce=k1 files=a.txt=abc", Assert.Single(_chats.Calls));
+    }
+
+    [Fact]
+    public async Task A_refused_message_answers_400_with_the_error()
+    {
+        _chats.SendError = "A message needs text or a file.";
+        using var response = await PostFormAsync($"/chats/{_chats.ThreadId}", $"/chats/{_chats.ThreadId}/messages", new() { ["text"] = "" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("A message needs text or a file.", await BodyAsync(response), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_file_download_streams_the_attachment_with_nosniff()
+    {
+        using var response = await Client().GetAsync($"/chats/{_chats.ThreadId}/files/{Guid.NewGuid()}", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("file body", await BodyAsync(response));
+        Assert.Equal("nosniff", response.Headers.GetValues("X-Content-Type-Options").Single());
+        Assert.Equal("attachment", response.Content.Headers.ContentDisposition?.DispositionType);
+    }
+
+    private async Task<HttpResponseMessage> PostFormAsync(string tokenPage, string path, Dictionary<string, string> fields, (string Name, string FileName, string Content)? file = null)
+    {
+        var client = Client();
+        using var page = await client.GetAsync(tokenPage, TestContext.Current.CancellationToken);
+        var body = await BodyAsync(page);
+        var token = TokenPattern().Match(body).Groups[1].Value;
+        var cookie = page.Headers.GetValues("Set-Cookie").First(c => c.Contains(".AspNetCore.Antiforgery", StringComparison.Ordinal)).Split(';')[0];
+        using var form = new MultipartFormDataContent { { new StringContent(token), "__RequestVerificationToken" } };
+        foreach (var (key, value) in fields)
+        {
+            form.Add(new StringContent(value), key);
+        }
+
+        if (file is { } f)
+        {
+            form.Add(new ByteArrayContent(System.Text.Encoding.UTF8.GetBytes(f.Content)), f.Name, f.FileName);
+        }
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = form };
+        request.Headers.Add("Cookie", cookie);
+        return await client.SendAsync(request, TestContext.Current.CancellationToken);
+    }
+
+    [GeneratedRegex("name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"")]
+    private static partial Regex TokenPattern();
+}
