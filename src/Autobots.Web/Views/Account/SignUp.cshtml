@@ -1,0 +1,24 @@
+@model Autobots.Web.Models.AuthPage
+@{
+    ViewData["Title"] = "Sign up";
+}
+<section class="panel">
+    <h1>Sign up</h1>
+    <form asp-antiforgery="true" method="post" action="/sign-up" hx-boost="true" class="stack">
+        @if (Model.Error is not null)
+        {
+            <p class="notice" role="alert">@Model.Error</p>
+        }
+        <label>Name
+            <input type="text" name="name" value="@Model.Name" autocomplete="name" />
+        </label>
+        <label>Email
+            <input type="email" name="email" value="@Model.Email" autocomplete="username" required />
+        </label>
+        <label>Password
+            <input type="password" name="password" autocomplete="new-password" minlength="8" required />
+        </label>
+        <button type="submit" class="button primary">Sign up</button>
+    </form>
+    <p class="muted">Have an account? <a href="/sign-in">Sign in</a></p>
+</section>

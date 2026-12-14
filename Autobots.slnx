@@ -11,5 +11,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Autobots.Data.Tests/Autobots.Data.Tests.csproj" />
+    <Project Path="tests/Autobots.Web.Tests/Autobots.Web.Tests.csproj" />
   </Folder>
 </Solution>
