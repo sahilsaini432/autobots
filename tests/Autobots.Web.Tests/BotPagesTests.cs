@@ -1,0 +1,139 @@
+using System.Net;
+using System.Text.RegularExpressions;
+using Autobots.Web.Services;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Autobots.Web.Tests;
+
+public sealed partial class BotPagesTests : IDisposable
+{
+    private readonly FakeApiClient _api = new()
+    {
+        Me = new AccountInfo(Guid.NewGuid(), "a@example.com", "Ada"),
+        Spaces = [new SpaceInfo(Guid.NewGuid(), "Home", "personal", "owner")],
+    };
+
+    private readonly FakeBotApiClient _bots = new();
+    private readonly WebApplicationFactory<Program> _factory;
+
+    public BotPagesTests()
+    {
+        _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+            builder.ConfigureTestServices(services =>
+            {
+                services.AddScoped<IApiClient>(_ => _api);
+                services.AddScoped<IBotApiClient>(_ => _bots);
+            }));
+    }
+
+    public void Dispose() => _factory.Dispose();
+
+    private HttpClient Client() => _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = false });
+
+    private static async Task<string> BodyAsync(HttpResponseMessage response) =>
+        await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+
+    [Fact]
+    public async Task Home_shows_an_empty_state_with_a_way_to_create_a_bot()
+    {
+        using var response = await Client().GetAsync("/", TestContext.Current.CancellationToken);
+
+        var body = await BodyAsync(response);
+        Assert.Contains("No bots yet.", body, StringComparison.Ordinal);
+        Assert.Contains("href=\"/bots/new\"", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Home_lists_bot_names_and_links_to_settings_without_showing_ids()
+    {
+        var bot = new BotInfo(Guid.NewGuid(), "Helper", "Answers questions", "", "blue");
+        _bots.Bots.Add(bot);
+        using var response = await Client().GetAsync("/", TestContext.Current.CancellationToken);
+
+        var body = await BodyAsync(response);
+        Assert.DoesNotContain("No bots yet.", body, StringComparison.Ordinal);
+        Assert.Contains("Helper", body, StringComparison.Ordinal);
+        Assert.Contains($"href=\"/bots/{bot.Id}\"", body, StringComparison.Ordinal);
+        Assert.DoesNotContain($">{bot.Id}<", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Creating_a_bot_calls_the_api_and_returns_home()
+    {
+        using var response = await PostFormAsync("/bots/new", "/bots", new() { ["name"] = " Helper ", ["color"] = "teal" });
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal("/", response.Headers.Location?.OriginalString);
+        Assert.Equal("teal", Assert.Single(_bots.Bots).Color);
+        Assert.Equal($"create {_api.Spaces[0].Id} Helper", Assert.Single(_bots.Calls));
+    }
+
+    [Fact]
+    public async Task A_failed_create_shows_the_error_and_keeps_the_input()
+    {
+        _bots.CreateError = "A bot needs a name.";
+        using var response = await PostFormAsync("/bots/new", "/bots", new() { ["name"] = "", ["description"] = "Keep me" });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await BodyAsync(response);
+        Assert.Contains("A bot needs a name.", body, StringComparison.Ordinal);
+        Assert.Contains("Keep me", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Settings_page_shows_the_saved_values_and_saving_updates_the_bot()
+    {
+        var bot = new BotInfo(Guid.NewGuid(), "Helper", "", "Be brief.", "blue");
+        _bots.Bots.Add(bot);
+
+        using var page = await Client().GetAsync($"/bots/{bot.Id}", TestContext.Current.CancellationToken);
+        var body = await BodyAsync(page);
+        Assert.Contains("Be brief.", body, StringComparison.Ordinal);
+        Assert.Contains("value=\"Helper\"", body, StringComparison.Ordinal);
+
+        using var saved = await PostFormAsync($"/bots/{bot.Id}", $"/bots/{bot.Id}", new() { ["name"] = "Renamed", ["color"] = "blue" });
+        Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
+        Assert.Equal("Renamed", Assert.Single(_bots.Bots).Name);
+    }
+
+    [Fact]
+    public async Task Archiving_removes_the_bot_and_an_unknown_bot_is_not_found()
+    {
+        var bot = new BotInfo(Guid.NewGuid(), "Helper", "", "", "");
+        _bots.Bots.Add(bot);
+
+        using var archived = await PostFormAsync($"/bots/{bot.Id}", $"/bots/{bot.Id}/archive", []);
+        Assert.Equal(HttpStatusCode.Redirect, archived.StatusCode);
+        Assert.Empty(_bots.Bots);
+
+        using var missing = await Client().GetAsync($"/bots/{Guid.NewGuid()}", TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+    }
+
+    [Fact]
+    public async Task Bot_pages_send_a_signed_out_visitor_to_sign_in()
+    {
+        _api.Me = null;
+        using var response = await Client().GetAsync("/bots/new", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal("/sign-in", response.Headers.Location?.OriginalString);
+    }
+
+    private async Task<HttpResponseMessage> PostFormAsync(string tokenPage, string path, Dictionary<string, string> fields)
+    {
+        var client = Client();
+        using var page = await client.GetAsync(tokenPage, TestContext.Current.CancellationToken);
+        var body = await BodyAsync(page);
+        fields["__RequestVerificationToken"] = TokenPattern().Match(body).Groups[1].Value;
+        var cookie = page.Headers.GetValues("Set-Cookie").First(c => c.Contains(".AspNetCore.Antiforgery", StringComparison.Ordinal)).Split(';')[0];
+        using var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = new FormUrlEncodedContent(fields) };
+        request.Headers.Add("Cookie", cookie);
+        return await client.SendAsync(request, TestContext.Current.CancellationToken);
+    }
+
+    [GeneratedRegex("name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"")]
+    private static partial Regex TokenPattern();
+}
