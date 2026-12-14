@@ -49,3 +49,9 @@ apps/web/scripts/msgids.json
 # Downloaded embedded computer screen SDK files
 apps/web/public/computer-screen/*.js
 apps/web/public/computer-screen/sdk/
+
+# Local notes and agent files
+*.local.md
+.claude/settings.local.json
+notes/
+plans/

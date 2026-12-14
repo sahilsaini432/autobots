@@ -1,14 +1,5 @@
 # Autobots
 
-[English](./README.md) | [简体中文](./README.zh-CN.md) | [日本語](./README.ja.md)
-
-[![GitHub stars](https://img.shields.io/github/stars/elie222/rakazo?labelColor=black&style=for-the-badge&color=2563EB)](https://github.com/elie222/rakazo/stargazers)
-[![Discord](https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?labelColor=black&style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/RWwKa2Sn7h)
-[![Download on the App Store](https://img.shields.io/badge/App%20Store-Download%20for%20iPhone-black?labelColor=black&style=for-the-badge&logo=apple&logoColor=white)](https://apps.apple.com/app/rakazo/id6801531099)
-[![Get Android on Google Play](https://img.shields.io/badge/Google%20Play-Get%20the%20app-black?labelColor=black&style=for-the-badge&logo=googleplay&logoColor=white)](https://play.google.com/store/apps/details?id=com.rakazo.app)
-
-![Autobots — AI teammates you actually own](./docs/readme-hero.png)
-
 Autobots is an open source, self-hosted alternative to Grok Bot.
 It is a fork of [Rakazo](https://github.com/elie222/rakazo).
 
@@ -32,49 +23,21 @@ Duet.
 - Any model, with your own keys
 - Thousands of app integrations, plus MCP
 
-<table>
-<tr>
-<td width="50%" valign="top">
-
 ### Every bot gets a computer
 
 A browser, terminal, files, and a full desktop. Watch it work, take control to sign in, and hand it back.
-
-<img src="./docs/screenshots/readme/computer.png" alt="A bot's Team Computer with a browser open" width="100%">
-
-</td>
-<td width="50%" valign="top">
 
 ### Bots that work together
 
 Put bots in a group and @mention them. They split the work, check each other, and report back.
 
-<img src="./docs/screenshots/readme/groups.png" alt="A group chat where three bots answer a request together" width="100%">
-
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-
 ### Routines
 
 Run a bot on a schedule, from an email, or from a webhook, and see every run.
 
-<img src="./docs/screenshots/readme/routines.png" alt="An active weekday routine with its run history beside the bot's chat" width="100%">
-
-</td>
-<td width="50%" valign="top">
-
 ### Pages
 
 Bots build live dashboards and documents you can open full screen, share, and ask about.
-
-<img src="./docs/screenshots/readme/pages.png" alt="A full-screen growth dashboard a bot built" width="100%">
-
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
 
 ### Connected apps
 
@@ -82,18 +45,9 @@ Gmail, Slack, GitHub, Notion, Linear and thousands more, plus your own MCP serve
 
 <img src="./docs/screenshots/readme/integrations.png" alt="The integrations catalog" width="100%">
 
-</td>
-<td width="50%" valign="top">
-
 ### On every device
 
 Web, iPhone, iPad, and Android, all talking to the same server.
-
-<img src="./docs/screenshots/readme/mobile.png" alt="The bot list and a chat on iPhone" width="100%">
-
-</td>
-</tr>
-</table>
 
 ## Quick start (published images)
 
