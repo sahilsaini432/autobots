@@ -1,7 +1,5 @@
 # Run Autobots and its computers on k3s
 
-English | [한국어](./ko-KR/self-host-kubernetes.md)
-
 You sign in, open a bot, and click **Computer**. The app loads, but the computer
 stays dark. Is it still starting? Or did the login page get in the way of the screen?
 These are different problems. This guide builds the installation one step at a

@@ -209,14 +209,6 @@ Workspace exports reject files above 64 MiB without truncating them. Set `RAILWA
 The Expo app is a client of the same Autobots API used by the web app.
 Mobile build and release instructions live in [docs/mobile-release.md](./docs/mobile-release.md).
 
-## UI language
-
-The web UI supports English, Deutsch, 한국어, Türkçe, हिन्दी,
-Português (Brasil), 简体中文, 繁體中文, Español, Русский, Français, עברית, Nederlands, 日本語, Polski, ไทย, and Tiếng Việt under
-**Settings → Language**. The Expo app ships the same 17 languages under
-**Account → Language**. A device language or
-`EXPO_PUBLIC_DEFAULT_UI_LOCALE` still selects the starting catalog before a saved choice.
-
 ## Development
 
 ```text
@@ -240,10 +232,6 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for the development workflow and test m
 
 ## Documentation
 
-Chinese guides cover [self-hosting](./docs/zh-CN/self-host.md), [models](./docs/zh-CN/self-host-models.md),
-[backups](./docs/zh-CN/self-host-backups.md), [upgrading](./docs/zh-CN/self-host-upgrading.md), and
-[restricted networks](./docs/zh-CN/self-host-restricted-network.md).
-
 - [Self-hosting](./docs/self-host.md)
 - [Self-host configuration](./docs/self-host-configuration.md)
 - [Self-host secrets](./docs/self-host-secrets.md)
@@ -252,8 +240,7 @@ Chinese guides cover [self-hosting](./docs/zh-CN/self-host.md), [models](./docs/
 - [Tools and integrations](./docs/self-host-integrations.md)
 - [Computer providers](./docs/self-host-sandbox-providers.md)
 - [Docker computers](./docs/self-host-docker-computers.md)
-- [Kubernetes / k3s installation](./docs/self-host-kubernetes.md) ([한국어](./docs/ko-KR/self-host-kubernetes.md))
-- [Storage and encryption](./docs/self-host-storage.md)
+- [Kubernetes / k3s installation](./docs/self-host-kubernetes.md)- [Storage and encryption](./docs/self-host-storage.md)
 - [Production deployment](./docs/self-host-production.md)
 - [Backup and restore](./docs/self-host-backups.md)
 - [Upgrading](./docs/self-host-upgrading.md)

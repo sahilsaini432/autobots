@@ -3,8 +3,6 @@
 Move a deployment to a new release, handle one-time migrations, and let the updater sidecar do it
 for you.
 
-English | [简体中文](./zh-CN/self-host-upgrading.md)
-
 ## Knowing you are behind
 
 When the server was built from an official commit (`GIT_SHA` is set, as in published images), the
