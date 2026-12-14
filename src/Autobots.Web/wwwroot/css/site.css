@@ -181,3 +181,23 @@ textarea:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .avatar.c-blue { background: #2563eb; }
 .avatar.c-violet { background: #7c3aed; }
 .avatar.c-pink { background: #db2777; }
+
+/* Chat */
+.chat .messages { display: grid; gap: 0.75rem; margin: 1rem 0; }
+.message { padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); overflow-wrap: anywhere; }
+.message.user { background: var(--secondary); }
+.message-meta { display: flex; gap: 0.5rem; font-size: 0.8125rem; color: var(--muted-foreground); }
+.message-author { font-weight: 600; color: var(--foreground); }
+.message .markdown > :first-child { margin-top: 0.25rem; }
+.message .markdown > :last-child { margin-bottom: 0; }
+.message .markdown pre { overflow-x: auto; padding: 0.5rem; border-radius: 0.5rem; background: var(--background); }
+.message .markdown code { font-size: 0.9em; }
+.message .markdown table { border-collapse: collapse; }
+.message .markdown th, .message .markdown td { padding: 0.25rem 0.5rem; border: 1px solid var(--border); }
+.attachment { display: inline-flex; gap: 0.5rem; margin-top: 0.25rem; color: var(--link); }
+.composer { position: sticky; bottom: 0; display: grid; gap: 0.5rem; padding: 0.5rem 0 max(0.5rem, env(safe-area-inset-bottom)); background: var(--background); }
+.composer textarea { resize: vertical; }
+.file-button { cursor: pointer; }
+.bot-list li { display: flex; gap: 0.5rem; align-items: stretch; }
+.bot-list li > .bot-row { flex: 1; min-width: 0; }
+.bot-list li > form { display: flex; }

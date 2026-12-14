@@ -1,0 +1,33 @@
+@model Autobots.Web.Models.MessageListModel
+@if (Model.Messages.Count == 0)
+{
+    <p class="muted">No messages yet.</p>
+}
+@foreach (var message in Model.Messages)
+{
+    <article class="message @message.Role">
+        <header class="message-meta">
+            <span class="message-author">@(message.Role == "user" ? "You" : Model.BotName)</span>
+            <time datetime="@message.CreatedAt.UtcDateTime.ToString("o")">@message.CreatedAt.UtcDateTime.ToString("u")</time>
+        </header>
+        @foreach (var block in message.Blocks)
+        {
+            if (block.Type == "text")
+            {
+                <div class="markdown">@Html.Raw(Autobots.Web.Services.ChatMarkdown.ToHtml(block.Text))</div>
+            }
+            else if (block.AttachmentId is { } fileId)
+            {
+                <a class="attachment" href="/chats/@Model.ThreadId/files/@fileId" download>@block.FileName <span class="muted">@FormatSize(block.SizeBytes)</span></a>
+            }
+        }
+    </article>
+}
+@functions {
+    private static string FormatSize(long bytes) => bytes switch
+    {
+        < 1024 => $"{bytes} B",
+        < 1024 * 1024 => $"{bytes / 1024} KB",
+        _ => $"{bytes / (1024 * 1024)} MB",
+    };
+}

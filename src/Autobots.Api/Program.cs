@@ -1,4 +1,5 @@
 using Autobots.Api.Bots;
+using Autobots.Api.Chats;
 using Autobots.Auth;
 using Autobots.Data.Persistence;
 using Autobots.Models;
@@ -13,6 +14,7 @@ builder.AddNpgsqlDbContext<AutobotsDbContext>("autobots", configureDbContextOpti
 builder.Services.AddAutobotsAuth(builder.Configuration);
 builder.Services.AddBots();
 builder.Services.AddModels();
+builder.Services.AddChats();
 
 var app = builder.Build();
 app.UseAuthentication();
@@ -22,6 +24,7 @@ app.MapGet("/ping", () => Results.Ok(new { service = "api", time = DateTimeOffse
 app.MapAutobotsAuth();
 app.MapBots();
 app.MapModels();
+app.MapChats();
 app.Run();
 
 /// <summary>Lets the integration tests start the API in memory.</summary>

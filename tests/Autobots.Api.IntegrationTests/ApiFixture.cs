@@ -13,6 +13,7 @@ public sealed class ApiFixture : IAsyncLifetime
 {
     private PostgreSqlContainer? _postgres;
     private WebApplicationFactory<Program>? _factory;
+    private string? _dataDir;
 
     public string? SkipReason { get; private set; }
 
@@ -41,6 +42,8 @@ public sealed class ApiFixture : IAsyncLifetime
 
         // Aspire reads the connection string while the builder is created, so use an environment variable.
         Environment.SetEnvironmentVariable("ConnectionStrings__autobots", connectionString);
+        _dataDir = Directory.CreateTempSubdirectory("autobots-test-").FullName;
+        Environment.SetEnvironmentVariable("DATA_DIR", _dataDir);
         _factory = new WebApplicationFactory<Program>();
     }
 
@@ -54,6 +57,25 @@ public sealed class ApiFixture : IAsyncLifetime
         }
     }
 
+    /// <summary>The first app instance. Use <see cref="StartSecondInstance"/> for a second api process on the same database.</summary>
+    public WebApplicationFactory<Program> Instance
+    {
+        get
+        {
+            Assert.SkipUnless(SkipReason is null, SkipReason ?? "");
+            return _factory!;
+        }
+    }
+
+    /// <summary>Starts another app instance on the same database. The caller disposes it.</summary>
+    public WebApplicationFactory<Program> StartSecondInstance()
+    {
+        Assert.SkipUnless(SkipReason is null, SkipReason ?? "");
+        var second = new WebApplicationFactory<Program>();
+        second.CreateClient().Dispose();
+        return second;
+    }
+
     /// <summary>A client with its own cookie jar and no session.</summary>
     public HttpClient CreateClient()
     {
@@ -64,6 +86,11 @@ public sealed class ApiFixture : IAsyncLifetime
     public async ValueTask DisposeAsync()
     {
         _factory?.Dispose();
+        if (_dataDir is not null)
+        {
+            Directory.Delete(_dataDir, recursive: true);
+        }
+
         if (_postgres is not null)
         {
             await _postgres.DisposeAsync();

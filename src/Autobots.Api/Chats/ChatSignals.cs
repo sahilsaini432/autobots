@@ -1,0 +1,102 @@
+using Autobots.Data.Persistence;
+using Microsoft.AspNetCore.SignalR;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+namespace Autobots.Api.Chats;
+
+/// <summary>The names of the signal topics. A topic names what changed. It never carries content.</summary>
+public static class ChatTopics
+{
+    /// <summary>The messages of one thread changed.</summary>
+    public static string Thread(Guid threadId) => $"thread:{threadId:D}";
+
+    /// <summary>The thread list of one account in one space changed.</summary>
+    public static string Threads(Guid spaceId, Guid accountId) => $"threads:{spaceId:D}:{accountId:D}";
+}
+
+/// <summary>Sends a signal to every api instance. Call it after the write commits.</summary>
+public interface ISignalPublisher
+{
+    Task PublishAsync(string topic, CancellationToken cancellationToken);
+}
+
+/// <summary>Publishes a signal with Postgres <c>NOTIFY</c>. Each api instance listens and forwards it to its own clients.</summary>
+internal sealed class PostgresSignalPublisher(AutobotsDbContext db) : ISignalPublisher
+{
+    public const string Channel = "autobots_signals";
+
+    public async Task PublishAsync(string topic, CancellationToken cancellationToken) =>
+        await db.Database.ExecuteSqlAsync($"SELECT pg_notify({Channel}, {topic})", cancellationToken);
+}
+
+/// <summary>
+/// Listens for Postgres notifications and sends each one to the SignalR group with the same name.
+/// After a lost connection it tells all clients to read again, because a notification could be missed.
+/// </summary>
+public sealed partial class SignalListener(NpgsqlDataSource dataSource, IHubContext<ChatHub> hub, ILogger<SignalListener> logger) : BackgroundService
+{
+    private static readonly TimeSpan ReconnectDelay = TimeSpan.FromSeconds(1);
+
+    private readonly TaskCompletionSource _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    /// <summary>Completes when the first <c>LISTEN</c> is active. Tests wait for it.</summary>
+    public Task Ready => _ready.Task;
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        var recovering = false;
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            try
+            {
+                await using var connection = await dataSource.OpenConnectionAsync(stoppingToken);
+                connection.Notification += (_, e) => _ = ForwardAsync(e.Payload);
+                await using (var listen = new NpgsqlCommand($"LISTEN {PostgresSignalPublisher.Channel}", connection))
+                {
+                    await listen.ExecuteNonQueryAsync(stoppingToken);
+                }
+
+                _ready.TrySetResult();
+                if (recovering)
+                {
+                    await hub.Clients.All.SendAsync("resync", stoppingToken);
+                    recovering = false;
+                }
+
+                while (true)
+                {
+                    await connection.WaitAsync(stoppingToken);
+                }
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                return;
+            }
+            catch (Exception e) when (e is NpgsqlException or IOException or InvalidOperationException)
+            {
+                LogLost(logger, e);
+                recovering = true;
+                await Task.Delay(ReconnectDelay, stoppingToken);
+            }
+        }
+    }
+
+    private async Task ForwardAsync(string topic)
+    {
+        try
+        {
+            await hub.Clients.Group(topic).SendAsync("changed", topic);
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            LogForwardFailed(logger, e);
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The signal listener lost its Postgres connection. It will connect again.")]
+    private static partial void LogLost(ILogger logger, Exception e);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "A signal could not be sent to the clients.")]
+    private static partial void LogForwardFailed(ILogger logger, Exception e);
+}
