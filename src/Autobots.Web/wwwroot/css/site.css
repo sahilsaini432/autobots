@@ -124,6 +124,13 @@ input, select {
   color: var(--destructive);
 }
 
+a.button { display: inline-flex; align-items: center; text-decoration: none; }
+.rows { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.rows li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.row { display: flex; align-items: end; gap: 0.75rem; }
+.row[hidden] { display: none; }
+.secret { display: block; margin-top: 0.5rem; word-break: break-all; user-select: all; }
+
 @media (min-width: 40rem) {
   main { padding-top: 3rem; }
 }

@@ -8,7 +8,7 @@ builder.AddAutobotsDatabase();
 builder.AddNpgsqlDbContext<AutobotsDbContext>("autobots", configureDbContextOptions: options =>
     options.UseSnakeCaseNamingConvention()
         .UseNpgsql(npgsql => npgsql.MigrationsAssembly(typeof(AutobotsDbContext).Assembly.GetName().Name)));
-builder.Services.AddAutobotsAuth();
+builder.Services.AddAutobotsAuth(builder.Configuration);
 
 var app = builder.Build();
 app.UseAuthentication();

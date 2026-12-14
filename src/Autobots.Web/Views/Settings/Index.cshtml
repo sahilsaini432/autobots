@@ -1,0 +1,87 @@
+@model Autobots.Web.Models.SettingsPage
+@{
+    ViewData["Title"] = "Settings";
+}
+<section class="panel wide stack">
+    <h1>Settings</h1>
+
+    <h2>Passkeys</h2>
+    @if (Model.Passkeys.Count == 0)
+    {
+        <p class="muted">No passkeys yet.</p>
+    }
+    else
+    {
+        <ul class="rows">
+            @foreach (var passkey in Model.Passkeys)
+            {
+                <li>
+                    <span>@passkey.Name <span class="muted">@passkey.CreatedAt.ToString("yyyy-MM-dd")</span></span>
+                    <form asp-antiforgery="true" method="post" action="/settings/passkeys/remove">
+                        <input type="hidden" name="id" value="@passkey.Id" />
+                        <button type="submit" class="button">Remove</button>
+                    </form>
+                </li>
+            }
+        </ul>
+    }
+    <form asp-antiforgery="true" method="post" action="/passkeys/register" id="passkey-register" class="row" hidden>
+        <label>Name
+            <input type="text" name="name" maxlength="100" value="This device" />
+        </label>
+        <button type="submit" class="button primary">Add passkey</button>
+    </form>
+    <p id="passkey-unsupported" class="muted" hidden>This browser cannot make passkeys.</p>
+    <p id="passkey-error" class="notice" role="alert" hidden></p>
+
+    <h2>API keys</h2>
+    @if (Model.Error is not null)
+    {
+        <p class="notice" role="alert">@Model.Error</p>
+    }
+    @if (Model.NewKey is not null)
+    {
+        <div class="notice" role="status">
+            <p>Copy the key for "@Model.NewKey.Name" now. It is not shown again.</p>
+            <code class="secret">@Model.NewKey.Secret</code>
+        </div>
+    }
+    @if (Model.ApiKeys.Count == 0)
+    {
+        <p class="muted">No API keys yet.</p>
+    }
+    else
+    {
+        <ul class="rows">
+            @foreach (var key in Model.ApiKeys)
+            {
+                <li>
+                    <span>
+                        @key.Name <code>@key.Prefix...</code>
+                        @if (key.RevokedAt is not null)
+                        {
+                            <span class="muted">Revoked</span>
+                        }
+                        else if (key.LastUsedAt is not null)
+                        {
+                            <span class="muted">Used @key.LastUsedAt.Value.ToString("yyyy-MM-dd")</span>
+                        }
+                    </span>
+                    @if (key.RevokedAt is null)
+                    {
+                        <form asp-antiforgery="true" method="post" action="/settings/api-keys/@key.Id/revoke">
+                            <button type="submit" class="button">Revoke</button>
+                        </form>
+                    }
+                </li>
+            }
+        </ul>
+    }
+    <form asp-antiforgery="true" method="post" action="/settings/api-keys" class="row">
+        <label>Name
+            <input type="text" name="name" maxlength="100" required />
+        </label>
+        <button type="submit" class="button primary">Create key</button>
+    </form>
+</section>
+<script src="/js/passkeys.js" defer></script>

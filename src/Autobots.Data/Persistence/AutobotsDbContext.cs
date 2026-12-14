@@ -30,6 +30,7 @@ public sealed class AutobotsDbContext(DbContextOptions<AutobotsDbContext> option
     public DbSet<BackupJob> BackupJobs => Set<BackupJob>();
     public DbSet<Experiment> Experiments => Set<Experiment>();
     public DbSet<Lease> Leases => Set<Lease>();
+    public DbSet<ApiKey> ApiKeys => Set<ApiKey>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -44,6 +45,14 @@ public sealed class AutobotsDbContext(DbContextOptions<AutobotsDbContext> option
         builder.Entity<IdentityUserClaim<Guid>>().ToTable("account_claims");
         builder.Entity<IdentityUserLogin<Guid>>().ToTable("account_logins");
         builder.Entity<IdentityUserToken<Guid>>().ToTable("account_tokens");
+        builder.Entity<IdentityUserPasskey<Guid>>().ToTable("account_passkeys");
+
+        builder.Entity<ApiKey>(e =>
+        {
+            e.HasOne<Account>().WithMany().HasForeignKey(k => k.AccountId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(k => k.SecretHash).IsUnique();
+            e.HasIndex(k => k.AccountId);
+        });
 
         builder.Entity<SpaceMember>(e =>
         {

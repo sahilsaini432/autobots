@@ -25,6 +25,7 @@
         <button type="button" id="install-button" class="button" hidden>Install</button>
         @if (ViewData["SignedIn"] is true)
         {
+            <a href="/settings" class="button">Settings</a>
             <form asp-antiforgery="true" method="post" action="/sign-out">
                 <button type="submit" class="button">Sign out</button>
             </form>
