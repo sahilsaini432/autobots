@@ -106,6 +106,10 @@ public sealed class Routine
     public Guid Id { get; set; } = Ids.New();
     public Guid SpaceId { get; set; }
     public Guid BotId { get; set; }
+    /// <summary>The account that made the routine. Its time zone sets the cron times, and the routine chat is its chat.</summary>
+    public Guid AccountId { get; set; }
+    /// <summary>The chat where the routine runs. The scheduler makes it on the first run, and again if the account deletes it.</summary>
+    public Guid? ThreadId { get; set; }
     public required string Name { get; set; }
     public required string Prompt { get; set; }
     public required string CronExpression { get; set; }

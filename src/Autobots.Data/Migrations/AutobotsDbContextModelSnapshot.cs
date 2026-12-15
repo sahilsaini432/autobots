@@ -782,6 +782,101 @@ namespace Autobots.Data.Migrations
                     b.ToTable("messages", (string)null);
                 });
 
+            modelBuilder.Entity("Autobots.Data.Entities.MessagingConnection", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<Guid>("BotId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bot_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("EncryptedCredential")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("encrypted_credential");
+
+                    b.Property<string>("ExternalName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("external_name");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("provider");
+
+                    b.Property<Guid>("SpaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("space_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_messaging_connections");
+
+                    b.HasIndex("AccountId")
+                        .HasDatabaseName("ix_messaging_connections_account_id");
+
+                    b.HasIndex("SpaceId")
+                        .HasDatabaseName("ix_messaging_connections_space_id");
+
+                    b.HasIndex("BotId", "Provider")
+                        .IsUnique()
+                        .HasDatabaseName("ix_messaging_connections_bot_id_provider");
+
+                    b.ToTable("messaging_connections", (string)null);
+                });
+
+            modelBuilder.Entity("Autobots.Data.Entities.MessagingConversation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ConnectionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("connection_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("DeliveredSeq")
+                        .HasColumnType("integer")
+                        .HasColumnName("delivered_seq");
+
+                    b.Property<string>("ExternalId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("external_id");
+
+                    b.Property<Guid>("ThreadId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("thread_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_messaging_conversations");
+
+                    b.HasIndex("ThreadId")
+                        .HasDatabaseName("ix_messaging_conversations_thread_id");
+
+                    b.HasIndex("ConnectionId", "ExternalId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_messaging_conversations_connection_id_external_id");
+
+                    b.ToTable("messaging_conversations", (string)null);
+                });
+
             modelBuilder.Entity("Autobots.Data.Entities.ModelConnection", b =>
                 {
                     b.Property<Guid>("Id")
@@ -979,6 +1074,10 @@ namespace Autobots.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
                     b.Property<Guid>("BotId")
                         .HasColumnType("uuid")
                         .HasColumnName("bot_id");
@@ -1018,8 +1117,15 @@ namespace Autobots.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("space_id");
 
+                    b.Property<Guid?>("ThreadId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("thread_id");
+
                     b.HasKey("Id")
                         .HasName("pk_routines");
+
+                    b.HasIndex("AccountId")
+                        .HasDatabaseName("ix_routines_account_id");
 
                     b.HasIndex("BotId")
                         .HasDatabaseName("ix_routines_bot_id");
@@ -1029,6 +1135,9 @@ namespace Autobots.Data.Migrations
 
                     b.HasIndex("SpaceId")
                         .HasDatabaseName("ix_routines_space_id");
+
+                    b.HasIndex("ThreadId")
+                        .HasDatabaseName("ix_routines_thread_id");
 
                     b.ToTable("routines", (string)null);
                 });
@@ -1625,6 +1734,47 @@ namespace Autobots.Data.Migrations
                         .HasConstraintName("fk_messages_threads_thread_id");
                 });
 
+            modelBuilder.Entity("Autobots.Data.Entities.MessagingConnection", b =>
+                {
+                    b.HasOne("Autobots.Data.Entities.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_messaging_connections_accounts_account_id");
+
+                    b.HasOne("Autobots.Data.Entities.Bot", null)
+                        .WithMany()
+                        .HasForeignKey("BotId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_messaging_connections_bots_bot_id");
+
+                    b.HasOne("Autobots.Data.Entities.Space", null)
+                        .WithMany()
+                        .HasForeignKey("SpaceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_messaging_connections_spaces_space_id");
+                });
+
+            modelBuilder.Entity("Autobots.Data.Entities.MessagingConversation", b =>
+                {
+                    b.HasOne("Autobots.Data.Entities.MessagingConnection", null)
+                        .WithMany()
+                        .HasForeignKey("ConnectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_messaging_conversations_messaging_connections_connection_id");
+
+                    b.HasOne("Autobots.Data.Entities.ChatThread", null)
+                        .WithMany()
+                        .HasForeignKey("ThreadId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_messaging_conversations_threads_thread_id");
+                });
+
             modelBuilder.Entity("Autobots.Data.Entities.ModelConnection", b =>
                 {
                     b.HasOne("Autobots.Data.Entities.Account", null)
@@ -1690,6 +1840,13 @@ namespace Autobots.Data.Migrations
 
             modelBuilder.Entity("Autobots.Data.Entities.Routine", b =>
                 {
+                    b.HasOne("Autobots.Data.Entities.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_routines_accounts_account_id");
+
                     b.HasOne("Autobots.Data.Entities.Bot", null)
                         .WithMany()
                         .HasForeignKey("BotId")
@@ -1703,6 +1860,12 @@ namespace Autobots.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_routines_spaces_space_id");
+
+                    b.HasOne("Autobots.Data.Entities.ChatThread", null)
+                        .WithMany()
+                        .HasForeignKey("ThreadId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_routines_threads_thread_id");
                 });
 
             modelBuilder.Entity("Autobots.Data.Entities.Run", b =>
