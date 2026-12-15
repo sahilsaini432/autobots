@@ -9,6 +9,9 @@ public sealed record BotInput(string Name, string Description, string Instructio
 /// <summary>The outcome of a bot call. <see cref="Missing"/> is true when the bot or the access is gone.</summary>
 public sealed record BotResult(bool Succeeded, string? Error, BotInfo? Bot = null, bool Missing = false);
 
+/// <summary>A tool that a bot can use. <see cref="Available"/> is false when the tool is off until the host sets it up.</summary>
+public sealed record ToolInfo(string Name, string Description, bool Available, bool AskFirst);
+
 public static class BotColors
 {
     public static readonly IReadOnlyList<string> All = ["slate", "red", "orange", "green", "teal", "blue", "violet", "pink"];
@@ -27,4 +30,9 @@ public interface IBotApiClient
     Task<BotResult> UpdateAsync(Guid spaceId, Guid botId, BotInput input, CancellationToken cancellationToken);
 
     Task<BotResult> ArchiveAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken);
+
+    /// <summary>Returns the tools of a bot. Returns an empty list when the API cannot answer.</summary>
+    Task<IReadOnlyList<ToolInfo>> ListToolsAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken);
+
+    Task<bool> SetAskFirstAsync(Guid spaceId, Guid botId, string tool, bool askFirst, CancellationToken cancellationToken);
 }

@@ -1,0 +1,68 @@
+using Autobots.Agent;
+using Autobots.Agent.Tools;
+using Autobots.Auth;
+using Autobots.Data.Entities;
+using Autobots.Data.Persistence;
+using Microsoft.EntityFrameworkCore;
+
+namespace Autobots.Api.Tools;
+
+public sealed record ToolDto(string Name, string Description, bool Available, bool AskFirst);
+
+public sealed record ToolSettingRequest(bool? AskFirst);
+
+public sealed record ApprovalResultDto(string Id, string Status);
+
+/// <summary>The tools of a bot, and the decisions of a person on tool calls.</summary>
+internal sealed class ToolService(AutobotsDbContext db, ToolRegistry registry, ISignalPublisher signals, RunOptions runOptions, IRunWaker runs)
+{
+    public async Task<List<ToolDto>> ListAsync(Guid spaceId, Guid botId, CancellationToken ct)
+    {
+        await RequireBotAsync(spaceId, botId, ct);
+        var asking = await db.BotToolSettings.Where(t => t.BotId == botId && t.AskFirst).Select(t => t.ToolName).ToListAsync(ct);
+        return [.. registry.All.Select(t => new ToolDto(t.Definition.Name, t.Definition.Description, t.IsAvailable, asking.Contains(t.Definition.Name)))];
+    }
+
+    public async Task<ToolDto> SetAsync(Guid spaceId, Guid botId, string name, ToolSettingRequest request, CancellationToken ct)
+    {
+        await RequireBotAsync(spaceId, botId, ct);
+        var tool = registry.All.FirstOrDefault(t => t.Definition.Name == name) ?? throw new NotFoundException("This tool does not exist.");
+        if (request.AskFirst is not { } askFirst)
+        {
+            throw new InvalidRequestException("Say if the bot asks first: askFirst is true or false.");
+        }
+
+        var row = await db.BotToolSettings.FirstOrDefaultAsync(t => t.BotId == botId && t.ToolName == name, ct);
+        if (row is null)
+        {
+            db.BotToolSettings.Add(new BotToolSetting { BotId = botId, ToolName = name, AskFirst = askFirst });
+        }
+        else
+        {
+            row.AskFirst = askFirst;
+        }
+
+        await db.SaveChangesAsync(ct);
+        return new ToolDto(name, tool.Definition.Description, tool.IsAvailable, askFirst);
+    }
+
+    public async Task<ApprovalResultDto> DecideAsync(Guid spaceId, Guid accountId, Guid approvalId, bool approve, CancellationToken ct)
+    {
+        var wake = await ApprovalDecisions.DecideAsync(db, signals, runOptions, spaceId, accountId, approvalId, approve, ct);
+        if (wake is { } runId)
+        {
+            // The run starts here at once. The backup job in the same transaction covers a crash before this line.
+            runs.Wake(runId);
+        }
+
+        return new ApprovalResultDto(approvalId.ToString(), approve ? "approved" : "denied");
+    }
+
+    private async Task RequireBotAsync(Guid spaceId, Guid botId, CancellationToken ct)
+    {
+        if (!await db.Bots.AnyAsync(b => b.Id == botId && b.SpaceId == spaceId && b.ArchivedAt == null, ct))
+        {
+            throw new NotFoundException("This bot does not exist.");
+        }
+    }
+}

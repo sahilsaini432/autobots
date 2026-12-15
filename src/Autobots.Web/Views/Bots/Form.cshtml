@@ -26,6 +26,20 @@
                 }
             </select>
         </label>
+        @if (Model.Tools is { Count: > 0 } tools)
+        {
+            <fieldset>
+                <legend>Tools</legend>
+                <input type="hidden" name="toolsShown" value="true" />
+                @foreach (var tool in tools.Where(t => t.Available))
+                {
+                    <label class="row">
+                        <input type="checkbox" name="askFirst" value="@tool.Name" checked="@tool.AskFirst" />
+                        <span>Ask me before the bot uses <strong>@tool.Name</strong></span>
+                    </label>
+                }
+            </fieldset>
+        }
         <button type="submit" class="button primary">@(isNew ? "Create bot" : "Save")</button>
     </form>
     @if (!isNew)

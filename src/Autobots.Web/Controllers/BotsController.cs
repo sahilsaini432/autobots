@@ -32,11 +32,14 @@ public sealed class BotsController(IApiClient api, IBotApiClient bots) : Control
         }
 
         var result = await bots.GetAsync(space, id, cancellationToken);
-        return result.Bot is { } bot ? Form(BotForm.From(bot)) : NotFound();
+        return result.Bot is { } bot
+            ? Form(BotForm.From(bot) with { Tools = await bots.ListToolsAsync(space, id, cancellationToken) })
+            : NotFound();
     }
 
     [HttpPost("/bots/{id:guid}")]
-    public async Task<IActionResult> Save(Guid id, string? name, string? description, string? instructions, string? color, CancellationToken cancellationToken)
+    public async Task<IActionResult> Save(
+        Guid id, string? name, string? description, string? instructions, string? color, string[]? askFirst, bool toolsShown, CancellationToken cancellationToken)
     {
         if (await CurrentSpaceAsync(cancellationToken) is not { } space)
         {
@@ -50,7 +53,25 @@ public sealed class BotsController(IApiClient api, IBotApiClient bots) : Control
             return NotFound();
         }
 
-        return result.Succeeded ? Redirect("/") : Form(new BotForm(id, input.Name, input.Description, input.Instructions, input.Color, result.Error));
+        if (!result.Succeeded)
+        {
+            return Form(new BotForm(id, input.Name, input.Description, input.Instructions, input.Color, result.Error, await bots.ListToolsAsync(space, id, cancellationToken)));
+        }
+
+        // The form lists each tool with a box "Ask me first". A tool without a mark runs without a question.
+        if (toolsShown)
+        {
+            foreach (var tool in await bots.ListToolsAsync(space, id, cancellationToken))
+            {
+                var wanted = askFirst?.Contains(tool.Name) == true;
+                if (wanted != tool.AskFirst)
+                {
+                    await bots.SetAskFirstAsync(space, id, tool.Name, wanted, cancellationToken);
+                }
+            }
+        }
+
+        return Redirect("/");
     }
 
     [HttpPost("/bots/{id:guid}/archive")]

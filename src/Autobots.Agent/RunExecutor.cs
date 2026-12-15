@@ -1,8 +1,10 @@
 using System.Diagnostics;
 using System.Text;
 using Newtonsoft.Json.Linq;
+using Autobots.Agent.Tools;
 using Autobots.Data.Entities;
 using Autobots.Data.Persistence;
+using Autobots.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,6 +22,8 @@ public enum RunOutcome
     Stopped,
     /// <summary>The run failed for good.</summary>
     Failed,
+    /// <summary>The run waits for a person to decide on a tool call. No process holds it until the decision.</summary>
+    Waiting,
     /// <summary>The attempt failed. The backup job is due now, so a new attempt follows.</summary>
     Retry,
     /// <summary>The process is stopping. The lease is released so another process takes the run.</summary>
@@ -80,12 +84,29 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
             }
 
             a.HeartbeatTask = HeartbeatAsync(a);
-            using var client = await clients.CreateAsync(a.SpaceId, a.AccountId, a.Token);
+            using var main = await OpenMainAsync(a);
+            var toolOptions = ToolOptions(a);
             while (true)
             {
                 a.Token.ThrowIfCancellationRequested();
+                if (await ResolveCallsAsync(a) == CallsState.Parked)
+                {
+                    return RunOutcome.Waiting;
+                }
+
                 var context = await LoadContextAsync(a);
-                await StreamTurnAsync(a, client, context);
+                await StreamTurnAsync(a, main.Client, toolOptions, context);
+                if (a.Turn.Calls.Count > 0)
+                {
+                    // The calls run at the top of the loop. Then the model reads the results in the next turn.
+                    if (++a.Rounds > options.MaxToolRounds)
+                    {
+                        throw new PermanentRunException("The bot called tools too many times in one reply.");
+                    }
+
+                    continue;
+                }
+
                 if (await TryCompleteAsync(a, context.LastUserSeq))
                 {
                     return RunOutcome.Completed;
@@ -165,6 +186,7 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
             a.BotId = run.BotId;
             a.ThreadId = run.ThreadId;
             a.AccountId = run.AccountId;
+            a.Checkpoint = (JObject)run.Checkpoint.DeepClone();
             run.Status = RunStatus.Running;
             run.StartedAt ??= DateTimeOffset.UtcNow;
             run.LeaseOwner = Owner;
@@ -251,7 +273,7 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
             await GuardAsync(a, async guarded =>
             {
                 var row = await guarded.Messages.FirstAsync(m => m.Id == partial.Id);
-                row.Blocks = BlocksOf(TextOf(row), partial: false);
+                row.Blocks = ClosePartial(row.Blocks);
             });
         }
 
@@ -263,11 +285,7 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
 
         foreach (var message in messages)
         {
-            var text = ModelText(message);
-            if (text.Length > 0)
-            {
-                chat.Add(new ChatMessage(message.Role switch { "bot" => ChatRole.Assistant, "system" => ChatRole.System, _ => ChatRole.User }, text));
-            }
+            chat.AddRange(ModelMessages(message));
         }
 
         if (continueReply)
@@ -280,12 +298,17 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
     }
 
     /// <summary>Streams one model call into the partial message. It writes at most once for each flush interval.</summary>
-    private async Task StreamTurnAsync(Attempt a, IChatClient client, TurnContext context)
+    private async Task StreamTurnAsync(Attempt a, IChatClient client, ChatOptions? chatOptions, TurnContext context)
     {
         var turn = a.Turn;
         var lastFlush = Stopwatch.GetTimestamp();
-        await foreach (var update in client.GetStreamingResponseAsync(context.Chat, null, a.Token))
+        await foreach (var update in client.GetStreamingResponseAsync(context.Chat, chatOptions, a.Token))
         {
+            foreach (var call in update.Contents.OfType<FunctionCallContent>())
+            {
+                turn.Calls.Add(CallBlock(call));
+            }
+
             if (string.IsNullOrEmpty(update.Text))
             {
                 continue;
@@ -301,6 +324,7 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
         }
 
         a.Token.ThrowIfCancellationRequested();
+        turn.Dirty |= turn.Calls.Count > 0;
         await FlushAsync(a, final: true);
     }
 
@@ -308,7 +332,7 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
     private async Task FlushAsync(Attempt a, bool final, bool allowStopped = false)
     {
         var turn = a.Turn;
-        if (turn.Text.Length == 0 || (!final && !turn.Dirty))
+        if ((turn.Text.Length == 0 && turn.Calls.Count == 0) || (!final && !turn.Dirty))
         {
             return;
         }
@@ -316,7 +340,7 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
         await GuardAsync(a, async db =>
         {
             var created = turn.MessageId is null;
-            var blocks = BlocksOf(turn.Text.ToString(), partial: !final);
+            var blocks = BlocksOf(turn.Text.ToString(), partial: !final, final ? turn.Calls : []);
             if (turn.MessageId is null)
             {
                 var seq = (await db.Database
@@ -520,7 +544,7 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
     {
         foreach (var message in (await db.Messages.Where(m => m.RunId == runId).ToListAsync()).Where(IsPartial))
         {
-            message.Blocks = BlocksOf(TextOf(message), partial: false);
+            message.Blocks = ClosePartial(message.Blocks);
         }
     }
 
@@ -531,18 +555,41 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
     private static string TextOf(Message m) =>
         string.Concat(m.Blocks.OfType<JObject>().Where(b => (string?)b["type"] == "text").Select(b => (string?)b["text"]));
 
-    private static JArray BlocksOf(string text, bool partial)
+    private static JArray BlocksOf(string text, bool partial, IEnumerable<JObject> calls)
     {
-        var block = new JObject { ["type"] = "text", ["text"] = text };
-        if (partial)
+        var blocks = new JArray();
+        if (text.Length > 0)
         {
-            block["partial"] = true;
+            var block = new JObject { ["type"] = "text", ["text"] = text };
+            if (partial)
+            {
+                block["partial"] = true;
+            }
+
+            blocks.Add(block);
         }
 
-        return [block];
+        foreach (var call in calls)
+        {
+            blocks.Add(call.DeepClone());
+        }
+
+        return blocks;
     }
 
-    /// <summary>The text that the model reads for a message. A file is only named, because no tools exist yet.</summary>
+    /// <summary>Copies the blocks without the partial mark.</summary>
+    private static JArray ClosePartial(JArray blocks)
+    {
+        var closed = (JArray)blocks.DeepClone();
+        foreach (var block in closed.OfType<JObject>())
+        {
+            block.Remove("partial");
+        }
+
+        return closed;
+    }
+
+    /// <summary>The text that the model reads for a message. A file is only named, because the model cannot open it.</summary>
     private static string ModelText(Message m)
     {
         var parts = new List<string>();
@@ -587,6 +634,7 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
     {
         public Guid? MessageId { get; set; }
         public StringBuilder Text { get; } = new();
+        public List<JObject> Calls { get; } = [];
         public bool Dirty { get; set; }
     }
 
@@ -616,6 +664,12 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
         public CancellationTokenSource Stop { get; }
         public Task HeartbeatTask { get; set; } = Task.CompletedTask;
         public Turn Turn { get; set; } = new();
+        public JObject Checkpoint { get; set; } = new();
+        public ToolRegistry Registry { get; set; } = null!;
+
+        /// <summary>The calls that the approval model already judged in this attempt.</summary>
+        public HashSet<string> Judged { get; } = [];
+        public int Rounds { get; set; }
 
         public Guid SpaceId { get; set; }
         public Guid BotId { get; set; }

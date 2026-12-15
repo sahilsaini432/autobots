@@ -49,5 +49,22 @@ internal sealed class FakeBotApiClient : IBotApiClient
         return Task.FromResult(Bots.RemoveAll(b => b.Id == botId) > 0 ? new BotResult(true, null) : Missing());
     }
 
+    public List<ToolInfo> Tools { get; } =
+    [
+        new("web_fetch", "Fetch a page.", true, false),
+        new("web_search", "Search the web.", false, false),
+    ];
+
+    public Task<IReadOnlyList<ToolInfo>> ListToolsAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<ToolInfo>>(Tools.ToList());
+
+    public Task<bool> SetAskFirstAsync(Guid spaceId, Guid botId, string tool, bool askFirst, CancellationToken cancellationToken)
+    {
+        Calls.Add($"ask-first {tool} {askFirst}");
+        var index = Tools.FindIndex(t => t.Name == tool);
+        Tools[index] = Tools[index] with { AskFirst = askFirst };
+        return Task.FromResult(true);
+    }
+
     private static BotResult Missing() => new(false, "This bot is not available.", Missing: true);
 }

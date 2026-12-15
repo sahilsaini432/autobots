@@ -24,5 +24,11 @@ public sealed class RunOptions
     /// <summary>A run that fails this many times in a row ends as failed.</summary>
     public int MaxAttempts { get; set; } = 3;
 
+    /// <summary>The longest time that one tool call can take.</summary>
+    public TimeSpan ToolTimeout { get; set; } = TimeSpan.FromSeconds(60);
+
+    /// <summary>The most turns with tool calls in one attempt. This stops a bot that calls tools in a loop.</summary>
+    public int MaxToolRounds { get; set; } = 25;
+
     public TimeSpan JobDelay => AttemptTimeout + JobMargin;
 }

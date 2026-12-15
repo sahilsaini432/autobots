@@ -80,11 +80,11 @@
 
   // The list is replaced after each signal, so one handler on the list serves every Stop button.
   live.addEventListener("click", async (event) => {
-    const button = event.target.closest("[data-stop-run]");
+    const button = event.target.closest("[data-stop-run], [data-decide]");
     if (!button) return;
     button.disabled = true;
     const token = form.querySelector("input[name=__RequestVerificationToken]");
-    await fetch(button.dataset.stopRun, {
+    await fetch(button.dataset.stopRun || button.dataset.decide, {
       method: "POST",
       body: new URLSearchParams(token ? { __RequestVerificationToken: token.value } : {}),
       credentials: "same-origin",

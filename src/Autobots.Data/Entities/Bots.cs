@@ -72,6 +72,14 @@ public sealed class BotSkill
     public Guid SkillId { get; set; }
 }
 
+/// <summary>Marks a tool of a bot as "ask first". A tool without a row runs without a question.</summary>
+public sealed class BotToolSetting
+{
+    public Guid BotId { get; set; }
+    public required string ToolName { get; set; }
+    public bool AskFirst { get; set; }
+}
+
 public sealed class MemoryEntry
 {
     public Guid Id { get; set; } = Ids.New();

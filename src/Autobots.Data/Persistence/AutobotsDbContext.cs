@@ -16,6 +16,7 @@ public sealed class AutobotsDbContext(DbContextOptions<AutobotsDbContext> option
     public DbSet<BotSecret> BotSecrets => Set<BotSecret>();
     public DbSet<Skill> Skills => Set<Skill>();
     public DbSet<BotSkill> BotSkills => Set<BotSkill>();
+    public DbSet<BotToolSetting> BotToolSettings => Set<BotToolSetting>();
     public DbSet<MemoryEntry> MemoryEntries => Set<MemoryEntry>();
     public DbSet<Integration> Integrations => Set<Integration>();
     public DbSet<BotIntegration> BotIntegrations => Set<BotIntegration>();
@@ -107,6 +108,12 @@ public sealed class AutobotsDbContext(DbContextOptions<AutobotsDbContext> option
             e.HasOne<Skill>().WithMany().HasForeignKey(s => s.SkillId).OnDelete(DeleteBehavior.Cascade);
         });
 
+        builder.Entity<BotToolSetting>(e =>
+        {
+            e.HasKey(t => new { t.BotId, t.ToolName });
+            e.HasOne<Bot>().WithMany().HasForeignKey(t => t.BotId).OnDelete(DeleteBehavior.Cascade);
+        });
+
         builder.Entity<MemoryEntry>(e =>
         {
             e.HasOne<Space>().WithMany().HasForeignKey(m => m.SpaceId).OnDelete(DeleteBehavior.Cascade);
@@ -166,6 +173,7 @@ public sealed class AutobotsDbContext(DbContextOptions<AutobotsDbContext> option
             e.HasOne<Bot>().WithMany().HasForeignKey(r => r.BotId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<ChatThread>().WithMany().HasForeignKey(r => r.ThreadId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Routine>().WithMany().HasForeignKey(r => r.RoutineId).OnDelete(DeleteBehavior.SetNull);
+            e.Property(r => r.Checkpoint).HasJsonColumn();
             e.HasIndex(r => new { r.SpaceId, r.ClientNonce }).IsUnique();
             e.HasIndex(r => new { r.Status, r.WakeAt });
             e.HasIndex(r => new { r.Status, r.LeaseExpiresAt });
@@ -185,6 +193,7 @@ public sealed class AutobotsDbContext(DbContextOptions<AutobotsDbContext> option
             e.HasOne<Run>().WithMany().HasForeignKey(a => a.RunId).OnDelete(DeleteBehavior.Cascade);
             e.Property(a => a.Arguments).HasJsonColumn();
             e.HasIndex(a => new { a.Status, a.CreatedAt });
+            e.HasIndex(a => new { a.RunId, a.CallId });
         });
 
         builder.Entity<Routine>(e =>

@@ -11,7 +11,9 @@ public sealed class ChatApiClient(HttpClient http, IHttpContextAccessor accessor
 {
     private sealed record ThreadDto(Guid Id, Guid? BotId, string? Preview, DateTimeOffset LastMessageAt);
 
-    private sealed record BlockDto(string Type, string? Text, Guid? Id, string? FileName, long SizeBytes);
+    private sealed record BlockDto(
+        string Type, string? Text, Guid? Id, string? FileName, long SizeBytes,
+        string? Name = null, string? Status = null, JObject? Arguments = null, string? Result = null, Guid? ApprovalId = null);
 
     private sealed record MessageDto(Guid Id, int Seq, string Role, List<BlockDto>? Blocks, DateTimeOffset CreatedAt);
 
@@ -58,7 +60,7 @@ public sealed class ChatApiClient(HttpClient http, IHttpContextAccessor accessor
             m.Id,
             m.Seq,
             m.Role,
-            (m.Blocks ?? []).Select(b => new BlockInfo(b.Type, b.Text ?? "", b.Type == "attachment" ? b.Id : null, b.FileName ?? "", b.SizeBytes)).ToList(),
+            (m.Blocks ?? []).Select(ToInfo).ToList(),
             m.CreatedAt)).ToList();
     }
 
@@ -108,6 +110,12 @@ public sealed class ChatApiClient(HttpClient http, IHttpContextAccessor accessor
         return response.IsSuccessStatusCode ? new ChatResult(true, null) : await FailedAsync(response, cancellationToken);
     }
 
+    public async Task<bool> DecideApprovalAsync(Guid spaceId, Guid approvalId, bool approve, CancellationToken cancellationToken)
+    {
+        using var response = await SendAsync(HttpMethod.Post, Path(spaceId, $"approvals/{approvalId}/{(approve ? "approve" : "deny")}"), null, cancellationToken);
+        return response.IsSuccessStatusCode;
+    }
+
     public async Task<AttachmentFile?> OpenAttachmentAsync(Guid spaceId, Guid attachmentId, CancellationToken cancellationToken)
     {
         var response = await SendAsync(HttpMethod.Get, Path(spaceId, $"attachments/{attachmentId}"), null, cancellationToken);
@@ -123,6 +131,14 @@ public sealed class ChatApiClient(HttpClient http, IHttpContextAccessor accessor
     }
 
     private static string Path(Guid spaceId, string rest) => $"/api/spaces/{spaceId}/{rest}";
+
+    private static BlockInfo ToInfo(BlockDto b) => new(
+        b.Type, b.Text ?? "", b.Type == "attachment" ? b.Id : null, b.FileName ?? "", b.SizeBytes,
+        b.Name ?? "", b.Status ?? "", ArgumentText(b.Arguments), b.Result ?? "", b.ApprovalId);
+
+    /// <summary>A short text of the arguments of a call: the values only, so a person sees what the tool acts on.</summary>
+    private static string ArgumentText(JObject? arguments) =>
+        arguments is null ? "" : string.Join(", ", arguments.Properties().Select(p => p.Value.ToString(Formatting.None).Trim('"')));
 
     private static ThreadInfo ToInfo(ThreadDto t) => new(t.Id, t.BotId, t.Preview ?? "", t.LastMessageAt);
 

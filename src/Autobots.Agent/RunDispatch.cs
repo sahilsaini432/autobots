@@ -11,11 +11,12 @@ public static class RunStatus
     public const string Completed = "completed";
     public const string Failed = "failed";
     public const string Cancelled = "cancelled";
+    public const string Waiting = "waiting";
 
-    public static bool IsActive(string status) => status is Queued or Running or "waiting";
+    public static bool IsActive(string status) => status is Queued or Running or Waiting;
 }
 
-/// <param name="Status">One of <c>idle</c>, <c>queued</c>, <c>running</c>, <c>completed</c>, <c>failed</c>, <c>cancelled</c>.</param>
+/// <param name="Status">One of <c>idle</c>, <c>queued</c>, <c>running</c>, <c>waiting</c>, <c>completed</c>, <c>failed</c>, <c>cancelled</c>.</param>
 public sealed record RunStateDto(string Status, string? Error);
 
 /// <summary>The database side of a run: make it due, stop it, read its state. Each call takes the caller's context.</summary>

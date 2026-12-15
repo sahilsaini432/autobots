@@ -18,7 +18,7 @@ public sealed record RoleRequest(Guid? ConnectionId, string? ModelId);
 public sealed record SpaceRoles(IReadOnlyList<RoleDto> Overrides, IReadOnlyList<RoleDto> Effective);
 
 /// <summary>A resolved role with the plain key. Only server code that calls a model may hold it.</summary>
-public sealed record ResolvedModel(string Kind, ModelEndpoint Endpoint, string ModelId);
+public sealed record ResolvedModel(string Kind, ModelEndpoint Endpoint, string ModelId, Guid ConnectionId = default);
 
 public sealed class ModelConnectionService(AutobotsDbContext db, SecretProtector secrets, ModelProviders providers, ConnectionTester tester)
 {
@@ -106,6 +106,13 @@ public sealed class ModelConnectionService(AutobotsDbContext db, SecretProtector
 
         var connection = await db.ModelConnections.FirstAsync(c => c.Id == assignment.ModelConnectionId, ct);
         return ToResolved(connection, assignment.ModelId);
+    }
+
+    /// <summary>Finds a model that a run pinned in its checkpoint. Returns null when the connection is gone.</summary>
+    public async Task<ResolvedModel?> ResolvePinnedAsync(Guid connectionId, string modelId, CancellationToken ct)
+    {
+        var connection = await db.ModelConnections.FirstOrDefaultAsync(c => c.Id == connectionId, ct);
+        return connection is null ? null : ToResolved(connection, modelId);
     }
 
     private async Task SetRoleAsync(Guid? ownerAccountId, Guid? ownerSpaceId, Guid accountId, string role, RoleRequest request, CancellationToken ct)
@@ -196,7 +203,7 @@ public sealed class ModelConnectionService(AutobotsDbContext db, SecretProtector
         Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https";
 
     private ResolvedModel ToResolved(ModelConnection c, string? modelId) =>
-        new(c.Kind, new ModelEndpoint(c.BaseUrl, c.EncryptedApiKey is null ? null : secrets.Unprotect(c.EncryptedApiKey)), modelId ?? "");
+        new(c.Kind, new ModelEndpoint(c.BaseUrl, c.EncryptedApiKey is null ? null : secrets.Unprotect(c.EncryptedApiKey)), modelId ?? "", c.Id);
 
     private static string ValidRole(string role) =>
         ModelRoles.All.Contains(role) ? role : throw new InvalidRequestException("The role must be main, approval or computer-use.");

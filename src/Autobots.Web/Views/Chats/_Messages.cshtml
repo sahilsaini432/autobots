@@ -16,6 +16,39 @@
             {
                 <div class="markdown">@Html.Raw(Autobots.Web.Services.ChatMarkdown.ToHtml(block.Text))</div>
             }
+            else if (block.Type == "tool_call")
+            {
+                <div class="tool-call" data-call-status="@block.CallStatus">
+                    <p class="tool-call-title"><strong>@block.CallName</strong> <span class="muted">@block.CallArguments</span></p>
+                    @if (block is { CallStatus: "awaiting", ApprovalId: { } approvalId } && Model.Run is { Status: "waiting" })
+                    {
+                        <p>The bot asks to use this tool.</p>
+                        <p class="row">
+                            <button type="button" class="button primary" data-decide="/chats/@Model.ThreadId/approvals/@approvalId/approve">Approve</button>
+                            <button type="button" class="button" data-decide="/chats/@Model.ThreadId/approvals/@approvalId/deny">Deny</button>
+                        </p>
+                    }
+                    else if (block.CallStatus is "pending" or "awaiting")
+                    {
+                        <p class="muted">Waiting...</p>
+                    }
+                    else if (block.CallStatus == "denied")
+                    {
+                        <p class="muted">Denied.</p>
+                    }
+                    else if (block.CallStatus == "error")
+                    {
+                        <p class="muted">@block.CallResult</p>
+                    }
+                    else if (block.CallResult.Length > 0)
+                    {
+                        <details>
+                            <summary class="muted">Result</summary>
+                            <pre>@block.CallResult</pre>
+                        </details>
+                    }
+                </div>
+            }
             else if (block.AttachmentId is { } fileId)
             {
                 <a class="attachment" href="/chats/@Model.ThreadId/files/@fileId" download>@block.FileName <span class="muted">@FormatSize(block.SizeBytes)</span></a>
@@ -26,7 +59,7 @@
 @if (Model.Run is { Active: true })
 {
     <p class="run-state muted" data-run-state="@Model.Run.Status">
-        <span>@(Model.Run.Status == "queued" ? "Starting..." : "Replying...")</span>
+        <span>@(Model.Run.Status switch { "queued" => "Starting...", "waiting" => "Waiting for your answer...", _ => "Replying..." })</span>
         <button type="button" class="button" data-stop-run="/chats/@Model.ThreadId/run/stop">Stop</button>
     </p>
 }

@@ -60,6 +60,11 @@ public sealed class Run
     public DateTimeOffset? WakeAt { get; set; }
     public Guid? RoutineId { get; set; }
     public string? ClientNonce { get; set; }
+    /// <summary>
+    /// The models that the run uses, by role: <c>{ "main": { "connectionId": "...", "modelId": "..." }, "approval": ... }</c>.
+    /// A run that waits for a person keeps the same models after it resumes, even if the role settings change.
+    /// </summary>
+    public JObject Checkpoint { get; set; } = new();
     public DateTimeOffset? StartedAt { get; set; }
     public DateTimeOffset? CompletedAt { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
@@ -85,8 +90,12 @@ public sealed class Approval
     public Guid RunId { get; set; }
     public required string ToolName { get; set; }
     public JObject Arguments { get; set; } = new();
+    /// <summary>The id of the tool call in the message block that this approval decides.</summary>
+    public string CallId { get; set; } = "";
     /// <summary>One of <c>pending</c>, <c>approved</c>, <c>denied</c>.</summary>
     public string Status { get; set; } = "pending";
+    /// <summary>Who decided: <c>person</c> or <c>model</c>. Null while the approval is pending.</summary>
+    public string? DecidedBy { get; set; }
     public Guid? DecidedByAccountId { get; set; }
     public DateTimeOffset? DecidedAt { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;

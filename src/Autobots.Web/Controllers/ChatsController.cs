@@ -99,6 +99,18 @@ public sealed class ChatsController(IApiClient api, IBotApiClient bots, IChatApi
         return await chats.StopRunAsync(here.Space, id, cancellationToken) ? NoContent() : NotFound();
     }
 
+    /// <summary>Approves or denies a tool call of the bot. The chat page reads the messages again after the signal.</summary>
+    [HttpPost("/chats/{id:guid}/approvals/{approvalId:guid}/{decision:regex(^(approve|deny)$)}")]
+    public async Task<IActionResult> Decide(Guid id, Guid approvalId, string decision, CancellationToken cancellationToken)
+    {
+        if (await CurrentAsync(cancellationToken) is not { } here)
+        {
+            return Unauthorized();
+        }
+
+        return await chats.DecideApprovalAsync(here.Space, approvalId, decision == "approve", cancellationToken) ? NoContent() : NotFound();
+    }
+
     [HttpPost("/chats/{id:guid}/messages")]
     [RequestSizeLimit(300L * 1024 * 1024)]
     public async Task<IActionResult> Send(Guid id, string? text, string? nonce, List<IFormFile>? files, CancellationToken cancellationToken)

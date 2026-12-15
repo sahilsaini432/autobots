@@ -192,6 +192,11 @@ namespace Autobots.Data.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("arguments");
 
+                    b.Property<string>("CallId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("call_id");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -199,6 +204,10 @@ namespace Autobots.Data.Migrations
                     b.Property<DateTimeOffset?>("DecidedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("decided_at");
+
+                    b.Property<string>("DecidedBy")
+                        .HasColumnType("text")
+                        .HasColumnName("decided_by");
 
                     b.Property<Guid?>("DecidedByAccountId")
                         .HasColumnType("uuid")
@@ -225,11 +234,11 @@ namespace Autobots.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_approvals");
 
-                    b.HasIndex("RunId")
-                        .HasDatabaseName("ix_approvals_run_id");
-
                     b.HasIndex("SpaceId")
                         .HasDatabaseName("ix_approvals_space_id");
+
+                    b.HasIndex("RunId", "CallId")
+                        .HasDatabaseName("ix_approvals_run_id_call_id");
 
                     b.HasIndex("Status", "CreatedAt")
                         .HasDatabaseName("ix_approvals_status_created_at");
@@ -482,6 +491,26 @@ namespace Autobots.Data.Migrations
                         .HasDatabaseName("ix_bot_skills_skill_id");
 
                     b.ToTable("bot_skills", (string)null);
+                });
+
+            modelBuilder.Entity("Autobots.Data.Entities.BotToolSetting", b =>
+                {
+                    b.Property<Guid>("BotId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bot_id");
+
+                    b.Property<string>("ToolName")
+                        .HasColumnType("text")
+                        .HasColumnName("tool_name");
+
+                    b.Property<bool>("AskFirst")
+                        .HasColumnType("boolean")
+                        .HasColumnName("ask_first");
+
+                    b.HasKey("BotId", "ToolName")
+                        .HasName("pk_bot_tool_settings");
+
+                    b.ToTable("bot_tool_settings", (string)null);
                 });
 
             modelBuilder.Entity("Autobots.Data.Entities.ChatThread", b =>
@@ -1019,6 +1048,11 @@ namespace Autobots.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("bot_id");
 
+                    b.Property<string>("Checkpoint")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("checkpoint");
+
                     b.Property<string>("ClientNonce")
                         .HasColumnType("text")
                         .HasColumnName("client_nonce");
@@ -1510,6 +1544,16 @@ namespace Autobots.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_bot_skills_skills_skill_id");
+                });
+
+            modelBuilder.Entity("Autobots.Data.Entities.BotToolSetting", b =>
+                {
+                    b.HasOne("Autobots.Data.Entities.Bot", null)
+                        .WithMany()
+                        .HasForeignKey("BotId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_bot_tool_settings_bots_bot_id");
                 });
 
             modelBuilder.Entity("Autobots.Data.Entities.ChatThread", b =>

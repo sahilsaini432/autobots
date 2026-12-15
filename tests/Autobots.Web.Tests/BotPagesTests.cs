@@ -99,6 +99,22 @@ public sealed partial class BotPagesTests : IDisposable
     }
 
     [Fact]
+    public async Task The_settings_page_lists_the_tools_that_are_on_and_saving_changes_ask_first()
+    {
+        var bot = new BotInfo(Guid.NewGuid(), "Helper", "", "", "blue");
+        _bots.Bots.Add(bot);
+
+        using var page = await Client().GetAsync($"/bots/{bot.Id}", TestContext.Current.CancellationToken);
+        var body = await BodyAsync(page);
+        Assert.Contains("value=\"web_fetch\"", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("value=\"web_search\"", body, StringComparison.Ordinal);
+
+        using var saved = await PostFormAsync($"/bots/{bot.Id}", $"/bots/{bot.Id}", new() { ["name"] = "Helper", ["color"] = "blue", ["toolsShown"] = "true", ["askFirst"] = "web_fetch" });
+        Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
+        Assert.True(_bots.Tools.Single(t => t.Name == "web_fetch").AskFirst);
+    }
+
+    [Fact]
     public async Task Archiving_removes_the_bot_and_an_unknown_bot_is_not_found()
     {
         var bot = new BotInfo(Guid.NewGuid(), "Helper", "", "", "");

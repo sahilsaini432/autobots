@@ -56,6 +56,12 @@ internal sealed class FakeChatApiClient : IChatApiClient
         return SendError is null ? new ChatResult(true, null) : new ChatResult(false, SendError);
     }
 
+    public Task<bool> DecideApprovalAsync(Guid spaceId, Guid approvalId, bool approve, CancellationToken cancellationToken)
+    {
+        Calls.Add($"{(approve ? "approve" : "deny")} {approvalId}");
+        return Task.FromResult(true);
+    }
+
     public Task<AttachmentFile?> OpenAttachmentAsync(Guid spaceId, Guid attachmentId, CancellationToken cancellationToken) =>
         Task.FromResult<AttachmentFile?>(new AttachmentFile("a.txt", "text/plain", new MemoryStream("file body"u8.ToArray())));
 }

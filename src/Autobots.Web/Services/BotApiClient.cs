@@ -70,6 +70,25 @@ public sealed class BotApiClient(HttpClient http, IHttpContextAccessor accessor)
         return await ToResultAsync(response, cancellationToken);
     }
 
+    public async Task<IReadOnlyList<ToolInfo>> ListToolsAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var response = await SendAsync(HttpMethod.Get, Path(spaceId, botId) + "/tools", null, cancellationToken);
+            return (response.IsSuccessStatusCode ? await response.Content.ReadJsonAsync<List<ToolInfo>>(cancellationToken) : null) ?? [];
+        }
+        catch (Exception e) when (e is HttpRequestException or JsonException)
+        {
+            return [];
+        }
+    }
+
+    public async Task<bool> SetAskFirstAsync(Guid spaceId, Guid botId, string tool, bool askFirst, CancellationToken cancellationToken)
+    {
+        using var response = await SendAsync(HttpMethod.Put, Path(spaceId, botId) + $"/tools/{Uri.EscapeDataString(tool)}", new { askFirst }, cancellationToken);
+        return response.IsSuccessStatusCode;
+    }
+
     private static string Path(Guid spaceId, Guid? botId = null) => $"/api/spaces/{spaceId}/bots" + (botId is { } id ? $"/{id}" : "");
 
     private static BotInfo ToInfo(BotDto b) => new(b.Id, b.Name, b.Description ?? "", b.Instructions ?? "", b.Color ?? "");

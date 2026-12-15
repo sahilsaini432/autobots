@@ -202,3 +202,7 @@ textarea:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .bot-list li { display: flex; gap: 0.5rem; align-items: stretch; }
 .bot-list li > .bot-row { flex: 1; min-width: 0; }
 .bot-list li > form { display: flex; }
+.tool-call { margin: 0.5rem 0; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--background); }
+.tool-call p { margin: 0.25rem 0; }
+.tool-call pre { overflow-x: auto; max-height: 16rem; white-space: pre-wrap; }
+.tool-call[data-call-status="awaiting"] { border-color: var(--foreground); }
