@@ -1,0 +1,99 @@
+@model Autobots.Web.Models.IntegrationListPage
+<section class="panel wide">
+    <div class="row">
+        <h1>Integrations</h1>
+        <span class="spacer"></span>
+        <a href="/" class="button">Bots</a>
+    </div>
+    @if (Model.Error is not null)
+    {
+        <p class="notice" role="alert">@Model.Error</p>
+    }
+    @if (Model.Notice is not null)
+    {
+        <p class="notice">@Model.Notice</p>
+    }
+    @if (Model.Integrations.Count == 0)
+    {
+        <p class="muted">No integrations yet.</p>
+    }
+    else
+    {
+        <ul class="bot-list stacked">
+            @foreach (var row in Model.Integrations)
+            {
+                var integration = row.Integration;
+                <li>
+                    <span class="bot-row">
+                        <span class="bot-text">
+                            <span class="bot-name">@integration.Name</span>
+                            <span class="muted">@(integration.Transport == "stdio" ? "Local program" : integration.Url)@(integration.Authorized ? " · Access allowed" : "")</span>
+                            @if (row.Tested is { } tested)
+                            {
+                                @if (tested.Status == "ok")
+                                {
+                                    <span class="muted">Works. Tools: @(tested.Tools.Count == 0 ? "none" : string.Join(", ", tested.Tools))</span>
+                                }
+                                else
+                                {
+                                    <span class="notice" role="alert">@(tested.Error ?? "The server needs a person to allow the access.")</span>
+                                }
+                            }
+                        </span>
+                    </span>
+                    <form asp-antiforgery="true" method="post" action="/integrations/@integration.Id/test">
+                        <button type="submit" class="button">Test</button>
+                    </form>
+                    <form asp-antiforgery="true" method="post" action="/integrations/@integration.Id/delete" hx-boost="true" hx-confirm="Remove this integration?">
+                        <button type="submit" class="button">Remove</button>
+                    </form>
+                    @if (Model.Bots.Count > 0)
+                    {
+                        <form asp-antiforgery="true" method="post" action="/integrations/@integration.Id/bots" class="row">
+                            @foreach (var bot in Model.Bots)
+                            {
+                                <label class="row">
+                                    <input type="checkbox" name="botIds" value="@bot.Id" checked="@integration.BotIds.Contains(bot.Id)" />
+                                    <span>@bot.Name</span>
+                                </label>
+                            }
+                            <button type="submit" class="button">Save bots</button>
+                        </form>
+                    }
+                </li>
+            }
+        </ul>
+    }
+</section>
+@if (Model.Catalog.Count > 0)
+{
+    <section class="panel">
+        <h2>Add from the list</h2>
+        <form asp-antiforgery="true" method="post" action="/integrations" class="stack">
+            <label>Integration
+                <select name="catalogId">
+                    @foreach (var item in Model.Catalog)
+                    {
+                        <option value="@item.Id">@item.Name</option>
+                    }
+                </select>
+            </label>
+            <button type="submit" class="button primary">Add</button>
+        </form>
+    </section>
+}
+<section class="panel">
+    <h2>Add a server</h2>
+    <form asp-antiforgery="true" method="post" action="/integrations" class="stack">
+        <label>Name
+            <input type="text" name="name" value="@Model.Draft?.Name" maxlength="80" required />
+        </label>
+        <label>Address
+            <input type="url" name="url" value="@Model.Draft?.Url" maxlength="2000" placeholder="https://example.com/mcp" required />
+        </label>
+        <label>Access token (optional)
+            <input type="password" name="accessToken" autocomplete="off" />
+        </label>
+        <button type="submit" class="button primary">Add server</button>
+    </form>
+</section>

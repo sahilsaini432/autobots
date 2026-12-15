@@ -8,9 +8,14 @@ public sealed class Computer
     public Guid SpaceId { get; set; }
     /// <summary><c>docker</c> or <c>kubernetes</c>.</summary>
     public required string Kind { get; set; }
+    /// <summary><c>team</c> (shared by the bots that point to it) or <c>private</c> (made for one bot).</summary>
+    public string Scope { get; set; } = "private";
+    /// <summary><c>created</c>, <c>running</c> or <c>stopped</c>.</summary>
     public string State { get; set; } = "created";
-    /// <summary>Container id or pod name.</summary>
+    /// <summary>The handle of the provider: the container name or the pod name.</summary>
     public string? ExternalId { get; set; }
+    /// <summary>When a tool last used the computer. The idle stop reads it.</summary>
+    public DateTimeOffset? LastUsedAt { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
 }

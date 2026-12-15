@@ -14,6 +14,8 @@ The code is in `src/Autobots.Agent` (`Tools/`, `RunExecutor.Tools.cs`, `Approval
 | `web_fetch` | Reads a public page as text. It refuses loopback, private and link-local addresses, also after a redirect. |
 | `web_search` | Off until a provider exists. Set `Search:SearxngUrl`, or register an `IWebSearchProvider`. |
 | `memory_read`, `memory_write` | A first version. They read and add rows of `memory_entries` for the bot. |
+| `shell`, `read_file`, `write_file`, `list_files` | The Docker computer of the bot. See [computers](computers.md). Off until `Sandbox:Provider` is `docker`. |
+| `<integration>__<tool>` | The tools of the MCP servers that are attached to the bot. See [MCP integrations](mcp-integrations.md). |
 
 ## Tool call state
 

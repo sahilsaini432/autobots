@@ -1,6 +1,7 @@
 using Aspire.Hosting.ApplicationModel;
 using Docker.DotNet;
 using Docker.DotNet.Models;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
@@ -14,8 +15,11 @@ public sealed class SandboxResourceWatcher(
     SandboxesResource parent,
     ResourceNotificationService notifications,
     ResourceLoggerService loggers,
+    IConfiguration configuration,
     ILogger<SandboxResourceWatcher> logger) : BackgroundService
 {
+    private readonly SandboxTelemetry? _telemetry = SandboxTelemetry.From(configuration);
+    private readonly Dictionary<string, CancellationTokenSource> _metricStreams = [];
     private readonly Dictionary<string, SandboxResource> _known = [];
     private readonly Dictionary<string, CancellationTokenSource> _logStreams = [];
 
@@ -112,14 +116,53 @@ public sealed class SandboxResourceWatcher(
             [
                 new ResourcePropertySnapshot("container.id", container.ID),
                 new ResourcePropertySnapshot("container.image", container.Config.Image),
+                // The labels of the provider: provider, bot, space, computer and scope.
                 .. container.Config.Labels.Where(l => l.Key.StartsWith("autobots.", StringComparison.Ordinal))
-                    .Select(l => new ResourcePropertySnapshot($"label.{l.Key}", l.Value)),
+                    .Select(l => new ResourcePropertySnapshot(l.Key["autobots.".Length..], l.Value)),
             ],
         });
 
         if (container.State.Running)
         {
             StartLogStream(docker, id, resource, cancellationToken);
+            StartMetrics(docker, id, container, cancellationToken);
+        }
+    }
+
+    /// <summary>Sends the CPU and memory of the container to the dashboard. Without an OTLP endpoint there is nothing to send to.</summary>
+    private void StartMetrics(DockerClient docker, string id, ContainerInspectResponse container, CancellationToken stoppingToken)
+    {
+        if (_telemetry is null)
+        {
+            return;
+        }
+
+        lock (_metricStreams)
+        {
+            if (_metricStreams.ContainsKey(id))
+            {
+                return;
+            }
+
+            var source = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
+            _metricStreams[id] = source;
+            _ = FollowMetricsAsync(docker, id, container, source.Token);
+        }
+    }
+
+    private async Task FollowMetricsAsync(DockerClient docker, string id, ContainerInspectResponse container, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var metrics = new SandboxMetrics(container.Name.TrimStart('/'), container.Config.Labels, _telemetry!, configuration["AppHost:OtlpApiKey"]);
+            await metrics.FollowAsync(docker, id, logger, cancellationToken);
+        }
+        finally
+        {
+            lock (_metricStreams)
+            {
+                _metricStreams.Remove(id);
+            }
         }
     }
 

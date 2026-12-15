@@ -1,0 +1,80 @@
+using System.Text;
+using Autobots.Agent.Tools;
+
+namespace Autobots.Agent.Computers;
+
+/// <summary>One entry of a directory.</summary>
+public sealed record SandboxFileEntry(string Name, bool IsDirectory, long Size);
+
+/// <summary>File operations of a computer. All of them use commands that a Linux image has, so they work with any <see cref="ISandboxProvider"/>.</summary>
+public static class SandboxFiles
+{
+    public const int MaxReadBytes = 100_000;
+    public const int MaxWriteBytes = 256_000;
+    private const int ChunkBytes = 48_000;
+
+    /// <summary>Reads a text file. Returns the first <see cref="MaxReadBytes"/> bytes and says so if the file is longer.</summary>
+    public static async Task<string> ReadAsync(ISandboxProvider provider, string handle, string path, CancellationToken cancellationToken)
+    {
+        var result = await provider.ExecAsync(handle, ["sh", "-c", "head -c \"$2\" -- \"$1\"; echo; wc -c < \"$1\" 2>/dev/null", "sh", path, (MaxReadBytes + 1).ToString()], null, cancellationToken);
+        if (result.ExitCode != 0)
+        {
+            throw new ToolInputException(Clean(result.Error, $"Cannot read {path}."));
+        }
+
+        // The first part is the file. The last line is its size.
+        var lines = result.Output.TrimEnd('\n').Split('\n');
+        var size = long.TryParse(lines[^1].Trim(), out var n) ? n : 0;
+        var content = string.Join('\n', lines[..^1]);
+        if (size > MaxReadBytes)
+        {
+            return content[..Math.Min(content.Length, MaxReadBytes)] + $"\n[The file has {size} bytes. Only the first {MaxReadBytes} bytes are shown.]";
+        }
+
+        return content.TrimEnd('\n');
+    }
+
+    /// <summary>Writes a text file. It makes the parent folders. It replaces a file that exists.</summary>
+    public static async Task WriteAsync(ISandboxProvider provider, string handle, string path, string content, CancellationToken cancellationToken)
+    {
+        var bytes = Encoding.UTF8.GetBytes(content);
+        if (bytes.Length > MaxWriteBytes)
+        {
+            throw new ToolInputException($"The file is too big. The limit is {MaxWriteBytes} bytes.");
+        }
+
+        // The command reads exactly the given number of bytes, so it needs no end of input. A named pipe cannot close one side.
+        // A program gets no input, so the text goes in base64 chunks as arguments. The file appears when the last chunk is in.
+        const string script = "set -e; f=\"$1.autobots-part\"; if [ \"$3\" = 1 ]; then mkdir -p -- \"$(dirname -- \"$1\")\"; : > \"$f\"; fi; "
+            + "printf %s \"$2\" | base64 -d >> \"$f\"; if [ \"$4\" = 1 ]; then mv -f -- \"$f\" \"$1\"; fi";
+        var chunks = bytes.Length == 0 ? 1 : (bytes.Length + ChunkBytes - 1) / ChunkBytes;
+        for (var i = 0; i < chunks; i++)
+        {
+            var part = Convert.ToBase64String(bytes, i * ChunkBytes, Math.Min(ChunkBytes, bytes.Length - (i * ChunkBytes)));
+            var result = await provider.ExecAsync(
+                handle, ["sh", "-c", script, "sh", path, part, i == 0 ? "1" : "0", i == chunks - 1 ? "1" : "0"], null, cancellationToken);
+            if (result.ExitCode != 0)
+            {
+                throw new ToolInputException(Clean(result.Error, $"Cannot write {path}."));
+            }
+        }
+    }
+
+    /// <summary>Lists one directory. Folders come first.</summary>
+    public static async Task<IReadOnlyList<SandboxFileEntry>> ListAsync(ISandboxProvider provider, string handle, string path, CancellationToken cancellationToken)
+    {
+        var result = await provider.ExecAsync(handle, ["find", path, "-maxdepth", "1", "-mindepth", "1", "-printf", "%y\t%s\t%f\\n"], null, cancellationToken);
+        if (result.ExitCode != 0)
+        {
+            throw new ToolInputException(Clean(result.Error, $"Cannot list {path}."));
+        }
+
+        return [.. result.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries)
+            .Select(line => line.Split('\t', 3))
+            .Where(parts => parts.Length == 3)
+            .Select(parts => new SandboxFileEntry(parts[2], parts[0] == "d", long.TryParse(parts[1], out var size) ? size : 0))
+            .OrderByDescending(e => e.IsDirectory).ThenBy(e => e.Name, StringComparer.Ordinal)];
+    }
+
+    private static string Clean(string error, string fallback) => string.IsNullOrWhiteSpace(error) ? fallback : error.Trim();
+}

@@ -2,6 +2,8 @@
   <ItemGroup>
     <PackageReference Include="Cronos" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Docker.DotNet" />
+    <PackageReference Include="ModelContextProtocol" />
     <ProjectReference Include="..\Autobots.Data\Autobots.Data.csproj" />
     <ProjectReference Include="..\Autobots.Models\Autobots.Models.csproj" />
   </ItemGroup>

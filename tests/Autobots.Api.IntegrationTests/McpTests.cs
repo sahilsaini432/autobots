@@ -1,0 +1,238 @@
+using System.Net;
+using Autobots.Agent;
+using Autobots.Data.Persistence;
+using Autobots.Serialization;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Newtonsoft.Json.Linq;
+
+namespace Autobots.Api.IntegrationTests;
+
+[Collection(ApiTestGroup.Name)]
+public sealed class McpTests(ApiFixture api)
+{
+    private sealed record Chat(HttpClient Client, string SpaceId, string BotId, Guid ThreadId);
+
+    private async Task<Chat> NewChatAsync()
+    {
+        var (client, _, _) = await TestAccounts.SignUpAsync(api);
+        var spaceId = (await client.GetTokenAsync("/api/spaces")).Items().First().Prop("id").Str()!;
+        var bot = await client.PostJsonAsync($"/api/spaces/{spaceId}/bots", new { name = "Helper", instructions = "Be brief.", color = "blue" });
+        var botId = (await bot.Content.ReadTokenAsync()).Prop("id").Str()!;
+        var thread = await client.PostJsonAsync($"/api/spaces/{spaceId}/threads", new { botId });
+        return new Chat(client, spaceId, botId, Guid.Parse((await thread.Content.ReadTokenAsync()).Prop("id").Str()!));
+    }
+
+    private static async Task<string> AddAsync(Chat chat, string name, McpTestServer server, object? headers = null)
+    {
+        var response = await chat.Client.PostJsonAsync($"/api/spaces/{chat.SpaceId}/integrations", new { name, transport = "http", url = server.Url, headers });
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        return (await response.Content.ReadTokenAsync()).Prop("id").Str()!;
+    }
+
+    private static async Task<JToken> TestAsync(Chat chat, string integrationId)
+    {
+        var response = await chat.Client.PostAsync($"/api/spaces/{chat.SpaceId}/integrations/{integrationId}/test", null);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return await response.Content.ReadTokenAsync();
+    }
+
+    private static async Task AttachAsync(Chat chat, string integrationId)
+    {
+        var response = await chat.Client.PutAsync($"/api/spaces/{chat.SpaceId}/bots/{chat.BotId}/integrations/{integrationId}", null);
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+    }
+
+    private async Task SendAndWaitAsync(Chat chat, string text)
+    {
+        var response = await chat.Client.PostJsonAsync($"/api/spaces/{chat.SpaceId}/threads/{chat.ThreadId}/messages", new { text });
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        await api.Services.GetRequiredService<RunHost>().WhenIdleAsync();
+    }
+
+    private static async Task<List<JToken>> CallsAsync(Chat chat) =>
+        [.. (await chat.Client.GetTokenAsync($"/api/spaces/{chat.SpaceId}/threads/{chat.ThreadId}/messages"))
+            .Items().SelectMany(m => m.Prop("blocks").Items()).Where(b => b.Prop("type").Str() == "tool_call")];
+
+    private FakeModel ModelThatCalls(string tool, string message) =>
+        Script(call => call.Index == 0
+            ? FakeModel.ToolCall(tool, new() { ["message"] = message })
+            : FakeModel.Text($"Result: {ToolTests.ResultOf(call)}"));
+
+    private FakeModel Script(Func<FakeCall, IAsyncEnumerable<Microsoft.Extensions.AI.ChatResponseUpdate>> script)
+    {
+        api.Model.Use(_ => FakeModel.Tokens()).UpdateScript = script;
+        return api.Model;
+    }
+
+    [Fact]
+    public async Task The_bot_calls_the_tool_of_an_attached_server_and_the_chat_shows_the_result()
+    {
+        await using var server = await McpTestServer.StartAsync();
+        var chat = await NewChatAsync();
+        var id = await AddAsync(chat, "Demo Server", server);
+        var test = await TestAsync(chat, id);
+        Assert.Equal("ok", test.Prop("status").Str());
+        Assert.Equal(["echo", "boom"], test.Prop("tools").Items().Select(t => t.Str()));
+        await AttachAsync(chat, id);
+        ModelThatCalls("Demo_Server__echo", "hi there");
+
+        await SendAndWaitAsync(chat, "Echo hi there.");
+
+        var call = (await CallsAsync(chat)).Single();
+        Assert.Equal("Demo_Server__echo", call.Prop("name").Str());
+        Assert.Equal("done", call.Prop("status").Str());
+        Assert.Equal("echo: hi there", call.Prop("result").Str());
+        Assert.Contains("echo:hi there", server.Calls);
+        // The model saw the tool and its text.
+        var offered = api.Model.Calls[0].Options!.Tools!.Select(t => t.Name).ToList();
+        Assert.Contains("Demo_Server__echo", offered);
+        Assert.Contains("Demo_Server__boom", offered);
+
+        // The bot form lists the tool, so a person can ask first.
+        var tools = await chat.Client.GetTokenAsync($"/api/spaces/{chat.SpaceId}/bots/{chat.BotId}/tools");
+        Assert.Contains(tools.Items(), t => t.Prop("name").Str() == "Demo_Server__echo" && t.Prop("available").Bool());
+    }
+
+    [Fact]
+    public async Task A_tool_that_fails_gives_an_error_that_the_model_can_read()
+    {
+        await using var server = await McpTestServer.StartAsync();
+        var chat = await NewChatAsync();
+        var id = await AddAsync(chat, "Demo Server", server);
+        await AttachAsync(chat, id);
+        ModelThatCalls("Demo_Server__boom", "");
+
+        await SendAndWaitAsync(chat, "Break it.");
+
+        var call = (await CallsAsync(chat)).Single();
+        Assert.Equal("error", call.Prop("status").Str());
+        Assert.Equal("The tool blew up.", call.Prop("result").Str());
+    }
+
+    [Fact]
+    public async Task A_detached_server_gives_no_tools_and_a_server_that_is_down_does_not_stop_the_run()
+    {
+        var chat = await NewChatAsync();
+        await using (var server = await McpTestServer.StartAsync())
+        {
+            var id = await AddAsync(chat, "Demo Server", server);
+            await AttachAsync(chat, id);
+            var detach = await chat.Client.DeleteAsync($"/api/spaces/{chat.SpaceId}/bots/{chat.BotId}/integrations/{id}");
+            Assert.Equal(HttpStatusCode.NoContent, detach.StatusCode);
+            api.Model.Use(_ => FakeModel.Tokens("Hi."));
+            await SendAndWaitAsync(chat, "Hello");
+            Assert.DoesNotContain(api.Model.Calls[0].Options!.Tools!, t => t.Name.StartsWith("Demo_Server", StringComparison.Ordinal));
+            await AttachAsync(chat, id);
+        }
+
+        // The server is stopped now. The test says so, and a run goes on without its tools.
+        var integrations = await chat.Client.GetTokenAsync($"/api/spaces/{chat.SpaceId}/integrations");
+        var down = await TestAsync(chat, integrations.Items().Single().Prop("id").Str()!);
+        Assert.Equal("error", down.Prop("status").Str());
+        Assert.False(string.IsNullOrEmpty(down.Prop("error").Str()));
+        api.Model.Use(_ => FakeModel.Tokens("Still here."));
+        await SendAndWaitAsync(chat, "Hello again");
+        Assert.DoesNotContain(api.Model.Calls[0].Options!.Tools!, t => t.Name.StartsWith("Demo_Server", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_header_reaches_the_server_and_its_value_is_never_given_back_or_stored_as_plain_text()
+    {
+        await using var server = await McpTestServer.StartAsync();
+        var chat = await NewChatAsync();
+
+        var id = await AddAsync(chat, "Keyed", server, new Dictionary<string, string> { ["Authorization"] = "Bearer secret-key-123" });
+        await TestAsync(chat, id);
+
+        Assert.Contains("Bearer secret-key-123", server.Authorizations);
+        var list = await chat.Client.GetTokenAsync($"/api/spaces/{chat.SpaceId}/integrations");
+        Assert.DoesNotContain("secret-key-123", list.ToString(), StringComparison.Ordinal);
+        Assert.Equal(["Authorization"], list.Items().Single().Prop("headerNames").Items().Select(h => h.Str()));
+        await using var scope = api.Services.CreateAsyncScope();
+        var row = await scope.ServiceProvider.GetRequiredService<AutobotsDbContext>().Integrations.SingleAsync(i => i.Id == Guid.Parse(id));
+        Assert.DoesNotContain("secret-key-123", row.EncryptedConfig, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_server_that_needs_oauth_waits_for_the_person_then_works_for_runs()
+    {
+        await using var server = await McpTestServer.StartAsync(requireOAuth: true);
+        var chat = await NewChatAsync();
+        var id = await AddAsync(chat, "Secure", server);
+
+        // A run cannot wait for a person, so before the person allows the access the bot has no tools of this server.
+        await AttachAsync(chat, id);
+        api.Model.Use(_ => FakeModel.Tokens("Hi."));
+        await SendAndWaitAsync(chat, "Hello");
+        Assert.DoesNotContain(api.Model.Calls[0].Options!.Tools!, t => t.Name.StartsWith("Secure", StringComparison.Ordinal));
+
+        var first = await TestAsync(chat, id);
+        Assert.Equal("needs-auth", first.Prop("status").Str());
+        var authorization = new Uri(first.Prop("authorizationUrl").Str()!);
+        Assert.StartsWith(server.Url[..^"/mcp".Length], authorization.ToString(), StringComparison.Ordinal);
+        Assert.Contains($"/integrations/{id}/oauth/callback", Uri.UnescapeDataString(authorization.Query), StringComparison.Ordinal);
+
+        // The OAuth server sent the person back with a code. The web app passes it on.
+        var done = await chat.Client.PostJsonAsync($"/api/spaces/{chat.SpaceId}/integrations/{id}/oauth", new { code = "code-1" });
+        Assert.Equal(HttpStatusCode.NoContent, done.StatusCode);
+        await WaitForAsync(async () => (await chat.Client.GetTokenAsync($"/api/spaces/{chat.SpaceId}/integrations")).Items().Single().Prop("authorized").Bool());
+
+        // The tokens are saved, so the next test needs no person.
+        var second = await TestAsync(chat, id);
+        Assert.Equal("ok", second.Prop("status").Str());
+        Assert.Contains($"Bearer {McpTestServer.Token}", server.Authorizations);
+        ModelThatCalls("Secure__echo", "secret");
+        await SendAndWaitAsync(chat, "Echo secret.");
+        Assert.Equal("echo: secret", (await CallsAsync(chat)).Single().Prop("result").Str());
+
+        // A second code has no connection that waits for it.
+        var late = await chat.Client.PostJsonAsync($"/api/spaces/{chat.SpaceId}/integrations/{id}/oauth", new { code = "code-2" });
+        Assert.Equal(HttpStatusCode.BadRequest, late.StatusCode);
+    }
+
+    [Fact]
+    public async Task An_integration_has_a_unique_name_and_a_stranger_cannot_use_it_and_a_delete_removes_it()
+    {
+        await using var server = await McpTestServer.StartAsync();
+        var chat = await NewChatAsync();
+        var id = await AddAsync(chat, "Demo", server);
+        var duplicate = await chat.Client.PostJsonAsync($"/api/spaces/{chat.SpaceId}/integrations", new { name = "demo", transport = "http", url = server.Url });
+        Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
+        var bad = await chat.Client.PostJsonAsync($"/api/spaces/{chat.SpaceId}/integrations", new { name = "Bad", transport = "http", url = "not a url" });
+        Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);
+
+        var (stranger, _, _) = await TestAccounts.SignUpAsync(api);
+        Assert.Equal(HttpStatusCode.Forbidden, (await stranger.GetAsync($"/api/spaces/{chat.SpaceId}/integrations")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await stranger.PostAsync($"/api/spaces/{chat.SpaceId}/integrations/{id}/test", null)).StatusCode);
+
+        var removed = await chat.Client.DeleteAsync($"/api/spaces/{chat.SpaceId}/integrations/{id}");
+        Assert.Equal(HttpStatusCode.NoContent, removed.StatusCode);
+        Assert.Empty((await chat.Client.GetTokenAsync($"/api/spaces/{chat.SpaceId}/integrations")).Items());
+    }
+
+    [Fact]
+    public async Task The_catalog_fills_an_integration()
+    {
+        var chat = await NewChatAsync();
+
+        var catalog = await chat.Client.GetTokenAsync($"/api/spaces/{chat.SpaceId}/integrations/catalog");
+        Assert.Contains(catalog.Items(), c => c.Prop("id").Str() == "everything");
+
+        var response = await chat.Client.PostJsonAsync($"/api/spaces/{chat.SpaceId}/integrations", new { catalogId = "everything" });
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var created = await response.Content.ReadTokenAsync();
+        Assert.Equal("stdio", created.Prop("transport").Str());
+        Assert.Equal("npx", created.Prop("command").Str());
+    }
+
+    private static async Task WaitForAsync(Func<Task<bool>> condition)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(15);
+        while (!await condition())
+        {
+            Assert.True(DateTime.UtcNow < deadline, "The condition did not become true in time.");
+            await Task.Delay(50);
+        }
+    }
+}

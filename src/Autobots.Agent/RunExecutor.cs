@@ -62,6 +62,9 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
             fence = value;
         }
 
+        // The run span joins the trace of the request that started the run, so one trace shows the api and the computer.
+        using var span = AgentTelemetry.Source.StartActivity("run");
+        span?.SetTag("run.id", runId.ToString("D"));
         using var attempt = new Attempt(runId, fence, handover);
         var outcome = await DriveAsync(attempt);
         attempt.Cancel(AttemptReason.Finished);
@@ -85,7 +88,7 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
 
             a.HeartbeatTask = HeartbeatAsync(a);
             using var main = await OpenMainAsync(a);
-            var toolOptions = ToolOptions(a);
+            var toolOptions = await ToolOptionsAsync(a);
             while (true)
             {
                 a.Token.ThrowIfCancellationRequested();
@@ -665,7 +668,7 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
         public Task HeartbeatTask { get; set; } = Task.CompletedTask;
         public Turn Turn { get; set; } = new();
         public JObject Checkpoint { get; set; } = new();
-        public ToolRegistry Registry { get; set; } = null!;
+        public IReadOnlyList<ITool> Tools { get; set; } = [];
 
         /// <summary>The calls that the approval model already judged in this attempt.</summary>
         public HashSet<string> Judged { get; } = [];

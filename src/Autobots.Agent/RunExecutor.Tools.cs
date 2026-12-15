@@ -36,23 +36,22 @@ public sealed partial class RunExecutor
         Parked,
     }
 
-    private ChatOptions? ToolOptions(Attempt a)
+    private async Task<ChatOptions?> ToolOptionsAsync(Attempt a)
     {
-        using (var scope = scopes.CreateScope())
+        await using (var scope = scopes.CreateAsyncScope())
         {
-            // The registry is a singleton, so it stays valid after the scope ends.
-            a.Registry = scope.ServiceProvider.GetRequiredService<ToolRegistry>();
+            // The registry is a singleton. The tools of the integrations depend on the bot, so they are read for each attempt.
+            a.Tools = await scope.ServiceProvider.GetRequiredService<ToolRegistry>().ForBotAsync(a.BotId, a.Token);
         }
 
-        var tools = a.Registry.Available;
-        if (tools.Count == 0)
+        if (a.Tools.Count == 0)
         {
             return null;
         }
 
         return new ChatOptions
         {
-            Tools = [.. tools.Select(t => AIFunctionFactory.CreateDeclaration(
+            Tools = [.. a.Tools.Select(t => AIFunctionFactory.CreateDeclaration(
                 t.Definition.Name, t.Definition.Description, JsonElement.Parse(t.Definition.ParametersSchema)))],
         };
     }
@@ -167,7 +166,7 @@ public sealed partial class RunExecutor
             var callId = (string)call["callId"]!;
             var name = (string)call["name"]!;
             var arguments = (JObject)call["arguments"]!;
-            if (a.Registry.Find(name) is not { } tool)
+            if (a.Tools.FirstOrDefault(t => t.Definition.Name == name) is not { } tool)
             {
                 await SetCallAsync(a, messageId, callId, c => Finish(c, CallError, "This tool is not available."));
                 continue;

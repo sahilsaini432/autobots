@@ -1,3 +1,5 @@
+using Autobots.Agent.Computers;
+using Autobots.Agent.Integrations;
 using Autobots.Agent.Tools;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -34,7 +36,34 @@ public static class AgentExtensions
         services.AddSingleton<ITool>(sp => new WebSearchTool(sp.GetService<IWebSearchProvider>() ?? SearxngFromConfiguration(sp.GetRequiredService<IConfiguration>())));
         services.AddSingleton<ITool, MemoryReadTool>();
         services.AddSingleton<ITool, MemoryWriteTool>();
+        services.AddComputers();
+        services.AddIntegrations();
         services.TryAddSingleton<ToolRegistry>();
+        return services;
+    }
+
+    /// <summary>Adds the MCP client: the connections to servers and the tools that an attached integration gives to a bot.</summary>
+    public static IServiceCollection AddIntegrations(this IServiceCollection services)
+    {
+        services.TryAddSingleton(sp => sp.GetRequiredService<IConfiguration>().GetSection("Mcp").Get<McpOptions>() ?? new McpOptions());
+        services.TryAddSingleton<McpConnections>();
+        services.AddSingleton<IBotToolSource, McpToolSource>();
+        return services;
+    }
+
+    /// <summary>
+    /// Adds the shell and file tools of a bot computer. They stay off until the host sets <c>Sandbox:Provider</c> to <c>docker</c>,
+    /// or registers its own <see cref="SandboxHost"/>.
+    /// </summary>
+    public static IServiceCollection AddComputers(this IServiceCollection services)
+    {
+        services.TryAddSingleton<ComputerOptions>();
+        services.TryAddSingleton(sp => new SandboxHost(DockerFromConfiguration(sp.GetRequiredService<IConfiguration>())));
+        services.TryAddScoped<ComputerService>();
+        services.AddSingleton<ITool, ShellTool>();
+        services.AddSingleton<ITool, ReadFileTool>();
+        services.AddSingleton<ITool, WriteFileTool>();
+        services.AddSingleton<ITool, ListFilesTool>();
         return services;
     }
 
@@ -44,7 +73,30 @@ public static class AgentExtensions
         services.AddSingleton<RunSweeper>();
         services.AddHostedService(sp => sp.GetRequiredService<RunSweeper>());
         services.AddHostedService<RunWakeListener>();
+        services.AddSingleton<ComputerIdleStopper>();
+        services.AddHostedService(sp => sp.GetRequiredService<ComputerIdleStopper>());
         return services;
+    }
+
+    private static DockerSandboxProvider? DockerFromConfiguration(IConfiguration configuration)
+    {
+        if (!string.Equals(configuration["Sandbox:Provider"], "docker", StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        var options = new DockerSandboxOptions
+        {
+            OtlpEndpoint = configuration["SANDBOX_OTLP_ENDPOINT"],
+            OtlpProtocol = configuration["SANDBOX_OTLP_PROTOCOL"],
+            OtlpHeaders = configuration["SANDBOX_OTLP_HEADERS"],
+        };
+        if (configuration["Sandbox:Image"] is { Length: > 0 } image)
+        {
+            options.Image = image;
+        }
+
+        return new DockerSandboxProvider(options);
     }
 
     private static SearxngSearchProvider? SearxngFromConfiguration(IConfiguration configuration) =>

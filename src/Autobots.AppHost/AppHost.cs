@@ -16,28 +16,40 @@ var migrator = builder.AddDotnetProject("migrator", "../Autobots.Data.Migrator/A
     .WithReference(database)
     .WaitFor(database);
 
+// The api and the worker run the tools of a bot in Docker computers. The computers send telemetry to the dashboard.
+var telemetry = SandboxTelemetry.From(builder.Configuration);
+
 var api = builder.AddDotnetProject("api", "../Autobots.Api/Autobots.Api.csproj", NoLaunchProfile)
     .WithReference(database)
     .WaitFor(database)
     .WaitForCompletion(migrator)
     .WithEnvironment("DATA_DIR", dataDir)
+    .WithSandboxes(telemetry)
     .WithKestrelUrl()
     .WithHttpHealthCheck("/health", endpointName: "http");
 
-builder.AddDotnetProject("worker", "../Autobots.Worker/Autobots.Worker.csproj", NoLaunchProfile)
+var worker = builder.AddDotnetProject("worker", "../Autobots.Worker/Autobots.Worker.csproj", NoLaunchProfile)
     .WithReference(database)
     .WaitFor(database)
     .WaitForCompletion(migrator)
     .WithEnvironment("DATA_DIR", dataDir)
+    .WithSandboxes(telemetry)
     .WithKestrelUrl()
     .WithHttpHealthCheck("/health", endpointName: "http");
 
-builder.AddDotnetProject("web", "../Autobots.Web/Autobots.Web.csproj", NoLaunchProfile)
+var web = builder.AddDotnetProject("web", "../Autobots.Web/Autobots.Web.csproj", NoLaunchProfile)
     .WithReference(api)
     .WaitFor(api)
     .WithExternalHttpEndpoints()
     .WithKestrelUrl()
     .WithHttpHealthCheck("/health", endpointName: "http");
+
+// MCP servers. This stack is for local use, so a local MCP server (a program) is allowed. OAuth servers send the person back to the web app.
+var webUrl = ReferenceExpression.Create($"http://localhost:{web.GetEndpoint("http").Property(EndpointProperty.Port)}");
+foreach (var service in new[] { api, worker })
+{
+    service.WithEnvironment("Mcp__AllowStdio", "true").WithEnvironment("Mcp__OAuthRedirectBase", webUrl);
+}
 
 builder.AddSandboxes();
 
@@ -45,6 +57,26 @@ builder.Build().Run();
 
 // The AppHost owns ports and URLs. A launch profile (Visual Studio writes one) would make dotnet run bind its own ports.
 static void NoLaunchProfile(ProjectResourceOptions options) => options.ExcludeLaunchProfile = true;
+
+internal static class SandboxEnvironment
+{
+    /// <summary>Turns on the Docker computer and tells it where to send telemetry (<c>SANDBOX_OTLP_ENDPOINT</c>).</summary>
+    public static IResourceBuilder<T> WithSandboxes<T>(this IResourceBuilder<T> builder, SandboxTelemetry? telemetry)
+        where T : IResourceWithEnvironment
+    {
+        builder.WithEnvironment("Sandbox__Provider", "docker");
+        if (telemetry is not null)
+        {
+            builder.WithEnvironment("SANDBOX_OTLP_ENDPOINT", telemetry.Endpoint).WithEnvironment("SANDBOX_OTLP_PROTOCOL", telemetry.Protocol);
+            if (telemetry.Headers is not null)
+            {
+                builder.WithEnvironment("SANDBOX_OTLP_HEADERS", telemetry.Headers);
+            }
+        }
+
+        return builder;
+    }
+}
 
 internal static class KestrelExtensions
 {

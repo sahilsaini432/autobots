@@ -1,0 +1,115 @@
+using System.Diagnostics;
+using System.Text;
+using Autobots.Agent.Computers;
+using Microsoft.Extensions.DependencyInjection;
+using Newtonsoft.Json.Linq;
+
+namespace Autobots.Agent.Tools;
+
+/// <summary>Base of the tools that use the computer of a bot. They are off when the host has no provider.</summary>
+public abstract class ComputerTool(SandboxHost host) : ITool
+{
+    public abstract ToolDefinition Definition { get; }
+
+    public bool IsAvailable => host.Provider is not null;
+
+    public async Task<string> RunAsync(JObject arguments, ToolContext context, CancellationToken cancellationToken)
+    {
+        var computers = context.Services.GetRequiredService<ComputerService>();
+        var computer = await computers.OpenAsync(context.BotId, cancellationToken);
+        using var span = AgentTelemetry.Source.StartActivity($"sandbox.{Definition.Name}");
+        span?.SetTag("sandbox.handle", computer.Handle);
+        span?.SetTag("sandbox.provider", computer.Provider.Id);
+        try
+        {
+            return await RunAsync(arguments, computer, cancellationToken);
+        }
+        finally
+        {
+            await computers.TouchAsync(computer.ComputerId, CancellationToken.None);
+        }
+    }
+
+    protected abstract Task<string> RunAsync(JObject arguments, OpenComputer computer, CancellationToken cancellationToken);
+
+    protected static string Required(JObject arguments, string name) =>
+        ((string?)arguments[name]) is { Length: > 0 } value ? value : throw new ToolInputException($"The argument {name} is needed.");
+
+    /// <summary>A relative path starts in the workspace. The "./" keeps a name that starts with "-" from being read as an option.</summary>
+    protected static string Resolve(string path) =>
+        path.StartsWith('/') || path == "." || path.StartsWith("./", StringComparison.Ordinal) ? path : "./" + path;
+}
+
+/// <summary>Runs a shell command in the computer of the bot.</summary>
+public sealed class ShellTool(SandboxHost host) : ComputerTool(host)
+{
+    public const int DefaultSeconds = 30;
+    public const int MaxSeconds = 55;
+    public const int MaxOutputChars = 16000;
+
+    public override ToolDefinition Definition => ShellDefinition.Value;
+
+    protected override async Task<string> RunAsync(JObject arguments, OpenComputer computer, CancellationToken cancellationToken)
+    {
+        var command = Required(arguments, "command");
+        var seconds = Math.Clamp((int?)arguments["timeout_seconds"] ?? DefaultSeconds, 1, MaxSeconds);
+        // The traceparent lets a program in the computer join the trace of this call.
+        var environment = Activity.Current is { } span ? new Dictionary<string, string> { ["TRACEPARENT"] = span.Id! } : null;
+        var result = await computer.Provider.ExecAsync(
+            computer.Handle, ["timeout", "-k", "2", seconds.ToString(), "sh", "-c", command], environment, cancellationToken);
+
+        var text = new StringBuilder();
+        text.Append(Clip(result.Output));
+        if (result.Error.Length > 0)
+        {
+            text.Append(text.Length > 0 ? "\n[stderr]\n" : "[stderr]\n").Append(Clip(result.Error));
+        }
+
+        // timeout exits with 124 when the command ran too long, and 137 when it had to kill it.
+        text.Append(result.ExitCode is 124 or 137
+            ? $"\n[The command stopped after {seconds} seconds.]"
+            : $"\n[exit code {result.ExitCode}]");
+        return text.ToString().Trim();
+    }
+
+    /// <summary>Keeps the start and the end of long output. The end of a build log has the error.</summary>
+    private static string Clip(string text) =>
+        text.Length <= MaxOutputChars
+            ? text.TrimEnd()
+            : text[..(MaxOutputChars / 2)] + "\n[... output cut ...]\n" + text[^(MaxOutputChars / 2)..].TrimEnd();
+}
+
+public sealed class ReadFileTool(SandboxHost host) : ComputerTool(host)
+{
+    public override ToolDefinition Definition => ReadFileDefinition.Value;
+
+    protected override Task<string> RunAsync(JObject arguments, OpenComputer computer, CancellationToken cancellationToken) =>
+        SandboxFiles.ReadAsync(computer.Provider, computer.Handle, Resolve(Required(arguments, "path")), cancellationToken);
+}
+
+public sealed class WriteFileTool(SandboxHost host) : ComputerTool(host)
+{
+    public override ToolDefinition Definition => WriteFileDefinition.Value;
+
+    protected override async Task<string> RunAsync(JObject arguments, OpenComputer computer, CancellationToken cancellationToken)
+    {
+        var path = Resolve(Required(arguments, "path"));
+        var content = (string?)arguments["content"] ?? throw new ToolInputException("The argument content is needed.");
+        await SandboxFiles.WriteAsync(computer.Provider, computer.Handle, path, content, cancellationToken);
+        return $"Wrote {Encoding.UTF8.GetByteCount(content)} bytes to {path}.";
+    }
+}
+
+public sealed class ListFilesTool(SandboxHost host) : ComputerTool(host)
+{
+    public override ToolDefinition Definition => ListFilesDefinition.Value;
+
+    protected override async Task<string> RunAsync(JObject arguments, OpenComputer computer, CancellationToken cancellationToken)
+    {
+        var path = Resolve(((string?)arguments["path"]) is { Length: > 0 } given ? given : ".");
+        var entries = await SandboxFiles.ListAsync(computer.Provider, computer.Handle, path, cancellationToken);
+        return entries.Count == 0
+            ? "The folder is empty."
+            : string.Join('\n', entries.Select(e => e.IsDirectory ? e.Name + "/" : $"{e.Name} ({e.Size} bytes)"));
+    }
+}

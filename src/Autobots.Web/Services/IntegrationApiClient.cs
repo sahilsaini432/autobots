@@ -1,0 +1,124 @@
+using System.Net;
+using Autobots.Serialization;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+
+namespace Autobots.Web.Services;
+
+/// <summary>Calls the integration API with the cookie session of the current browser request.</summary>
+public sealed class IntegrationApiClient(HttpClient http, IHttpContextAccessor accessor) : IIntegrationApiClient
+{
+    private sealed record IntegrationDto(Guid Id, string Name, string Transport, string? Url, string? Command, bool Authorized, List<Guid> BotIds);
+
+    private sealed record CatalogDto(string Id, string Name, string Description);
+
+    private sealed record TestDto(string Status, string? AuthorizationUrl, List<string>? Tools, string? Error);
+
+    public async Task<IReadOnlyList<IntegrationInfo>> ListAsync(Guid spaceId, CancellationToken cancellationToken)
+    {
+        var rows = await ReadAsync<List<IntegrationDto>>(HttpMethod.Get, Path(spaceId), cancellationToken);
+        return rows?.Select(i => new IntegrationInfo(i.Id, i.Name, i.Transport, i.Url, i.Command, i.Authorized, i.BotIds)).ToList() ?? [];
+    }
+
+    public async Task<IReadOnlyList<CatalogIntegrationInfo>> CatalogAsync(Guid spaceId, CancellationToken cancellationToken)
+    {
+        var rows = await ReadAsync<List<CatalogDto>>(HttpMethod.Get, Path(spaceId) + "/catalog", cancellationToken);
+        return rows?.Select(i => new CatalogIntegrationInfo(i.Id, i.Name, i.Description)).ToList() ?? [];
+    }
+
+    public Task<IntegrationResult> CreateAsync(Guid spaceId, IntegrationInput input, CancellationToken cancellationToken)
+    {
+        // A catalog entry fills the address and the transport. A person can type a name for it.
+        object body = input.CatalogId is { Length: > 0 }
+            ? new { catalogId = input.CatalogId, name = string.IsNullOrWhiteSpace(input.Name) ? null : input.Name }
+            : new
+            {
+                name = input.Name,
+                transport = "http",
+                url = input.Url,
+                headers = string.IsNullOrWhiteSpace(input.AccessToken) ? null : new Dictionary<string, string> { ["Authorization"] = "Bearer " + input.AccessToken.Trim() },
+            };
+        return CallAsync(HttpMethod.Post, Path(spaceId), body, cancellationToken);
+    }
+
+    public Task<IntegrationResult> DeleteAsync(Guid spaceId, Guid integrationId, CancellationToken cancellationToken) =>
+        CallAsync(HttpMethod.Delete, $"{Path(spaceId)}/{integrationId}", null, cancellationToken);
+
+    public async Task<IntegrationTestInfo?> TestAsync(Guid spaceId, Guid integrationId, CancellationToken cancellationToken)
+    {
+        var result = await ReadAsync<TestDto>(HttpMethod.Post, $"{Path(spaceId)}/{integrationId}/test", cancellationToken);
+        return result is null ? null : new IntegrationTestInfo(result.Status, result.AuthorizationUrl, result.Tools ?? [], result.Error);
+    }
+
+    public Task<IntegrationResult> CompleteOAuthAsync(Guid spaceId, Guid integrationId, string code, CancellationToken cancellationToken) =>
+        CallAsync(HttpMethod.Post, $"{Path(spaceId)}/{integrationId}/oauth", new { code }, cancellationToken);
+
+    public Task<IntegrationResult> SetAttachedAsync(Guid spaceId, Guid botId, Guid integrationId, bool attached, CancellationToken cancellationToken) =>
+        CallAsync(attached ? HttpMethod.Put : HttpMethod.Delete, $"/api/spaces/{spaceId}/bots/{botId}/integrations/{integrationId}", null, cancellationToken);
+
+    private static string Path(Guid spaceId) => $"/api/spaces/{spaceId}/integrations";
+
+    private async Task<T?> ReadAsync<T>(HttpMethod method, string path, CancellationToken cancellationToken)
+        where T : class
+    {
+        try
+        {
+            using var response = await SendAsync(method, path, null, cancellationToken);
+            return response.IsSuccessStatusCode ? await response.Content.ReadJsonAsync<T>(cancellationToken) : null;
+        }
+        catch (Exception e) when (e is HttpRequestException or JsonException)
+        {
+            return null;
+        }
+    }
+
+    private async Task<IntegrationResult> CallAsync(HttpMethod method, string path, object? body, CancellationToken cancellationToken)
+    {
+        using var response = await SendAsync(method, path, body, cancellationToken);
+        if (response.IsSuccessStatusCode)
+        {
+            return new IntegrationResult(true, null);
+        }
+
+        if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Forbidden or HttpStatusCode.Unauthorized)
+        {
+            return new IntegrationResult(false, "This integration is not available.", Missing: true);
+        }
+
+        return new IntegrationResult(false, await ReadErrorAsync(response, cancellationToken));
+    }
+
+    private Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, object? body, CancellationToken cancellationToken)
+    {
+        var request = new HttpRequestMessage(method, path);
+        if (body is not null)
+        {
+            request.Content = HttpJson.Content(body);
+        }
+
+        var cookie = accessor.HttpContext?.Request.Headers.Cookie.ToString();
+        if (!string.IsNullOrEmpty(cookie))
+        {
+            request.Headers.TryAddWithoutValidation("Cookie", cookie);
+        }
+
+        return http.SendAsync(request, cancellationToken);
+    }
+
+    private static async Task<string> ReadErrorAsync(HttpResponseMessage response, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var document = Json.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
+            if (document["error"] is JValue { Type: JTokenType.String } error && (string?)error is { Length: > 0 } text)
+            {
+                return text;
+            }
+        }
+        catch (JsonException)
+        {
+        }
+
+        return "Something went wrong. Try again.";
+    }
+}

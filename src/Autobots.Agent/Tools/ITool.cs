@@ -23,10 +23,29 @@ public interface ITool
 /// <summary>The arguments of a call are not valid. The text goes to the model, so it can correct the call.</summary>
 public sealed class ToolInputException(string message) : Exception(message);
 
+/// <summary>Gives tools that depend on the bot, for example the tools of its integrations.</summary>
+public interface IBotToolSource
+{
+    Task<IReadOnlyList<ITool>> ToolsAsync(Guid botId, CancellationToken cancellationToken);
+}
+
 /// <summary>All tools of the process.</summary>
-public sealed class ToolRegistry(IEnumerable<ITool> tools)
+public sealed class ToolRegistry(IEnumerable<ITool> tools, IEnumerable<IBotToolSource> sources)
 {
     private readonly List<ITool> _tools = [.. tools];
+    private readonly List<IBotToolSource> _sources = [.. sources];
+
+    /// <summary>The tools that the model can use for one bot: the tools of the process and the tools of its integrations.</summary>
+    public async Task<IReadOnlyList<ITool>> ForBotAsync(Guid botId, CancellationToken cancellationToken)
+    {
+        List<ITool> all = [.. Available];
+        foreach (var source in _sources)
+        {
+            all.AddRange(await source.ToolsAsync(botId, cancellationToken));
+        }
+
+        return all;
+    }
 
     /// <summary>The tools that the model can use.</summary>
     public IReadOnlyList<ITool> Available => [.. _tools.Where(t => t.IsAvailable)];
