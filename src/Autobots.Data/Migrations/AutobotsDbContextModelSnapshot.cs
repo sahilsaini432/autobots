@@ -1321,6 +1321,45 @@ namespace Autobots.Data.Migrations
                     b.ToTable("screens", (string)null);
                 });
 
+            modelBuilder.Entity("Autobots.Data.Entities.ScreenControlLease", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<Guid>("ComputerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("computer_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_screen_control_leases");
+
+                    b.HasIndex("AccountId")
+                        .HasDatabaseName("ix_screen_control_leases_account_id");
+
+                    b.HasIndex("ComputerId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_screen_control_leases_computer_id");
+
+                    b.HasIndex("ExpiresAt")
+                        .HasDatabaseName("ix_screen_control_leases_expires_at");
+
+                    b.ToTable("screen_control_leases", (string)null);
+                });
+
             modelBuilder.Entity("Autobots.Data.Entities.Skill", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1925,6 +1964,23 @@ namespace Autobots.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_screens_computers_computer_id");
+                });
+
+            modelBuilder.Entity("Autobots.Data.Entities.ScreenControlLease", b =>
+                {
+                    b.HasOne("Autobots.Data.Entities.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_screen_control_leases_accounts_account_id");
+
+                    b.HasOne("Autobots.Data.Entities.Computer", null)
+                        .WithMany()
+                        .HasForeignKey("ComputerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_screen_control_leases_computers_computer_id");
                 });
 
             modelBuilder.Entity("Autobots.Data.Entities.Skill", b =>

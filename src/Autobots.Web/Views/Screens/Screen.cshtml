@@ -1,0 +1,46 @@
+@model Autobots.Web.Models.ScreenPage
+<section class="panel screen">
+    <div class="row">
+        <h1>Screen</h1>
+        <span class="spacer"></span>
+        @if (Model.Interactive)
+        {
+            <form asp-antiforgery="true" method="post" action="/bots/@Model.BotId/screen/release">
+                <button type="submit" class="button">Give back</button>
+            </form>
+        }
+        else if (Model.Url is not null)
+        {
+            <form asp-antiforgery="true" method="post" action="/bots/@Model.BotId/screen/takeover">
+                <button type="submit" class="button primary">Take control</button>
+            </form>
+        }
+    </div>
+    @if (Model.Error is not null)
+    {
+        <p class="notice" role="alert">@Model.Error</p>
+    }
+    @if (Model.Url is not null)
+    {
+        <iframe class="screen-frame" src="@Model.Url" title="The screen of the bot" allow="clipboard-read; clipboard-write"></iframe>
+        <p class="muted">
+            @(Model.Interactive
+                ? "You control this screen. The page keeps control while it is open."
+                : "The bot drives this screen. Take control to drive it yourself.")
+        </p>
+    }
+    <p class="muted"><a href="/">Back to bots</a></p>
+</section>
+@if (Model.Interactive)
+{
+    <script>
+        // The API ends the control lease when the page stops renewing it, so a watched screen stays controlled.
+        const renewToken = document.querySelector("input[name=__RequestVerificationToken]")?.value;
+        setInterval(() => {
+            fetch("/bots/@Model.BotId/screen/renew", {
+                method: "POST",
+                headers: { RequestVerificationToken: renewToken ?? "" },
+            }).catch(() => {});
+        }, 60000);
+    </script>
+}

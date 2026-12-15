@@ -30,6 +30,22 @@ public sealed class Screen
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 }
 
+/// <summary>
+/// Lets one account control the screen of a computer at a time. The id of the row is the control
+/// token: the supervisor and the screen capability carry it, and the gateway maps it to the
+/// control socket of the screen. A screen page renews the lease while the person watches.
+/// </summary>
+public sealed class ScreenControlLease
+{
+    public Guid Id { get; set; } = Ids.New();
+    public Guid ComputerId { get; set; }
+    /// <summary>The account that holds the screen. The id of the row is the control token.</summary>
+    public Guid AccountId { get; set; }
+    /// <summary>The lease ends at this time; a heartbeat from the screen page renews it.</summary>
+    public DateTimeOffset ExpiresAt { get; set; }
+    public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+}
+
 public sealed class BackupJob
 {
     public Guid Id { get; set; } = Ids.New();

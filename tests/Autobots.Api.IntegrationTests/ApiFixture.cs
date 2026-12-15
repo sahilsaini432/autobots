@@ -76,6 +76,8 @@ public sealed class ApiFixture : IAsyncLifetime
         Environment.SetEnvironmentVariable("ConnectionStrings__autobots", connectionString);
         _dataDir = Directory.CreateTempSubdirectory("autobots-test-").FullName;
         Environment.SetEnvironmentVariable("DATA_DIR", _dataDir);
+        // The screen endpoints seal and open the capability tokens with this secret.
+        Environment.SetEnvironmentVariable("SCREEN_PROXY_SECRET", "test-screen-secret");
         _factory = NewInstance();
     }
 

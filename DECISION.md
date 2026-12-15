@@ -11,6 +11,14 @@ _Branch: cs-port-v2 · 2026-12-15_
 - **Computer-use role:** when a computer-use model is set and it is not the main model, the main model gets `enter_computer_mode` instead of the screen tools. The call runs a nested loop on the computer-use model with the screen tools until it calls `leave_computer_mode(summary)` or reaches the round limit. Both model pins go in the checkpoint · `src/Autobots.Agent/RunExecutor.Tools.cs`, `src/Autobots.Agent/Tools/ComputerMode.ToolDefinition.cs`
 - **PWA viewer:** a screen page on a bot shows the screen in an iframe with "Take control" and "Give back" buttons. The page asks the api for the view URL, then for a control lease; the web app proxies both through the capability route · `src/Autobots.Web/Controllers/`, `src/Autobots.Web/Views/`
 
+**During implementation**
+- **View keeps a running control:** the supervisor mode endpoint stops the control only when the request carries a control token. A view request without a token never touches a control that runs, so a second viewer does not end the first. This matches the TypeScript `setScreenControl`, where no token is a no-op · `src/Autobots.Supervisor/ScreenService.cs`
+- **Reload keeps control:** the view-url endpoint returns the control URL when the caller holds a live lease, so a page reload stays in control instead of dropping to view · `src/Autobots.Api/Screens/ScreenService.cs`
+- **Release order:** give back stops the control in the supervisor first, then removes the lease row. A failed stop leaves the lease for a retry instead of orphaning the control · `src/Autobots.Api/Screens/ScreenService.cs`
+- **Secret roles:** the web app holds `SCREEN_PROXY_SECRET` only as the bearer of the api internal check; it never opens a capability. The api seals and opens every token · `src/Autobots.Web/Services/ScreenTargetApi.cs`, `src/Autobots.AppHost/AppHost.cs`
+- **Lease expiry:** a worker background service expires leases past their time and revokes the control at the gateway, so a closed page ends its lease without a person giving it back · `src/Autobots.Agent/Computers/ScreenLeaseExpirer.cs`
+- **Screen proxy:** the web app forwards each screen route with a YARP direct forward and a request transformer that rewrites the target URL the api resolved, so the browser path and the gateway path differ (the websockify socket carries the VNC token) · `src/Autobots.Web/Services/ScreenProxy.cs`
+
 **Tradeoffs accepted**
 - An open stream is checked at each handshake, not re-checked every second like the TypeScript stack. Gateway revocation ends the connection at release or expiry, so a revoked lease cannot keep a stream alive for long.
 - The api does not re-resolve the target port at each authority check. The computer keeps its published port while it runs; a new computer gets a new capability URL.

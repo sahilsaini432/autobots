@@ -87,6 +87,14 @@ h1 { font-size: 1.5rem; line-height: 1.25; margin: 0 0 1rem; }
 main { padding: 1.5rem 1rem calc(1.5rem + env(safe-area-inset-bottom)); }
 .panel { max-width: 24rem; margin: 0 auto; }
 .panel.wide { max-width: 48rem; }
+.panel.screen { max-width: 64rem; }
+.screen-frame {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  background: #0e0e10;
+}
 .stack { display: grid; gap: 1rem; margin-bottom: 1rem; }
 
 label { display: grid; gap: 0.25rem; font-size: 0.875rem; color: var(--muted-foreground); }

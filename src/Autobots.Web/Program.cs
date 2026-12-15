@@ -13,6 +13,12 @@ builder.Services.AddHttpClient<IRoutineApiClient, RoutineApiClient>(client => cl
 builder.Services.AddHttpClient<IIntegrationApiClient, IntegrationApiClient>(client => client.BaseAddress = new Uri("https+http://api"));
 builder.Services.AddHttpClient<IModelApiClient, ModelApiClient>(client => client.BaseAddress = new Uri("https+http://api"));
 builder.Services.AddHttpClient<IMessagingApiClient, MessagingApiClient>(client => client.BaseAddress = new Uri("https+http://api"));
+builder.Services.AddHttpClient<IScreenApiClient, ScreenApiClient>(client => client.BaseAddress = new Uri("https+http://api"));
+builder.Services.AddHttpClient<IScreenTargetApi, ScreenTargetApi>(client => client.BaseAddress = new Uri("https+http://api"));
+// The screen proxy forwards pages and WebSockets itself, one destination per request, so it uses
+// the forwarder client directly instead of the routed proxy.
+builder.Services.AddSingleton(_ => new HttpMessageInvoker(new SocketsHttpHandler()));
+builder.Services.AddScoped<ScreenProxy>();
 
 // The browser cannot reach the API, so the web app forwards the SignalR hub. Web sockets keep every connection on one api instance.
 builder.Services.AddReverseProxy()
@@ -31,6 +37,9 @@ app.UseRouting();
 app.UseAntiforgery();
 app.MapDefaultEndpoints();
 app.MapControllers();
+// The screen routes forward to the gateway of a computer, one destination per request, after the
+// API checks the capability. The catch-all carries the noVNC module subpaths of the embed page.
+app.Map("/novnc/session/{policy}/{capability}/{**rest}", async (HttpContext http, ScreenProxy proxy) => await proxy.HandleAsync(http));
 app.MapReverseProxy();
 app.Run();
 

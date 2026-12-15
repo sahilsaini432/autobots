@@ -30,6 +30,7 @@ public sealed class AutobotsDbContext(DbContextOptions<AutobotsDbContext> option
     public DbSet<Routine> Routines => Set<Routine>();
     public DbSet<Computer> Computers => Set<Computer>();
     public DbSet<Screen> Screens => Set<Screen>();
+    public DbSet<ScreenControlLease> ScreenControlLeases => Set<ScreenControlLease>();
     public DbSet<BackupJob> BackupJobs => Set<BackupJob>();
     public DbSet<Experiment> Experiments => Set<Experiment>();
     public DbSet<RunJob> RunJobs => Set<RunJob>();
@@ -210,6 +211,15 @@ public sealed class AutobotsDbContext(DbContextOptions<AutobotsDbContext> option
         builder.Entity<Computer>().HasOne<Space>().WithMany().HasForeignKey(c => c.SpaceId).OnDelete(DeleteBehavior.Cascade);
 
         builder.Entity<Screen>().HasOne<Computer>().WithMany().HasForeignKey(s => s.ComputerId).OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<ScreenControlLease>(e =>
+        {
+            e.HasOne<Computer>().WithMany().HasForeignKey(l => l.ComputerId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Account>().WithMany().HasForeignKey(l => l.AccountId).OnDelete(DeleteBehavior.Cascade);
+            // One holder per computer.
+            e.HasIndex(l => l.ComputerId).IsUnique();
+            e.HasIndex(l => l.ExpiresAt);
+        });
 
         builder.Entity<BackupJob>().HasOne<Space>().WithMany().HasForeignKey(j => j.SpaceId).OnDelete(DeleteBehavior.Cascade);
 

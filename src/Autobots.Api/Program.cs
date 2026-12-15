@@ -3,6 +3,7 @@ using Autobots.Agent;
 using Autobots.Api.Bots;
 using Autobots.Api.Chats;
 using Autobots.Api.Integrations;
+using Autobots.Api.Screens;
 using Autobots.Api.Tools;
 using Autobots.Api.Routines;
 using Autobots.Auth;
@@ -25,6 +26,7 @@ builder.Services.AddChats();
 builder.Services.AddToolSettings();
 builder.Services.AddIntegrationSettings();
 builder.Services.AddRoutines();
+builder.Services.AddScreens();
 builder.Services.AddMessaging(builder.Configuration);
 
 var app = builder.Build();
@@ -39,6 +41,7 @@ app.MapChats();
 app.MapTools();
 app.MapIntegrations();
 app.MapRoutines();
+app.MapScreens();
 app.MapMessaging();
 app.Run();
 

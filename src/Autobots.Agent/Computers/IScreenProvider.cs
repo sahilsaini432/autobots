@@ -29,6 +29,9 @@ public interface IScreenProvider
     /// <summary>Makes the screen of a bot, or refreshes the last use of the screen it already has.</summary>
     Task<BotScreen> EnsureScreenAsync(string handle, Guid botId, CancellationToken cancellationToken);
 
+    /// <summary>The screens of a computer, in display order.</summary>
+    Task<IReadOnlyList<BotScreen>> ListScreensAsync(string handle, CancellationToken cancellationToken);
+
     Task<ScreenShot> ScreenshotAsync(string handle, string screenId, CancellationToken cancellationToken);
 
     Task ActAsync(string handle, string screenId, ScreenInput action, CancellationToken cancellationToken);

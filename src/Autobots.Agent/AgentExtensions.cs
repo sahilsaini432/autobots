@@ -80,6 +80,8 @@ public static class AgentExtensions
         services.AddHostedService<RunWakeListener>();
         services.AddSingleton<ComputerIdleStopper>();
         services.AddHostedService(sp => sp.GetRequiredService<ComputerIdleStopper>());
+        services.AddSingleton<ScreenLeaseExpirer>();
+        services.AddHostedService(sp => sp.GetRequiredService<ScreenLeaseExpirer>());
         return services;
     }
 

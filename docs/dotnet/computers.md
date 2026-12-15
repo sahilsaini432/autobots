@@ -42,6 +42,19 @@ controls stays open. The screen tools act on the screen of the bot through `IScr
 A tool result can carry an image. The run stores the image in the call block of the message, and the model reads it as
 image content beside the text of the result.
 
+## View and control from the PWA
+
+A person can see and drive the screen of a bot from the web app. The screen page on a bot (`/bots/{id}/screen`) shows
+the screen in an iframe. "Take control" asks for a control lease; "Give back" ends it. One account holds a computer at
+a time. The page renews its lease while it is open, and a worker ends leases that expire.
+
+The stream runs through x11vnc and websockify inside the container. The supervisor starts the transports, writes the
+gateway token files, and publishes the gateway port on the host loopback. The web app proxies the screen routes to
+that port. Each route path carries a sealed capability token (`/novnc/session/{view|control}/{expiresAt}.{token}`),
+keyed with `SCREEN_PROXY_SECRET`. The api opens the token, checks the computer and the lease, and maps the path to the
+gateway URL. The web app forwards the page and the WebSocket, and the browser never sees the VNC token. The
+`src/Autobots.Api/Screens` and `src/Autobots.Web/Services/ScreenProxy.cs` code holds this path.
+
 ## Computers of a bot
 
 - A bot without `ComputerId` gets a private computer at its first tool call. Two calls at the same time make one computer.

@@ -4,10 +4,15 @@ using Autobots.Agent.Computers;
 namespace Autobots.Api.IntegrationTests;
 
 /// <summary>A computer in memory. It knows the few commands that the tools send, so no Docker is needed.</summary>
-internal sealed class FakeSandbox : ISandboxProvider
+internal sealed class FakeSandbox : ISandboxProvider, IScreenProvider
 {
     private readonly object _lock = new();
     private readonly Dictionary<string, byte[]> _files = [];
+    private readonly Dictionary<Guid, FakeScreen> _screens = [];
+    private int _nextDisplay = 2;
+
+    /// <summary>The bytes the screenshot tool gives. A tiny valid PNG.</summary>
+    public byte[] Screenshot { get; set; } = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==");
 
     public string Id => "fake";
 
@@ -19,15 +24,28 @@ internal sealed class FakeSandbox : ISandboxProvider
 
     public Dictionary<string, string> LastEnvironment { get; } = [];
 
+    public List<(string Handle, Guid BotId)> EnsuredScreens { get; } = [];
+
+    public List<(string ScreenId, bool Interactive, string? ControlToken)> Modes { get; } = [];
+
+    public List<(string ScreenId, ScreenInput Action)> Actions { get; } = [];
+
+    private sealed record FakeScreen(string ScreenId, Guid BotId, int Display);
+
     public void Reset()
     {
         lock (_lock)
         {
             _files.Clear();
+            _screens.Clear();
+            _nextDisplay = 2;
             Ensured.Clear();
             Stopped.Clear();
             Commands.Clear();
             LastEnvironment.Clear();
+            EnsuredScreens.Clear();
+            Modes.Clear();
+            Actions.Clear();
         }
     }
 
@@ -67,6 +85,54 @@ internal sealed class FakeSandbox : ISandboxProvider
     }
 
     public Task DeleteAsync(string handle, CancellationToken cancellationToken) => Task.CompletedTask;
+
+    public Task<BotScreen> EnsureScreenAsync(string handle, Guid botId, CancellationToken cancellationToken)
+    {
+        lock (_lock)
+        {
+            EnsuredScreens.Add((handle, botId));
+            if (!_screens.TryGetValue(botId, out var screen))
+            {
+                screen = new FakeScreen(Guid.NewGuid().ToString("N"), botId, _nextDisplay++);
+                _screens[botId] = screen;
+            }
+
+            return Task.FromResult(new BotScreen(screen.ScreenId, screen.Display, "running"));
+        }
+    }
+
+    public Task<IReadOnlyList<BotScreen>> ListScreensAsync(string handle, CancellationToken cancellationToken)
+    {
+        lock (_lock)
+        {
+            return Task.FromResult<IReadOnlyList<BotScreen>>([.. _screens.Values.Select(s => new BotScreen(s.ScreenId, s.Display, "running"))]);
+        }
+    }
+
+    public Task<ScreenShot> ScreenshotAsync(string handle, string screenId, CancellationToken cancellationToken) =>
+        Task.FromResult(new ScreenShot(screenId, Screenshot, 1280, 800));
+
+    public Task ActAsync(string handle, string screenId, ScreenInput action, CancellationToken cancellationToken)
+    {
+        lock (_lock)
+        {
+            Actions.Add((screenId, action));
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task<ScreenUrl> SetScreenModeAsync(string handle, string screenId, bool interactive, string? controlToken, CancellationToken cancellationToken)
+    {
+        lock (_lock)
+        {
+            Modes.Add((screenId, interactive, controlToken));
+        }
+
+        // The real gateway URL carries the nested path parameter with the VNC token.
+        var token = controlToken ?? "view-token";
+        return Task.FromResult(new ScreenUrl($"http://127.0.0.1:6080/embed.html?path=websockify?token={token}"));
+    }
 
     private ExecResult Run(IReadOnlyList<string> command)
     {

@@ -39,6 +39,10 @@ var supervisor = builder.AddDotnetProject("supervisor", "../Autobots.Supervisor/
     .WithHttpHealthCheck("/health", endpointName: "http");
 var supervisorUrl = ReferenceExpression.Create($"http://localhost:{supervisor.GetEndpoint("http").Property(EndpointProperty.Port)}");
 
+// The screen capability secret: the api seals and opens the screen tokens, the web app forwards
+// the screen routes and asks the api about each one. The browser never holds the secret.
+var screenProxySecret = Guid.NewGuid().ToString("N");
+
 var api = builder.AddDotnetProject("api", "../Autobots.Api/Autobots.Api.csproj", NoLaunchProfile)
     .WithReference(database)
     .WaitFor(database)
@@ -46,6 +50,7 @@ var api = builder.AddDotnetProject("api", "../Autobots.Api/Autobots.Api.csproj",
     .WithEnvironment("DATA_DIR", dataDir)
     .WithSandboxes(telemetry)
     .WithSupervisor(supervisorUrl, supervisorToken)
+    .WithEnvironment("SCREEN_PROXY_SECRET", screenProxySecret)
     .WithKestrelUrl()
     .WithHttpHealthCheck("/health", endpointName: "http");
 
@@ -63,6 +68,7 @@ var web = builder.AddDotnetProject("web", "../Autobots.Web/Autobots.Web.csproj",
     .WithReference(api)
     .WaitFor(api)
     .WithExternalHttpEndpoints()
+    .WithEnvironment("SCREEN_PROXY_SECRET", screenProxySecret)
     .WithKestrelUrl()
     .WithHttpHealthCheck("/health", endpointName: "http");
 

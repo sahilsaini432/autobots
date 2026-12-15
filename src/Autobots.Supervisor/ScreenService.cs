@@ -142,9 +142,10 @@ public sealed class ScreenService(ExecService exec, ComputerStore computers, Sup
 
     /// <summary>
     /// Puts a screen into view mode or into control mode and returns the URL of the screen with
-    /// its capability token. A control request carries the control token of the lease; a give back
-    /// stops the control only when the token matches. A screen that someone controls is kept, so
-    /// the idle close skips it.
+    /// its capability token. A control request carries the control token of the lease. A give back
+    /// carries the token and stops the control only when the token matches; a view request without
+    /// a token never touches a control that runs, so a second viewer does not end it. A screen that
+    /// someone controls is kept, so the idle close skips it.
     /// </summary>
     public async Task<ScreenModeResponse> ModeAsync(string computer, string screenId, ScreenModeRequest request, CancellationToken cancellationToken)
     {
@@ -173,16 +174,19 @@ public sealed class ScreenService(ExecService exec, ComputerStore computers, Sup
                 return new ScreenModeResponse(ScreenUrl(endpoint, request.ControlToken!));
             }
 
-            var released = await RunAsync(computer, ScreenScripts.ReleaseControl(DisplayOf(screen.Index), request.ControlToken), ActionTimeoutMs, cancellationToken);
-            if (released.ExitCode != 0)
+            if (request.ControlToken is { } controlToken)
             {
-                throw new InvalidOperationException($"The screen control did not stop. {released.Stderr}".Trim());
-            }
+                var released = await RunAsync(computer, ScreenScripts.ReleaseControl(DisplayOf(screen.Index), controlToken), ActionTimeoutMs, cancellationToken);
+                if (released.ExitCode != 0)
+                {
+                    throw new InvalidOperationException($"The screen control did not stop. {released.Stderr}".Trim());
+                }
 
-            if (released.Stdout.Contains("AUTOBOTS_CONTROL_RELEASED", StringComparison.Ordinal))
-            {
-                screens[screenId] = screen with { Controlled = false };
-                logger.LogInformation("Stopped the control of screen {ScreenId} of computer {Computer}.", screenId, computer);
+                if (released.Stdout.Contains("AUTOBOTS_CONTROL_RELEASED", StringComparison.Ordinal))
+                {
+                    screens[screenId] = screen with { Controlled = false };
+                    logger.LogInformation("Stopped the control of screen {ScreenId} of computer {Computer}.", screenId, computer);
+                }
             }
 
             return new ScreenModeResponse(ScreenUrl(endpoint, screen.ViewToken));

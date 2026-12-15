@@ -98,6 +98,15 @@ public sealed class SupervisorSandboxProvider : ISandboxProvider, IScreenProvide
         return new BotScreen(screen.ScreenId, screen.Display, screen.State);
     }
 
+    public async Task<IReadOnlyList<BotScreen>> ListScreensAsync(string handle, CancellationToken cancellationToken)
+    {
+        var response = await _http.GetAsync($"/computers/{Uri.EscapeDataString(handle)}/screens", cancellationToken);
+        await EnsureSuccessAsync(response, cancellationToken);
+        var screens = await response.Content.ReadFromJsonAsync<ScreenDto[]>(JsonOptions, cancellationToken)
+            ?? throw new InvalidOperationException("The supervisor sent no screens.");
+        return [.. screens.Select(s => new BotScreen(s.ScreenId, s.Display, s.State))];
+    }
+
     public async Task<ScreenShot> ScreenshotAsync(string handle, string screenId, CancellationToken cancellationToken)
     {
         var response = await _http.PostAsync($"/computers/{Uri.EscapeDataString(handle)}/screens/{Uri.EscapeDataString(screenId)}/screenshot", null, cancellationToken);
