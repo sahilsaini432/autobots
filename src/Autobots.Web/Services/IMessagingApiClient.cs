@@ -1,0 +1,21 @@
+namespace Autobots.Web.Services;
+
+/// <summary>The labels come from the server, so the web holds no list of messaging apps.</summary>
+public sealed record MessagingAppInfo(string Id, string Label, string CredentialLabel, string Help);
+
+/// <summary>A bot that is connected to an app. The credential never comes back from the API.</summary>
+public sealed record MessagingConnectionInfo(string Provider, string Label, string ExternalName);
+
+public sealed record MessagingResult(bool Succeeded, string? Error);
+
+/// <summary>The web reaches the messaging settings of a bot only through this interface, so tests can use a fake.</summary>
+public interface IMessagingApiClient
+{
+    Task<IReadOnlyList<MessagingAppInfo>> AppsAsync(CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<MessagingConnectionInfo>> ConnectionsAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken);
+
+    Task<MessagingResult> ConnectAsync(Guid spaceId, Guid botId, string provider, string credential, CancellationToken cancellationToken);
+
+    Task<MessagingResult> DisconnectAsync(Guid spaceId, Guid botId, string provider, CancellationToken cancellationToken);
+}

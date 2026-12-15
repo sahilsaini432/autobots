@@ -1,0 +1,35 @@
+@model Autobots.Web.Models.MessagingPage
+<section class="panel stack">
+    <h1>Messaging apps</h1>
+    <p class="muted">@Model.BotName</p>
+    @if (Model.Error is not null)
+    {
+        <p class="notice" role="alert">@Model.Error</p>
+    }
+
+    @foreach (var app in Model.Apps)
+    {
+        var connection = Model.Connections.FirstOrDefault(c => c.Provider == app.Id);
+        <h2>@app.Label</h2>
+        @if (connection is not null)
+        {
+            <p>Connected as @connection.ExternalName.</p>
+        }
+
+        <form asp-antiforgery="true" method="post" action="/bots/@Model.BotId/messaging/@app.Id" class="stack">
+            <label>@app.CredentialLabel
+                <input type="password" name="credential" autocomplete="off" required />
+            </label>
+            <p class="muted">@app.Help</p>
+            <button type="submit" class="button primary">@(connection is null ? "Connect" : "Replace")</button>
+        </form>
+        @if (connection is not null)
+        {
+            <form asp-antiforgery="true" method="post" action="/bots/@Model.BotId/messaging/@app.Id/disconnect" hx-boost="true" hx-confirm="Disconnect this bot?">
+                <button type="submit" class="button">Disconnect</button>
+            </form>
+        }
+    }
+
+    <p class="muted"><a href="/bots/@Model.BotId">Back to bot settings</a></p>
+</section>

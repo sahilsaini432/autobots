@@ -2,6 +2,7 @@
   <ItemGroup>
     <PackageReference Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" />
     <ProjectReference Include="..\Autobots.Agent\Autobots.Agent.csproj" />
+    <ProjectReference Include="..\Autobots.Messaging\Autobots.Messaging.csproj" />
     <ProjectReference Include="..\Autobots.Models\Autobots.Models.csproj" />
     <ProjectReference Include="..\Autobots.ServiceDefaults\Autobots.ServiceDefaults.csproj" />
   </ItemGroup>

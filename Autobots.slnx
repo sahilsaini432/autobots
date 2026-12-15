@@ -7,6 +7,7 @@
     <Project Path="src/Autobots.Data.Migrator/Autobots.Data.Migrator.csproj" />
     <Project Path="src/Autobots.Data/Autobots.Data.csproj" />
     <Project Path="src/Autobots.Json/Autobots.Json.csproj" />
+    <Project Path="src/Autobots.Messaging/Autobots.Messaging.csproj" />
     <Project Path="src/Autobots.Models/Autobots.Models.csproj" />
     <Project Path="src/Autobots.ServiceDefaults/Autobots.ServiceDefaults.csproj" />
     <Project Path="src/Autobots.Web/Autobots.Web.csproj" />
