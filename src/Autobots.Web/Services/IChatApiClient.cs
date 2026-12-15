@@ -2,8 +2,15 @@ namespace Autobots.Web.Services;
 
 public sealed record ThreadInfo(Guid Id, Guid? BotId, string Preview, DateTimeOffset LastMessageAt);
 
-/// <param name="Type">"text" or "attachment".</param>
-public sealed record BlockInfo(string Type, string Text, Guid? AttachmentId, string FileName, long SizeBytes);
+/// <param name="Type">"text", "attachment" or "tool_call".</param>
+/// <param name="CallName">For a tool call: the name of the tool.</param>
+/// <param name="CallStatus">For a tool call: <c>pending</c>, <c>awaiting</c>, <c>done</c>, <c>denied</c> or <c>error</c>.</param>
+/// <param name="CallArguments">For a tool call: the arguments as short text.</param>
+/// <param name="CallResult">For a tool call: the result text. Empty until the call ends.</param>
+/// <param name="ApprovalId">For a tool call that waits for a person: the approval to decide.</param>
+public sealed record BlockInfo(
+    string Type, string Text, Guid? AttachmentId, string FileName, long SizeBytes,
+    string CallName = "", string CallStatus = "", string CallArguments = "", string CallResult = "", Guid? ApprovalId = null);
 
 /// <param name="Role">"user", "bot" or "system".</param>
 public sealed record MessageInfo(Guid Id, int Seq, string Role, IReadOnlyList<BlockInfo> Blocks, DateTimeOffset CreatedAt);
@@ -22,7 +29,7 @@ public sealed record RunInfo(string Status, string? Error)
 {
     public static RunInfo Idle { get; } = new("idle", null);
 
-    public bool Active => Status is "queued" or "running";
+    public bool Active => Status is "queued" or "running" or "waiting";
 }
 
 /// <summary>The web reaches the chat API only through this interface, so tests can use a fake.</summary>
@@ -46,6 +53,9 @@ public interface IChatApiClient
 
     /// <summary>Uploads the files, then adds one message that holds the text and the files.</summary>
     Task<ChatResult> SendAsync(Guid spaceId, Guid threadId, string text, string? nonce, IReadOnlyList<UploadFile> files, CancellationToken cancellationToken);
+
+    /// <summary>Approves or denies a tool call. Returns false when the approval is not available or has a decision already.</summary>
+    Task<bool> DecideApprovalAsync(Guid spaceId, Guid approvalId, bool approve, CancellationToken cancellationToken);
 
     Task<AttachmentFile?> OpenAttachmentAsync(Guid spaceId, Guid attachmentId, CancellationToken cancellationToken);
 }

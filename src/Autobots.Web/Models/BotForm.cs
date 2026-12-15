@@ -3,7 +3,7 @@ using Autobots.Web.Services;
 namespace Autobots.Web.Models;
 
 /// <summary>Values that the bot form shows. <see cref="BotId"/> is null for a new bot.</summary>
-public sealed record BotForm(Guid? BotId, string Name, string Description, string Instructions, string Color, string? Error = null)
+public sealed record BotForm(Guid? BotId, string Name, string Description, string Instructions, string Color, string? Error = null, IReadOnlyList<ToolInfo>? Tools = null)
 {
     public static BotForm Empty() => new(null, "", "", "", BotColors.All[0]);
 

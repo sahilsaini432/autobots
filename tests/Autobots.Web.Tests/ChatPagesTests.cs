@@ -71,6 +71,30 @@ public sealed partial class ChatPagesTests : IDisposable
     }
 
     [Fact]
+    public async Task A_tool_call_that_waits_shows_an_approval_card_and_a_decision_reaches_the_api()
+    {
+        var approval = Guid.NewGuid();
+        var call = new BlockInfo("tool_call", "", null, "", 0, "web_fetch", "awaiting", "https://example.test/page", "", approval);
+        _chats.Messages.Add(Message("bot", call));
+        _chats.Run = new RunInfo("waiting", null);
+
+        using var fragment = await Client().GetAsync($"/chats/{_chats.ThreadId}/messages", TestContext.Current.CancellationToken);
+        var body = await BodyAsync(fragment);
+        Assert.Contains("web_fetch", body, StringComparison.Ordinal);
+        Assert.Contains($"data-decide=\"/chats/{_chats.ThreadId}/approvals/{approval}/approve\"", body, StringComparison.Ordinal);
+        Assert.Contains($"data-decide=\"/chats/{_chats.ThreadId}/approvals/{approval}/deny\"", body, StringComparison.Ordinal);
+
+        using var denied = await PostFormAsync($"/chats/{_chats.ThreadId}", $"/chats/{_chats.ThreadId}/approvals/{approval}/deny", []);
+        Assert.Equal(HttpStatusCode.NoContent, denied.StatusCode);
+        Assert.Contains($"deny {approval}", _chats.Calls);
+
+        // After the run ends, the same call shows no buttons.
+        _chats.Run = RunInfo.Idle;
+        using var after = await Client().GetAsync($"/chats/{_chats.ThreadId}/messages", TestContext.Current.CancellationToken);
+        Assert.DoesNotContain("data-decide", await BodyAsync(after), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task The_messages_fragment_shows_a_stop_button_while_a_reply_runs_and_the_error_when_it_failed()
     {
         _chats.Run = new RunInfo("running", null);

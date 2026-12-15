@@ -1,4 +1,5 @@
 using Autobots.Agent;
+using Autobots.Agent.Tools;
 using Autobots.Data.Persistence;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -31,6 +32,8 @@ public sealed class ApiFixture : IAsyncLifetime
         {
             services.AddSingleton<IChatClientFactory>(Model);
             services.AddSingleton(FastRuns());
+            // The test pages run on this machine, so the fetch tool may reach loopback.
+            services.AddSingleton(new WebToolOptions { AllowPrivateNetworks = true });
         }));
 
     /// <summary>The connection string of the test database. Tests read it to check what is stored.</summary>
