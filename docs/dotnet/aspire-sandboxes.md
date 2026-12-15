@@ -37,12 +37,12 @@ Checked in a scratch AppHost that holds only the sandbox code: the resource upda
 ## Telemetry
 
 The AppHost reads the OTLP endpoint of the dashboard (`ASPIRE_DASHBOARD_OTLP_HTTP_ENDPOINT_URL` or `DOTNET_DASHBOARD_OTLP_ENDPOINT_URL`).
-It gives `api` and `worker` these settings (`SandboxTelemetry`):
+It gives the `supervisor`, the `api` and the `worker` these settings (`SandboxTelemetry`):
 
 - `SANDBOX_OTLP_ENDPOINT`: the endpoint as a container sees it (`localhost` becomes `host.docker.internal`).
 - `SANDBOX_OTLP_PROTOCOL` and `SANDBOX_OTLP_HEADERS` (the API key of the dashboard).
 
-The Docker provider puts them into each computer as `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_PROTOCOL` and `OTEL_EXPORTER_OTLP_HEADERS`.
+The supervisor puts them into each computer as `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_PROTOCOL` and `OTEL_EXPORTER_OTLP_HEADERS`.
 It also sets `OTEL_SERVICE_NAME` to the container name. The dashboard shows telemetry on the resource with the same name.
 
 - Logs: the console log of the container, as before.
@@ -50,7 +50,8 @@ It also sets `OTEL_SERVICE_NAME` to the container name. The dashboard shows tele
   running container and sends `container.cpu.utilization` and `container.memory.usage` with the service name of the container.
 - Traces: the `run` span (the run) and the tool spans (`sandbox.shell`, ...) are in the trace of the api request that started the run.
   The shell tool passes the `TRACEPARENT` of its span to the command. A program in the container that reads `TRACEPARENT`
-  joins the same trace.
+  joins the same trace. The supervisor makes a `computer.exec` span for each command. It continues the trace of the api call,
+  because the HTTP client of the provider carries the traceparent.
 
 The dashboard needs an OTLP endpoint that a container can reach. A container does not trust the development certificate of an
 `https` endpoint, so use the `http` endpoint of the dashboard (`ASPIRE_ALLOW_UNSECURED_TRANSPORT`).

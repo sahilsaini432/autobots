@@ -1,7 +1,7 @@
 # Docker computer
 
-A bot can have a computer. It is a Linux container with a workspace folder. The bot uses it through four tools.
-The code is in `src/Autobots.Agent` (`Computers/`, `Tools/ComputerTools.cs`).
+A bot can have a computer. It is a Linux container with a home folder that holds its files. The bot uses it through four tools.
+The tools are in `src/Autobots.Agent` (`Computers/`, `Tools/`). The container lifecycle is in `src/Autobots.Supervisor`.
 
 ## Tools
 
@@ -12,32 +12,32 @@ The code is in `src/Autobots.Agent` (`Computers/`, `Tools/ComputerTools.cs`).
 | `write_file` | Writes a text file of 256,000 bytes or less. It makes the folders and replaces the file. |
 | `list_files` | Lists one folder. Folders come first. |
 
-A relative path starts in `/workspace`. The tools are off until the host sets `Sandbox:Provider` to `docker`.
-The AppHost sets it for `api` and `worker`.
+A relative path starts in the bot's home folder. The tools are off until the host sets `Sandbox:Provider` to `docker`
+and `Sandbox:SupervisorUrl` to the address of the supervisor. The AppHost sets both for `api` and `worker`.
 
-## Provider
+## Supervisor
 
-`ISandboxProvider` is the port of `packages/adapter-kit/src/interfaces.ts`. It has four calls:
-`EnsureRunningAsync`, `ExecAsync`, `StopAsync` and `DeleteAsync`.
-File operations are commands (`SandboxFiles`), so a new provider only needs `ExecAsync`.
-A command gets no input stream. A Windows named pipe cannot close one side of a Docker exec stream, so the text of a file goes in base64 arguments.
+The computers do not live in the api or the worker. A separate supervisor service owns the Docker socket and makes the
+containers. It listens on a local address and port (default `127.0.0.1:7091`) and every request carries a bearer token.
+The api and the worker reach it with `SupervisorSandboxProvider`, an HTTP client. `ISandboxProvider` is the port of
+`packages/adapter-kit/src/interfaces.ts`. It has four calls: `EnsureRunningAsync`, `ExecAsync`, `StopAsync` and
+`DeleteAsync`. File operations are commands (`SandboxFiles`), so a new provider only needs `ExecAsync`.
 
-`DockerSandboxProvider` uses `Docker.DotNet`:
-
-- The container name is `sandbox-<bot-slug>-<computer id>`, or `sandbox-team-<computer id>`. The name is stable, so a second call finds the same computer.
-- Labels: `autobots.sandbox`, `autobots.bot-id` (private computers), `autobots.space-id`, `autobots.provider`, `autobots.computer-id`, `autobots.scope`.
-- Limits: 1 GiB memory, 1 CPU and 512 processes. The image is `debian:bookworm-slim`. Set `Sandbox:Image` to change it.
-- The workspace is the volume `autobots-ws-<computer id>`. A deleted container keeps its workspace.
+The supervisor makes each computer from the computer image in `infra/sandboxes/computer`. The AppHost builds that image
+and gives the reference it built to the supervisor as `Sandbox:Image`.
 
 ## Computers of a bot
 
 - A bot without `ComputerId` gets a private computer at its first tool call. Two calls at the same time make one computer.
 - A team computer is a `computers` row with scope `team`. Many bots can point to it with `ComputerId`.
 - Each tool call starts the computer when it is stopped, and sets `last_used_at`.
-- `ComputerIdleStopper` runs in the worker. It stops a computer that no tool used for 15 minutes. The workspace stays.
+- `ComputerIdleStopper` runs in the worker. It stops a computer that no tool used for 15 minutes. The home folder stays.
 
-## Limits
+## Home folder and limits
 
-- The Docker provider reaches Docker with the default settings of `Docker.DotNet`. The api and the worker need access to the Docker socket.
+- The container name is `sandbox-<bot-slug>-<id>`, or `sandbox-team-<id>`. The name is stable, so a second call finds the same computer.
+- Labels: `autobots.sandbox`, `autobots.bot-id` (private computers), `autobots.space-id`, `autobots.provider`, `autobots.computer-id`, `autobots.scope`.
+- The home folder is the volume `autobots-ws-<computer id>`, mounted at `/home/autobots`, the home of the image. A deleted container keeps its home folder.
+- Limits: 1 GiB memory, 1 CPU and 512 processes. A command runs as the computer's own user, and the container has no mount of the host.
+- The supervisor reaches Docker with the default settings of `Docker.DotNet`. It needs access to the Docker socket.
 - A command that the timeout stops can leave a child process in the container. The container limits stay in force.
-- The shell tool runs as root in the container. The container has no mount of the host.

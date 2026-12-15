@@ -58,7 +58,7 @@ public static class AgentExtensions
     public static IServiceCollection AddComputers(this IServiceCollection services)
     {
         services.TryAddSingleton<ComputerOptions>();
-        services.TryAddSingleton(sp => new SandboxHost(DockerFromConfiguration(sp.GetRequiredService<IConfiguration>())));
+        services.TryAddSingleton(sp => new SandboxHost(SupervisorFromConfiguration(sp.GetRequiredService<IConfiguration>())));
         services.TryAddScoped<ComputerService>();
         services.AddSingleton<ITool, ShellTool>();
         services.AddSingleton<ITool, ReadFileTool>();
@@ -78,25 +78,24 @@ public static class AgentExtensions
         return services;
     }
 
-    private static DockerSandboxProvider? DockerFromConfiguration(IConfiguration configuration)
+    private static SupervisorSandboxProvider? SupervisorFromConfiguration(IConfiguration configuration)
     {
         if (!string.Equals(configuration["Sandbox:Provider"], "docker", StringComparison.OrdinalIgnoreCase))
         {
             return null;
         }
 
-        var options = new DockerSandboxOptions
+        if (!Uri.TryCreate(configuration["Sandbox:SupervisorUrl"], UriKind.Absolute, out var url))
         {
-            OtlpEndpoint = configuration["SANDBOX_OTLP_ENDPOINT"],
-            OtlpProtocol = configuration["SANDBOX_OTLP_PROTOCOL"],
-            OtlpHeaders = configuration["SANDBOX_OTLP_HEADERS"],
-        };
-        if (configuration["Sandbox:Image"] is { Length: > 0 } image)
-        {
-            options.Image = image;
+            throw new InvalidOperationException(
+                "Sandbox:Provider is docker, but Sandbox:SupervisorUrl is not set. The computers live behind the supervisor.");
         }
 
-        return new DockerSandboxProvider(options);
+        return new SupervisorSandboxProvider(new SupervisorSandboxOptions
+        {
+            SupervisorUrl = url,
+            SupervisorToken = configuration["Sandbox:SupervisorToken"] ?? "",
+        });
     }
 
     private static SearxngSearchProvider? SearxngFromConfiguration(IConfiguration configuration) =>

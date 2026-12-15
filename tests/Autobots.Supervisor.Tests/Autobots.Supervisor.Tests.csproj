@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <!-- The tests are short and in memory, so a cancellation token adds nothing. -->
+    <NoWarn>$(NoWarn);xUnit1051</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <ProjectReference Include="..\..\src\Autobots.Supervisor\Autobots.Supervisor.csproj" />
+    <ProjectReference Include="..\..\src\Autobots.Agent\Autobots.Agent.csproj" />
+  </ItemGroup>
+</Project>

@@ -4,7 +4,7 @@ public static class ShellDefinition
 {
     public static readonly ToolDefinition Value = new(
         "shell",
-        "Run a shell command on your computer (Linux, working folder /workspace). Files in /workspace stay between chats. Output and errors come back as text.",
+        "Run a shell command on your computer (Linux). Commands start in your home folder. Files there stay between chats. Output and errors come back as text.",
         """
         {
           "type": "object",
@@ -21,7 +21,7 @@ public static class ReadFileDefinition
 {
     public static readonly ToolDefinition Value = new(
         "read_file",
-        "Read a text file on your computer. A relative path starts in /workspace.",
+        "Read a text file on your computer. A relative path starts in your home folder.",
         """
         {
           "type": "object",
@@ -37,7 +37,7 @@ public static class WriteFileDefinition
 {
     public static readonly ToolDefinition Value = new(
         "write_file",
-        "Write a text file on your computer. It makes missing folders and replaces a file that exists. A relative path starts in /workspace.",
+        "Write a text file on your computer. It makes missing folders and replaces a file that exists. A relative path starts in your home folder.",
         """
         {
           "type": "object",
@@ -54,12 +54,12 @@ public static class ListFilesDefinition
 {
     public static readonly ToolDefinition Value = new(
         "list_files",
-        "List the files and folders in one folder of your computer. A relative path starts in /workspace.",
+        "List the files and folders in one folder of your computer. A relative path starts in your home folder.",
         """
         {
           "type": "object",
           "properties": {
-            "path": { "type": "string", "description": "Optional. The folder. Default is /workspace." }
+            "path": { "type": "string", "description": "Optional. The folder. Default is your home folder." }
           }
         }
         """);

@@ -1,3 +1,4 @@
+using Aspire.Hosting.ApplicationModel;
 using Autobots.AppHost;
 
 var builder = DistributedApplication.CreateBuilder(args);
@@ -19,12 +20,32 @@ var migrator = builder.AddDotnetProject("migrator", "../Autobots.Data.Migrator/A
 // The api and the worker run the tools of a bot in Docker computers. The computers send telemetry to the dashboard.
 var telemetry = SandboxTelemetry.From(builder.Configuration);
 
+// The supervisor runs the computers on the host and owns the Docker socket. The AppHost builds
+// the computer image and hands the exact image reference to the supervisor. Aspire tags a
+// Dockerfile image with a generated tag, so the reference is read back from the resource model
+// instead of guessed.
+var computerImage = builder.AddDockerfile("computer", "../../infra/sandboxes/computer");
+if (!computerImage.Resource.TryGetContainerImageName(out var computerImageRef))
+{
+    throw new InvalidOperationException("The computer image name could not be resolved.");
+}
+
+var supervisorToken = Guid.NewGuid().ToString("N");
+var supervisor = builder.AddDotnetProject("supervisor", "../Autobots.Supervisor/Autobots.Supervisor.csproj", NoLaunchProfile)
+    .WithEnvironment("SANDBOX_SUPERVISOR_TOKEN", supervisorToken)
+    .WithEnvironment("Sandbox__Image", computerImageRef)
+    .WithSandboxTelemetry(telemetry)
+    .WithKestrelUrl()
+    .WithHttpHealthCheck("/health", endpointName: "http");
+var supervisorUrl = ReferenceExpression.Create($"http://localhost:{supervisor.GetEndpoint("http").Property(EndpointProperty.Port)}");
+
 var api = builder.AddDotnetProject("api", "../Autobots.Api/Autobots.Api.csproj", NoLaunchProfile)
     .WithReference(database)
     .WaitFor(database)
     .WaitForCompletion(migrator)
     .WithEnvironment("DATA_DIR", dataDir)
     .WithSandboxes(telemetry)
+    .WithSupervisor(supervisorUrl, supervisorToken)
     .WithKestrelUrl()
     .WithHttpHealthCheck("/health", endpointName: "http");
 
@@ -34,6 +55,7 @@ var worker = builder.AddDotnetProject("worker", "../Autobots.Worker/Autobots.Wor
     .WaitForCompletion(migrator)
     .WithEnvironment("DATA_DIR", dataDir)
     .WithSandboxes(telemetry)
+    .WithSupervisor(supervisorUrl, supervisorToken)
     .WithKestrelUrl()
     .WithHttpHealthCheck("/health", endpointName: "http");
 
@@ -65,6 +87,13 @@ internal static class SandboxEnvironment
         where T : IResourceWithEnvironment
     {
         builder.WithEnvironment("Sandbox__Provider", "docker");
+        return builder.WithSandboxTelemetry(telemetry);
+    }
+
+    /// <summary>Tells a process where the computers send their telemetry (<c>SANDBOX_OTLP_ENDPOINT</c>).</summary>
+    public static IResourceBuilder<T> WithSandboxTelemetry<T>(this IResourceBuilder<T> builder, SandboxTelemetry? telemetry)
+        where T : IResourceWithEnvironment
+    {
         if (telemetry is not null)
         {
             builder.WithEnvironment("SANDBOX_OTLP_ENDPOINT", telemetry.Endpoint).WithEnvironment("SANDBOX_OTLP_PROTOCOL", telemetry.Protocol);
@@ -76,6 +105,13 @@ internal static class SandboxEnvironment
 
         return builder;
     }
+
+    /// <summary>Tells a process where the supervisor lives and the token it expects.</summary>
+    public static IResourceBuilder<T> WithSupervisor<T>(this IResourceBuilder<T> builder, ReferenceExpression url, string token)
+        where T : IResourceWithEnvironment =>
+        builder
+            .WithEnvironment("Sandbox__SupervisorUrl", url)
+            .WithEnvironment("Sandbox__SupervisorToken", token);
 }
 
 internal static class KestrelExtensions

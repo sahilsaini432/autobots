@@ -1,3 +1,27 @@
+## Issue #19 - Supervisor in .NET and the computer image
+_Branch: cs-port-v2 · 2026-12-15_
+
+**Decisions**
+- **Placement:** the supervisor is a host-side daemon, as in the TypeScript stack (`infra/sandboxes/supervisor`). It owns the Docker socket; api and worker talk to it over HTTP with a bearer token · `src/Autobots.Supervisor/`
+- **Endpoints:** computers (create, inspect, stop, delete), exec, and screens (ensure, list, release, screenshot, click, type, scroll). File endpoints are not ported: the file tools use exec commands (`SandboxFiles`), so every provider gets files · `src/Autobots.Supervisor/Program.cs`
+- **Provider:** `DockerSandboxProvider` becomes `SupervisorSandboxProvider`, an HTTP client of the supervisor. It no longer talks to Docker directly. `Sandbox:SupervisorUrl` and `Sandbox:SupervisorToken` configure it · `src/Autobots.Agent/Computers/SupervisorSandboxProvider.cs`
+- **Exec:** docker exec with the TypeScript timeout wrapper (`sandboxTimeoutCommand`) when a request gives `timeoutMs`, exit codes, and a near-limit reading after a failed command · `src/Autobots.Supervisor/ExecService.cs`
+- **Telemetry:** the supervisor uses the shared service defaults (OTLP logs, traces, metrics) and adds process metrics. Each exec makes a span, so the api trace continues into the supervisor. The traceparent of the api call flows through the HTTP client automatically · `src/Autobots.Supervisor/Program.cs`
+- **AOT:** the project publishes as a native AOT binary · `src/Autobots.Supervisor/Autobots.Supervisor.csproj`
+- **Computer image:** the AppHost builds `infra/sandboxes/computer` and gives the image it built to the supervisor as `Sandbox:Image`. Aspire tags a Dockerfile image with a generated tag, so the AppHost reads the exact reference back from the resource model (`TryGetContainerImageName`) instead of guessing it. The image needs no Node and no supervisor code: the supervisor runs commands through Docker exec · `src/Autobots.AppHost/AppHost.cs`
+- **Screens:** the supervisor manages one X display, one window manager and one Chromium profile per bot screen, with lazy start, a 30-minute idle close, screenshots and input actions, as `docs/computer-runtime.md` describes. The noVNC stream for view and control is issue #20 · `src/Autobots.Supervisor/ScreenService.cs`, `src/Autobots.Supervisor/ScreenScripts.cs`
+
+**During implementation**
+- **Egress:** the setting `SANDBOX_COMPUTER_EGRESS` (open, restricted, auto) is ported with a simplified probe: the supervisor runs the computer image and tests external reachability. The host firewall rule machinery of the TypeScript stack is not ported; `open` stays the default · `src/Autobots.Supervisor/EgressProbe.cs`
+- **Docker socket:** the provider code already reaches Docker with the default `Docker.DotNet` settings; the supervisor keeps that · `src/Autobots.Supervisor/ComputerStore.cs`
+- **Workspace folder:** the workspace volume is mounted at `/home/autobots`, the home of the computer image. A folder the image does not have, such as `/workspace`, is made root-owned when Docker creates the mount point, so the computer could not write to it. The home of the image is already owned by the computer user, so the volume takes its write access. The tool descriptions name the home folder instead of `/workspace` · `src/Autobots.Supervisor/SupervisorOptions.cs`, `src/Autobots.Supervisor/ComputerStore.cs`, `src/Autobots.Agent/Tools/Computer.ToolDefinition.cs`
+- **Computer identity:** the image turns on the `nss_wrapper` identity lookup through its own environment, but it makes the lookup files in its startup script, which the supervisor does not run. Without the files every command prints lookup errors to its standard error. The container start sources the startup script of the image first, so every later command keeps a clean identity · `src/Autobots.Supervisor/ComputerStore.cs`
+- **Computer image change:** the issue asks to update the computer Dockerfile and remove Node. Nothing changes there. The image already has no Node, and the TypeScript supervisor is a host-side service with its own image, so the .NET supervisor replaces that service and not anything inside the computer image. The image already has every tool the supervisor runs: Docker exec, Xvfb, fluxbox, the browser, xdotool and imagemagick · `infra/sandboxes/computer/Dockerfile`
+
+**Out of scope**
+- Screen view and control from the PWA, model screen tools, and the computer-use model role: issue #20.
+- The screen gateway, terminal, page browser and GPU support of the TypeScript supervisor.
+
 ## Issue #18 - Sandbox logs and metrics in Aspire
 _Branch: issue-18 · 2026-12-15_
 
