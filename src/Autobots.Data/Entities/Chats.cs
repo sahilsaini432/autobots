@@ -1,4 +1,4 @@
-using System.Text.Json.Nodes;
+using Newtonsoft.Json.Linq;
 
 namespace Autobots.Data.Entities;
 
@@ -20,7 +20,7 @@ public sealed class Message
     public int Seq { get; set; }
     /// <summary>One of <c>user</c>, <c>bot</c>, <c>system</c>.</summary>
     public required string Role { get; set; }
-    public JsonArray Blocks { get; set; } = [];
+    public JArray Blocks { get; set; } = new();
     public Guid? BotId { get; set; }
     public Guid? AuthorAccountId { get; set; }
     public Guid? RunId { get; set; }
@@ -84,7 +84,7 @@ public sealed class Approval
     public Guid SpaceId { get; set; }
     public Guid RunId { get; set; }
     public required string ToolName { get; set; }
-    public JsonObject Arguments { get; set; } = [];
+    public JObject Arguments { get; set; } = new();
     /// <summary>One of <c>pending</c>, <c>approved</c>, <c>denied</c>.</summary>
     public string Status { get; set; } = "pending";
     public Guid? DecidedByAccountId { get; set; }

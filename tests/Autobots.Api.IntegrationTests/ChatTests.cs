@@ -1,7 +1,8 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Text.Json;
+using Autobots.Serialization;
+using Newtonsoft.Json.Linq;
 using Autobots.Api.Chats;
 using Autobots.Data.Persistence;
 using Microsoft.AspNetCore.Http.Connections;
@@ -16,20 +17,20 @@ namespace Autobots.Api.IntegrationTests;
 public sealed class ChatTests(ApiFixture api)
 {
     private static async Task<string> PersonalSpaceAsync(HttpClient client) =>
-        (await client.GetFromJsonAsync<JsonElement>("/api/spaces")).EnumerateArray().First().GetProperty("id").GetString()!;
+        (await client.GetTokenAsync("/api/spaces")).Items().First().Prop("id").Str()!;
 
     private static async Task<string> CreateThreadAsync(HttpClient client, string spaceId, object? body = null)
     {
-        var response = await client.PostAsJsonAsync($"/api/spaces/{spaceId}/threads", body ?? new { });
+        var response = await client.PostJsonAsync($"/api/spaces/{spaceId}/threads", body ?? new { });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString()!;
+        return (await response.Content.ReadTokenAsync()).Prop("id").Str()!;
     }
 
     private static async Task<HttpResponseMessage> SendAsync(HttpClient client, string spaceId, string threadId, object body) =>
-        await client.PostAsJsonAsync($"/api/spaces/{spaceId}/threads/{threadId}/messages", body);
+        await client.PostJsonAsync($"/api/spaces/{spaceId}/threads/{threadId}/messages", body);
 
-    private static async Task<JsonElement> MessagesAsync(HttpClient client, string spaceId, string threadId, int afterSeq = -1) =>
-        await client.GetFromJsonAsync<JsonElement>($"/api/spaces/{spaceId}/threads/{threadId}/messages?afterSeq={afterSeq}");
+    private static async Task<JToken> MessagesAsync(HttpClient client, string spaceId, string threadId, int afterSeq = -1) =>
+        await client.GetTokenAsync($"/api/spaces/{spaceId}/threads/{threadId}/messages?afterSeq={afterSeq}");
 
     /// <summary>Connects a SignalR client over long polling to an in-memory instance and collects the signals.</summary>
     private static async Task<(HubConnection Connection, List<string> Signals)> ConnectAsync(WebApplicationFactory<Program> instance, HttpClient signedIn)
@@ -43,6 +44,7 @@ public sealed class ChatTests(ApiFixture api)
                 options.HttpMessageHandlerFactory = _ => handler;
                 options.AccessTokenProvider = () => Task.FromResult(token);
             })
+            .AddNewtonsoftJsonProtocol(options => options.PayloadSerializerSettings = Json.Settings)
             .Build();
         var signals = new List<string>();
         connection.On<string>("changed", topic =>
@@ -86,15 +88,15 @@ public sealed class ChatTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.OK, again.StatusCode);
         await SendAsync(client, spaceId, threadId, new { text = "Second" });
 
-        var messages = (await MessagesAsync(client, spaceId, threadId)).EnumerateArray().ToList();
+        var messages = (await MessagesAsync(client, spaceId, threadId)).Items().ToList();
         Assert.Equal(2, messages.Count);
-        Assert.Equal([0, 1], messages.Select(m => m.GetProperty("seq").GetInt32()));
-        Assert.Equal("Hello **there**", messages[0].GetProperty("blocks")[0].GetProperty("text").GetString());
-        Assert.Equal("user", messages[0].GetProperty("role").GetString());
-        Assert.Single((await MessagesAsync(client, spaceId, threadId, afterSeq: 0)).EnumerateArray());
+        Assert.Equal([0, 1], messages.Select(m => m.Prop("seq").Int()));
+        Assert.Equal("Hello **there**", messages[0].Prop("blocks").At(0).Prop("text").Str());
+        Assert.Equal("user", messages[0].Prop("role").Str());
+        Assert.Single((await MessagesAsync(client, spaceId, threadId, afterSeq: 0)).Items());
 
-        var list = await client.GetFromJsonAsync<JsonElement>($"/api/spaces/{spaceId}/threads");
-        Assert.Equal("Second", Assert.Single(list.EnumerateArray()).GetProperty("preview").GetString());
+        var list = await client.GetTokenAsync($"/api/spaces/{spaceId}/threads");
+        Assert.Equal("Second", Assert.Single(list.Items()).Prop("preview").Str());
     }
 
     [Fact]
@@ -106,7 +108,7 @@ public sealed class ChatTests(ApiFixture api)
 
         Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync(client, spaceId, threadId, new { text = "  " })).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync(client, spaceId, threadId, new { text = "x", attachmentIds = new[] { Guid.NewGuid() } })).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync($"/api/spaces/{spaceId}/threads", new { botId = Guid.NewGuid() })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostJsonAsync($"/api/spaces/{spaceId}/threads", new { botId = Guid.NewGuid() })).StatusCode);
 
         Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync($"/api/spaces/{spaceId}/threads/{threadId}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/spaces/{spaceId}/threads/{threadId}")).StatusCode);
@@ -117,12 +119,12 @@ public sealed class ChatTests(ApiFixture api)
     {
         var (client, _, _) = await TestAccounts.SignUpAsync(api);
         var spaceId = await PersonalSpaceAsync(client);
-        var bot = await (await client.PostAsJsonAsync($"/api/spaces/{spaceId}/bots", new { name = "Helper" })).Content.ReadFromJsonAsync<JsonElement>();
+        var bot = await (await client.PostJsonAsync($"/api/spaces/{spaceId}/bots", new { name = "Helper" })).Content.ReadTokenAsync();
 
-        var threadId = await CreateThreadAsync(client, spaceId, new { botId = bot.GetProperty("id").GetString() });
+        var threadId = await CreateThreadAsync(client, spaceId, new { botId = bot.Prop("id").Str() });
 
-        var thread = await client.GetFromJsonAsync<JsonElement>($"/api/spaces/{spaceId}/threads/{threadId}");
-        Assert.Equal(bot.GetProperty("id").GetString(), thread.GetProperty("botId").GetString());
+        var thread = await client.GetTokenAsync($"/api/spaces/{spaceId}/threads/{threadId}");
+        Assert.Equal(bot.Prop("id").Str(), thread.Prop("botId").Str());
     }
 
     [Fact]
@@ -135,18 +137,18 @@ public sealed class ChatTests(ApiFixture api)
         var path = $"/api/spaces/{spaceId}/threads";
 
         Assert.Equal(HttpStatusCode.Forbidden, (await stranger.GetAsync(path)).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await stranger.PostAsJsonAsync(path, new { })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await stranger.PostJsonAsync(path, new { })).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await stranger.GetAsync($"{path}/{threadId}/messages")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await SendAsync(stranger, spaceId, threadId, new { text = "x" })).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await stranger.DeleteAsync($"{path}/{threadId}")).StatusCode);
 
-        var team = (await (await owner.PostAsJsonAsync("/api/spaces", new { name = "Team" })).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString();
+        var team = (await (await owner.PostJsonAsync("/api/spaces", new { name = "Team" })).Content.ReadTokenAsync()).Prop("id").Str();
         var teamThread = await CreateThreadAsync(owner, team!);
-        var invite = await owner.PostAsJsonAsync($"/api/spaces/{team}/members", new { email = (await stranger.GetFromJsonAsync<JsonElement>("/api/me")).GetProperty("email").GetString(), role = "member" });
+        var invite = await owner.PostJsonAsync($"/api/spaces/{team}/members", new { email = (await stranger.GetTokenAsync("/api/me")).Prop("email").Str(), role = "member" });
         Assert.True(invite.IsSuccessStatusCode, await invite.Content.ReadAsStringAsync());
         var teamPath = $"/api/spaces/{team}/threads";
         Assert.Equal(HttpStatusCode.NotFound, (await stranger.GetAsync($"{teamPath}/{teamThread}/messages")).StatusCode);
-        Assert.Empty((await stranger.GetFromJsonAsync<JsonElement>(teamPath)).EnumerateArray());
+        Assert.Empty((await stranger.GetTokenAsync(teamPath)).Items());
     }
 
     [Fact]
@@ -163,9 +165,9 @@ public sealed class ChatTests(ApiFixture api)
         form.Add(file, "file", "..\\notes.txt");
         var upload = await client.PostAsync($"/api/spaces/{spaceId}/attachments", form);
         Assert.Equal(HttpStatusCode.Created, upload.StatusCode);
-        var attachment = await upload.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal("notes.txt", attachment.GetProperty("fileName").GetString());
-        var attachmentId = attachment.GetProperty("id").GetString();
+        var attachment = await upload.Content.ReadTokenAsync();
+        Assert.Equal("notes.txt", attachment.Prop("fileName").Str());
+        var attachmentId = attachment.Prop("id").Str();
         var url = $"/api/spaces/{spaceId}/attachments/{attachmentId}";
 
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(url)).StatusCode);

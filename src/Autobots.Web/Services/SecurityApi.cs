@@ -1,21 +1,20 @@
-using System.Net.Http.Json;
 using System.Text;
-using System.Text.Json;
+using Autobots.Serialization;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace Autobots.Web.Services;
 
 /// <summary>Calls the account security endpoints of the API with the cookies of the current browser request.</summary>
 public sealed class SecurityApi(HttpClient http, IHttpContextAccessor accessor) : ISecurityApi
 {
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-
     public async Task<IReadOnlyList<ApiKeyItem>> ListApiKeysAsync(CancellationToken cancellationToken) =>
         await ReadListAsync<ApiKeyItem>("/api/api-keys", cancellationToken);
 
     public async Task<NewApiKey?> CreateApiKeyAsync(string name, CancellationToken cancellationToken)
     {
-        using var response = await SendAsync(HttpMethod.Post, "/api/api-keys", JsonSerializer.Serialize(new { name }, Json), cancellationToken);
-        return response.IsSuccessStatusCode ? await response.Content.ReadFromJsonAsync<NewApiKey>(Json, cancellationToken) : null;
+        using var response = await SendAsync(HttpMethod.Post, "/api/api-keys", Json.Serialize(new { name }), cancellationToken);
+        return response.IsSuccessStatusCode ? await response.Content.ReadJsonAsync<NewApiKey>(cancellationToken) : null;
     }
 
     public async Task RevokeApiKeyAsync(Guid id, CancellationToken cancellationToken)
@@ -35,7 +34,7 @@ public sealed class SecurityApi(HttpClient http, IHttpContextAccessor accessor) 
         ProxyAsync("/api/passkeys/creation-options", "{}", cancellationToken);
 
     public Task<ProxyResult> RegisterPasskeyAsync(string credentialJson, string? name, CancellationToken cancellationToken) =>
-        ProxyAsync("/api/passkeys", $"{{\"credential\":{credentialJson},\"name\":{JsonSerializer.Serialize(name, Json)}}}", cancellationToken);
+        ProxyAsync("/api/passkeys", $"{{\"credential\":{credentialJson},\"name\":{Json.Serialize(name)}}}", cancellationToken);
 
     public Task<ProxyResult> PasskeyRequestOptionsAsync(CancellationToken cancellationToken) =>
         ProxyAsync("/api/passkeys/request-options", "{}", cancellationToken);
@@ -48,7 +47,7 @@ public sealed class SecurityApi(HttpClient http, IHttpContextAccessor accessor) 
         try
         {
             using var response = await SendAsync(HttpMethod.Get, path, null, cancellationToken);
-            return response.IsSuccessStatusCode ? await response.Content.ReadFromJsonAsync<List<T>>(Json, cancellationToken) ?? [] : [];
+            return response.IsSuccessStatusCode ? await response.Content.ReadJsonAsync<List<T>>(cancellationToken) ?? [] : [];
         }
         catch (Exception e) when (e is HttpRequestException or JsonException)
         {

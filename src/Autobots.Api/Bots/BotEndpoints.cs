@@ -1,3 +1,4 @@
+using Autobots.Serialization;
 using Autobots.Auth;
 using Autobots.Auth.Spaces;
 
@@ -14,16 +15,16 @@ public static class BotExtensions
             .RequireAuthorization(SpacePolicies.Member)
             .AddEndpointFilter(ClientErrors);
         bots.MapGet("/", async (Guid id, BotService service, CancellationToken ct) =>
-            Results.Ok(await service.ListAsync(id, ct)));
-        bots.MapPost("/", async (Guid id, BotRequest request, BotService service, CancellationToken ct) =>
+            Reply.Ok(await service.ListAsync(id, ct)));
+        bots.MapPost("/", async (Guid id, Body<BotRequest> request, BotService service, CancellationToken ct) =>
         {
             var bot = await service.CreateAsync(id, request, ct);
-            return Results.Created($"/api/spaces/{id}/bots/{bot.Id}", bot);
+            return Reply.Created($"/api/spaces/{id}/bots/{bot.Id}", bot);
         });
         bots.MapGet("/{botId:guid}", async (Guid id, Guid botId, BotService service, CancellationToken ct) =>
-            Results.Ok(await service.GetAsync(id, botId, ct)));
-        bots.MapPut("/{botId:guid}", async (Guid id, Guid botId, BotRequest request, BotService service, CancellationToken ct) =>
-            Results.Ok(await service.UpdateAsync(id, botId, request, ct)));
+            Reply.Ok(await service.GetAsync(id, botId, ct)));
+        bots.MapPut("/{botId:guid}", async (Guid id, Guid botId, Body<BotRequest> request, BotService service, CancellationToken ct) =>
+            Reply.Ok(await service.UpdateAsync(id, botId, request, ct)));
         bots.MapDelete("/{botId:guid}", async (Guid id, Guid botId, BotService service, CancellationToken ct) =>
         {
             await service.ArchiveAsync(id, botId, ct);
@@ -40,7 +41,7 @@ public static class BotExtensions
         }
         catch (ClientException e)
         {
-            return Results.Json(new { error = e.Message }, statusCode: e.StatusCode);
+            return Reply.Json(new { error = e.Message }, e.StatusCode);
         }
     }
 }

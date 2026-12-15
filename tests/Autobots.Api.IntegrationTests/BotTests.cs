@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Text.Json;
+using Autobots.Serialization;
+using Newtonsoft.Json.Linq;
 
 namespace Autobots.Api.IntegrationTests;
 
@@ -8,13 +9,13 @@ namespace Autobots.Api.IntegrationTests;
 public sealed class BotTests(ApiFixture api)
 {
     private static async Task<string> PersonalSpaceAsync(HttpClient client) =>
-        (await client.GetFromJsonAsync<JsonElement>("/api/spaces")).EnumerateArray().First().GetProperty("id").GetString()!;
+        (await client.GetTokenAsync("/api/spaces")).Items().First().Prop("id").Str()!;
 
-    private static async Task<JsonElement> CreateAsync(HttpClient client, string spaceId, string name)
+    private static async Task<JToken> CreateAsync(HttpClient client, string spaceId, string name)
     {
-        var response = await client.PostAsJsonAsync($"/api/spaces/{spaceId}/bots", new { name, instructions = "Be brief.", color = "blue" });
+        var response = await client.PostJsonAsync($"/api/spaces/{spaceId}/bots", new { name, instructions = "Be brief.", color = "blue" });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        return await response.Content.ReadFromJsonAsync<JsonElement>();
+        return await response.Content.ReadTokenAsync();
     }
 
     [Fact]
@@ -25,12 +26,12 @@ public sealed class BotTests(ApiFixture api)
 
         var bot = await CreateAsync(client, spaceId, "  Helper ");
 
-        Assert.Equal("Helper", bot.GetProperty("name").GetString());
-        var list = await client.GetFromJsonAsync<JsonElement>($"/api/spaces/{spaceId}/bots");
-        var only = Assert.Single(list.EnumerateArray());
-        Assert.Equal(bot.GetProperty("id").GetString(), only.GetProperty("id").GetString());
-        Assert.Equal("Be brief.", only.GetProperty("instructions").GetString());
-        Assert.Equal("blue", only.GetProperty("color").GetString());
+        Assert.Equal("Helper", bot.Prop("name").Str());
+        var list = await client.GetTokenAsync($"/api/spaces/{spaceId}/bots");
+        var only = Assert.Single(list.Items());
+        Assert.Equal(bot.Prop("id").Str(), only.Prop("id").Str());
+        Assert.Equal("Be brief.", only.Prop("instructions").Str());
+        Assert.Equal("blue", only.Prop("color").Str());
     }
 
     [Fact]
@@ -38,15 +39,15 @@ public sealed class BotTests(ApiFixture api)
     {
         var (client, _, _) = await TestAccounts.SignUpAsync(api);
         var spaceId = await PersonalSpaceAsync(client);
-        var botId = (await CreateAsync(client, spaceId, "Helper")).GetProperty("id").GetString();
+        var botId = (await CreateAsync(client, spaceId, "Helper")).Prop("id").Str();
 
-        var saved = await client.PutAsJsonAsync($"/api/spaces/{spaceId}/bots/{botId}", new { name = "Renamed", instructions = "New text.", thinkingLevel = "high" });
+        var saved = await client.PutJsonAsync($"/api/spaces/{spaceId}/bots/{botId}", new { name = "Renamed", instructions = "New text.", thinkingLevel = "high" });
         Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
 
-        var read = await client.GetFromJsonAsync<JsonElement>($"/api/spaces/{spaceId}/bots/{botId}");
-        Assert.Equal("Renamed", read.GetProperty("name").GetString());
-        Assert.Equal("New text.", read.GetProperty("instructions").GetString());
-        Assert.Equal("high", read.GetProperty("thinkingLevel").GetString());
+        var read = await client.GetTokenAsync($"/api/spaces/{spaceId}/bots/{botId}");
+        Assert.Equal("Renamed", read.Prop("name").Str());
+        Assert.Equal("New text.", read.Prop("instructions").Str());
+        Assert.Equal("high", read.Prop("thinkingLevel").Str());
     }
 
     [Fact]
@@ -54,13 +55,13 @@ public sealed class BotTests(ApiFixture api)
     {
         var (client, _, _) = await TestAccounts.SignUpAsync(api);
         var spaceId = await PersonalSpaceAsync(client);
-        var botId = (await CreateAsync(client, spaceId, "Helper")).GetProperty("id").GetString();
+        var botId = (await CreateAsync(client, spaceId, "Helper")).Prop("id").Str();
 
         var archived = await client.DeleteAsync($"/api/spaces/{spaceId}/bots/{botId}");
         Assert.Equal(HttpStatusCode.NoContent, archived.StatusCode);
 
-        var list = await client.GetFromJsonAsync<JsonElement>($"/api/spaces/{spaceId}/bots");
-        Assert.Empty(list.EnumerateArray());
+        var list = await client.GetTokenAsync($"/api/spaces/{spaceId}/bots");
+        Assert.Empty(list.Items());
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/spaces/{spaceId}/bots/{botId}")).StatusCode);
     }
 
@@ -70,13 +71,13 @@ public sealed class BotTests(ApiFixture api)
         var (owner, _, _) = await TestAccounts.SignUpAsync(api);
         var (stranger, _, _) = await TestAccounts.SignUpAsync(api);
         var spaceId = await PersonalSpaceAsync(owner);
-        var botId = (await CreateAsync(owner, spaceId, "Helper")).GetProperty("id").GetString();
+        var botId = (await CreateAsync(owner, spaceId, "Helper")).Prop("id").Str();
         var path = $"/api/spaces/{spaceId}/bots";
 
         Assert.Equal(HttpStatusCode.Forbidden, (await stranger.GetAsync(path)).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await stranger.PostAsJsonAsync(path, new { name = "X" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await stranger.PostJsonAsync(path, new { name = "X" })).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await stranger.GetAsync($"{path}/{botId}")).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await stranger.PutAsJsonAsync($"{path}/{botId}", new { name = "X" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await stranger.PutJsonAsync($"{path}/{botId}", new { name = "X" })).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await stranger.DeleteAsync($"{path}/{botId}")).StatusCode);
     }
 
@@ -85,12 +86,12 @@ public sealed class BotTests(ApiFixture api)
     {
         var (client, _, _) = await TestAccounts.SignUpAsync(api);
         var personal = await PersonalSpaceAsync(client);
-        var team = (await (await client.PostAsJsonAsync("/api/spaces", new { name = "Team" })).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString();
-        var botId = (await CreateAsync(client, personal, "Helper")).GetProperty("id").GetString();
+        var team = (await (await client.PostJsonAsync("/api/spaces", new { name = "Team" })).Content.ReadTokenAsync()).Prop("id").Str();
+        var botId = (await CreateAsync(client, personal, "Helper")).Prop("id").Str();
 
-        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync($"/api/spaces/{personal}/bots", new { name = " " })).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync($"/api/spaces/{personal}/bots", new { name = "X", thinkingLevel = "extreme" })).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync($"/api/spaces/{personal}/bots", new { name = "X", computerId = Guid.NewGuid() })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostJsonAsync($"/api/spaces/{personal}/bots", new { name = " " })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostJsonAsync($"/api/spaces/{personal}/bots", new { name = "X", thinkingLevel = "extreme" })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostJsonAsync($"/api/spaces/{personal}/bots", new { name = "X", computerId = Guid.NewGuid() })).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/spaces/{team}/bots/{botId}")).StatusCode);
     }
 }

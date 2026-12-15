@@ -1,3 +1,4 @@
+using Autobots.Serialization;
 using System.Security.Claims;
 using Autobots.Auth;
 using Autobots.Auth.Spaces;
@@ -32,30 +33,30 @@ public static class ModelExtensions
     /// </summary>
     public static IEndpointRouteBuilder MapModels(this IEndpointRouteBuilder app)
     {
-        app.MapGet("/api/model-providers", (ModelProviders providers) => Results.Ok(providers.List())).RequireAuthorization();
+        app.MapGet("/api/model-providers", (ModelProviders providers) => Reply.Ok(providers.List())).RequireAuthorization();
 
         var connections = app.MapGroup("/api/model-connections").RequireAuthorization().AddEndpointFilter(ClientErrors);
         connections.MapGet("/", async (ClaimsPrincipal user, ModelConnectionService s, CancellationToken ct) =>
-            Results.Ok(await s.ListAsync(AccountId(user), ct)));
-        connections.MapPost("/", async (ConnectionRequest request, ClaimsPrincipal user, ModelConnectionService s, CancellationToken ct) =>
+            Reply.Ok(await s.ListAsync(AccountId(user), ct)));
+        connections.MapPost("/", async (Body<ConnectionRequest> request, ClaimsPrincipal user, ModelConnectionService s, CancellationToken ct) =>
         {
             var created = await s.CreateAsync(AccountId(user), request, ct);
-            return Results.Created($"/api/model-connections/{created.Id}", created);
+            return Reply.Created($"/api/model-connections/{created.Id}", created);
         });
-        connections.MapPut("/{id:guid}", async (Guid id, ConnectionRequest request, ClaimsPrincipal user, ModelConnectionService s, CancellationToken ct) =>
-            Results.Ok(await s.UpdateAsync(AccountId(user), id, request, ct)));
+        connections.MapPut("/{id:guid}", async (Guid id, Body<ConnectionRequest> request, ClaimsPrincipal user, ModelConnectionService s, CancellationToken ct) =>
+            Reply.Ok(await s.UpdateAsync(AccountId(user), id, request, ct)));
         connections.MapDelete("/{id:guid}", async (Guid id, ClaimsPrincipal user, ModelConnectionService s, CancellationToken ct) =>
         {
             await s.DeleteAsync(AccountId(user), id, ct);
             return Results.NoContent();
         });
-        connections.MapPost("/{id:guid}/test", async (Guid id, TestRequest? request, ClaimsPrincipal user, ModelConnectionService s, CancellationToken ct) =>
-            Results.Ok(await s.TestAsync(AccountId(user), id, request?.ModelId, ct)));
+        connections.MapPost("/{id:guid}/test", async (Guid id, Body<TestRequest>? request, ClaimsPrincipal user, ModelConnectionService s, CancellationToken ct) =>
+            Reply.Ok(await s.TestAsync(AccountId(user), id, request?.Value.ModelId, ct)));
 
         var account = app.MapGroup("/api/model-roles").RequireAuthorization().AddEndpointFilter(ClientErrors);
         account.MapGet("/", async (ClaimsPrincipal user, ModelConnectionService s, CancellationToken ct) =>
-            Results.Ok(await s.AccountRolesAsync(AccountId(user), ct)));
-        account.MapPut("/{role}", async (string role, RoleRequest request, ClaimsPrincipal user, ModelConnectionService s, CancellationToken ct) =>
+            Reply.Ok(await s.AccountRolesAsync(AccountId(user), ct)));
+        account.MapPut("/{role}", async (string role, Body<RoleRequest> request, ClaimsPrincipal user, ModelConnectionService s, CancellationToken ct) =>
         {
             await s.SetAccountRoleAsync(AccountId(user), role, request, ct);
             return Results.NoContent();
@@ -68,8 +69,8 @@ public static class ModelExtensions
 
         var space = app.MapGroup("/api/spaces/{id:guid}/model-roles").AddEndpointFilter(ClientErrors);
         space.MapGet("/", async (Guid id, ClaimsPrincipal user, ModelConnectionService s, CancellationToken ct) =>
-            Results.Ok(await s.SpaceRolesAsync(id, AccountId(user), ct))).RequireAuthorization(SpacePolicies.Member);
-        space.MapPut("/{role}", async (Guid id, string role, RoleRequest request, ClaimsPrincipal user, ModelConnectionService s, CancellationToken ct) =>
+            Reply.Ok(await s.SpaceRolesAsync(id, AccountId(user), ct))).RequireAuthorization(SpacePolicies.Member);
+        space.MapPut("/{role}", async (Guid id, string role, Body<RoleRequest> request, ClaimsPrincipal user, ModelConnectionService s, CancellationToken ct) =>
         {
             await s.SetSpaceRoleAsync(id, AccountId(user), role, request, ct);
             return Results.NoContent();
@@ -92,7 +93,7 @@ public static class ModelExtensions
         }
         catch (ClientException e)
         {
-            return Results.Json(new { error = e.Message }, statusCode: e.StatusCode);
+            return Reply.Json(new { error = e.Message }, e.StatusCode);
         }
     }
 }

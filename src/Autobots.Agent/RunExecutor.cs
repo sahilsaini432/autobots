@@ -1,6 +1,6 @@
 using System.Diagnostics;
 using System.Text;
-using System.Text.Json.Nodes;
+using Newtonsoft.Json.Linq;
 using Autobots.Data.Entities;
 using Autobots.Data.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -526,14 +526,14 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
 
     private static string Truncate(string text) => text.Length <= 300 ? text : text[..300];
 
-    private static bool IsPartial(Message m) => m.Blocks.OfType<JsonObject>().Any(b => (bool?)b["partial"] == true);
+    private static bool IsPartial(Message m) => m.Blocks.OfType<JObject>().Any(b => (bool?)b["partial"] == true);
 
     private static string TextOf(Message m) =>
-        string.Concat(m.Blocks.OfType<JsonObject>().Where(b => (string?)b["type"] == "text").Select(b => (string?)b["text"]));
+        string.Concat(m.Blocks.OfType<JObject>().Where(b => (string?)b["type"] == "text").Select(b => (string?)b["text"]));
 
-    private static JsonArray BlocksOf(string text, bool partial)
+    private static JArray BlocksOf(string text, bool partial)
     {
-        var block = new JsonObject { ["type"] = "text", ["text"] = text };
+        var block = new JObject { ["type"] = "text", ["text"] = text };
         if (partial)
         {
             block["partial"] = true;
@@ -546,7 +546,7 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
     private static string ModelText(Message m)
     {
         var parts = new List<string>();
-        foreach (var block in m.Blocks.OfType<JsonObject>())
+        foreach (var block in m.Blocks.OfType<JObject>())
         {
             switch ((string?)block["type"])
             {

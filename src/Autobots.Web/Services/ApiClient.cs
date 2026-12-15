@@ -1,20 +1,19 @@
 using System.Net;
-using System.Net.Http.Json;
-using System.Text.Json;
+using Autobots.Serialization;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace Autobots.Web.Services;
 
 /// <summary>Calls the API with the cookie session of the current browser request.</summary>
 public sealed class ApiClient(HttpClient http, IHttpContextAccessor accessor) : IApiClient
 {
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-
     public async Task<AccountInfo?> GetMeAsync(CancellationToken cancellationToken)
     {
         try
         {
             using var response = await SendAsync(HttpMethod.Get, "/api/me", null, cancellationToken);
-            return response.IsSuccessStatusCode ? await response.Content.ReadFromJsonAsync<AccountInfo>(Json, cancellationToken) : null;
+            return response.IsSuccessStatusCode ? await response.Content.ReadJsonAsync<AccountInfo>(cancellationToken) : null;
         }
         catch (HttpRequestException)
         {
@@ -28,7 +27,7 @@ public sealed class ApiClient(HttpClient http, IHttpContextAccessor accessor) : 
         {
             using var response = await SendAsync(HttpMethod.Get, "/api/spaces", null, cancellationToken);
             return response.IsSuccessStatusCode
-                ? await response.Content.ReadFromJsonAsync<List<SpaceInfo>>(Json, cancellationToken) ?? []
+                ? await response.Content.ReadJsonAsync<List<SpaceInfo>>(cancellationToken) ?? []
                 : [];
         }
         catch (Exception e) when (e is HttpRequestException or JsonException)
@@ -60,7 +59,7 @@ public sealed class ApiClient(HttpClient http, IHttpContextAccessor accessor) : 
         var request = new HttpRequestMessage(method, path);
         if (body is not null)
         {
-            request.Content = JsonContent.Create(body, options: Json);
+            request.Content = HttpJson.Content(body);
         }
 
         var cookie = accessor.HttpContext?.Request.Headers.Cookie.ToString();
@@ -94,12 +93,12 @@ public sealed class ApiClient(HttpClient http, IHttpContextAccessor accessor) : 
     {
         try
         {
-            using var document = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(cancellationToken), cancellationToken: cancellationToken);
-            if (document.RootElement.TryGetProperty("errors", out var errors) && errors.ValueKind == JsonValueKind.Object)
+            var document = Json.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
+            if (document["errors"] is JObject errors)
             {
-                var messages = errors.EnumerateObject()
-                    .SelectMany(p => p.Value.ValueKind == JsonValueKind.Array ? p.Value.EnumerateArray() : [])
-                    .Select(v => v.GetString())
+                var messages = errors.Properties()
+                    .SelectMany(p => p.Value is JArray list ? list : [])
+                    .Select(v => (string?)v)
                     .Where(m => !string.IsNullOrEmpty(m));
                 var text = string.Join(' ', messages);
                 if (text.Length > 0)

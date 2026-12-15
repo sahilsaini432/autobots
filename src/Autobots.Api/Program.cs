@@ -1,3 +1,4 @@
+using Autobots.Serialization;
 using Autobots.Agent;
 using Autobots.Api.Bots;
 using Autobots.Api.Chats;
@@ -22,7 +23,7 @@ var app = builder.Build();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapDefaultEndpoints();
-app.MapGet("/ping", () => Results.Ok(new { service = "api", time = DateTimeOffset.UtcNow }));
+app.MapGet("/ping", () => Reply.Ok(new { service = "api", time = DateTimeOffset.UtcNow }));
 app.MapAutobotsAuth();
 app.MapBots();
 app.MapModels();

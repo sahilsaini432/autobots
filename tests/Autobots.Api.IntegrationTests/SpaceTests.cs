@@ -1,13 +1,14 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Text.Json;
+using Autobots.Serialization;
+using Newtonsoft.Json.Linq;
 
 namespace Autobots.Api.IntegrationTests;
 
 [Collection(ApiTestGroup.Name)]
 public sealed class SpaceTests(ApiFixture api)
 {
-    private static async Task<JsonElement> ListAsync(HttpClient client) => await client.GetFromJsonAsync<JsonElement>("/api/spaces");
+    private static async Task<JToken> ListAsync(HttpClient client) => await client.GetTokenAsync("/api/spaces");
 
     [Fact]
     public async Task A_new_account_has_a_personal_space_it_owns()
@@ -16,9 +17,9 @@ public sealed class SpaceTests(ApiFixture api)
 
         var spaces = await ListAsync(client);
 
-        var only = Assert.Single(spaces.EnumerateArray());
-        Assert.Equal("personal", only.GetProperty("kind").GetString());
-        Assert.Equal("owner", only.GetProperty("role").GetString());
+        var only = Assert.Single(spaces.Items());
+        Assert.Equal("personal", only.Prop("kind").Str());
+        Assert.Equal("owner", only.Prop("role").Str());
     }
 
     [Fact]
@@ -27,17 +28,17 @@ public sealed class SpaceTests(ApiFixture api)
         var (a, _, aId) = await TestAccounts.SignUpAsync(api);
         var (b, bEmail, _) = await TestAccounts.SignUpAsync(api);
 
-        var created = await a.PostAsJsonAsync("/api/spaces", new { name = "Team" });
+        var created = await a.PostJsonAsync("/api/spaces", new { name = "Team" });
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
-        var space = await created.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal("team", space.GetProperty("kind").GetString());
-        var spaceId = space.GetProperty("id").GetString();
+        var space = await created.Content.ReadTokenAsync();
+        Assert.Equal("team", space.Prop("kind").Str());
+        var spaceId = space.Prop("id").Str();
 
-        var invited = await a.PostAsJsonAsync($"/api/spaces/{spaceId}/members", new { email = bEmail, role = "member" });
+        var invited = await a.PostJsonAsync($"/api/spaces/{spaceId}/members", new { email = bEmail, role = "member" });
         Assert.Equal(HttpStatusCode.Created, invited.StatusCode);
 
-        var seen = (await ListAsync(b)).EnumerateArray().Single(s => s.GetProperty("id").GetString() == spaceId);
-        Assert.Equal("member", seen.GetProperty("role").GetString());
+        var seen = (await ListAsync(b)).Items().Single(s => s.Prop("id").Str() == spaceId);
+        Assert.Equal("member", seen.Prop("role").Str());
 
         var removed = await b.DeleteAsync($"/api/spaces/{spaceId}/members/{aId}");
         Assert.Equal(HttpStatusCode.Forbidden, removed.StatusCode);
@@ -48,14 +49,14 @@ public sealed class SpaceTests(ApiFixture api)
     {
         var (a, _, aId) = await TestAccounts.SignUpAsync(api);
         var (b, bEmail, bId) = await TestAccounts.SignUpAsync(api);
-        var space = await (await a.PostAsJsonAsync("/api/spaces", new { name = "Team" })).Content.ReadFromJsonAsync<JsonElement>();
-        var spaceId = space.GetProperty("id").GetString();
-        await a.PostAsJsonAsync($"/api/spaces/{spaceId}/members", new { email = bEmail, role = "member" });
+        var space = await (await a.PostJsonAsync("/api/spaces", new { name = "Team" })).Content.ReadTokenAsync();
+        var spaceId = space.Prop("id").Str();
+        await a.PostJsonAsync($"/api/spaces/{spaceId}/members", new { email = bEmail, role = "member" });
 
-        var byMember = await b.PatchAsJsonAsync($"/api/spaces/{spaceId}/members/{bId}", new { role = "admin" });
+        var byMember = await b.PatchJsonAsync($"/api/spaces/{spaceId}/members/{bId}", new { role = "admin" });
         Assert.Equal(HttpStatusCode.Forbidden, byMember.StatusCode);
 
-        var byOwner = await a.PatchAsJsonAsync($"/api/spaces/{spaceId}/members/{bId}", new { role = "admin" });
+        var byOwner = await a.PatchJsonAsync($"/api/spaces/{spaceId}/members/{bId}", new { role = "admin" });
         Assert.Equal(HttpStatusCode.OK, byOwner.StatusCode);
 
         var lastOwner = await a.DeleteAsync($"/api/spaces/{spaceId}/members/{aId}");
@@ -70,9 +71,9 @@ public sealed class SpaceTests(ApiFixture api)
     {
         var (a, _, _) = await TestAccounts.SignUpAsync(api);
         var (stranger, strangerEmail, _) = await TestAccounts.SignUpAsync(api);
-        var space = await (await a.PostAsJsonAsync("/api/spaces", new { name = "Team" })).Content.ReadFromJsonAsync<JsonElement>();
+        var space = await (await a.PostJsonAsync("/api/spaces", new { name = "Team" })).Content.ReadTokenAsync();
 
-        var response = await stranger.PostAsJsonAsync($"/api/spaces/{space.GetProperty("id").GetString()}/members", new { email = strangerEmail, role = "member" });
+        var response = await stranger.PostJsonAsync($"/api/spaces/{space.Prop("id").Str()}/members", new { email = strangerEmail, role = "member" });
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }

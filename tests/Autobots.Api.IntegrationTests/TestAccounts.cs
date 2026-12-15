@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Text.Json;
+using Autobots.Serialization;
+using Newtonsoft.Json.Linq;
 
 namespace Autobots.Api.IntegrationTests;
 
@@ -15,15 +16,15 @@ internal static class TestAccounts
     {
         var anonymous = api.CreateClient();
         var email = NewEmail();
-        var created = await anonymous.PostAsJsonAsync("/api/auth/sign-up", new { email, password = Password, name = "Test" });
+        var created = await anonymous.PostJsonAsync("/api/auth/sign-up", new { email, password = Password, name = "Test" });
         Assert.Equal(System.Net.HttpStatusCode.Created, created.StatusCode);
 
         var client = api.CreateClient();
-        var signIn = await client.PostAsJsonAsync("/api/auth/sign-in", new { email, password = Password });
+        var signIn = await client.PostJsonAsync("/api/auth/sign-in", new { email, password = Password });
         signIn.EnsureSuccessStatusCode();
-        var token = (await signIn.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("accessToken").GetString();
+        var token = (await signIn.Content.ReadTokenAsync()).Prop("accessToken").Str();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        var me = await client.GetFromJsonAsync<JsonElement>("/api/me");
-        return (client, email, me.GetProperty("id").GetString()!);
+        var me = await client.GetTokenAsync("/api/me");
+        return (client, email, me.Prop("id").Str()!);
     }
 }

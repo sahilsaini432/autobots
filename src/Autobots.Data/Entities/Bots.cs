@@ -1,4 +1,4 @@
-using System.Text.Json.Nodes;
+using Newtonsoft.Json.Linq;
 
 namespace Autobots.Data.Entities;
 
@@ -62,7 +62,7 @@ public sealed class Skill
     public Guid SpaceId { get; set; }
     public required string Name { get; set; }
     public string Instructions { get; set; } = "";
-    public JsonArray Files { get; set; } = [];
+    public JArray Files { get; set; } = new();
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 }
 

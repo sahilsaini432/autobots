@@ -1,4 +1,4 @@
-using System.Text.Json.Nodes;
+using Newtonsoft.Json.Linq;
 using Autobots.Agent;
 using Autobots.Auth;
 using Autobots.Data.Entities;
@@ -10,7 +10,7 @@ namespace Autobots.Api.Chats;
 
 public sealed record ThreadDto(string Id, string? BotId, string Preview, DateTimeOffset CreatedAt, DateTimeOffset LastMessageAt);
 
-public sealed record MessageDto(string Id, string ThreadId, int Seq, string Role, JsonArray Blocks, string? BotId, string? AuthorAccountId, DateTimeOffset CreatedAt);
+public sealed record MessageDto(string Id, string ThreadId, int Seq, string Role, JArray Blocks, string? BotId, string? AuthorAccountId, DateTimeOffset CreatedAt);
 
 public sealed record ThreadRequest(Guid? BotId);
 
@@ -123,15 +123,15 @@ internal sealed class ChatService(AutobotsDbContext db, ISignalPublisher signals
             throw new InvalidRequestException("A file of this message is not available.");
         }
 
-        var blocks = new JsonArray();
+        var blocks = new JArray();
         if (text.Length > 0)
         {
-            blocks.Add(new JsonObject { ["type"] = "text", ["text"] = text });
+            blocks.Add(new JObject { ["type"] = "text", ["text"] = text });
         }
 
         foreach (var a in attachmentIds.Select(id => attachments.First(x => x.Id == id)))
         {
-            blocks.Add(new JsonObject
+            blocks.Add(new JObject
             {
                 ["type"] = "attachment",
                 ["id"] = a.Id.ToString(),
@@ -208,8 +208,8 @@ internal sealed class ChatService(AutobotsDbContext db, ISignalPublisher signals
 
     private static string Preview(Message message)
     {
-        var text = message.Blocks.OfType<JsonObject>().FirstOrDefault(b => (string?)b["type"] == "text")?["text"]?.GetValue<string>();
-        text ??= message.Blocks.OfType<JsonObject>().FirstOrDefault()?["fileName"]?.GetValue<string>() ?? "";
+        var text = message.Blocks.OfType<JObject>().FirstOrDefault(b => (string?)b["type"] == "text")?["text"]?.Value<string>();
+        text ??= message.Blocks.OfType<JObject>().FirstOrDefault()?["fileName"]?.Value<string>() ?? "";
         text = text.ReplaceLineEndings(" ");
         return text.Length <= PreviewLength ? text : text[..PreviewLength] + "...";
     }

@@ -1,4 +1,4 @@
-using System.Text.Json.Nodes;
+using Newtonsoft.Json.Linq;
 
 namespace Autobots.Data.Entities;
 
@@ -43,7 +43,7 @@ public sealed class Experiment
 {
     /// <summary>Registered key. The first variant is the control.</summary>
     public required string Key { get; set; }
-    public JsonArray Variants { get; set; } = [];
+    public JArray Variants { get; set; } = new();
     public bool Enabled { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 }

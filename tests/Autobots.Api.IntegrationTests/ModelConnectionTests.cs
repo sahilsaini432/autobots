@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Text.Json;
+using Autobots.Serialization;
+using Newtonsoft.Json.Linq;
 using Autobots.Data.Persistence;
 using Autobots.Models;
 using Microsoft.EntityFrameworkCore;
@@ -14,13 +15,13 @@ public sealed class ModelConnectionTests(ApiFixture api)
     private const string PlainKey = "sk-plain-secret-value";
 
     private static async Task<string> PersonalSpaceAsync(HttpClient client) =>
-        (await client.GetFromJsonAsync<JsonElement>("/api/spaces")).EnumerateArray().First().GetProperty("id").GetString()!;
+        (await client.GetTokenAsync("/api/spaces")).Items().First().Prop("id").Str()!;
 
     private static async Task<string> AddAsync(HttpClient client, string name, string kind = "anthropic", string? baseUrl = null)
     {
-        var response = await client.PostAsJsonAsync("/api/model-connections", new { name, kind, baseUrl, apiKey = PlainKey, defaultModelId = "m" });
+        var response = await client.PostJsonAsync("/api/model-connections", new { name, kind, baseUrl, apiKey = PlainKey, defaultModelId = "m" });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString()!;
+        return (await response.Content.ReadTokenAsync()).Prop("id").Str()!;
     }
 
     private AutobotsDbContext OpenDb() =>
@@ -35,9 +36,9 @@ public sealed class ModelConnectionTests(ApiFixture api)
 
         var listed = await client.GetStringAsync("/api/model-connections");
         Assert.DoesNotContain(PlainKey, listed);
-        var item = JsonDocument.Parse(listed).RootElement.EnumerateArray().Single();
-        Assert.True(item.GetProperty("hasApiKey").GetBoolean());
-        Assert.False(item.TryGetProperty("apiKey", out _));
+        var item = Json.Parse(listed).Items().Single();
+        Assert.True(item.Prop("hasApiKey").Bool());
+        Assert.False(item.Has("apiKey"));
 
         await using var db = OpenDb();
         var stored = (await db.ModelConnections.SingleAsync(c => c.Id == Guid.Parse(id))).EncryptedApiKey;
@@ -53,7 +54,7 @@ public sealed class ModelConnectionTests(ApiFixture api)
         await using var db = OpenDb();
         var before = (await db.ModelConnections.SingleAsync(c => c.Id == Guid.Parse(id))).EncryptedApiKey;
 
-        var saved = await client.PutAsJsonAsync($"/api/model-connections/{id}", new { name = "Renamed", kind = "anthropic" });
+        var saved = await client.PutJsonAsync($"/api/model-connections/{id}", new { name = "Renamed", kind = "anthropic" });
         Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
 
         await using var after = OpenDb();
@@ -69,10 +70,10 @@ public sealed class ModelConnectionTests(ApiFixture api)
         var (other, _, _) = await TestAccounts.SignUpAsync(api);
         var id = await AddAsync(owner, "Mine");
 
-        Assert.Empty((await other.GetFromJsonAsync<JsonElement>("/api/model-connections")).EnumerateArray());
-        var test = await other.PostAsJsonAsync($"/api/model-connections/{id}/test", new { });
+        Assert.Empty((await other.GetTokenAsync("/api/model-connections")).Items());
+        var test = await other.PostJsonAsync($"/api/model-connections/{id}/test", new { });
         Assert.Equal(HttpStatusCode.NotFound, test.StatusCode);
-        var role = await other.PutAsJsonAsync("/api/model-roles/main", new { connectionId = id, modelId = "m" });
+        var role = await other.PutJsonAsync("/api/model-roles/main", new { connectionId = id, modelId = "m" });
         Assert.Equal(HttpStatusCode.NotFound, role.StatusCode);
     }
 
@@ -81,8 +82,8 @@ public sealed class ModelConnectionTests(ApiFixture api)
     {
         var (client, _, _) = await TestAccounts.SignUpAsync(api);
 
-        var unknown = await client.PostAsJsonAsync("/api/model-connections", new { name = "x", kind = "nope" });
-        var noUrl = await client.PostAsJsonAsync("/api/model-connections", new { name = "x", kind = "openai-compatible" });
+        var unknown = await client.PostJsonAsync("/api/model-connections", new { name = "x", kind = "nope" });
+        var noUrl = await client.PostJsonAsync("/api/model-connections", new { name = "x", kind = "openai-compatible" });
 
         Assert.Equal(HttpStatusCode.BadRequest, unknown.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, noUrl.StatusCode);
@@ -95,21 +96,21 @@ public sealed class ModelConnectionTests(ApiFixture api)
         var spaceId = await PersonalSpaceAsync(client);
         var account = await AddAsync(client, "Account model", "openai-compatible", "http://ollama.test/v1");
         var space = await AddAsync(client, "Space model");
-        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync("/api/model-roles/main", new { connectionId = account, modelId = "a" })).StatusCode);
-        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync("/api/model-roles/approval", new { connectionId = account, modelId = "b" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PutJsonAsync("/api/model-roles/main", new { connectionId = account, modelId = "a" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PutJsonAsync("/api/model-roles/approval", new { connectionId = account, modelId = "b" })).StatusCode);
 
-        var before = await client.GetFromJsonAsync<JsonElement>($"/api/spaces/{spaceId}/model-roles");
-        Assert.Equal(["a", "b"], before.GetProperty("effective").EnumerateArray().Select(r => r.GetProperty("modelId").GetString()));
+        var before = await client.GetTokenAsync($"/api/spaces/{spaceId}/model-roles");
+        Assert.Equal(["a", "b"], before.Prop("effective").Items().Select(r => r.Prop("modelId").Str()));
 
-        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync($"/api/spaces/{spaceId}/model-roles/main", new { connectionId = space, modelId = "s" })).StatusCode);
-        var after = await client.GetFromJsonAsync<JsonElement>($"/api/spaces/{spaceId}/model-roles");
-        var main = after.GetProperty("effective").EnumerateArray().First(r => r.GetProperty("role").GetString() == "main");
-        Assert.Equal("s", main.GetProperty("modelId").GetString());
-        Assert.Equal("space", main.GetProperty("source").GetString());
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PutJsonAsync($"/api/spaces/{spaceId}/model-roles/main", new { connectionId = space, modelId = "s" })).StatusCode);
+        var after = await client.GetTokenAsync($"/api/spaces/{spaceId}/model-roles");
+        var main = after.Prop("effective").Items().First(r => r.Prop("role").Str() == "main");
+        Assert.Equal("s", main.Prop("modelId").Str());
+        Assert.Equal("space", main.Prop("source").Str());
 
         Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync($"/api/spaces/{spaceId}/model-roles/main")).StatusCode);
-        var cleared = await client.GetFromJsonAsync<JsonElement>($"/api/spaces/{spaceId}/model-roles");
-        Assert.Equal("a", cleared.GetProperty("effective").EnumerateArray().First().GetProperty("modelId").GetString());
+        var cleared = await client.GetTokenAsync($"/api/spaces/{spaceId}/model-roles");
+        Assert.Equal("a", cleared.Prop("effective").Items().First().Prop("modelId").Str());
     }
 
     [Fact]
@@ -119,9 +120,9 @@ public sealed class ModelConnectionTests(ApiFixture api)
         var spaceId = Guid.Parse(await PersonalSpaceAsync(client));
         var account = await AddAsync(client, "Account model", "openai-compatible", "http://ollama.test/v1");
         var space = await AddAsync(client, "Space model");
-        await client.PutAsJsonAsync("/api/model-roles/main", new { connectionId = account, modelId = "a" });
-        await client.PutAsJsonAsync($"/api/spaces/{spaceId}/model-roles/main", new { connectionId = space, modelId = "s" });
-        await client.PutAsJsonAsync("/api/model-roles/approval", new { connectionId = account, modelId = "b" });
+        await client.PutJsonAsync("/api/model-roles/main", new { connectionId = account, modelId = "a" });
+        await client.PutJsonAsync($"/api/spaces/{spaceId}/model-roles/main", new { connectionId = space, modelId = "s" });
+        await client.PutJsonAsync("/api/model-roles/approval", new { connectionId = account, modelId = "b" });
 
         using var scope = api.Services.CreateScope();
         var service = scope.ServiceProvider.GetRequiredService<ModelConnectionService>();

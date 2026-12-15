@@ -1,3 +1,4 @@
+using Autobots.Serialization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -13,11 +14,11 @@ internal static class ApiKeyEndpoints
     {
         var keys = app.MapGroup("/api/api-keys").RequireAuthorization().AddEndpointFilter(ClientErrors);
         keys.MapGet("/", async (ClaimsPrincipal user, ApiKeyService service, CancellationToken ct) =>
-            Results.Ok(await service.ListAsync(AccountId(user), ct)));
-        keys.MapPost("/", async (CreateKeyRequest request, ClaimsPrincipal user, ApiKeyService service, CancellationToken ct) =>
+            Reply.Ok(await service.ListAsync(AccountId(user), ct)));
+        keys.MapPost("/", async (Body<CreateKeyRequest> request, ClaimsPrincipal user, ApiKeyService service, CancellationToken ct) =>
         {
-            var created = await service.CreateAsync(AccountId(user), request.Name, ct);
-            return Results.Created($"/api/api-keys/{created.Id}", created);
+            var created = await service.CreateAsync(AccountId(user), request.Value.Name, ct);
+            return Reply.Created($"/api/api-keys/{created.Id}", created);
         });
         keys.MapDelete("/{id:guid}", async (Guid id, ClaimsPrincipal user, ApiKeyService service, CancellationToken ct) =>
         {
@@ -36,7 +37,7 @@ internal static class ApiKeyEndpoints
         }
         catch (ClientException e)
         {
-            return Results.Json(new { error = e.Message }, statusCode: e.StatusCode);
+            return Reply.Json(new { error = e.Message }, e.StatusCode);
         }
     }
 }

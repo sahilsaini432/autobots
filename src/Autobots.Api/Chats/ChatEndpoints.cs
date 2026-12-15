@@ -1,3 +1,4 @@
+using Autobots.Serialization;
 using System.Security.Claims;
 using Autobots.Auth;
 using Autobots.Auth.Spaces;
@@ -12,7 +13,7 @@ public static class ChatExtensions
 
     public static IServiceCollection AddChats(this IServiceCollection services)
     {
-        services.AddSignalR();
+        services.AddSignalR().AddNewtonsoftJsonProtocol(options => options.PayloadSerializerSettings = Json.Settings);
         services.AddScoped<ISignalPublisher, PostgresSignalPublisher>();
         services.AddScoped<ChatService>();
         services.AddScoped<AttachmentStore>();
@@ -31,14 +32,14 @@ public static class ChatExtensions
             .AddEndpointFilter(ClientErrors);
 
         group.MapGet("/threads", async (Guid id, ClaimsPrincipal user, ChatService service, CancellationToken ct) =>
-            Results.Ok(await service.ListAsync(id, AccountId(user), ct)));
-        group.MapPost("/threads", async (Guid id, ThreadRequest? request, ClaimsPrincipal user, ChatService service, CancellationToken ct) =>
+            Reply.Ok(await service.ListAsync(id, AccountId(user), ct)));
+        group.MapPost("/threads", async (Guid id, Body<ThreadRequest>? request, ClaimsPrincipal user, ChatService service, CancellationToken ct) =>
         {
-            var thread = await service.CreateAsync(id, AccountId(user), request ?? new ThreadRequest(null), ct);
-            return Results.Created($"/api/spaces/{id}/threads/{thread.Id}", thread);
+            var thread = await service.CreateAsync(id, AccountId(user), request?.Value ?? new ThreadRequest(null), ct);
+            return Reply.Created($"/api/spaces/{id}/threads/{thread.Id}", thread);
         });
         group.MapGet("/threads/{threadId:guid}", async (Guid id, Guid threadId, ClaimsPrincipal user, ChatService service, CancellationToken ct) =>
-            Results.Ok(await service.GetAsync(id, AccountId(user), threadId, ct)));
+            Reply.Ok(await service.GetAsync(id, AccountId(user), threadId, ct)));
         group.MapDelete("/threads/{threadId:guid}", async (Guid id, Guid threadId, ClaimsPrincipal user, ChatService service, CancellationToken ct) =>
         {
             await service.DeleteAsync(id, AccountId(user), threadId, ct);
@@ -46,15 +47,15 @@ public static class ChatExtensions
         });
 
         group.MapGet("/threads/{threadId:guid}/messages", async (Guid id, Guid threadId, int? afterSeq, ClaimsPrincipal user, ChatService service, CancellationToken ct) =>
-            Results.Ok(await service.MessagesAsync(id, AccountId(user), threadId, afterSeq ?? -1, ct)));
-        group.MapPost("/threads/{threadId:guid}/messages", async (Guid id, Guid threadId, MessageRequest request, ClaimsPrincipal user, ChatService service, CancellationToken ct) =>
+            Reply.Ok(await service.MessagesAsync(id, AccountId(user), threadId, afterSeq ?? -1, ct)));
+        group.MapPost("/threads/{threadId:guid}/messages", async (Guid id, Guid threadId, Body<MessageRequest> request, ClaimsPrincipal user, ChatService service, CancellationToken ct) =>
         {
             var (message, created) = await service.SendAsync(id, AccountId(user), threadId, request, ct);
-            return created ? Results.Created($"/api/spaces/{id}/threads/{threadId}/messages?afterSeq={message.Seq - 1}", message) : Results.Ok(message);
+            return created ? Reply.Created($"/api/spaces/{id}/threads/{threadId}/messages?afterSeq={message.Seq - 1}", message) : Reply.Ok(message);
         });
 
         group.MapGet("/threads/{threadId:guid}/run", async (Guid id, Guid threadId, ClaimsPrincipal user, ChatService service, CancellationToken ct) =>
-            Results.Ok(await service.RunStateAsync(id, AccountId(user), threadId, ct)));
+            Reply.Ok(await service.RunStateAsync(id, AccountId(user), threadId, ct)));
         group.MapPost("/threads/{threadId:guid}/run/stop", async (Guid id, Guid threadId, ClaimsPrincipal user, ChatService service, CancellationToken ct) =>
         {
             await service.StopRunAsync(id, AccountId(user), threadId, ct);
@@ -72,7 +73,7 @@ public static class ChatExtensions
             var form = await request.ReadFormAsync(ct);
             var file = form.Files.Count > 0 ? form.Files[0] : throw new InvalidRequestException("The upload has no file.");
             await using var content = file.OpenReadStream();
-            return Results.Created("", await store.SaveAsync(id, file.FileName, file.ContentType, content, ct));
+            return Reply.Created("", await store.SaveAsync(id, file.FileName, file.ContentType, content, ct));
         }).DisableAntiforgery().WithMetadata(new RequestSizeLimitAttribute(AttachmentStore.MaxBytes + 1024 * 1024));
         group.MapGet("/attachments/{attachmentId:guid}", async (Guid id, Guid attachmentId, ClaimsPrincipal user, HttpContext http, AttachmentStore store, CancellationToken ct) =>
         {
@@ -93,7 +94,7 @@ public static class ChatExtensions
         }
         catch (ClientException e)
         {
-            return Results.Json(new { error = e.Message }, statusCode: e.StatusCode);
+            return Reply.Json(new { error = e.Message }, e.StatusCode);
         }
     }
 }

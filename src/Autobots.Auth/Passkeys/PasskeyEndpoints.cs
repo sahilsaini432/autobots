@@ -1,5 +1,6 @@
+using Autobots.Serialization;
 using System.Security.Claims;
-using System.Text.Json;
+using Newtonsoft.Json.Linq;
 using Autobots.Data.Entities;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -11,7 +12,7 @@ namespace Autobots.Auth.Passkeys;
 internal static class PasskeyEndpoints
 {
     /// <param name="Credential">The JSON that the browser returns from <c>navigator.credentials.create</c> or <c>get</c>.</param>
-    public sealed record CredentialRequest(JsonElement Credential, string? Name = null);
+    public sealed record CredentialRequest(JToken Credential, string? Name = null);
 
     public sealed record PasskeyInfo(string Id, string Name, DateTimeOffset CreatedAt);
 
@@ -44,7 +45,7 @@ internal static class PasskeyEndpoints
         return Results.Content(options, "application/json");
     }
 
-    private static async Task<IResult> Register(CredentialRequest request, ClaimsPrincipal principal, UserManager<Account> users, SignInManager<Account> signIn)
+    private static async Task<IResult> Register(Body<CredentialRequest> request, ClaimsPrincipal principal, UserManager<Account> users, SignInManager<Account> signIn)
     {
         var account = await users.GetUserAsync(principal);
         if (account is null)
@@ -52,18 +53,18 @@ internal static class PasskeyEndpoints
             return Results.Unauthorized();
         }
 
-        var attestation = await signIn.PerformPasskeyAttestationAsync(request.Credential.GetRawText());
+        var attestation = await signIn.PerformPasskeyAttestationAsync(request.Value.Credential.ToString(Newtonsoft.Json.Formatting.None));
         if (!attestation.Succeeded)
         {
-            return Results.BadRequest(new { error = "The passkey could not be verified." });
+            return Reply.BadRequest(new { error = "The passkey could not be verified." });
         }
 
-        var name = request.Name?.Trim();
+        var name = request.Value.Name?.Trim();
         attestation.Passkey.Name = string.IsNullOrEmpty(name) ? "Passkey" : name[..Math.Min(name.Length, 100)];
         var saved = await users.AddOrUpdatePasskeyAsync(account, attestation.Passkey);
         return saved.Succeeded
-            ? Results.Created("/api/passkeys", new PasskeyInfo(Convert.ToBase64String(attestation.Passkey.CredentialId), attestation.Passkey.Name, attestation.Passkey.CreatedAt))
-            : Results.BadRequest(new { error = "The passkey could not be saved." });
+            ? Reply.Created("/api/passkeys", new PasskeyInfo(Convert.ToBase64String(attestation.Passkey.CredentialId), attestation.Passkey.Name, attestation.Passkey.CreatedAt))
+            : Reply.BadRequest(new { error = "The passkey could not be saved." });
     }
 
     private static async Task<IResult> List(ClaimsPrincipal principal, UserManager<Account> users)
@@ -75,7 +76,7 @@ internal static class PasskeyEndpoints
         }
 
         var passkeys = await users.GetPasskeysAsync(account);
-        return Results.Ok(passkeys.OrderBy(p => p.CreatedAt)
+        return Reply.Ok(passkeys.OrderBy(p => p.CreatedAt)
             .Select(p => new PasskeyInfo(Convert.ToBase64String(p.CredentialId), p.Name ?? "Passkey", p.CreatedAt)));
     }
 
@@ -94,16 +95,16 @@ internal static class PasskeyEndpoints
         }
         catch (FormatException)
         {
-            return Results.NotFound(new { error = "The passkey does not exist." });
+            return Reply.NotFound(new { error = "The passkey does not exist." });
         }
 
         if (await users.GetPasskeyAsync(account, credentialId) is null)
         {
-            return Results.NotFound(new { error = "The passkey does not exist." });
+            return Reply.NotFound(new { error = "The passkey does not exist." });
         }
 
         var removed = await users.RemovePasskeyAsync(account, credentialId);
-        return removed.Succeeded ? Results.NoContent() : Results.BadRequest(new { error = "The passkey could not be removed." });
+        return removed.Succeeded ? Results.NoContent() : Reply.BadRequest(new { error = "The passkey could not be removed." });
     }
 
     /// <summary>Starts a sign-in. Without an email, the browser offers any passkey that it holds for this site.</summary>
@@ -113,9 +114,9 @@ internal static class PasskeyEndpoints
         return Results.Content(options, "application/json");
     }
 
-    private static async Task<IResult> SignInWithPasskey(CredentialRequest request, SignInManager<Account> signIn)
+    private static async Task<IResult> SignInWithPasskey(Body<CredentialRequest> request, SignInManager<Account> signIn)
     {
-        var result = await signIn.PasskeySignInAsync(request.Credential.GetRawText());
+        var result = await signIn.PasskeySignInAsync(request.Value.Credential.ToString(Newtonsoft.Json.Formatting.None));
         return result.Succeeded ? Results.NoContent() : Results.Unauthorized();
     }
 }

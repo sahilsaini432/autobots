@@ -10,5 +10,6 @@
     <PackageReference Include="xunit.v3" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <ProjectReference Include="..\..\src\Autobots.Web\Autobots.Web.csproj" />
+    <ProjectReference Include="..\..\src\Autobots.Json\Autobots.Json.csproj" />
   </ItemGroup>
 </Project>

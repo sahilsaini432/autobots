@@ -1,15 +1,14 @@
 using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using System.Text.Json;
+using Autobots.Serialization;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace Autobots.Web.Services;
 
 /// <summary>Calls the chat API with the cookie session of the current browser request.</summary>
 public sealed class ChatApiClient(HttpClient http, IHttpContextAccessor accessor) : IChatApiClient
 {
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-
     private sealed record ThreadDto(Guid Id, Guid? BotId, string? Preview, DateTimeOffset LastMessageAt);
 
     private sealed record BlockDto(string Type, string? Text, Guid? Id, string? FileName, long SizeBytes);
@@ -25,7 +24,7 @@ public sealed class ChatApiClient(HttpClient http, IHttpContextAccessor accessor
         try
         {
             using var response = await SendAsync(HttpMethod.Get, Path(spaceId, "threads"), null, cancellationToken);
-            var threads = response.IsSuccessStatusCode ? await response.Content.ReadFromJsonAsync<List<ThreadDto>>(Json, cancellationToken) : null;
+            var threads = response.IsSuccessStatusCode ? await response.Content.ReadJsonAsync<List<ThreadDto>>(cancellationToken) : null;
             return threads?.Select(ToInfo).ToList() ?? [];
         }
         catch (Exception e) when (e is HttpRequestException or JsonException)
@@ -36,7 +35,7 @@ public sealed class ChatApiClient(HttpClient http, IHttpContextAccessor accessor
 
     public async Task<ChatResult> CreateThreadAsync(Guid spaceId, Guid? botId, CancellationToken cancellationToken)
     {
-        using var response = await SendAsync(HttpMethod.Post, Path(spaceId, "threads"), JsonContent.Create(new { botId }, options: Json), cancellationToken);
+        using var response = await SendAsync(HttpMethod.Post, Path(spaceId, "threads"), HttpJson.Content(new { botId }), cancellationToken);
         return await ToResultAsync(response, cancellationToken);
     }
 
@@ -54,7 +53,7 @@ public sealed class ChatApiClient(HttpClient http, IHttpContextAccessor accessor
             return null;
         }
 
-        var messages = await response.Content.ReadFromJsonAsync<List<MessageDto>>(Json, cancellationToken) ?? [];
+        var messages = await response.Content.ReadJsonAsync<List<MessageDto>>(cancellationToken) ?? [];
         return messages.Select(m => new MessageInfo(
             m.Id,
             m.Seq,
@@ -68,7 +67,7 @@ public sealed class ChatApiClient(HttpClient http, IHttpContextAccessor accessor
         try
         {
             using var response = await SendAsync(HttpMethod.Get, Path(spaceId, $"threads/{threadId}/run"), null, cancellationToken);
-            var run = response.IsSuccessStatusCode ? await response.Content.ReadFromJsonAsync<RunDto>(Json, cancellationToken) : null;
+            var run = response.IsSuccessStatusCode ? await response.Content.ReadJsonAsync<RunDto>(cancellationToken) : null;
             return run is null ? RunInfo.Idle : new RunInfo(run.Status, run.Error);
         }
         catch (Exception e) when (e is HttpRequestException or JsonException)
@@ -98,13 +97,13 @@ public sealed class ChatApiClient(HttpClient http, IHttpContextAccessor accessor
                 return await FailedAsync(upload, cancellationToken);
             }
 
-            ids.Add((await upload.Content.ReadFromJsonAsync<AttachmentDto>(Json, cancellationToken))!.Id);
+            ids.Add((await upload.Content.ReadJsonAsync<AttachmentDto>(cancellationToken))!.Id);
         }
 
         using var response = await SendAsync(
             HttpMethod.Post,
             Path(spaceId, $"threads/{threadId}/messages"),
-            JsonContent.Create(new { text, attachmentIds = ids, clientNonce = nonce }, options: Json),
+            HttpJson.Content(new { text, attachmentIds = ids, clientNonce = nonce }),
             cancellationToken);
         return response.IsSuccessStatusCode ? new ChatResult(true, null) : await FailedAsync(response, cancellationToken);
     }
@@ -144,7 +143,7 @@ public sealed class ChatApiClient(HttpClient http, IHttpContextAccessor accessor
     {
         if (response.IsSuccessStatusCode)
         {
-            var thread = await response.Content.ReadFromJsonAsync<ThreadDto>(Json, cancellationToken);
+            var thread = await response.Content.ReadJsonAsync<ThreadDto>(cancellationToken);
             return new ChatResult(true, null, thread is null ? null : ToInfo(thread));
         }
 
@@ -160,8 +159,8 @@ public sealed class ChatApiClient(HttpClient http, IHttpContextAccessor accessor
 
         try
         {
-            using var document = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(cancellationToken), cancellationToken: cancellationToken);
-            if (document.RootElement.TryGetProperty("error", out var error) && error.GetString() is { Length: > 0 } text)
+            var document = Json.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
+            if (document["error"] is JValue { Type: JTokenType.String } error && (string?)error is { Length: > 0 } text)
             {
                 return new ChatResult(false, text);
             }

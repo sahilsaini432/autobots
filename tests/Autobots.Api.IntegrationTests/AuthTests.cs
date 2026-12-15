@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Text.Json;
+using Autobots.Serialization;
+using Newtonsoft.Json.Linq;
 
 namespace Autobots.Api.IntegrationTests;
 
@@ -12,10 +13,10 @@ public sealed class AuthTests(ApiFixture api)
     {
         var (client, email, _) = await TestAccounts.SignUpAsync(api);
 
-        var me = await client.GetFromJsonAsync<JsonElement>("/api/me");
+        var me = await client.GetTokenAsync("/api/me");
 
-        Assert.Equal(email, me.GetProperty("email").GetString());
-        Assert.False(me.GetProperty("isAdmin").GetBoolean());
+        Assert.Equal(email, me.Prop("email").Str());
+        Assert.False(me.Prop("isAdmin").Bool());
     }
 
     [Fact]
@@ -23,7 +24,7 @@ public sealed class AuthTests(ApiFixture api)
     {
         var (_, email, _) = await TestAccounts.SignUpAsync(api);
 
-        var response = await api.CreateClient().PostAsJsonAsync("/api/auth/sign-in", new { email, password = "wrong password" });
+        var response = await api.CreateClient().PostJsonAsync("/api/auth/sign-in", new { email, password = "wrong password" });
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -33,7 +34,7 @@ public sealed class AuthTests(ApiFixture api)
     {
         var (_, email, _) = await TestAccounts.SignUpAsync(api);
 
-        var response = await api.CreateClient().PostAsJsonAsync("/api/auth/sign-up", new { email, password = TestAccounts.Password, name = "Again" });
+        var response = await api.CreateClient().PostJsonAsync("/api/auth/sign-up", new { email, password = TestAccounts.Password, name = "Again" });
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }

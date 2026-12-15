@@ -1,6 +1,5 @@
 using System.Net;
 using System.Text;
-using System.Text.Json;
 using Autobots.Web.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -85,11 +84,11 @@ public sealed class ModelPagesTests
 
         Assert.True(result.Succeeded);
         var put = Assert.Single(handler.Calls, c => c.Method == HttpMethod.Put);
-        var sent = JsonDocument.Parse(put.Body).RootElement;
-        Assert.Equal("New", sent.GetProperty("name").GetString());
-        Assert.Equal(connectionId.ToString(), sent.GetProperty("modelConnectionId").GetString());
-        Assert.Equal("m1", sent.GetProperty("modelId").GetString());
-        Assert.Equal("high", sent.GetProperty("thinkingLevel").GetString());
+        var sent = Autobots.Serialization.Json.Parse(put.Body);
+        Assert.Equal("New", (string?)sent["name"]);
+        Assert.Equal(connectionId.ToString(), (string?)sent["modelConnectionId"]);
+        Assert.Equal("m1", (string?)sent["modelId"]);
+        Assert.Equal("high", (string?)sent["thinkingLevel"]);
     }
 
     private static HttpResponseMessage Json(string body) => new(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") };

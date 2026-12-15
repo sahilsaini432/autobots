@@ -1,3 +1,4 @@
+using Autobots.Serialization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -17,19 +18,19 @@ internal static class SpaceEndpoints
     {
         var spaces = app.MapGroup("/api/spaces").RequireAuthorization().AddEndpointFilter(ClientErrors);
         spaces.MapGet("/", async (ClaimsPrincipal user, SpaceService service, CancellationToken ct) =>
-            Results.Ok(await service.ListAsync(AccountId(user), ct)));
-        spaces.MapPost("/", async (CreateSpaceRequest request, ClaimsPrincipal user, SpaceService service, CancellationToken ct) =>
+            Reply.Ok(await service.ListAsync(AccountId(user), ct)));
+        spaces.MapPost("/", async (Body<CreateSpaceRequest> request, ClaimsPrincipal user, SpaceService service, CancellationToken ct) =>
         {
-            var space = await service.CreateAsync(AccountId(user), request.Name, ct);
-            return Results.Created($"/api/spaces/{space.Id}", space);
+            var space = await service.CreateAsync(AccountId(user), request.Value.Name, ct);
+            return Reply.Created($"/api/spaces/{space.Id}", space);
         });
 
         var members = spaces.MapGroup("/{id:guid}/members");
-        members.MapPost("/", async (Guid id, InviteRequest request, ClaimsPrincipal user, SpaceService service, CancellationToken ct) =>
-            Results.Created($"/api/spaces/{id}/members", await service.InviteAsync(id, AccountId(user), request.Email, request.Role, ct)))
+        members.MapPost("/", async (Guid id, Body<InviteRequest> request, ClaimsPrincipal user, SpaceService service, CancellationToken ct) =>
+            Reply.Created($"/api/spaces/{id}/members", await service.InviteAsync(id, AccountId(user), request.Value.Email, request.Value.Role, ct)))
             .RequireAuthorization(SpacePolicies.Admin);
-        members.MapPatch("/{accountId:guid}", async (Guid id, Guid accountId, RoleRequest request, ClaimsPrincipal user, SpaceService service, CancellationToken ct) =>
-            Results.Ok(await service.ChangeRoleAsync(id, AccountId(user), accountId, request.Role, ct)))
+        members.MapPatch("/{accountId:guid}", async (Guid id, Guid accountId, Body<RoleRequest> request, ClaimsPrincipal user, SpaceService service, CancellationToken ct) =>
+            Reply.Ok(await service.ChangeRoleAsync(id, AccountId(user), accountId, request.Value.Role, ct)))
             .RequireAuthorization(SpacePolicies.Member);
         members.MapDelete("/{accountId:guid}", async (Guid id, Guid accountId, ClaimsPrincipal user, SpaceService service, CancellationToken ct) =>
         {
@@ -48,7 +49,7 @@ internal static class SpaceEndpoints
         }
         catch (ClientException e)
         {
-            return Results.Json(new { error = e.Message }, statusCode: e.StatusCode);
+            return Reply.Json(new { error = e.Message }, e.StatusCode);
         }
     }
 }

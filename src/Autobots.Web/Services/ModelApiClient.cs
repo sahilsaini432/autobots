@@ -1,13 +1,12 @@
-using System.Net.Http.Json;
-using System.Text.Json;
+using Autobots.Serialization;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace Autobots.Web.Services;
 
 /// <summary>Calls the model API with the cookie session of the current browser request.</summary>
 public sealed class ModelApiClient(HttpClient http, IHttpContextAccessor accessor) : IModelApiClient
 {
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-
     public async Task<IReadOnlyList<ProviderInfo>> ProvidersAsync(CancellationToken cancellationToken) =>
         await ReadAsync<List<ProviderInfo>>(HttpMethod.Get, "/api/model-providers", cancellationToken) ?? [];
 
@@ -25,7 +24,7 @@ public sealed class ModelApiClient(HttpClient http, IHttpContextAccessor accesso
         try
         {
             using var response = await SendAsync(HttpMethod.Post, $"/api/model-connections/{id}/test", new { }, cancellationToken);
-            if (response.IsSuccessStatusCode && await response.Content.ReadFromJsonAsync<ModelTestResult>(Json, cancellationToken) is { } result)
+            if (response.IsSuccessStatusCode && await response.Content.ReadJsonAsync<ModelTestResult>(cancellationToken) is { } result)
             {
                 return result;
             }
@@ -58,7 +57,7 @@ public sealed class ModelApiClient(HttpClient http, IHttpContextAccessor accesso
         try
         {
             using var response = await SendAsync(method, path, null, cancellationToken);
-            return response.IsSuccessStatusCode ? await response.Content.ReadFromJsonAsync<T>(Json, cancellationToken) : default;
+            return response.IsSuccessStatusCode ? await response.Content.ReadJsonAsync<T>(cancellationToken) : default;
         }
         catch (Exception e) when (e is HttpRequestException or JsonException)
         {
@@ -84,7 +83,7 @@ public sealed class ModelApiClient(HttpClient http, IHttpContextAccessor accesso
         var request = new HttpRequestMessage(method, path);
         if (body is not null)
         {
-            request.Content = JsonContent.Create(body, options: Json);
+            request.Content = HttpJson.Content(body);
         }
 
         var cookie = accessor.HttpContext?.Request.Headers.Cookie.ToString();
@@ -100,8 +99,8 @@ public sealed class ModelApiClient(HttpClient http, IHttpContextAccessor accesso
     {
         try
         {
-            using var document = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(cancellationToken), cancellationToken: cancellationToken);
-            if (document.RootElement.TryGetProperty("error", out var error) && error.GetString() is { Length: > 0 } text)
+            var document = Json.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
+            if (document["error"] is JValue { Type: JTokenType.String } error && (string?)error is { Length: > 0 } text)
             {
                 return text;
             }

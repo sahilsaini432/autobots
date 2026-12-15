@@ -1,7 +1,8 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Text.Json;
+using Autobots.Serialization;
+using Newtonsoft.Json.Linq;
 
 namespace Autobots.Api.IntegrationTests;
 
@@ -10,10 +11,10 @@ public sealed class ApiKeyTests(ApiFixture api)
 {
     private static async Task<(Guid Id, string Secret)> CreateKeyAsync(HttpClient client, string name = "CLI")
     {
-        var response = await client.PostAsJsonAsync("/api/api-keys", new { name }, TestContext.Current.CancellationToken);
+        var response = await client.PostJsonAsync("/api/api-keys", new { name }, TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        var body = await response.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
-        return (body.GetProperty("id").GetGuid(), body.GetProperty("secret").GetString()!);
+        var body = await response.Content.ReadTokenAsync(TestContext.Current.CancellationToken);
+        return (body.Prop("id").Guid(), body.Prop("secret").Str()!);
     }
 
     private HttpClient KeyClient(string secret)
@@ -29,9 +30,9 @@ public sealed class ApiKeyTests(ApiFixture api)
         var (client, email, _) = await TestAccounts.SignUpAsync(api);
         var (_, secret) = await CreateKeyAsync(client);
 
-        var me = await KeyClient(secret).GetFromJsonAsync<JsonElement>("/api/me", TestContext.Current.CancellationToken);
+        var me = await KeyClient(secret).GetTokenAsync("/api/me", TestContext.Current.CancellationToken);
 
-        Assert.Equal(email, me.GetProperty("email").GetString());
+        Assert.Equal(email, me.Prop("email").Str());
     }
 
     [Fact]
@@ -43,11 +44,11 @@ public sealed class ApiKeyTests(ApiFixture api)
         var text = await client.GetStringAsync("/api/api-keys", TestContext.Current.CancellationToken);
 
         Assert.DoesNotContain(secret, text, StringComparison.Ordinal);
-        var item = JsonDocument.Parse(text).RootElement.EnumerateArray().Single();
-        Assert.Equal(id, item.GetProperty("id").GetGuid());
-        Assert.Equal("Laptop", item.GetProperty("name").GetString());
-        Assert.Equal(secret[..8], item.GetProperty("prefix").GetString());
-        Assert.Equal(JsonValueKind.Null, item.GetProperty("revokedAt").ValueKind);
+        var item = Json.Parse(text).Items().Single();
+        Assert.Equal(id, item.Prop("id").Guid());
+        Assert.Equal("Laptop", item.Prop("name").Str());
+        Assert.Equal(secret[..8], item.Prop("prefix").Str());
+        Assert.Equal(JTokenType.Null, item.Prop("revokedAt").Type);
     }
 
     [Fact]
@@ -62,8 +63,8 @@ public sealed class ApiKeyTests(ApiFixture api)
 
         Assert.Equal(HttpStatusCode.NoContent, revoked.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await keyClient.GetAsync("/api/me", TestContext.Current.CancellationToken)).StatusCode);
-        var list = await client.GetFromJsonAsync<JsonElement>("/api/api-keys", TestContext.Current.CancellationToken);
-        Assert.NotEqual(JsonValueKind.Null, list[0].GetProperty("revokedAt").ValueKind);
+        var list = await client.GetTokenAsync("/api/api-keys", TestContext.Current.CancellationToken);
+        Assert.NotEqual(JTokenType.Null, list.At(0).Prop("revokedAt").Type);
     }
 
     [Fact]
@@ -82,10 +83,10 @@ public sealed class ApiKeyTests(ApiFixture api)
         var (id, secret) = await CreateKeyAsync(owner);
 
         var revoke = await other.DeleteAsync($"/api/api-keys/{id}", TestContext.Current.CancellationToken);
-        var list = await other.GetFromJsonAsync<JsonElement>("/api/api-keys", TestContext.Current.CancellationToken);
+        var list = await other.GetTokenAsync("/api/api-keys", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, revoke.StatusCode);
-        Assert.Equal(0, list.GetArrayLength());
+        Assert.Empty(list.Items());
         Assert.Equal(HttpStatusCode.OK, (await KeyClient(secret).GetAsync("/api/me", TestContext.Current.CancellationToken)).StatusCode);
     }
 
@@ -94,7 +95,7 @@ public sealed class ApiKeyTests(ApiFixture api)
     {
         var (client, _, _) = await TestAccounts.SignUpAsync(api);
 
-        var blank = await client.PostAsJsonAsync("/api/api-keys", new { name = " " }, TestContext.Current.CancellationToken);
+        var blank = await client.PostJsonAsync("/api/api-keys", new { name = " " }, TestContext.Current.CancellationToken);
         var anonymous = await api.CreateClient().GetAsync("/api/api-keys", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, blank.StatusCode);

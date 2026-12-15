@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Text.Json;
+using Autobots.Serialization;
+using Newtonsoft.Json.Linq;
 using Autobots.Agent;
 using Autobots.Data.Entities;
 using Autobots.Data.Persistence;
@@ -19,29 +20,29 @@ public sealed class RunTests(ApiFixture api)
     private async Task<Chat> NewChatAsync()
     {
         var (client, _, _) = await TestAccounts.SignUpAsync(api);
-        var spaceId = (await client.GetFromJsonAsync<JsonElement>("/api/spaces")).EnumerateArray().First().GetProperty("id").GetString()!;
-        var bot = await client.PostAsJsonAsync($"/api/spaces/{spaceId}/bots", new { name = "Helper", instructions = "Be brief.", color = "blue" });
-        var botId = (await bot.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString();
-        var thread = await client.PostAsJsonAsync($"/api/spaces/{spaceId}/threads", new { botId });
-        var threadId = (await thread.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString()!;
+        var spaceId = (await client.GetTokenAsync("/api/spaces")).Items().First().Prop("id").Str()!;
+        var bot = await client.PostJsonAsync($"/api/spaces/{spaceId}/bots", new { name = "Helper", instructions = "Be brief.", color = "blue" });
+        var botId = (await bot.Content.ReadTokenAsync()).Prop("id").Str();
+        var thread = await client.PostJsonAsync($"/api/spaces/{spaceId}/threads", new { botId });
+        var threadId = (await thread.Content.ReadTokenAsync()).Prop("id").Str()!;
         return new Chat(client, spaceId, Guid.Parse(threadId));
     }
 
     private static async Task SendAsync(Chat chat, string text)
     {
-        var response = await chat.Client.PostAsJsonAsync($"/api/spaces/{chat.SpaceId}/threads/{chat.ThreadId}/messages", new { text });
+        var response = await chat.Client.PostJsonAsync($"/api/spaces/{chat.SpaceId}/threads/{chat.ThreadId}/messages", new { text });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
 
-    private static async Task<JsonElement> MessagesAsync(Chat chat) =>
-        await chat.Client.GetFromJsonAsync<JsonElement>($"/api/spaces/{chat.SpaceId}/threads/{chat.ThreadId}/messages");
+    private static async Task<JToken> MessagesAsync(Chat chat) =>
+        await chat.Client.GetTokenAsync($"/api/spaces/{chat.SpaceId}/threads/{chat.ThreadId}/messages");
 
     private static async Task<string> RunStatusAsync(Chat chat) =>
-        (await chat.Client.GetFromJsonAsync<JsonElement>($"/api/spaces/{chat.SpaceId}/threads/{chat.ThreadId}/run")).GetProperty("status").GetString()!;
+        (await chat.Client.GetTokenAsync($"/api/spaces/{chat.SpaceId}/threads/{chat.ThreadId}/run")).Prop("status").Str()!;
 
-    private static string TextOf(JsonElement message) => message.GetProperty("blocks")[0].GetProperty("text").GetString()!;
+    private static string TextOf(JToken? message) => message!.Prop("blocks").At(0).Prop("text").Str()!;
 
-    private static bool IsPartial(JsonElement message) => message.GetProperty("blocks")[0].TryGetProperty("partial", out var p) && p.GetBoolean();
+    private static bool IsPartial(JToken? message) => message!.Prop("blocks").At(0)["partial"]?.Value<bool>() == true;
 
     private AsyncServiceScope Scope() => api.Services.CreateAsyncScope();
 
@@ -68,7 +69,7 @@ public sealed class RunTests(ApiFixture api)
         await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
         {
             await using var transaction = await db.Database.BeginTransactionAsync();
-            db.Messages.Add(new Message { ThreadId = thread.Id, Seq = thread.NextMessageSeq++, Role = "user", Blocks = [new System.Text.Json.Nodes.JsonObject { ["type"] = "text", ["text"] = text }] });
+            db.Messages.Add(new Message { ThreadId = thread.Id, Seq = thread.NextMessageSeq++, Role = "user", Blocks = [new JObject { ["type"] = "text", ["text"] = text }] });
             await db.SaveChangesAsync();
             runId = await RunDispatch.AttachAsync(db, thread, SlowHeartbeat(), CancellationToken.None);
             await transaction.CommitAsync();
@@ -104,10 +105,10 @@ public sealed class RunTests(ApiFixture api)
 
         // Midway: the partial reply is stored, the run is running and the backup job is not due yet.
         var midway = await MessagesAsync(chat);
-        Assert.Equal(2, midway.GetArrayLength());
-        Assert.Equal("Hello", TextOf(midway[1]));
-        Assert.True(IsPartial(midway[1]));
-        Assert.Equal("bot", midway[1].GetProperty("role").GetString());
+        Assert.Equal(2, midway.Items().Count());
+        Assert.Equal("Hello", TextOf(midway.At(1)));
+        Assert.True(IsPartial(midway.At(1)));
+        Assert.Equal("bot", midway.At(1).Prop("role").Str());
         Assert.Equal("running", await RunStatusAsync(chat));
         await using (var scope = Scope())
         {
@@ -119,7 +120,7 @@ public sealed class RunTests(ApiFixture api)
         await api.Services.GetRequiredService<RunHost>().WhenIdleAsync();
 
         var done = await MessagesAsync(chat);
-        Assert.Equal(2, done.GetArrayLength());
+        Assert.Equal(2, done.Items().Count());
         Assert.Equal("Hello there.", TextOf(done[1]));
         Assert.False(IsPartial(done[1]));
         Assert.Equal("completed", await RunStatusAsync(chat));
@@ -160,7 +161,7 @@ public sealed class RunTests(ApiFixture api)
         Assert.Contains(calls[1].Messages, m => m.Role == Microsoft.Extensions.AI.ChatRole.Assistant && m.Text == "First reply.");
 
         var messages = await MessagesAsync(chat);
-        Assert.Equal(["one", "First reply.", "two, a correction", "Second reply."], messages.EnumerateArray().Select(TextOf));
+        Assert.Equal(["one", "First reply.", "two, a correction", "Second reply."], messages.Items().Select(TextOf));
         await using var scope = Scope();
         Assert.Equal(1, await Db(scope).Runs.CountAsync(r => r.ThreadId == chat.ThreadId));
         Assert.Equal("completed", await RunStatusAsync(chat));
@@ -277,7 +278,7 @@ public sealed class RunTests(ApiFixture api)
         var reply = (await MessagesAsync(chat))[1];
         Assert.Equal("Hello world again.", TextOf(reply));
         Assert.False(IsPartial(reply));
-        Assert.Equal(2, (await MessagesAsync(chat)).GetArrayLength());
+        Assert.Equal(2, (await MessagesAsync(chat)).Items().Count());
     }
 
     [Fact]
@@ -368,8 +369,8 @@ public sealed class RunTests(ApiFixture api)
 
         Assert.Equal(RunOutcome.Failed, await executor.ExecuteAsync(runId));
 
-        var state = await chat.Client.GetFromJsonAsync<JsonElement>($"/api/spaces/{chat.SpaceId}/threads/{chat.ThreadId}/run");
-        Assert.Equal("failed", state.GetProperty("status").GetString());
-        Assert.Contains("main role", state.GetProperty("error").GetString(), StringComparison.Ordinal);
+        var state = await chat.Client.GetTokenAsync($"/api/spaces/{chat.SpaceId}/threads/{chat.ThreadId}/run");
+        Assert.Equal("failed", state.Prop("status").Str());
+        Assert.Contains("main role", state.Prop("error").Str(), StringComparison.Ordinal);
     }
 }

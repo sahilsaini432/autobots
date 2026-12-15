@@ -1,14 +1,13 @@
 using System.Net;
-using System.Net.Http.Json;
-using System.Text.Json;
+using Autobots.Serialization;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace Autobots.Web.Services;
 
 /// <summary>Calls the bot API with the cookie session of the current browser request.</summary>
 public sealed class BotApiClient(HttpClient http, IHttpContextAccessor accessor) : IBotApiClient
 {
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-
     /// <summary>The bot as the API sends it. The model fields are not shown in the form, but an update must send them back.</summary>
     private sealed record BotDto(
         Guid Id, string Name, string? Description, string? Instructions, string? Color,
@@ -19,7 +18,7 @@ public sealed class BotApiClient(HttpClient http, IHttpContextAccessor accessor)
         try
         {
             using var response = await SendAsync(HttpMethod.Get, Path(spaceId), null, cancellationToken);
-            var bots = response.IsSuccessStatusCode ? await response.Content.ReadFromJsonAsync<List<BotDto>>(Json, cancellationToken) : null;
+            var bots = response.IsSuccessStatusCode ? await response.Content.ReadJsonAsync<List<BotDto>>(cancellationToken) : null;
             return bots?.Select(ToInfo).ToList() ?? [];
         }
         catch (Exception e) when (e is HttpRequestException or JsonException)
@@ -49,7 +48,7 @@ public sealed class BotApiClient(HttpClient http, IHttpContextAccessor accessor)
             return await ToResultAsync(current, cancellationToken);
         }
 
-        var bot = await current.Content.ReadFromJsonAsync<BotDto>(Json, cancellationToken);
+        var bot = await current.Content.ReadJsonAsync<BotDto>(cancellationToken);
         var body = new
         {
             input.Name,
@@ -80,7 +79,7 @@ public sealed class BotApiClient(HttpClient http, IHttpContextAccessor accessor)
         var request = new HttpRequestMessage(method, path);
         if (body is not null)
         {
-            request.Content = JsonContent.Create(body, options: Json);
+            request.Content = HttpJson.Content(body);
         }
 
         var cookie = accessor.HttpContext?.Request.Headers.Cookie.ToString();
@@ -98,7 +97,7 @@ public sealed class BotApiClient(HttpClient http, IHttpContextAccessor accessor)
         {
             var bot = response.StatusCode == HttpStatusCode.NoContent
                 ? null
-                : await response.Content.ReadFromJsonAsync<BotDto>(Json, cancellationToken);
+                : await response.Content.ReadJsonAsync<BotDto>(cancellationToken);
             return new BotResult(true, null, bot is null ? null : ToInfo(bot));
         }
 
@@ -114,8 +113,8 @@ public sealed class BotApiClient(HttpClient http, IHttpContextAccessor accessor)
     {
         try
         {
-            using var document = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(cancellationToken), cancellationToken: cancellationToken);
-            if (document.RootElement.TryGetProperty("error", out var error) && error.GetString() is { Length: > 0 } text)
+            var document = Json.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
+            if (document["error"] is JValue { Type: JTokenType.String } error && (string?)error is { Length: > 0 } text)
             {
                 return text;
             }
