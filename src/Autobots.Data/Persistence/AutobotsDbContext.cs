@@ -34,6 +34,8 @@ public sealed class AutobotsDbContext(DbContextOptions<AutobotsDbContext> option
     public DbSet<RunJob> RunJobs => Set<RunJob>();
     public DbSet<Lease> Leases => Set<Lease>();
     public DbSet<ApiKey> ApiKeys => Set<ApiKey>();
+    public DbSet<MessagingConnection> MessagingConnections => Set<MessagingConnection>();
+    public DbSet<MessagingConversation> MessagingConversations => Set<MessagingConversation>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -204,6 +206,22 @@ public sealed class AutobotsDbContext(DbContextOptions<AutobotsDbContext> option
         {
             e.HasKey(x => x.Key);
             e.Property(x => x.Variants).HasJsonColumn();
+        });
+
+        builder.Entity<MessagingConnection>(e =>
+        {
+            e.HasOne<Space>().WithMany().HasForeignKey(c => c.SpaceId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Bot>().WithMany().HasForeignKey(c => c.BotId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Account>().WithMany().HasForeignKey(c => c.AccountId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(c => new { c.BotId, c.Provider }).IsUnique();
+        });
+
+        builder.Entity<MessagingConversation>(e =>
+        {
+            e.HasOne<MessagingConnection>().WithMany().HasForeignKey(c => c.ConnectionId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<ChatThread>().WithMany().HasForeignKey(c => c.ThreadId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(c => new { c.ConnectionId, c.ExternalId }).IsUnique();
+            e.HasIndex(c => c.ThreadId);
         });
 
         builder.Entity<Lease>().HasKey(l => l.Key);
