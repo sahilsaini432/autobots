@@ -56,7 +56,7 @@ public sealed class ShellTool(SandboxHost host) : ComputerTool(host)
         // The traceparent lets a program in the computer join the trace of this call.
         var environment = Activity.Current is { } span ? new Dictionary<string, string> { ["TRACEPARENT"] = span.Id! } : null;
         var result = await computer.Provider.ExecAsync(
-            computer.Handle, ["timeout", "-k", "2", seconds.ToString(), "sh", "-c", command], environment, cancellationToken);
+            computer.Handle, ["timeout", "-k", "2", seconds.ToString(), "sh", "-c", Logged(command)], environment, cancellationToken);
 
         var text = new StringBuilder();
         text.Append(Clip(result.Output));
@@ -77,6 +77,20 @@ public sealed class ShellTool(SandboxHost host) : ComputerTool(host)
         text.Length <= MaxOutputChars
             ? text.TrimEnd()
             : text[..(MaxOutputChars / 2)] + "\n[... output cut ...]\n" + text[^(MaxOutputChars / 2)..].TrimEnd();
+
+    /// <summary>
+    /// Puts a log line before the command, so the console log of the computer shows what ran.
+    /// The line goes to <c>/proc/1/fd/1</c>, the stdout of the container, which the dashboard streams.
+    /// A failure to write the line never changes the result of the command.
+    /// </summary>
+    private static string Logged(string command)
+    {
+        // A newline would split the line in the log.
+        var shown = command.Replace('\n', ' ').Replace('\r', ' ');
+        // Single quotes keep the text literal. An embedded quote closes, escapes and reopens the quote.
+        var quoted = "'" + shown.Replace("'", "'\\''") + "'";
+        return $"printf '[autobots %s] %s\\n' \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\" {quoted} >> /proc/1/fd/1 2>/dev/null || true; {command}";
+    }
 }
 
 public sealed class ReadFileTool(SandboxHost host) : ComputerTool(host)

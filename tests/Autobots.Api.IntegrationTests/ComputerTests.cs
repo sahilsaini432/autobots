@@ -91,6 +91,24 @@ public sealed class ComputerTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task A_shell_command_goes_to_the_computer_console_log_with_the_traceparent()
+    {
+        var chat = await NewChatAsync();
+        api.Model.Use(_ => FakeModel.Tokens()).UpdateScript = call => call.Index == 0
+            ? FakeModel.ToolCall("shell", new() { ["command"] = "echo hi" })
+            : FakeModel.Text("Ok.");
+
+        await SendAndWaitAsync(chat, "Run it.");
+
+        // The command carries a log line, so the console log of the container shows it.
+        var script = api.Sandbox.Commands.Single()[^1];
+        Assert.Contains("/proc/1/fd/1", script, StringComparison.Ordinal);
+        Assert.Contains("echo hi", script, StringComparison.Ordinal);
+        // The container can join the trace of the tool call.
+        Assert.True(api.Sandbox.LastEnvironment.ContainsKey("TRACEPARENT"));
+    }
+
+    [Fact]
     public async Task A_missing_file_is_an_error_that_the_model_can_read()
     {
         var chat = await NewChatAsync();

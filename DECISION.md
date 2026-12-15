@@ -1,3 +1,17 @@
+## Issue #18 - Sandbox logs and metrics in Aspire
+_Branch: issue-18 · 2026-12-15_
+
+**Decisions**
+- **Watcher:** the production version of the spike watcher. It shows every container with the label `autobots.sandbox=true` under `sandboxes`, with state, properties and console log · `src/Autobots.AppHost/SandboxResourceWatcher.cs`
+- **Resource name:** the provider names each computer `sandbox-<bot-slug>-<id>` (or `sandbox-team-<id>`), so the dashboard shows the bot · `src/Autobots.Agent/Computers/ComputerService.cs`
+- **Telemetry wiring:** the AppHost gives api and worker `SANDBOX_OTLP_ENDPOINT`, `SANDBOX_OTLP_PROTOCOL` and `SANDBOX_OTLP_HEADERS`. The provider puts `OTEL_EXPORTER_OTLP_*` and `OTEL_SERVICE_NAME` in each container · `src/Autobots.AppHost/SandboxTelemetry.cs`, `src/Autobots.Agent/Computers/DockerSandboxProvider.cs`
+- **Metrics:** a plain container reports nothing. The AppHost reads the Docker stats of each running container and exports `container.cpu.utilization` and `container.memory.usage` with the container name as the service name · `src/Autobots.AppHost/SandboxMetrics.cs`
+- **Trace link:** the shell tool passes the `TRACEPARENT` of its span to the command, so a program in the container can join the trace · `src/Autobots.Agent/Tools/ComputerTools.cs`
+- **Console log:** the shell tool writes one line per command to the stdout of the container (`/proc/1/fd/1`), which the dashboard streams. A write failure never changes the command result · `src/Autobots.Agent/Tools/ComputerTools.cs`
+
+**Tradeoffs accepted**
+- The container-side exec span (the container joining the trace) arrives with the .NET supervisor (#19). Until then the trace shows the api run span and the tool span, and the container receives `TRACEPARENT`.
+
 ## Issue #22 - Routines
 _Branch: issue-22 - 2026-12-15_
 

@@ -70,10 +70,10 @@ internal sealed class FakeSandbox : ISandboxProvider
 
     private ExecResult Run(IReadOnlyList<string> command)
     {
-        // shell tool: timeout -k 2 <seconds> sh -c <command>
+        // shell tool: timeout -k 2 <seconds> sh -c <log line><command>
         if (command[0] == "timeout")
         {
-            var script = command[^1];
+            var script = Unlogged(command[^1]);
             return script.StartsWith("uname", StringComparison.Ordinal) ? new ExecResult(0, "Linux fake 6.1.0 x86_64\n", "")
                 : script.StartsWith("echo ", StringComparison.Ordinal) ? new ExecResult(0, script[5..] + "\n", "")
                 : script == "fail" ? new ExecResult(3, "", "it failed\n")
@@ -109,5 +109,13 @@ internal sealed class FakeSandbox : ISandboxProvider
         }
 
         return new ExecResult(127, "", "not found\n");
+    }
+
+    /// <summary>Removes the log line that the shell tool writes to the container stdout before the command.</summary>
+    private static string Unlogged(string script)
+    {
+        const string marker = "|| true; ";
+        var split = script.IndexOf(marker, StringComparison.Ordinal);
+        return split < 0 ? script : script[(split + marker.Length)..];
     }
 }
