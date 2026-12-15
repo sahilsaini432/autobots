@@ -1,6 +1,7 @@
 using Autobots.Agent;
 using Autobots.Agent.Routines;
 using Autobots.Data.Persistence;
+using Autobots.Messaging;
 using Autobots.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,6 +17,8 @@ builder.Services.AddModels();
 builder.Services.AddAgent();
 builder.Services.AddAgentRecovery();
 builder.Services.AddRoutineScheduler();
+builder.Services.AddMessaging(builder.Configuration);
+builder.Services.AddMessagingHost();
 
 var app = builder.Build();
 app.MapDefaultEndpoints();

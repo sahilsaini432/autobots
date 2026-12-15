@@ -5,6 +5,7 @@ using Autobots.Api.Chats;
 using Autobots.Api.Routines;
 using Autobots.Auth;
 using Autobots.Data.Persistence;
+using Autobots.Messaging;
 using Autobots.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -20,6 +21,7 @@ builder.Services.AddModels();
 builder.Services.AddAgent();
 builder.Services.AddChats();
 builder.Services.AddRoutines();
+builder.Services.AddMessaging(builder.Configuration);
 
 var app = builder.Build();
 app.UseAuthentication();
@@ -31,6 +33,7 @@ app.MapBots();
 app.MapModels();
 app.MapChats();
 app.MapRoutines();
+app.MapMessaging();
 app.Run();
 
 /// <summary>Lets the integration tests start the API in memory.</summary>

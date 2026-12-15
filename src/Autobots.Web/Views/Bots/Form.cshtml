@@ -30,6 +30,7 @@
     </form>
     @if (!isNew)
     {
+        <p><a href="/bots/@Model.BotId/messaging">Messaging apps</a></p>
         <form asp-antiforgery="true" method="post" action="/bots/@Model.BotId/archive" hx-boost="true" hx-confirm="Archive this bot?">
             <button type="submit" class="button">Archive bot</button>
         </form>
