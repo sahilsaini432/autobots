@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <PackageReference Include="Cronos" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="..\Autobots.Data\Autobots.Data.csproj" />
     <ProjectReference Include="..\Autobots.Models\Autobots.Models.csproj" />

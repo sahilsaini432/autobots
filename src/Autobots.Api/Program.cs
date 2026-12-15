@@ -2,6 +2,7 @@ using Autobots.Serialization;
 using Autobots.Agent;
 using Autobots.Api.Bots;
 using Autobots.Api.Chats;
+using Autobots.Api.Routines;
 using Autobots.Auth;
 using Autobots.Data.Persistence;
 using Autobots.Messaging;
@@ -19,6 +20,7 @@ builder.Services.AddBots();
 builder.Services.AddModels();
 builder.Services.AddAgent();
 builder.Services.AddChats();
+builder.Services.AddRoutines();
 builder.Services.AddMessaging(builder.Configuration);
 
 var app = builder.Build();
@@ -30,6 +32,7 @@ app.MapAutobotsAuth();
 app.MapBots();
 app.MapModels();
 app.MapChats();
+app.MapRoutines();
 app.MapMessaging();
 app.Run();
 

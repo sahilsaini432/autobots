@@ -1,0 +1,68 @@
+@model Autobots.Web.Models.RoutineListPage
+<section class="panel wide">
+    <div class="row">
+        <h1>Routines</h1>
+        <span class="spacer"></span>
+        <a href="/" class="button">Bots</a>
+    </div>
+    @if (Model.Routines.Count == 0)
+    {
+        <p class="muted">No routines yet.</p>
+    }
+    else
+    {
+        <ul class="bot-list">
+            @foreach (var row in Model.Routines)
+            {
+                <li>
+                    <span class="bot-row">
+                        <span class="bot-text">
+                            <span class="bot-name">@row.Routine.Name</span>
+                            <span class="muted">@row.BotName · @row.Routine.Cron@(row.Routine.Paused ? " · Paused" : "")</span>
+                        </span>
+                    </span>
+                    @if (row.Routine.ThreadId is { } threadId)
+                    {
+                        <a href="/chats/@threadId" class="button">Chat</a>
+                    }
+                    <form asp-antiforgery="true" method="post" action="/routines/@row.Routine.Id/@(row.Routine.Paused ? "resume" : "pause")">
+                        <button type="submit" class="button">@(row.Routine.Paused ? "Resume" : "Pause")</button>
+                    </form>
+                    <form asp-antiforgery="true" method="post" action="/routines/@row.Routine.Id/delete" hx-boost="true" hx-confirm="Delete this routine?">
+                        <button type="submit" class="button">Delete</button>
+                    </form>
+                </li>
+            }
+        </ul>
+    }
+</section>
+@if (Model.Bots.Count > 0)
+{
+    <section class="panel">
+        <h2>New routine</h2>
+        <form asp-antiforgery="true" method="post" action="/routines" class="stack">
+            @if (Model.Error is not null)
+            {
+                <p class="notice" role="alert">@Model.Error</p>
+            }
+            <label>Bot
+                <select name="botId">
+                    @foreach (var bot in Model.Bots)
+                    {
+                        <option value="@bot.Id" selected="@(bot.Id == Model.Draft?.BotId)">@bot.Name</option>
+                    }
+                </select>
+            </label>
+            <label>Name
+                <input type="text" name="name" value="@Model.Draft?.Name" maxlength="80" required />
+            </label>
+            <label>Task
+                <textarea name="prompt" rows="4" maxlength="20000" required>@Model.Draft?.Prompt</textarea>
+            </label>
+            <label>Schedule (cron)
+                <input type="text" name="cron" value="@(Model.Draft?.Cron ?? "0 8 * * *")" maxlength="100" required />
+            </label>
+            <button type="submit" class="button primary">Create routine</button>
+        </form>
+    </section>
+}

@@ -83,6 +83,14 @@ public sealed class MessagingTests(ApiFixture api)
         var bot = await client.PostJsonAsync($"/api/spaces/{spaceId}/bots", new { name = "Helper", instructions = "Be brief.", color = "blue" });
         var botId = (await bot.Content.ReadTokenAsync()).Prop("id").Str()!;
         var services = factory.Services;
+        // Connections from earlier tests share the database. Remove them so this host opens only its own.
+        await using (var scope = services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AutobotsDbContext>();
+            await db.MessagingConversations.ExecuteDeleteAsync();
+            await db.MessagingConnections.Where(c => c.BotId != Guid.Parse(botId)).ExecuteDeleteAsync();
+        }
+
         var host = new MessagingHost(
             services.GetRequiredService<IServiceScopeFactory>(),
             services.GetRequiredService<MessagingProviders>(),
