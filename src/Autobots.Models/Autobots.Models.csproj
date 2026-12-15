@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Anthropic" />
+    <PackageReference Include="Microsoft.Extensions.AI" />
+    <PackageReference Include="Microsoft.Extensions.AI.OpenAI" />
+    <ProjectReference Include="..\Autobots.Auth\Autobots.Auth.csproj" />
+    <ProjectReference Include="..\Autobots.Data\Autobots.Data.csproj" />
+  </ItemGroup>
+</Project>

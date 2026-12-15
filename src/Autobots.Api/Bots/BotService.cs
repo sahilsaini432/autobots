@@ -1,0 +1,135 @@
+using Autobots.Auth;
+using Autobots.Data.Entities;
+using Autobots.Data.Persistence;
+using Microsoft.EntityFrameworkCore;
+
+namespace Autobots.Api.Bots;
+
+public sealed record BotDto(
+    string Id,
+    string Name,
+    string Description,
+    string Instructions,
+    string Color,
+    string? ModelConnectionId,
+    string? ModelId,
+    string? ThinkingLevel,
+    string? ComputerId,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset UpdatedAt);
+
+/// <summary>The full settings of a bot. A save replaces all fields, so a null value clears the choice.</summary>
+public sealed record BotRequest(
+    string? Name,
+    string? Description,
+    string? Instructions,
+    string? Color,
+    Guid? ModelConnectionId,
+    string? ModelId,
+    string? ThinkingLevel,
+    Guid? ComputerId);
+
+internal sealed class BotService(AutobotsDbContext db)
+{
+    public const int MaxName = 80;
+    public const int MaxDescription = 500;
+    public const int MaxInstructions = 20000;
+    public const int MaxColor = 32;
+    public static readonly string[] ThinkingLevels = ["low", "medium", "high"];
+
+    public async Task<List<BotDto>> ListAsync(Guid spaceId, CancellationToken ct)
+    {
+        var bots = await db.Bots
+            .Where(b => b.SpaceId == spaceId && b.ArchivedAt == null)
+            .OrderBy(b => b.Name).ThenBy(b => b.CreatedAt)
+            .ToListAsync(ct);
+        return bots.Select(ToDto).ToList();
+    }
+
+    public async Task<BotDto> GetAsync(Guid spaceId, Guid botId, CancellationToken ct) =>
+        ToDto(await FindAsync(spaceId, botId, ct));
+
+    public async Task<BotDto> CreateAsync(Guid spaceId, BotRequest request, CancellationToken ct)
+    {
+        var bot = new Bot { SpaceId = spaceId, Name = ValidName(request.Name) };
+        await ApplyAsync(bot, request, ct);
+        db.Bots.Add(bot);
+        await db.SaveChangesAsync(ct);
+        return ToDto(bot);
+    }
+
+    public async Task<BotDto> UpdateAsync(Guid spaceId, Guid botId, BotRequest request, CancellationToken ct)
+    {
+        var bot = await FindAsync(spaceId, botId, ct);
+        bot.Name = ValidName(request.Name);
+        await ApplyAsync(bot, request, ct);
+        bot.UpdatedAt = DateTimeOffset.UtcNow;
+        await db.SaveChangesAsync(ct);
+        return ToDto(bot);
+    }
+
+    /// <summary>Archiving twice is safe: the second call finds no active bot and answers 404.</summary>
+    public async Task ArchiveAsync(Guid spaceId, Guid botId, CancellationToken ct)
+    {
+        var bot = await FindAsync(spaceId, botId, ct);
+        bot.ArchivedAt = DateTimeOffset.UtcNow;
+        bot.UpdatedAt = bot.ArchivedAt.Value;
+        await db.SaveChangesAsync(ct);
+    }
+
+    private async Task<Bot> FindAsync(Guid spaceId, Guid botId, CancellationToken ct) =>
+        await db.Bots.FirstOrDefaultAsync(b => b.Id == botId && b.SpaceId == spaceId && b.ArchivedAt == null, ct)
+        ?? throw new NotFoundException("This bot does not exist.");
+
+    private async Task ApplyAsync(Bot bot, BotRequest request, CancellationToken ct)
+    {
+        bot.Description = Limited(request.Description, MaxDescription, "The description");
+        bot.Instructions = Limited(request.Instructions, MaxInstructions, "The instructions");
+        bot.Color = Limited(request.Color, MaxColor, "The color");
+
+        var level = request.ThinkingLevel?.Trim().ToLowerInvariant();
+        if (!string.IsNullOrEmpty(level) && !ThinkingLevels.Contains(level))
+        {
+            throw new InvalidRequestException("The thinking level must be low, medium or high.");
+        }
+
+        if (request.ModelConnectionId is { } connectionId
+            && !await db.ModelConnections.AnyAsync(c => c.Id == connectionId
+                && (c.SpaceId == bot.SpaceId || db.SpaceMembers.Any(m => m.SpaceId == bot.SpaceId && m.AccountId == c.AccountId)), ct))
+        {
+            throw new InvalidRequestException("This model connection is not in the space.");
+        }
+
+        if (request.ComputerId is { } computerId
+            && !await db.Computers.AnyAsync(c => c.Id == computerId && c.SpaceId == bot.SpaceId, ct))
+        {
+            throw new InvalidRequestException("This computer is not in the space.");
+        }
+
+        bot.ModelConnectionId = request.ModelConnectionId;
+        bot.ModelId = string.IsNullOrWhiteSpace(request.ModelId) ? null : request.ModelId.Trim();
+        bot.ThinkingLevel = string.IsNullOrEmpty(level) ? null : level;
+        bot.ComputerId = request.ComputerId;
+    }
+
+    private static string ValidName(string? name)
+    {
+        var trimmed = name?.Trim();
+        if (string.IsNullOrEmpty(trimmed))
+        {
+            throw new InvalidRequestException("A bot needs a name.");
+        }
+
+        return trimmed.Length <= MaxName ? trimmed : throw new InvalidRequestException($"The name has at most {MaxName} characters.");
+    }
+
+    private static string Limited(string? value, int max, string label)
+    {
+        var trimmed = value?.Trim() ?? "";
+        return trimmed.Length <= max ? trimmed : throw new InvalidRequestException($"{label} has at most {max} characters.");
+    }
+
+    private static BotDto ToDto(Bot b) => new(
+        b.Id.ToString(), b.Name, b.Description, b.Instructions, b.Color,
+        b.ModelConnectionId?.ToString(), b.ModelId, b.ThinkingLevel, b.ComputerId?.ToString(), b.CreatedAt, b.UpdatedAt);
+}

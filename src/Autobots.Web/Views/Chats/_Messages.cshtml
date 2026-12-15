@@ -1,0 +1,44 @@
+@model Autobots.Web.Models.MessageListModel
+@if (Model.Messages.Count == 0)
+{
+    <p class="muted">No messages yet.</p>
+}
+@foreach (var message in Model.Messages)
+{
+    <article class="message @message.Role">
+        <header class="message-meta">
+            <span class="message-author">@(message.Role == "user" ? "You" : Model.BotName)</span>
+            <time datetime="@message.CreatedAt.UtcDateTime.ToString("o")">@message.CreatedAt.UtcDateTime.ToString("u")</time>
+        </header>
+        @foreach (var block in message.Blocks)
+        {
+            if (block.Type == "text")
+            {
+                <div class="markdown">@Html.Raw(Autobots.Web.Services.ChatMarkdown.ToHtml(block.Text))</div>
+            }
+            else if (block.AttachmentId is { } fileId)
+            {
+                <a class="attachment" href="/chats/@Model.ThreadId/files/@fileId" download>@block.FileName <span class="muted">@FormatSize(block.SizeBytes)</span></a>
+            }
+        }
+    </article>
+}
+@if (Model.Run is { Active: true })
+{
+    <p class="run-state muted" data-run-state="@Model.Run.Status">
+        <span>@(Model.Run.Status == "queued" ? "Starting..." : "Replying...")</span>
+        <button type="button" class="button" data-stop-run="/chats/@Model.ThreadId/run/stop">Stop</button>
+    </p>
+}
+else if (Model.Run is { Status: "failed" })
+{
+    <p class="run-state notice" role="alert" data-run-state="failed">The reply failed. @Model.Run.Error</p>
+}
+@functions {
+    private static string FormatSize(long bytes) => bytes switch
+    {
+        < 1024 => $"{bytes} B",
+        < 1024 * 1024 => $"{bytes / 1024} KB",
+        _ => $"{bytes / (1024 * 1024)} MB",
+    };
+}

@@ -1,0 +1,18 @@
+@model Autobots.Web.ViewComponents.SpaceSwitcherModel
+@if (Model.Spaces.Count > 1)
+{
+    <form asp-antiforgery="true" method="post" action="/spaces/switch" class="space-switcher" hx-post="/spaces/switch" hx-trigger="change">
+        <label for="spaceId" class="visually-hidden">Space</label>
+        <select id="spaceId" name="spaceId">
+            @foreach (var space in Model.Spaces)
+            {
+                <option value="@space.Id" selected="@(space.Id == Model.CurrentId)">@space.Name</option>
+            }
+        </select>
+    </form>
+}
+else
+{
+    @* The API has no spaces yet, or only one: show the name and no control. *@
+    <span class="space-name">@(Model.Spaces.Count == 1 ? Model.Spaces[0].Name : "Personal")</span>
+}

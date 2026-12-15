@@ -1,0 +1,51 @@
+namespace Autobots.Web.Services;
+
+public sealed record ThreadInfo(Guid Id, Guid? BotId, string Preview, DateTimeOffset LastMessageAt);
+
+/// <param name="Type">"text" or "attachment".</param>
+public sealed record BlockInfo(string Type, string Text, Guid? AttachmentId, string FileName, long SizeBytes);
+
+/// <param name="Role">"user", "bot" or "system".</param>
+public sealed record MessageInfo(Guid Id, int Seq, string Role, IReadOnlyList<BlockInfo> Blocks, DateTimeOffset CreatedAt);
+
+/// <summary>A file that a person picked in the composer.</summary>
+public sealed record UploadFile(string FileName, string ContentType, Stream Content);
+
+/// <summary>The outcome of a chat call. <see cref="Missing"/> is true when the thread or the access is gone.</summary>
+public sealed record ChatResult(bool Succeeded, string? Error, ThreadInfo? Thread = null, bool Missing = false);
+
+/// <summary>A downloaded attachment. The caller disposes <see cref="Content"/>.</summary>
+public sealed record AttachmentFile(string FileName, string ContentType, Stream Content);
+
+/// <param name="Status">One of <c>idle</c>, <c>queued</c>, <c>running</c>, <c>completed</c>, <c>failed</c>, <c>cancelled</c>.</param>
+public sealed record RunInfo(string Status, string? Error)
+{
+    public static RunInfo Idle { get; } = new("idle", null);
+
+    public bool Active => Status is "queued" or "running";
+}
+
+/// <summary>The web reaches the chat API only through this interface, so tests can use a fake.</summary>
+public interface IChatApiClient
+{
+    /// <summary>Returns the threads of the signed-in account in a space. Returns an empty list when the API cannot answer.</summary>
+    Task<IReadOnlyList<ThreadInfo>> ListThreadsAsync(Guid spaceId, CancellationToken cancellationToken);
+
+    Task<ChatResult> CreateThreadAsync(Guid spaceId, Guid? botId, CancellationToken cancellationToken);
+
+    Task<ChatResult> GetThreadAsync(Guid spaceId, Guid threadId, CancellationToken cancellationToken);
+
+    /// <summary>Returns the messages of a thread, oldest first, or null when the thread is not available.</summary>
+    Task<IReadOnlyList<MessageInfo>?> ListMessagesAsync(Guid spaceId, Guid threadId, CancellationToken cancellationToken);
+
+    /// <summary>Returns the state of the newest run of a thread. Returns idle when the API cannot answer.</summary>
+    Task<RunInfo> GetRunAsync(Guid spaceId, Guid threadId, CancellationToken cancellationToken);
+
+    /// <summary>Stops the active run of a thread. Returns false when the thread is not available.</summary>
+    Task<bool> StopRunAsync(Guid spaceId, Guid threadId, CancellationToken cancellationToken);
+
+    /// <summary>Uploads the files, then adds one message that holds the text and the files.</summary>
+    Task<ChatResult> SendAsync(Guid spaceId, Guid threadId, string text, string? nonce, IReadOnlyList<UploadFile> files, CancellationToken cancellationToken);
+
+    Task<AttachmentFile?> OpenAttachmentAsync(Guid spaceId, Guid attachmentId, CancellationToken cancellationToken);
+}

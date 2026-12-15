@@ -1,0 +1,211 @@
+using Autobots.Data.Entities;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+
+namespace Autobots.Data.Persistence;
+
+public sealed class AutobotsDbContext(DbContextOptions<AutobotsDbContext> options) : IdentityUserContext<Account, Guid>(options), Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.IDataProtectionKeyContext
+{
+    public DbSet<Space> Spaces => Set<Space>();
+    public DbSet<SpaceMember> SpaceMembers => Set<SpaceMember>();
+    public DbSet<ModelConnection> ModelConnections => Set<ModelConnection>();
+    public DbSet<ModelRoleAssignment> ModelRoleAssignments => Set<ModelRoleAssignment>();
+    public DbSet<Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey> DataProtectionKeys => Set<Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey>();
+    public DbSet<Bot> Bots => Set<Bot>();
+    public DbSet<BotSecret> BotSecrets => Set<BotSecret>();
+    public DbSet<Skill> Skills => Set<Skill>();
+    public DbSet<BotSkill> BotSkills => Set<BotSkill>();
+    public DbSet<MemoryEntry> MemoryEntries => Set<MemoryEntry>();
+    public DbSet<Integration> Integrations => Set<Integration>();
+    public DbSet<BotIntegration> BotIntegrations => Set<BotIntegration>();
+    public DbSet<Page> Pages => Set<Page>();
+    public DbSet<PageVersion> PageVersions => Set<PageVersion>();
+    public DbSet<ChatThread> Threads => Set<ChatThread>();
+    public DbSet<Message> Messages => Set<Message>();
+    public DbSet<Attachment> Attachments => Set<Attachment>();
+    public DbSet<Run> Runs => Set<Run>();
+    public DbSet<Approval> Approvals => Set<Approval>();
+    public DbSet<Routine> Routines => Set<Routine>();
+    public DbSet<Computer> Computers => Set<Computer>();
+    public DbSet<Screen> Screens => Set<Screen>();
+    public DbSet<BackupJob> BackupJobs => Set<BackupJob>();
+    public DbSet<Experiment> Experiments => Set<Experiment>();
+    public DbSet<RunJob> RunJobs => Set<RunJob>();
+    public DbSet<Lease> Leases => Set<Lease>();
+    public DbSet<ApiKey> ApiKeys => Set<ApiKey>();
+
+    protected override void OnModelCreating(ModelBuilder builder)
+    {
+        builder.HasSequence<long>("leases_fence_seq");
+
+        base.OnModelCreating(builder);
+        builder.Entity<Account>(e =>
+        {
+            e.ToTable("accounts");
+            e.HasIndex(a => a.NormalizedEmail).IsUnique();
+        });
+        builder.Entity<IdentityUserClaim<Guid>>().ToTable("account_claims");
+        builder.Entity<IdentityUserLogin<Guid>>().ToTable("account_logins");
+        builder.Entity<IdentityUserToken<Guid>>().ToTable("account_tokens");
+        builder.Entity<IdentityUserPasskey<Guid>>().ToTable("account_passkeys");
+
+        builder.Entity<ApiKey>(e =>
+        {
+            e.HasOne<Account>().WithMany().HasForeignKey(k => k.AccountId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(k => k.SecretHash).IsUnique();
+            e.HasIndex(k => k.AccountId);
+        });
+
+        builder.Entity<SpaceMember>(e =>
+        {
+            e.HasKey(m => new { m.SpaceId, m.AccountId });
+            e.HasOne<Space>().WithMany().HasForeignKey(m => m.SpaceId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Account>().WithMany().HasForeignKey(m => m.AccountId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<ModelConnection>(e =>
+        {
+            e.HasOne<Space>().WithMany().HasForeignKey(c => c.SpaceId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Account>().WithMany().HasForeignKey(c => c.AccountId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<ModelRoleAssignment>(e =>
+        {
+            e.HasOne<Account>().WithMany().HasForeignKey(a => a.AccountId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Space>().WithMany().HasForeignKey(a => a.SpaceId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<ModelConnection>().WithMany().HasForeignKey(a => a.ModelConnectionId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(a => new { a.AccountId, a.Role }).IsUnique().HasFilter("space_id IS NULL");
+            e.HasIndex(a => new { a.SpaceId, a.Role }).IsUnique().HasFilter("account_id IS NULL");
+            e.ToTable(t => t.HasCheckConstraint("ck_model_role_assignments_one_owner", "(account_id IS NULL) <> (space_id IS NULL)"));
+        });
+
+        builder.Entity<Bot>(e =>
+        {
+            e.HasOne<Space>().WithMany().HasForeignKey(b => b.SpaceId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<ModelConnection>().WithMany().HasForeignKey(b => b.ModelConnectionId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne<Computer>().WithMany().HasForeignKey(b => b.ComputerId).OnDelete(DeleteBehavior.SetNull);
+            e.HasIndex(b => new { b.SpaceId, b.Name });
+        });
+
+        builder.Entity<BotSecret>(e =>
+        {
+            e.HasOne<Bot>().WithMany().HasForeignKey(s => s.BotId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(s => new { s.BotId, s.Name }).IsUnique();
+        });
+
+        builder.Entity<Skill>(e =>
+        {
+            e.HasOne<Space>().WithMany().HasForeignKey(s => s.SpaceId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(s => s.Files).HasJsonColumn();
+        });
+
+        builder.Entity<BotSkill>(e =>
+        {
+            e.HasKey(s => new { s.BotId, s.SkillId });
+            e.HasOne<Bot>().WithMany().HasForeignKey(s => s.BotId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Skill>().WithMany().HasForeignKey(s => s.SkillId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<MemoryEntry>(e =>
+        {
+            e.HasOne<Space>().WithMany().HasForeignKey(m => m.SpaceId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Bot>().WithMany().HasForeignKey(m => m.BotId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(m => new { m.SpaceId, m.BotId });
+        });
+
+        builder.Entity<Integration>().HasOne<Space>().WithMany().HasForeignKey(i => i.SpaceId).OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<BotIntegration>(e =>
+        {
+            e.HasKey(i => new { i.BotId, i.IntegrationId });
+            e.HasOne<Bot>().WithMany().HasForeignKey(i => i.BotId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Integration>().WithMany().HasForeignKey(i => i.IntegrationId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<Page>(e =>
+        {
+            e.HasOne<Space>().WithMany().HasForeignKey(p => p.SpaceId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Bot>().WithMany().HasForeignKey(p => p.BotId).OnDelete(DeleteBehavior.SetNull);
+            e.HasIndex(p => p.ShareToken).IsUnique();
+        });
+
+        builder.Entity<PageVersion>(e =>
+        {
+            e.HasOne<Page>().WithMany().HasForeignKey(v => v.PageId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(v => new { v.PageId, v.Version }).IsUnique();
+        });
+
+        builder.Entity<ChatThread>(e =>
+        {
+            e.ToTable("threads");
+            e.HasOne<Space>().WithMany().HasForeignKey(t => t.SpaceId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Bot>().WithMany().HasForeignKey(t => t.BotId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Account>().WithMany().HasForeignKey(t => t.AccountId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(t => new { t.SpaceId, t.AccountId });
+        });
+
+        builder.Entity<Message>(e =>
+        {
+            e.HasOne<ChatThread>().WithMany().HasForeignKey(m => m.ThreadId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(m => m.Blocks).HasJsonColumn();
+            e.HasIndex(m => new { m.ThreadId, m.Seq }).IsUnique();
+            e.HasIndex(m => new { m.ThreadId, m.ClientNonce }).IsUnique();
+            e.HasIndex(m => m.RunId);
+        });
+
+        builder.Entity<Attachment>(e =>
+        {
+            e.HasOne<Space>().WithMany().HasForeignKey(a => a.SpaceId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Message>().WithMany().HasForeignKey(a => a.MessageId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<Run>(e =>
+        {
+            e.HasOne<Space>().WithMany().HasForeignKey(r => r.SpaceId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Bot>().WithMany().HasForeignKey(r => r.BotId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<ChatThread>().WithMany().HasForeignKey(r => r.ThreadId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Routine>().WithMany().HasForeignKey(r => r.RoutineId).OnDelete(DeleteBehavior.SetNull);
+            e.HasIndex(r => new { r.SpaceId, r.ClientNonce }).IsUnique();
+            e.HasIndex(r => new { r.Status, r.WakeAt });
+            e.HasIndex(r => new { r.Status, r.LeaseExpiresAt });
+            e.HasIndex(r => new { r.ThreadId, r.Status, r.CreatedAt });
+        });
+
+        builder.Entity<RunJob>(e =>
+        {
+            e.HasKey(j => j.RunId);
+            e.HasOne<Run>().WithOne().HasForeignKey<RunJob>(j => j.RunId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(j => j.RunAt);
+        });
+
+        builder.Entity<Approval>(e =>
+        {
+            e.HasOne<Space>().WithMany().HasForeignKey(a => a.SpaceId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Run>().WithMany().HasForeignKey(a => a.RunId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(a => a.Arguments).HasJsonColumn();
+            e.HasIndex(a => new { a.Status, a.CreatedAt });
+        });
+
+        builder.Entity<Routine>(e =>
+        {
+            e.HasOne<Space>().WithMany().HasForeignKey(r => r.SpaceId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Bot>().WithMany().HasForeignKey(r => r.BotId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(r => r.NextRunAt);
+        });
+
+        builder.Entity<Computer>().HasOne<Space>().WithMany().HasForeignKey(c => c.SpaceId).OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<Screen>().HasOne<Computer>().WithMany().HasForeignKey(s => s.ComputerId).OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<BackupJob>().HasOne<Space>().WithMany().HasForeignKey(j => j.SpaceId).OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<Experiment>(e =>
+        {
+            e.HasKey(x => x.Key);
+            e.Property(x => x.Variants).HasJsonColumn();
+        });
+
+        builder.Entity<Lease>().HasKey(l => l.Key);
+    }
+}

@@ -1,0 +1,34 @@
+using Autobots.Serialization;
+using Autobots.Agent;
+using Autobots.Api.Bots;
+using Autobots.Api.Chats;
+using Autobots.Auth;
+using Autobots.Data.Persistence;
+using Autobots.Models;
+using Microsoft.EntityFrameworkCore;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.AddServiceDefaults();
+builder.AddAutobotsDatabase();
+builder.AddNpgsqlDbContext<AutobotsDbContext>("autobots", configureDbContextOptions: options =>
+    options.UseSnakeCaseNamingConvention()
+        .UseNpgsql(npgsql => npgsql.MigrationsAssembly(typeof(AutobotsDbContext).Assembly.GetName().Name)));
+builder.Services.AddAutobotsAuth(builder.Configuration);
+builder.Services.AddBots();
+builder.Services.AddModels();
+builder.Services.AddAgent();
+builder.Services.AddChats();
+
+var app = builder.Build();
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapDefaultEndpoints();
+app.MapGet("/ping", () => Reply.Ok(new { service = "api", time = DateTimeOffset.UtcNow }));
+app.MapAutobotsAuth();
+app.MapBots();
+app.MapModels();
+app.MapChats();
+app.Run();
+
+/// <summary>Lets the integration tests start the API in memory.</summary>
+public partial class Program;

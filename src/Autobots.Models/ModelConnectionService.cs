@@ -1,0 +1,206 @@
+using Autobots.Auth;
+using Autobots.Data.Entities;
+using Autobots.Data.Persistence;
+using Microsoft.EntityFrameworkCore;
+
+namespace Autobots.Models;
+
+/// <summary>A connection as the API shows it. The key is never part of it.</summary>
+public sealed record ConnectionDto(string Id, string Name, string Kind, string? BaseUrl, string? DefaultModelId, bool HasApiKey);
+
+public sealed record ConnectionRequest(string? Name, string? Kind, string? BaseUrl, string? ApiKey, string? DefaultModelId);
+
+/// <summary><paramref name="Source"/> is <c>space</c> or <c>account</c>: where the choice comes from.</summary>
+public sealed record RoleDto(string Role, string ConnectionId, string ConnectionName, string ModelId, string Source);
+
+public sealed record RoleRequest(Guid? ConnectionId, string? ModelId);
+
+public sealed record SpaceRoles(IReadOnlyList<RoleDto> Overrides, IReadOnlyList<RoleDto> Effective);
+
+/// <summary>A resolved role with the plain key. Only server code that calls a model may hold it.</summary>
+public sealed record ResolvedModel(string Kind, ModelEndpoint Endpoint, string ModelId);
+
+public sealed class ModelConnectionService(AutobotsDbContext db, SecretProtector secrets, ModelProviders providers, ConnectionTester tester)
+{
+    public const int MaxName = 80;
+
+    public async Task<List<ConnectionDto>> ListAsync(Guid accountId, CancellationToken ct)
+    {
+        var rows = await db.ModelConnections.Where(c => c.AccountId == accountId)
+            .OrderBy(c => c.Name).ThenBy(c => c.CreatedAt).ToListAsync(ct);
+        return rows.Select(ToDto).ToList();
+    }
+
+    public async Task<ConnectionDto> CreateAsync(Guid accountId, ConnectionRequest request, CancellationToken ct)
+    {
+        var connection = new ModelConnection { AccountId = accountId, Name = "", Kind = "" };
+        Apply(connection, request, isNew: true);
+        db.ModelConnections.Add(connection);
+        await db.SaveChangesAsync(ct);
+        return ToDto(connection);
+    }
+
+    /// <summary>An empty <c>ApiKey</c> keeps the stored key, so the UI never has to hold it.</summary>
+    public async Task<ConnectionDto> UpdateAsync(Guid accountId, Guid id, ConnectionRequest request, CancellationToken ct)
+    {
+        var connection = await FindAsync(accountId, id, ct);
+        Apply(connection, request, isNew: false);
+        await db.SaveChangesAsync(ct);
+        return ToDto(connection);
+    }
+
+    public async Task DeleteAsync(Guid accountId, Guid id, CancellationToken ct)
+    {
+        var connection = await FindAsync(accountId, id, ct);
+        db.ModelConnections.Remove(connection);
+        await db.SaveChangesAsync(ct);
+    }
+
+    public async Task<ConnectionTestResult> TestAsync(Guid accountId, Guid id, string? modelId, CancellationToken ct)
+    {
+        var connection = await FindAsync(accountId, id, ct);
+        var resolved = ToResolved(connection, modelId ?? connection.DefaultModelId);
+        return await tester.TestAsync(connection.Kind, resolved.Endpoint, resolved.ModelId, ct);
+    }
+
+    public async Task<List<RoleDto>> AccountRolesAsync(Guid accountId, CancellationToken ct)
+    {
+        var rows = await db.ModelRoleAssignments.Where(a => a.AccountId == accountId && a.SpaceId == null).ToListAsync(ct);
+        return await ToRolesAsync(rows, "account", ct);
+    }
+
+    public Task SetAccountRoleAsync(Guid accountId, string role, RoleRequest request, CancellationToken ct) =>
+        SetRoleAsync(accountId, null, accountId, role, request, ct);
+
+    public Task ClearAccountRoleAsync(Guid accountId, string role, CancellationToken ct) =>
+        ClearRoleAsync(a => a.AccountId == accountId && a.SpaceId == null && a.Role == ValidRole(role), ct);
+
+    public async Task<SpaceRoles> SpaceRolesAsync(Guid spaceId, Guid accountId, CancellationToken ct)
+    {
+        var overrides = await ToRolesAsync(await db.ModelRoleAssignments.Where(a => a.SpaceId == spaceId).ToListAsync(ct), "space", ct);
+        var defaults = await AccountRolesAsync(accountId, ct);
+        var effective = ModelRoles.All
+            .Select(role => overrides.FirstOrDefault(o => o.Role == role) ?? defaults.FirstOrDefault(d => d.Role == role))
+            .OfType<RoleDto>().ToList();
+        return new SpaceRoles(overrides, effective);
+    }
+
+    public Task SetSpaceRoleAsync(Guid spaceId, Guid accountId, string role, RoleRequest request, CancellationToken ct) =>
+        SetRoleAsync(null, spaceId, accountId, role, request, ct);
+
+    public Task ClearSpaceRoleAsync(Guid spaceId, string role, CancellationToken ct) =>
+        ClearRoleAsync(a => a.SpaceId == spaceId && a.Role == ValidRole(role), ct);
+
+    /// <summary>
+    /// Finds the model for a role. A space override beats the account default of <paramref name="accountId"/>.
+    /// Returns null when neither exists.
+    /// </summary>
+    public async Task<ResolvedModel?> ResolveAsync(Guid spaceId, Guid accountId, string role, CancellationToken ct)
+    {
+        var assignment = await db.ModelRoleAssignments.FirstOrDefaultAsync(a => a.SpaceId == spaceId && a.Role == role, ct)
+            ?? await db.ModelRoleAssignments.FirstOrDefaultAsync(a => a.AccountId == accountId && a.SpaceId == null && a.Role == role, ct);
+        if (assignment is null)
+        {
+            return null;
+        }
+
+        var connection = await db.ModelConnections.FirstAsync(c => c.Id == assignment.ModelConnectionId, ct);
+        return ToResolved(connection, assignment.ModelId);
+    }
+
+    private async Task SetRoleAsync(Guid? ownerAccountId, Guid? ownerSpaceId, Guid accountId, string role, RoleRequest request, CancellationToken ct)
+    {
+        role = ValidRole(role);
+        var modelId = request.ModelId?.Trim();
+        if (request.ConnectionId is not { } connectionId || string.IsNullOrEmpty(modelId))
+        {
+            throw new InvalidRequestException("Choose a connection and a model.");
+        }
+
+        // The caller can only point a role at a connection that the caller owns.
+        await FindAsync(accountId, connectionId, ct);
+        var existing = await db.ModelRoleAssignments.FirstOrDefaultAsync(
+            a => a.Role == role && a.AccountId == ownerAccountId && a.SpaceId == ownerSpaceId, ct);
+        if (existing is null)
+        {
+            db.ModelRoleAssignments.Add(new ModelRoleAssignment
+            {
+                AccountId = ownerAccountId,
+                SpaceId = ownerSpaceId,
+                Role = role,
+                ModelConnectionId = connectionId,
+                ModelId = modelId,
+            });
+        }
+        else
+        {
+            existing.ModelConnectionId = connectionId;
+            existing.ModelId = modelId;
+        }
+
+        await db.SaveChangesAsync(ct);
+    }
+
+    private async Task ClearRoleAsync(System.Linq.Expressions.Expression<Func<ModelRoleAssignment, bool>> match, CancellationToken ct) =>
+        await db.ModelRoleAssignments.Where(match).ExecuteDeleteAsync(ct);
+
+    private async Task<List<RoleDto>> ToRolesAsync(List<ModelRoleAssignment> rows, string source, CancellationToken ct)
+    {
+        var ids = rows.Select(r => r.ModelConnectionId).ToList();
+        var names = await db.ModelConnections.Where(c => ids.Contains(c.Id)).ToDictionaryAsync(c => c.Id, c => c.Name, ct);
+        return rows.OrderBy(r => ModelRoles.All.ToList().IndexOf(r.Role))
+            .Select(r => new RoleDto(r.Role, r.ModelConnectionId.ToString(), names.GetValueOrDefault(r.ModelConnectionId, ""), r.ModelId, source))
+            .ToList();
+    }
+
+    private async Task<ModelConnection> FindAsync(Guid accountId, Guid id, CancellationToken ct) =>
+        await db.ModelConnections.FirstOrDefaultAsync(c => c.Id == id && c.AccountId == accountId, ct)
+        ?? throw new NotFoundException("This connection does not exist.");
+
+    private void Apply(ModelConnection connection, ConnectionRequest request, bool isNew)
+    {
+        var name = request.Name?.Trim();
+        if (string.IsNullOrEmpty(name) || name.Length > MaxName)
+        {
+            throw new InvalidRequestException($"A connection needs a name of up to {MaxName} characters.");
+        }
+
+        var kind = isNew ? request.Kind?.Trim() : connection.Kind;
+        if (providers.Find(kind) is not { } provider)
+        {
+            throw new InvalidRequestException("Choose a supported provider.");
+        }
+
+        var baseUrl = request.BaseUrl?.Trim();
+        if (string.IsNullOrEmpty(baseUrl))
+        {
+            baseUrl = null;
+        }
+
+        if (baseUrl is null ? provider.Info.BaseUrlRequired : !IsHttpUrl(baseUrl))
+        {
+            throw new InvalidRequestException("Enter a web address that starts with http:// or https://.");
+        }
+
+        connection.Name = name;
+        connection.Kind = kind!;
+        connection.BaseUrl = baseUrl;
+        connection.DefaultModelId = string.IsNullOrWhiteSpace(request.DefaultModelId) ? null : request.DefaultModelId.Trim();
+        if (!string.IsNullOrEmpty(request.ApiKey))
+        {
+            connection.EncryptedApiKey = secrets.Protect(request.ApiKey.Trim());
+        }
+    }
+
+    private static bool IsHttpUrl(string value) =>
+        Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https";
+
+    private ResolvedModel ToResolved(ModelConnection c, string? modelId) =>
+        new(c.Kind, new ModelEndpoint(c.BaseUrl, c.EncryptedApiKey is null ? null : secrets.Unprotect(c.EncryptedApiKey)), modelId ?? "");
+
+    private static string ValidRole(string role) =>
+        ModelRoles.All.Contains(role) ? role : throw new InvalidRequestException("The role must be main, approval or computer-use.");
+
+    private static ConnectionDto ToDto(ModelConnection c) =>
+        new(c.Id.ToString(), c.Name, c.Kind, c.BaseUrl, c.DefaultModelId, c.EncryptedApiKey is not null);
+}
