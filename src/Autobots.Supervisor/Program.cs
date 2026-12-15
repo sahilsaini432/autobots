@@ -8,6 +8,10 @@ using Microsoft.AspNetCore.Http;
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
 
+// The request handlers bind and return the records of the protocol through the source-generated
+// context, so the binary carries no reflection serializer.
+builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.TypeInfoResolver = SupervisorJsonContext.Default);
+
 var options = SupervisorOptions.From(builder.Configuration);
 builder.Services.AddSingleton(options);
 builder.Services.AddSingleton(TimeProvider.System);
@@ -131,6 +135,8 @@ app.MapDelete("/computers/{name}/screens/{screenId}", async (string name, string
 
 app.MapPost("/computers/{name}/screens/{screenId}/screenshot", async (string name, string screenId, ScreenService screens, CancellationToken cancellationToken) =>
     Results.Json(await screens.ScreenshotAsync(name, screenId, cancellationToken), SupervisorJsonContext.Default.ScreenshotResponse));
+
+
 
 app.MapPost("/computers/{name}/screens/{screenId}/action", async (string name, string screenId, ScreenActionRequest action, ScreenService screens, CancellationToken cancellationToken) =>
 {
