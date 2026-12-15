@@ -2,6 +2,7 @@ using Autobots.Serialization;
 using Autobots.Agent;
 using Autobots.Api.Bots;
 using Autobots.Api.Chats;
+using Autobots.Api.Routines;
 using Autobots.Auth;
 using Autobots.Data.Persistence;
 using Autobots.Models;
@@ -18,6 +19,7 @@ builder.Services.AddBots();
 builder.Services.AddModels();
 builder.Services.AddAgent();
 builder.Services.AddChats();
+builder.Services.AddRoutines();
 
 var app = builder.Build();
 app.UseAuthentication();
@@ -28,6 +30,7 @@ app.MapAutobotsAuth();
 app.MapBots();
 app.MapModels();
 app.MapChats();
+app.MapRoutines();
 app.Run();
 
 /// <summary>Lets the integration tests start the API in memory.</summary>

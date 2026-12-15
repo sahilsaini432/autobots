@@ -1,4 +1,5 @@
 using Autobots.Agent;
+using Autobots.Agent.Routines;
 using Autobots.Data.Persistence;
 using Autobots.Models;
 using Microsoft.EntityFrameworkCore;
@@ -14,6 +15,7 @@ builder.AddNpgsqlDbContext<AutobotsDbContext>("autobots", configureDbContextOpti
 builder.Services.AddModels();
 builder.Services.AddAgent();
 builder.Services.AddAgentRecovery();
+builder.Services.AddRoutineScheduler();
 
 var app = builder.Build();
 app.MapDefaultEndpoints();

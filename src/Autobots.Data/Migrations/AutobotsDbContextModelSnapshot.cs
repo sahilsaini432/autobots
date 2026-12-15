@@ -950,6 +950,10 @@ namespace Autobots.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
                     b.Property<Guid>("BotId")
                         .HasColumnType("uuid")
                         .HasColumnName("bot_id");
@@ -989,8 +993,15 @@ namespace Autobots.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("space_id");
 
+                    b.Property<Guid?>("ThreadId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("thread_id");
+
                     b.HasKey("Id")
                         .HasName("pk_routines");
+
+                    b.HasIndex("AccountId")
+                        .HasDatabaseName("ix_routines_account_id");
 
                     b.HasIndex("BotId")
                         .HasDatabaseName("ix_routines_bot_id");
@@ -1000,6 +1011,9 @@ namespace Autobots.Data.Migrations
 
                     b.HasIndex("SpaceId")
                         .HasDatabaseName("ix_routines_space_id");
+
+                    b.HasIndex("ThreadId")
+                        .HasDatabaseName("ix_routines_thread_id");
 
                     b.ToTable("routines", (string)null);
                 });
@@ -1646,6 +1660,13 @@ namespace Autobots.Data.Migrations
 
             modelBuilder.Entity("Autobots.Data.Entities.Routine", b =>
                 {
+                    b.HasOne("Autobots.Data.Entities.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_routines_accounts_account_id");
+
                     b.HasOne("Autobots.Data.Entities.Bot", null)
                         .WithMany()
                         .HasForeignKey("BotId")
@@ -1659,6 +1680,12 @@ namespace Autobots.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_routines_spaces_space_id");
+
+                    b.HasOne("Autobots.Data.Entities.ChatThread", null)
+                        .WithMany()
+                        .HasForeignKey("ThreadId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_routines_threads_thread_id");
                 });
 
             modelBuilder.Entity("Autobots.Data.Entities.Run", b =>
