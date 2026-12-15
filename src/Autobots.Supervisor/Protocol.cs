@@ -51,6 +51,14 @@ public sealed record ScreenActionRequest(
 /// <summary>A screenshot of one screen as base64 PNG.</summary>
 public sealed record ScreenshotResponse(string Image, int Width, int Height);
 
+/// <summary>The body of <c>POST /computers/{name}/screens/{screenId}/mode</c>.</summary>
+/// <param name="Interactive">True takes control of the screen; false gives it back.</param>
+/// <param name="ControlToken">The token of the control lease. A give back stops the control only when the token matches.</param>
+public sealed record ScreenModeRequest(bool Interactive, string? ControlToken = null);
+
+/// <summary>The URL of a screen with its capability token: the view token or the control token.</summary>
+public sealed record ScreenModeResponse(string Url);
+
 /// <summary>The error body of a failed request.</summary>
 public sealed record ErrorResponse(string Error);
 
@@ -63,6 +71,8 @@ public sealed record ErrorResponse(string Error);
 [JsonSerializable(typeof(ScreenInfo))]
 [JsonSerializable(typeof(ScreenActionRequest))]
 [JsonSerializable(typeof(ScreenshotResponse))]
+[JsonSerializable(typeof(ScreenModeRequest))]
+[JsonSerializable(typeof(ScreenModeResponse))]
 [JsonSerializable(typeof(ErrorResponse))]
 [JsonSerializable(typeof(ScreenInfo[]))]
 internal sealed partial class SupervisorJsonContext : JsonSerializerContext;

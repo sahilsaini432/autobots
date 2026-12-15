@@ -136,6 +136,10 @@ app.MapDelete("/computers/{name}/screens/{screenId}", async (string name, string
 app.MapPost("/computers/{name}/screens/{screenId}/screenshot", async (string name, string screenId, ScreenService screens, CancellationToken cancellationToken) =>
     Results.Json(await screens.ScreenshotAsync(name, screenId, cancellationToken), SupervisorJsonContext.Default.ScreenshotResponse));
 
+// Puts a screen into view mode or into control mode and returns its URL with the capability token.
+app.MapPost("/computers/{name}/screens/{screenId}/mode", async (string name, string screenId, ScreenModeRequest request, ScreenService screens, CancellationToken cancellationToken) =>
+    Results.Json(await screens.ModeAsync(name, screenId, request, cancellationToken), SupervisorJsonContext.Default.ScreenModeResponse));
+
 
 
 app.MapPost("/computers/{name}/screens/{screenId}/action", async (string name, string screenId, ScreenActionRequest action, ScreenService screens, CancellationToken cancellationToken) =>

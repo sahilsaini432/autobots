@@ -16,7 +16,7 @@ public sealed class ScreenLimitException(int limit) : Exception($"All {limit} Te
 /// when the first tool or viewer asks for it and closes after 30 minutes without use, as
 /// <c>docs/computer-runtime.md</c> describes. The browser profile stays in the workspace.
 /// </summary>
-public sealed class ScreenService(ExecService exec, SupervisorOptions options, TimeProvider time, ILogger<ScreenService> logger) : IDisposable
+public sealed class ScreenService(ExecService exec, ComputerStore computers, SupervisorOptions options, TimeProvider time, ILogger<ScreenService> logger) : IDisposable
 {
     /// <summary>A screen that nothing used for this time is closed.</summary>
     public static readonly TimeSpan IdleClose = TimeSpan.FromMinutes(30);
@@ -30,10 +30,13 @@ public sealed class ScreenService(ExecService exec, SupervisorOptions options, T
     private static readonly string[] ScrollButtons = ["4", "5", "6", "7"]; // up, down, left, right
     private static readonly string[] ScrollDirections = ["up", "down", "left", "right"];
 
+    /// <summary>The shape of a control token. The TypeScript supervisor accepts the same shape.</summary>
+    private static readonly System.Text.RegularExpressions.Regex TokenPattern = new("^[A-Za-z0-9_-]{1,64}$");
+
     private readonly KeyedLock _lock = new();
     private readonly Dictionary<string, Dictionary<string, Screen>> _screens = new(StringComparer.Ordinal);
 
-    private sealed record Screen(string ScreenId, Guid BotId, int Index, DateTimeOffset LastTouchedAt);
+    private sealed record Screen(string ScreenId, Guid BotId, int Index, string ViewToken, bool Controlled, DateTimeOffset LastTouchedAt);
 
     public async Task<IReadOnlyList<ScreenInfo>> ListAsync(string computer, CancellationToken cancellationToken)
     {
@@ -72,8 +75,10 @@ public sealed class ScreenService(ExecService exec, SupervisorOptions options, T
             }
 
             var index = FirstFreeIndex(screens);
-            var screen = new Screen(Guid.NewGuid().ToString("N"), botId, index, time.GetUtcNow());
-            var result = await RunAsync(computer, ScreenScripts.Ensure(DisplayOf(index), ProfileOf(botId)), EnsureTimeoutMs, cancellationToken);
+            var screen = new Screen(Guid.NewGuid().ToString("N"), botId, index, Guid.NewGuid().ToString("N"), false, time.GetUtcNow());
+            // The screen starts with its viewer transport, so a viewer can connect at once.
+            var script = ScreenScripts.Ensure(DisplayOf(index), ProfileOf(botId)) + ScreenScripts.ViewTransport(DisplayOf(index), screen.ViewToken);
+            var result = await RunAsync(computer, script, EnsureTimeoutMs, cancellationToken);
             if (result.ExitCode != 0)
             {
                 throw new InvalidOperationException($"The screen did not start. {result.Stderr}".Trim());
@@ -135,7 +140,60 @@ public sealed class ScreenService(ExecService exec, SupervisorOptions options, T
         }
     }
 
-    /// <summary>Closes the screens that nothing used for <see cref="IdleClose"/>. Returns the count.</summary>
+    /// <summary>
+    /// Puts a screen into view mode or into control mode and returns the URL of the screen with
+    /// its capability token. A control request carries the control token of the lease; a give back
+    /// stops the control only when the token matches. A screen that someone controls is kept, so
+    /// the idle close skips it.
+    /// </summary>
+    public async Task<ScreenModeResponse> ModeAsync(string computer, string screenId, ScreenModeRequest request, CancellationToken cancellationToken)
+    {
+        return await _lock.RunAsync(computer, async () =>
+        {
+            var screens = ScreensOf(computer);
+            var screen = screens.TryGetValue(screenId, out var found) ? found
+                : throw new KeyNotFoundException($"The computer {computer} has no screen {screenId}.");
+            Touch(screens, screen.ScreenId);
+            var endpoint = await computers.ScreenEndpointAsync(computer, cancellationToken);
+            if (request.Interactive)
+            {
+                if (!TokenPattern.IsMatch(request.ControlToken ?? ""))
+                {
+                    throw new ScreenRequestException("A control request needs a control token.");
+                }
+
+                var started = await RunAsync(computer, ScreenScripts.ControlTransport(DisplayOf(screen.Index), request.ControlToken!), EnsureTimeoutMs, cancellationToken);
+                if (started.ExitCode != 0)
+                {
+                    throw new InvalidOperationException($"The screen control did not start. {started.Stderr}".Trim());
+                }
+
+                screens[screenId] = screen with { Controlled = true };
+                logger.LogInformation("Started the control of screen {ScreenId} of computer {Computer}.", screenId, computer);
+                return new ScreenModeResponse(ScreenUrl(endpoint, request.ControlToken!));
+            }
+
+            var released = await RunAsync(computer, ScreenScripts.ReleaseControl(DisplayOf(screen.Index), request.ControlToken), ActionTimeoutMs, cancellationToken);
+            if (released.ExitCode != 0)
+            {
+                throw new InvalidOperationException($"The screen control did not stop. {released.Stderr}".Trim());
+            }
+
+            if (released.Stdout.Contains("AUTOBOTS_CONTROL_RELEASED", StringComparison.Ordinal))
+            {
+                screens[screenId] = screen with { Controlled = false };
+                logger.LogInformation("Stopped the control of screen {ScreenId} of computer {Computer}.", screenId, computer);
+            }
+
+            return new ScreenModeResponse(ScreenUrl(endpoint, screen.ViewToken));
+        });
+    }
+
+    private static string ScreenUrl(string endpoint, string token) =>
+        $"{endpoint}/embed.html?path=websockify?token={token}";
+
+    /// <summary>Closes the screens that nothing used for <see cref="IdleClose"/>. A screen that
+    /// someone controls stays open. Returns the count.</summary>
     public async Task<int> CloseIdleScreensAsync(CancellationToken cancellationToken)
     {
         var idle = new List<(string Computer, string ScreenId)>();
@@ -143,7 +201,7 @@ public sealed class ScreenService(ExecService exec, SupervisorOptions options, T
         {
             foreach (var (computer, screens) in _screens)
             {
-                foreach (var screen in screens.Values.Where(s => time.GetUtcNow() - s.LastTouchedAt >= IdleClose))
+                foreach (var screen in screens.Values.Where(s => !s.Controlled && time.GetUtcNow() - s.LastTouchedAt >= IdleClose))
                 {
                     idle.Add((computer, screen.ScreenId));
                 }
@@ -229,8 +287,9 @@ public sealed class ScreenService(ExecService exec, SupervisorOptions options, T
 
     private static ScreenInfo InfoOf(Screen screen) => new(screen.ScreenId, screen.BotId, DisplayOf(screen.Index), "running");
 
+    // The screen scripts use bash features (a /dev/tcp probe and a file-descriptor lock).
     private Task<ExecResponse> RunAsync(string computer, string script, int timeoutMs, CancellationToken cancellationToken) =>
-        exec.ExecAsync(computer, new ExecRequest(["sh", "-c", script], null, options.WorkspacePath, timeoutMs), cancellationToken);
+        exec.ExecAsync(computer, new ExecRequest(["bash", "-c", script], null, options.WorkspacePath, timeoutMs), cancellationToken);
 
     public void Dispose() => _lock.Dispose();
 

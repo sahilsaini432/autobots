@@ -67,6 +67,28 @@ public sealed class ComputerStore(SupervisorOptions options) : IDisposable
         return container.State.Running ? "running" : "stopped";
     }
 
+    /// <summary>
+    /// The address of the screen gateway of a computer: the port Docker published for it on the
+    /// host loopback. The web app reaches the screen through this address.
+    /// </summary>
+    public async Task<string> ScreenEndpointAsync(string name, CancellationToken cancellationToken)
+    {
+        var container = await InspectAsync(name, cancellationToken)
+            ?? throw new KeyNotFoundException($"The computer {name} was not found.");
+        // The assigned host port is in the network settings; the host config keeps the request,
+        // which has an empty port.
+        if (container.NetworkSettings?.Ports is { } ports
+            && ports.TryGetValue($"{ScreenScripts.GatewayPort}/tcp", out var published)
+            && published.Count > 0
+            && published[0].HostPort is { Length: > 0 } hostPort)
+        {
+            return $"http://127.0.0.1:{hostPort}";
+        }
+
+        throw new InvalidOperationException(
+            "The computer does not publish the screen port. Delete the computer and ask for it again.");
+    }
+
     /// <summary>The labels of a container, or an empty set when it does not exist.</summary>
     public async Task<IReadOnlyDictionary<string, string>> LabelsAsync(string name, CancellationToken cancellationToken)
     {
@@ -160,6 +182,12 @@ public sealed class ComputerStore(SupervisorOptions options) : IDisposable
             Init = true,
             // Lets a computer reach the host on Linux too. Docker Desktop has the name already.
             ExtraHosts = ["host.docker.internal:host-gateway"],
+            // The screen gateway listens on this port in the container. Docker publishes it on the
+            // host loopback with a free port, so only processes of this machine can reach it.
+            PortBindings = new Dictionary<string, IList<PortBinding>>
+            {
+                [$"{ScreenScripts.GatewayPort}/tcp"] = [new PortBinding { HostIP = "127.0.0.1", HostPort = "" }],
+            },
         };
 
         return new CreateContainerParameters

@@ -100,4 +100,90 @@ public class ScreenScriptsTests
         Assert.Equal("'plain'", ScreenScripts.Quote("plain"));
         Assert.Equal("'it'\\''s'", ScreenScripts.Quote("it's"));
     }
+
+    [Fact]
+    public void ViewTransport_starts_a_read_only_vnc_and_maps_the_token()
+    {
+        var script = ScreenScripts.ViewTransport(2, "view-token-1");
+
+        // The viewer takes no keys: -repeat leaves X key autorepeat to the control process.
+        Assert.Contains("x11vnc -display :2 -forever -shared -viewonly -repeat -nopw -rfbport 0 -unixsock /tmp/autobots/sockets/view-2-view-token-1 -xkb -ncache 0", script);
+        // The mapping goes to the token file of the gateway, and only when it changes.
+        Assert.Contains("view-token-1: unix_socket:/tmp/autobots/sockets/view-2-view-token-1", script);
+        Assert.Contains("mv /tmp/autobots/view-target-next-2 /tmp/autobots/desktop-targets/view-2", script);
+        // The pattern is anchored, so pkill never matches the script that runs it.
+        Assert.Contains("^([^ ]*/)?x11vnc .* -viewonly -repeat", script);
+        Assert.StartsWith("set -eu", script);
+    }
+
+    [Fact]
+    public void ControlTransport_starts_an_input_capable_vnc_and_keeps_a_matching_control()
+    {
+        var script = ScreenScripts.ControlTransport(2, "lease-token-1");
+        var socket = $"/tmp/autobots/sockets/control-2-{ScreenScripts.ControlSocketKey("lease-token-1")}";
+
+        // No -viewonly: a person types here. Shorter polling shows input sooner.
+        Assert.Contains($"x11vnc -display :2 -forever -shared -nopw -rfbport 0 -unixsock {socket} -xkb -ncache 0 -wait 5 -defer 5", script);
+        // The token file names the lease, so a give back with the wrong token stops nothing.
+        Assert.Contains("if ! { [ -f /tmp/autobots/control-token-2 ] && [ \"$(cat /tmp/autobots/control-token-2)\" = 'lease-token-1' ]", script);
+        Assert.Contains("printf %s 'lease-token-1' >/tmp/autobots/control-token-2", script);
+        Assert.Contains($"lease-token-1: unix_socket:{socket}", script);
+    }
+
+    [Fact]
+    public void ControlSocketKey_is_a_stable_hash_of_the_token()
+    {
+        Assert.Equal(32, ScreenScripts.ControlSocketKey("lease-1").Length);
+        Assert.Equal(ScreenScripts.ControlSocketKey("lease-1"), ScreenScripts.ControlSocketKey("lease-1"));
+        Assert.NotEqual(ScreenScripts.ControlSocketKey("lease-1"), ScreenScripts.ControlSocketKey("lease-2"));
+    }
+
+    [Fact]
+    public void ReleaseControl_stops_only_a_matching_control_and_prints_the_marker()
+    {
+        var matched = ScreenScripts.ReleaseControl(2, "lease-1");
+        Assert.Contains("if [ -f /tmp/autobots/control-token-2 ] && [ \"$(cat /tmp/autobots/control-token-2)\" = 'lease-1' ]", matched);
+        Assert.Contains("AUTOBOTS_CONTROL_RELEASED", matched);
+        // The view mapping stays: giving back control leaves the viewer open.
+        Assert.DoesNotContain("desktop-targets/view-2", matched);
+
+        var withoutToken = ScreenScripts.ReleaseControl(2, null);
+        Assert.DoesNotContain("if [ -f", withoutToken);
+        Assert.DoesNotContain("AUTOBOTS_CONTROL_RELEASED", withoutToken);
+    }
+
+    [Fact]
+    public void StopTransports_drops_both_mappings_and_stops_both_vnc_processes()
+    {
+        var script = ScreenScripts.StopTransports(2);
+
+        // Revocation empties the token file, so the next handshake fails.
+        Assert.Contains(": >/tmp/autobots/view-target-next-2", script);
+        Assert.Contains("mv /tmp/autobots/view-target-next-2 /tmp/autobots/desktop-targets/view-2", script);
+        Assert.Contains(": >/tmp/autobots/control-target-next-2", script);
+        Assert.Contains("pkill -f '^([^ ]*/)?x11vnc .* -unixsock /tmp/autobots/sockets/view-2-'", script);
+        Assert.Contains("pkill -f '^([^ ]*/)?x11vnc .* -unixsock /tmp/autobots/sockets/control-2-'", script);
+        Assert.Contains("rm -f /tmp/autobots/control-token-2", script);
+    }
+
+    [Fact]
+    public void Teardown_stops_the_transports_before_the_display()
+    {
+        var script = ScreenScripts.Teardown(2, "/home/autobots/.browser-profiles/bot-1");
+
+        var transports = script.IndexOf("desktop-targets/view-2", StringComparison.Ordinal);
+        var display = script.IndexOf("[X]vfb :2 -screen", StringComparison.Ordinal);
+        Assert.True(transports >= 0 && display > transports, "the transports stop before the display");
+    }
+
+    [Fact]
+    public void Gateway_serves_the_page_and_maps_tokens_to_sockets()
+    {
+        var script = ScreenScripts.ViewTransport(2, "view-token-1");
+
+        // One gateway per computer, started once under a lock, with the token file plugin.
+        Assert.Contains("flock -w 120 10", script);
+        Assert.Contains("--token-plugin=TokenFile --token-source=/tmp/autobots/desktop-targets 0.0.0.0:6080", script);
+        Assert.Contains("/dev/tcp/127.0.0.1/6080", script);
+    }
 }

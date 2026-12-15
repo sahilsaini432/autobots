@@ -1,3 +1,26 @@
+## Issue #20 - Screens: see and control the bot's desktop
+_Branch: cs-port-v2 · 2026-12-15_
+
+**Decisions**
+- **Transport:** x11vnc and websockify run inside the computer container, as in the TypeScript stack. The supervisor orchestrates: it starts the transports, writes the token files, and publishes the gateway port on the host loopback, so the web app (a host process in this stack) can reach it. One gateway per computer serves every screen; view and control are separate x11vnc processes on separate Unix sockets, and the websockify TokenFile plugin picks the socket by capability token · `src/Autobots.Supervisor/ScreenScripts.cs`, `src/Autobots.Supervisor/ComputerStore.cs`
+- **Capability URL:** a sealed AES-GCM token in the path `/novnc/session/{view|control}/{expiresAt}.{token}`, keyed with SHA-256 of `SCREEN_PROXY_SECRET`, as the TypeScript stack does. The sealed payload holds the direct gateway URL (with the VNC token) and the scope (bot, computer, control lease). The browser never sees the VNC token · `src/Autobots.Api/Screens/ScreenCapability.cs`
+- **Authority check:** the web proxy asks the api (`POST /api/internal/screen-target`, bearer secret) before it forwards a page or a WebSocket. The api checks the computer state and the control lease, and refuses fail closed. The proxy maps `/websockify` to the nested target path, so the VNC token stays server-side · `src/Autobots.Web/Screens/`, `src/Autobots.Api/Screens/ScreenEndpoints.cs`
+- **Web gateway:** YARP `IHttpForwarder` (direct forwarding: a destination per request, WebSocket support), not a static route: every screen has its own target port · `src/Autobots.Web/Program.cs`
+- **Control lease:** one holder per computer; the lease id is the control token; expiry with heartbeat renewal. Revocation happens at the gateway: the supervisor empties the token file and stops the control x11vnc, which ends live connections at once. A background job expires leases and revokes them · `src/Autobots.Data/Entities/Platform.cs`, `src/Autobots.Api/Screens/`, `src/Autobots.Supervisor/ScreenService.cs`
+- **Model screen tools:** screenshot, click, type and scroll through a new optional provider contract `IScreenProvider`. A tool result can carry an image: the run stores it in the call block and the model reads it as a `DataContent` beside the text · `src/Autobots.Agent/Computers/IScreenProvider.cs`, `src/Autobots.Agent/Tools/ScreenTools.cs`, `src/Autobots.Agent/RunExecutor.Tools.cs`
+- **Computer-use role:** when a computer-use model is set and it is not the main model, the main model gets `enter_computer_mode` instead of the screen tools. The call runs a nested loop on the computer-use model with the screen tools until it calls `leave_computer_mode(summary)` or reaches the round limit. Both model pins go in the checkpoint · `src/Autobots.Agent/RunExecutor.Tools.cs`, `src/Autobots.Agent/Tools/ComputerMode.ToolDefinition.cs`
+- **PWA viewer:** a screen page on a bot shows the screen in an iframe with "Take control" and "Give back" buttons. The page asks the api for the view URL, then for a control lease; the web app proxies both through the capability route · `src/Autobots.Web/Controllers/`, `src/Autobots.Web/Views/`
+
+**Tradeoffs accepted**
+- An open stream is checked at each handshake, not re-checked every second like the TypeScript stack. Gateway revocation ends the connection at release or expiry, so a revoked lease cannot keep a stream alive for long.
+- The api does not re-resolve the target port at each authority check. The computer keeps its published port while it runs; a new computer gets a new capability URL.
+- The nested computer-mode calls skip the approval flow. Only screen tools run there, and they act on the bot's own screen.
+- The computer-use model is not checked for image vision. An assigned model is used as the settings name it.
+
+**Out of scope**
+- The terminal over the control lease, the page browser tools (`browser_navigate`, `browser_snapshot`, `browser_act`), waiting takeover, and screenshot attachments.
+- The screen peer network modes of the TypeScript stack (isolated and internal networks). Computers publish one loopback port.
+
 ## Issue #19 - Supervisor in .NET and the computer image
 _Branch: cs-port-v2 · 2026-12-15_
 

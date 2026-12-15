@@ -41,10 +41,100 @@ public static class ScreenScripts
         return sb.ToString();
     }
 
+    /// <summary>
+    /// Starts the screen viewer of one display: a read-only VNC server on a Unix socket and its
+    /// mapping in the token file of the gateway, then the gateway itself. Safe to run again.
+    /// </summary>
+    public static string ViewTransport(int display, string viewToken)
+    {
+        var socket = $"{Sockets}/view-{display}-{viewToken}";
+        var sb = new StringBuilder();
+        sb.Append("set -eu\n");
+        sb.Append($"mkdir -p {Targets} {Sockets}\n");
+        // The viewer takes no keys: -repeat leaves X key autorepeat to the control process. A
+        // viewer that runs without the flag is replaced, so the mapping never turns autorepeat on.
+        sb.Append($"if [ ! -S {socket} ] || ! pgrep -f {Quote(ViewPattern(socket))} >/dev/null 2>&1; then\n");
+        sb.Append(StopVnc("view", display));
+        sb.Append($"  nohup x11vnc -display :{display} -forever -shared -viewonly -repeat -nopw -rfbport 0 -unixsock {socket} -xkb -ncache 0 >/tmp/autobots/x11vnc-view-{display}.log 2>&1 &\n");
+        sb.Append("fi\n");
+        sb.Append($"for i in $(seq 1 50); do [ -S {socket} ] && break; sleep 0.1; done\n");
+        sb.Append($"[ -S {socket} ] || {{ echo 'screen viewer did not start' >&2; tail -c 2000 /tmp/autobots/x11vnc-view-{display}.log >&2 || true; exit 1; }}\n");
+        sb.Append(TargetFile(display, "view", $"{viewToken}: unix_socket:{socket}"));
+        sb.Append(Gateway());
+        return sb.ToString();
+    }
+
+    /// <summary>
+    /// Starts the input-capable VNC server of one display for a control token, maps the token in
+    /// the gateway and starts the gateway. A control that already runs with the same token is kept.
+    /// </summary>
+    public static string ControlTransport(int display, string controlToken)
+    {
+        var socket = $"{Sockets}/control-{display}-{ControlSocketKey(controlToken)}";
+        var tokenFile = $"/tmp/autobots/control-token-{display}";
+        var pattern = Quote(SocketPattern(socket));
+        var sb = new StringBuilder();
+        sb.Append("set -eu\n");
+        sb.Append($"if ! {{ [ -f {tokenFile} ] && [ \"$(cat {tokenFile})\" = {Quote(controlToken)} ] && [ -S {socket} ] && pgrep -f {pattern} >/dev/null 2>&1; }}; then\n");
+        sb.Append(Revoke("control", display));
+        sb.Append(StopVnc("control", display));
+        sb.Append($"  rm -f {tokenFile}\n");
+        sb.Append($"  mkdir -p {Targets} {Sockets}\n");
+        // A person is typing here: shorter polling and batching show input sooner.
+        sb.Append($"  nohup x11vnc -display :{display} -forever -shared -nopw -rfbport 0 -unixsock {socket} -xkb -ncache 0 -wait 5 -defer 5 >/tmp/autobots/x11vnc-control-{display}.log 2>&1 &\n");
+        sb.Append($"  for i in $(seq 1 50); do [ -S {socket} ] && pgrep -f {pattern} >/dev/null 2>&1 && break; sleep 0.1; done\n");
+        sb.Append($"  [ -S {socket} ] && pgrep -f {pattern} >/dev/null 2>&1 || {{ echo 'screen control did not start' >&2; tail -c 2000 /tmp/autobots/x11vnc-control-{display}.log >&2 || true; exit 1; }}\n");
+        sb.Append($"  printf %s {Quote(controlToken)} >{tokenFile}\n");
+        sb.Append("fi\n");
+        // Repair a missing or empty mapping even when the process already runs.
+        sb.Append(TargetFile(display, "control", $"{controlToken}: unix_socket:{socket}"));
+        sb.Append(Gateway());
+        return sb.ToString();
+    }
+
+    /// <summary>
+    /// Stops the control of one display when the token matches, and prints a marker line. Without
+    /// a token it stops the control always. It never touches the view.
+    /// </summary>
+    public static string ReleaseControl(int display, string? controlToken)
+    {
+        var tokenFile = $"/tmp/autobots/control-token-{display}";
+        var stop = Revoke("control", display) + StopVnc("control", display) + $"rm -f {tokenFile}\n";
+        if (controlToken is null)
+        {
+            return "set -eu\n" + stop;
+        }
+
+        return "set -eu\n"
+            + $"if [ -f {tokenFile} ] && [ \"$(cat {tokenFile})\" = {Quote(controlToken)} ]; then\n"
+            + stop
+            + "  printf 'AUTOBOTS_CONTROL_RELEASED\\n'\n"
+            + "fi\n";
+    }
+
+    /// <summary>Stops the viewer and the control of one display and drops their token mappings. The display stays.</summary>
+    public static string StopTransports(int display) =>
+        Revoke("view", display)
+        + Revoke("control", display)
+        + StopVnc("view", display)
+        + StopVnc("control", display)
+        + $"rm -f /tmp/autobots/control-token-{display}\n";
+
+    /// <summary>The folder of the gateway token files and of the VNC Unix sockets.</summary>
+    public const string Targets = "/tmp/autobots/desktop-targets";
+
+    private const string Sockets = "/tmp/autobots/sockets";
+
+    /// <summary>The port the one gateway of a computer listens on, published on the host loopback.</summary>
+    public const int GatewayPort = 6080;
+
     /// <summary>Stops the browser, the window manager and the display of one screen. The profile stays.</summary>
     public static string Teardown(int display, string profile)
     {
         var sb = new StringBuilder();
+        // Drop the screen transports first, so a viewer disconnects before the display goes away.
+        sb.Append("set -eu\n");
+        sb.Append(StopTransports(display));
         // Stop the browser of this screen first, then the window manager and the display.
         // The bracket in a pattern keeps it from matching the script that runs it.
         sb.Append($"pkill -f -- {Quote(Bracketed($"user-data-dir={profile}"))} 2>/dev/null || true\n");
@@ -123,6 +213,66 @@ public static class ScreenScripts
         "meta" or "cmd" or "super" => "super",
         _ => key,
     };
+
+    /// <summary>
+    /// Starts the one gateway of the computer: websockify serves the noVNC page and carries the
+    /// WebSocket to the VNC sockets. The token file maps a capability token to its socket, and the
+    /// gateway reloads the folder on every handshake, so a revoked token fails at once.
+    /// </summary>
+    private static string Gateway()
+    {
+        var sb = new StringBuilder();
+        sb.Append("if command -v websockify >/dev/null 2>&1; then proxy=$(command -v websockify); elif [ -x /opt/noVNC/utils/websockify/run ]; then proxy=/opt/noVNC/utils/websockify/run; else echo 'websockify is required' >&2; exit 1; fi\n");
+        sb.Append("if [ -d /usr/share/novnc ]; then web=/usr/share/novnc; elif [ -d /opt/noVNC ]; then web=/opt/noVNC; else echo 'noVNC is required' >&2; exit 1; fi\n");
+        sb.Append($"mkdir -p {Targets}\n");
+        // This lock only covers gateway startup; the screen startup stays independent.
+        sb.Append($"exec 10>/tmp/autobots/gateway-{GatewayPort}.lock; flock -w 120 10\n");
+        // The pattern is anchored at the program, so it never matches the script that runs it.
+        sb.Append($"if ! pgrep -f {Quote(GatewayPattern())} >/dev/null 2>&1 || ! (echo >/dev/tcp/127.0.0.1/{GatewayPort}) >/dev/null 2>&1; then\n");
+        sb.Append($"  nohup \"$proxy\" --heartbeat=30 --web=\"$web\" --token-plugin=TokenFile --token-source={Targets} 0.0.0.0:{GatewayPort} 8>&- 9>&- 10>&- </dev/null >/tmp/autobots/gateway-{GatewayPort}.log 2>&1 &\n");
+        sb.Append("fi\n");
+        sb.Append($"for i in $(seq 1 50); do (echo >/dev/tcp/127.0.0.1/{GatewayPort}) >/dev/null 2>&1 && break; sleep 0.1; done\n");
+        sb.Append("flock -u 10; exec 10>&-\n");
+        sb.Append($"(echo >/dev/tcp/127.0.0.1/{GatewayPort}) >/dev/null 2>&1 || {{ echo 'screen gateway did not start' >&2; tail -c 2000 /tmp/autobots/gateway-{GatewayPort}.log >&2 || true; exit 1; }}\n");
+        return sb.ToString();
+    }
+
+    private static string GatewayPattern() =>
+        $"^([^ ]*/)?python[0-9.]* +(-m +websockify|[^ ]*websockify[^ ]*) +.*--token-source={Targets}.*0[.]0[.]0[.]0:{GatewayPort}( |$)";
+
+    /// <summary>Writes the token mapping of one display, and only when it changes. Replacing an
+    /// unchanged mapping on every call races the gateway, which reloads the folder per handshake.</summary>
+    private static string TargetFile(int display, string kind, string desired) =>
+        $"desired={Quote(desired)}\n"
+        + $"if [ ! -f {Targets}/{kind}-{display} ] || [ \"$(cat {Targets}/{kind}-{display})\" != \"$desired\" ]; then\n"
+        + $"  printf '%s\\n' \"$desired\" >/tmp/autobots/{kind}-target-next-{display}\n"
+        + $"  mv /tmp/autobots/{kind}-target-next-{display} {Targets}/{kind}-{display}\n"
+        + "fi\n";
+
+    /// <summary>Drops the token mapping of one display: an empty file maps no token, so the next
+    /// handshake fails and the running viewers end with their VNC process.</summary>
+    private static string Revoke(string kind, int display) =>
+        $": >/tmp/autobots/{kind}-target-next-{display}\n"
+        + $"mv /tmp/autobots/{kind}-target-next-{display} {Targets}/{kind}-{display}\n";
+
+    private static string StopVnc(string kind, int display)
+    {
+        // The pattern ends at the display, so it stops every socket of this display and kind.
+        var pattern = Quote($"^([^ ]*/)?x11vnc .* -unixsock {Sockets}/{kind}-{display}-");
+        return $"pkill -f {pattern} 2>/dev/null || true\n"
+            + $"for i in $(seq 1 10); do pgrep -f {pattern} >/dev/null 2>&1 || break; sleep 0.1; done\n"
+            + $"pkill -KILL -f {pattern} 2>/dev/null || true\n";
+    }
+
+    /// <summary>The process pattern of one VNC socket. It is anchored at the program, so it never
+    /// matches the script that runs it.</summary>
+    private static string SocketPattern(string socket) => $"^([^ ]*/)?x11vnc .* -unixsock {socket}( |$)";
+
+    private static string ViewPattern(string socket) => $"^([^ ]*/)?x11vnc .* -viewonly -repeat .* -unixsock {socket}( |$)";
+
+    /// <summary>The socket key of a control token: a hash of it, as the TypeScript supervisor uses.</summary>
+    public static string ControlSocketKey(string controlToken) =>
+        Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(controlToken)))[..32].ToLowerInvariant();
 
     /// <summary>Brackets the first slash or letter so a <c>pkill -f</c> pattern does not match the script that runs it.</summary>
     public static string Bracketed(string pattern) =>
