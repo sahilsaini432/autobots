@@ -1,6 +1,7 @@
 # Docker computer
 
-A bot can have a computer. It is a Linux container with a home folder that holds its files. The bot uses it through four tools.
+A bot can have a computer. It is a Linux container with a home folder that holds its files. The bot uses it through
+shell and file tools, and through screen tools when it has a screen.
 The tools are in `src/Autobots.Agent` (`Computers/`, `Tools/`). The container lifecycle is in `src/Autobots.Supervisor`.
 
 ## Tools
@@ -11,6 +12,11 @@ The tools are in `src/Autobots.Agent` (`Computers/`, `Tools/`). The container li
 | `read_file` | Reads a text file. It returns the first 100,000 bytes. |
 | `write_file` | Writes a text file of 256,000 bytes or less. It makes the folders and replaces the file. |
 | `list_files` | Lists one folder. Folders come first. |
+| `screenshot` | Takes a screenshot of the screen of the bot. The image goes back to the model with the result. The screen starts when it is not running. |
+| `click` | Clicks at a point on the screen. |
+| `type` | Types text into the focused window. |
+| `scroll` | Scrolls the screen. |
+| `enter_computer_mode` | Hands the screen work to a computer-use model. The main model gets it when a computer-use model is set and it is not the main model. |
 
 A relative path starts in the bot's home folder. The tools are off until the host sets `Sandbox:Provider` to `docker`
 and `Sandbox:SupervisorUrl` to the address of the supervisor. The AppHost sets both for `api` and `worker`.
@@ -25,6 +31,16 @@ The api and the worker reach it with `SupervisorSandboxProvider`, an HTTP client
 
 The supervisor makes each computer from the computer image in `infra/sandboxes/computer`. The AppHost builds that image
 and gives the reference it built to the supervisor as `Sandbox:Image`.
+
+## Screens
+
+A bot can have a screen on its computer: one X display, one window manager and one browser profile. The screen starts
+at the first screen tool call or viewer request, and it closes after 30 minutes without use. A screen that a person
+controls stays open. The screen tools act on the screen of the bot through `IScreenProvider`, which
+`SupervisorSandboxProvider` implements with HTTP calls to the supervisor.
+
+A tool result can carry an image. The run stores the image in the call block of the message, and the model reads it as
+image content beside the text of the result.
 
 ## Computers of a bot
 

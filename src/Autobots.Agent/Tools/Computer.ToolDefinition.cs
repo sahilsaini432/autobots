@@ -64,3 +64,67 @@ public static class ListFilesDefinition
         }
         """);
 }
+
+public static class ScreenshotDefinition
+{
+    public static readonly ToolDefinition Value = new(
+        "screenshot",
+        "Take a screenshot of your computer screen. The image comes back with the result. The screen starts when it is not running.",
+        """
+        {
+          "type": "object",
+          "properties": {}
+        }
+        """);
+}
+
+public static class ClickDefinition
+{
+    public static readonly ToolDefinition Value = new(
+        "click",
+        "Click at a point on your computer screen. Take a screenshot first to find the point.",
+        """
+        {
+          "type": "object",
+          "properties": {
+            "x": { "type": "integer", "description": "The x point of the click." },
+            "y": { "type": "integer", "description": "The y point of the click." },
+            "button": { "type": "string", "enum": ["left", "right"], "description": "Optional. The mouse button. Default is left." }
+          },
+          "required": ["x", "y"]
+        }
+        """);
+}
+
+public static class TypeDefinition
+{
+    public static readonly ToolDefinition Value = new(
+        "type",
+        "Type text into the focused window of your computer.",
+        """
+        {
+          "type": "object",
+          "properties": {
+            "text": { "type": "string", "description": "The text to type." }
+          },
+          "required": ["text"]
+        }
+        """);
+}
+
+public static class ScrollDefinition
+{
+    public static readonly ToolDefinition Value = new(
+        "scroll",
+        "Scroll the screen of your computer.",
+        """
+        {
+          "type": "object",
+          "properties": {
+            "direction": { "type": "string", "enum": ["up", "down", "left", "right"], "description": "The direction of the scroll." },
+            "amount": { "type": "integer", "description": "Optional. The number of scroll steps, 1 to 20. Default is 5." }
+          },
+          "required": ["direction"]
+        }
+        """);
+}

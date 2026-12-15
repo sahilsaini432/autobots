@@ -11,9 +11,12 @@ public abstract class ComputerTool(SandboxHost host) : ITool
 {
     public abstract ToolDefinition Definition { get; }
 
-    public bool IsAvailable => host.Provider is not null;
+    public virtual bool IsAvailable => host.Provider is not null;
 
-    public async Task<string> RunAsync(JObject arguments, ToolContext context, CancellationToken cancellationToken)
+    /// <summary>The host of the process: the provider of the computers, or null when computers are off.</summary>
+    protected SandboxHost Host => host;
+
+    public async Task<ToolOutput> RunAsync(JObject arguments, ToolContext context, CancellationToken cancellationToken)
     {
         var computers = context.Services.GetRequiredService<ComputerService>();
         var computer = await computers.OpenAsync(context.BotId, cancellationToken);
@@ -22,7 +25,7 @@ public abstract class ComputerTool(SandboxHost host) : ITool
         span?.SetTag("sandbox.provider", computer.Provider.Id);
         try
         {
-            return await RunAsync(arguments, computer, cancellationToken);
+            return await RunAsync(arguments, computer, context, cancellationToken);
         }
         finally
         {
@@ -30,7 +33,7 @@ public abstract class ComputerTool(SandboxHost host) : ITool
         }
     }
 
-    protected abstract Task<string> RunAsync(JObject arguments, OpenComputer computer, CancellationToken cancellationToken);
+    protected abstract Task<ToolOutput> RunAsync(JObject arguments, OpenComputer computer, ToolContext context, CancellationToken cancellationToken);
 
     protected static string Required(JObject arguments, string name) =>
         ((string?)arguments[name]) is { Length: > 0 } value ? value : throw new ToolInputException($"The argument {name} is needed.");
@@ -49,7 +52,7 @@ public sealed class ShellTool(SandboxHost host) : ComputerTool(host)
 
     public override ToolDefinition Definition => ShellDefinition.Value;
 
-    protected override async Task<string> RunAsync(JObject arguments, OpenComputer computer, CancellationToken cancellationToken)
+    protected override async Task<ToolOutput> RunAsync(JObject arguments, OpenComputer computer, ToolContext context, CancellationToken cancellationToken)
     {
         var command = Required(arguments, "command");
         var seconds = Math.Clamp((int?)arguments["timeout_seconds"] ?? DefaultSeconds, 1, MaxSeconds);
@@ -97,15 +100,15 @@ public sealed class ReadFileTool(SandboxHost host) : ComputerTool(host)
 {
     public override ToolDefinition Definition => ReadFileDefinition.Value;
 
-    protected override Task<string> RunAsync(JObject arguments, OpenComputer computer, CancellationToken cancellationToken) =>
-        SandboxFiles.ReadAsync(computer.Provider, computer.Handle, Resolve(Required(arguments, "path")), cancellationToken);
+    protected override async Task<ToolOutput> RunAsync(JObject arguments, OpenComputer computer, ToolContext context, CancellationToken cancellationToken) =>
+        await SandboxFiles.ReadAsync(computer.Provider, computer.Handle, Resolve(Required(arguments, "path")), cancellationToken);
 }
 
 public sealed class WriteFileTool(SandboxHost host) : ComputerTool(host)
 {
     public override ToolDefinition Definition => WriteFileDefinition.Value;
 
-    protected override async Task<string> RunAsync(JObject arguments, OpenComputer computer, CancellationToken cancellationToken)
+    protected override async Task<ToolOutput> RunAsync(JObject arguments, OpenComputer computer, ToolContext context, CancellationToken cancellationToken)
     {
         var path = Resolve(Required(arguments, "path"));
         var content = (string?)arguments["content"] ?? throw new ToolInputException("The argument content is needed.");
@@ -118,7 +121,7 @@ public sealed class ListFilesTool(SandboxHost host) : ComputerTool(host)
 {
     public override ToolDefinition Definition => ListFilesDefinition.Value;
 
-    protected override async Task<string> RunAsync(JObject arguments, OpenComputer computer, CancellationToken cancellationToken)
+    protected override async Task<ToolOutput> RunAsync(JObject arguments, OpenComputer computer, ToolContext context, CancellationToken cancellationToken)
     {
         var path = Resolve(((string?)arguments["path"]) is { Length: > 0 } given ? given : ".");
         var entries = await SandboxFiles.ListAsync(computer.Provider, computer.Handle, path, cancellationToken);

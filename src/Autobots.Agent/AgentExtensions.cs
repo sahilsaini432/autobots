@@ -64,6 +64,11 @@ public static class AgentExtensions
         services.AddSingleton<ITool, ReadFileTool>();
         services.AddSingleton<ITool, WriteFileTool>();
         services.AddSingleton<ITool, ListFilesTool>();
+        services.AddSingleton<ITool, ScreenshotTool>();
+        services.AddSingleton<ITool, ClickTool>();
+        services.AddSingleton<ITool, TypeTool>();
+        services.AddSingleton<ITool, ScrollTool>();
+        services.AddSingleton<ITool, EnterComputerModeTool>();
         return services;
     }
 

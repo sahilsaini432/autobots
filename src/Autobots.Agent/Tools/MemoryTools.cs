@@ -16,7 +16,7 @@ public sealed class MemoryReadTool : ITool
 
     public bool IsAvailable => true;
 
-    public async Task<string> RunAsync(JObject arguments, ToolContext context, CancellationToken cancellationToken)
+    public async Task<ToolOutput> RunAsync(JObject arguments, ToolContext context, CancellationToken cancellationToken)
     {
         var db = context.Services.GetRequiredService<AutobotsDbContext>();
         var contains = ((string?)arguments["contains"])?.Trim();
@@ -51,7 +51,7 @@ public sealed class MemoryWriteTool : ITool
 
     public bool IsAvailable => true;
 
-    public async Task<string> RunAsync(JObject arguments, ToolContext context, CancellationToken cancellationToken)
+    public async Task<ToolOutput> RunAsync(JObject arguments, ToolContext context, CancellationToken cancellationToken)
     {
         var fact = ((string?)arguments["fact"])?.Trim();
         if (string.IsNullOrEmpty(fact) || fact.Length > MaxChars)

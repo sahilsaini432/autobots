@@ -49,7 +49,7 @@ public sealed partial class WebFetchTool : ITool, IDisposable
 
     public bool IsAvailable => true;
 
-    public async Task<string> RunAsync(JObject arguments, ToolContext context, CancellationToken cancellationToken)
+    public async Task<ToolOutput> RunAsync(JObject arguments, ToolContext context, CancellationToken cancellationToken)
     {
         var text = (string?)arguments["url"];
         if (!Uri.TryCreate(text, UriKind.Absolute, out var url) || url.Scheme is not ("http" or "https"))

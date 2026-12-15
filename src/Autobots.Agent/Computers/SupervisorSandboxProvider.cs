@@ -19,7 +19,7 @@ public sealed class SupervisorSandboxOptions
 /// the supervisor: it sends the computer spec, the commands and the screen actions over HTTP. The
 /// trace of the calling api continues into the computer, because the HttpClient carries the traceparent.
 /// </summary>
-public sealed class SupervisorSandboxProvider : ISandboxProvider, IDisposable
+public sealed class SupervisorSandboxProvider : ISandboxProvider, IScreenProvider, IDisposable
 {
     public const string ProviderId = "docker";
 
@@ -89,6 +89,53 @@ public sealed class SupervisorSandboxProvider : ISandboxProvider, IDisposable
         await EnsureSuccessAsync(response, cancellationToken);
     }
 
+    public async Task<BotScreen> EnsureScreenAsync(string handle, Guid botId, CancellationToken cancellationToken)
+    {
+        var response = await _http.PostAsJsonAsync($"/computers/{Uri.EscapeDataString(handle)}/screens", new { botId }, JsonOptions, cancellationToken);
+        await EnsureSuccessAsync(response, cancellationToken);
+        var screen = await response.Content.ReadFromJsonAsync<ScreenDto>(JsonOptions, cancellationToken)
+            ?? throw new InvalidOperationException("The supervisor sent no screen.");
+        return new BotScreen(screen.ScreenId, screen.Display, screen.State);
+    }
+
+    public async Task<ScreenShot> ScreenshotAsync(string handle, string screenId, CancellationToken cancellationToken)
+    {
+        var response = await _http.PostAsync($"/computers/{Uri.EscapeDataString(handle)}/screens/{Uri.EscapeDataString(screenId)}/screenshot", null, cancellationToken);
+        await EnsureSuccessAsync(response, cancellationToken);
+        var shot = await response.Content.ReadFromJsonAsync<ScreenshotDto>(JsonOptions, cancellationToken)
+            ?? throw new InvalidOperationException("The supervisor sent no screenshot.");
+        return new ScreenShot(screenId, Convert.FromBase64String(shot.Image), shot.Width, shot.Height);
+    }
+
+    public async Task ActAsync(string handle, string screenId, ScreenInput action, CancellationToken cancellationToken)
+    {
+        var response = await _http.PostAsJsonAsync($"/computers/{Uri.EscapeDataString(handle)}/screens/{Uri.EscapeDataString(screenId)}/action", new
+        {
+            kind = action.Kind,
+            x = action.X,
+            y = action.Y,
+            button = action.Button,
+            text = action.Text,
+            key = action.Key,
+            direction = action.Direction,
+            amount = action.Amount,
+        }, JsonOptions, cancellationToken);
+        await EnsureSuccessAsync(response, cancellationToken);
+    }
+
+    public async Task<ScreenUrl> SetScreenModeAsync(string handle, string screenId, bool interactive, string? controlToken, CancellationToken cancellationToken)
+    {
+        var response = await _http.PostAsJsonAsync($"/computers/{Uri.EscapeDataString(handle)}/screens/{Uri.EscapeDataString(screenId)}/mode", new
+        {
+            interactive,
+            controlToken,
+        }, JsonOptions, cancellationToken);
+        await EnsureSuccessAsync(response, cancellationToken);
+        var mode = await response.Content.ReadFromJsonAsync<ModeDto>(JsonOptions, cancellationToken)
+            ?? throw new InvalidOperationException("The supervisor sent no screen URL.");
+        return new ScreenUrl(mode.Url);
+    }
+
     public void Dispose() => _http.Dispose();
 
     /// <summary>A failed request carries the message of the supervisor, so the caller can show it.</summary>
@@ -122,4 +169,10 @@ public sealed class SupervisorSandboxProvider : ISandboxProvider, IDisposable
     }
 
     private sealed record ExecDto(int ExitCode, string Stdout, string Stderr);
+
+    private sealed record ScreenDto(string ScreenId, Guid BotId, int Display, string State);
+
+    private sealed record ScreenshotDto(string Image, int Width, int Height);
+
+    private sealed record ModeDto(string Url);
 }

@@ -268,7 +268,7 @@ public sealed class ToolTests(ApiFixture api)
 
         var result = await tool.RunAsync(new JObject { ["url"] = $"{pages.Url}/page" }, null!, CancellationToken.None);
 
-        Assert.Contains("private network", result, StringComparison.Ordinal);
+        Assert.Contains("private network", result.Text, StringComparison.Ordinal);
         Assert.Equal(0, pages.Hits);
         Assert.False(WebFetchTool.IsPublic(IPAddress.Parse("10.1.2.3")));
         Assert.False(WebFetchTool.IsPublic(IPAddress.Parse("169.254.169.254")));

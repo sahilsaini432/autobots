@@ -670,6 +670,15 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
         public JObject Checkpoint { get; set; } = new();
         public IReadOnlyList<ITool> Tools { get; set; } = [];
 
+        /// <summary>
+        /// The computer-use model of this run, or null when the role has no model or the model is
+        /// the main model. The attempt disposes the client.
+        /// </summary>
+        public ModelClient? ComputerUse { get; set; }
+
+        /// <summary>The tools of the nested computer-mode loop: the screen tools and the end of the mode.</summary>
+        public IReadOnlyList<ITool> ComputerModeTools { get; set; } = [];
+
         /// <summary>The calls that the approval model already judged in this attempt.</summary>
         public HashSet<string> Judged { get; } = [];
         public int Rounds { get; set; }
@@ -698,6 +707,7 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
         {
             _cts.Dispose();
             Stop.Dispose();
+            ComputerUse?.Dispose();
         }
     }
 }

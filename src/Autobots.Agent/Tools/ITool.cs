@@ -9,7 +9,17 @@ public sealed record ToolDefinition(string Name, string Description, string Para
 /// <summary>Where a tool call runs. <see cref="Services"/> is a scope that lives as long as the call.</summary>
 public sealed record ToolContext(IServiceProvider Services, Guid SpaceId, Guid BotId, Guid ThreadId, Guid AccountId);
 
-/// <summary>A tool that a bot can call. The tool returns text that goes back to the model.</summary>
+/// <summary>
+/// What a tool returns: text for the model, and with it images like a screenshot.
+/// An image stays in the call block of the run, so the model reads it as image content beside the text.
+/// </summary>
+/// <param name="Images">The images of the result, or null. A screenshot is PNG bytes.</param>
+public sealed record ToolOutput(string Text, IReadOnlyList<byte[]>? Images = null)
+{
+    public static implicit operator ToolOutput(string text) => new(text);
+}
+
+/// <summary>A tool that a bot can call. The tool returns text that goes back to the model, and images with it.</summary>
 public interface ITool
 {
     ToolDefinition Definition { get; }
@@ -17,7 +27,7 @@ public interface ITool
     /// <summary>False when the tool needs a setup that is missing. The model does not see such a tool.</summary>
     bool IsAvailable { get; }
 
-    Task<string> RunAsync(JObject arguments, ToolContext context, CancellationToken cancellationToken);
+    Task<ToolOutput> RunAsync(JObject arguments, ToolContext context, CancellationToken cancellationToken);
 }
 
 /// <summary>The arguments of a call are not valid. The text goes to the model, so it can correct the call.</summary>

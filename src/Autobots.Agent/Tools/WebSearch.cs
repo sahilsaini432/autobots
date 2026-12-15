@@ -32,7 +32,7 @@ public sealed class WebSearchTool(IWebSearchProvider? provider = null) : ITool
 
     public bool IsAvailable => provider is not null;
 
-    public async Task<string> RunAsync(JObject arguments, ToolContext context, CancellationToken cancellationToken)
+    public async Task<ToolOutput> RunAsync(JObject arguments, ToolContext context, CancellationToken cancellationToken)
     {
         var query = ((string?)arguments["query"])?.Trim();
         if (string.IsNullOrEmpty(query))
