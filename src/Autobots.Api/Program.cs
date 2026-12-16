@@ -6,6 +6,7 @@ using Autobots.Api.Computers;
 using Autobots.Api.Integrations;
 using Autobots.Api.Memory;
 using Autobots.Api.Pages;
+using Autobots.Api.Push;
 using Autobots.Api.Screens;
 using Autobots.Api.Skills;
 using Autobots.Api.Tools;
@@ -50,6 +51,7 @@ app.MapComputers();
 app.MapMemory();
 app.MapSkills();
 app.MapPages();
+app.MapPush();
 app.MapMessaging();
 app.Run();
 

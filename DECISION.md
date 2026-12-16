@@ -1,3 +1,31 @@
+## Issue #26 - Push notifications and offline use
+_Branch: cs-port-v2 · 2026-12-16_
+
+**Decisions**
+- **Push protocol:** standard Web Push with VAPID through `Lib.Net.Http.WebPush` — works with every browser push service, no vendor account · `src/Autobots.Agent/Push/PushSender.cs`
+- **VAPID keys:** made once on first use and kept in a one-row table, the private key under Data Protection — self-host needs no key setup; a race between two processes keeps the first row · `src/Autobots.Data/Entities/Push.cs`
+- **Subscriptions:** new table `push_subscriptions` (account, endpoint unique, p256dh, auth). A second subscribe of the same endpoint moves it to the account that is signed in now · additive migration
+- **Settings per space:** new table `notification_settings` (account, space, replies, approvals, routines). No row means all on · additive migration
+- **Triggers:** the run executor sends after the commit that completes a run (reply, or routine result when the thread has a routine) and after the commit that parks a run for an approval — work starts at once, no queue
+- **Push failures:** best effort with a short timeout. A 404 or 410 answer deletes the subscription; other errors are logged — a lost push is not a lost reply
+- **Endpoint guard:** a push endpoint must be `https`, and the push client uses the same public-address guard as `web_fetch` — the server posts to a URL that a client gave
+- **Payload:** title, a short body (at most 140 characters of the reply) and the chat path. The service worker does not show a push when the chat is open and focused · `src/Autobots.Web/wwwroot/sw.js`
+- **Offline reading:** the service worker keeps the last 20 chat pages and the chat list in a page cache, network first. Sign-out deletes the cache and the push subscription of the device · `src/Autobots.Web/wwwroot/js/app.js`
+- **Web UI:** a "Notifications" section in Settings: one button for this device, three switches for the current space
+
+**During implementation**
+- **Library:** `Lib.Net.Http.WebPush` 3.3.1 brings `Portable.BouncyCastle` 1.8.1.3 for the payload encryption. The Agent project holds it, because the run executor sends the push · `Directory.Packages.props`
+- **Push client:** the sender gives its own `HttpClient` from `WebFetchTool.CreatePublicClient` to `PushServiceClient`, with a 10-second timeout and no retry on 429 — a run does not wait long for a push · `src/Autobots.Agent/Push/PushSender.cs`
+- **Key check:** the API decodes `p256dh` (65 bytes) and `auth` (16 bytes) before it saves a subscription, so a bad row cannot fail every later push of the account · `src/Autobots.Api/Push/PushEndpoints.cs`
+- **Routine kind:** the routine id is on the run, not on the thread, so the reply note reads it from the run · `src/Autobots.Agent/Push/RunNotifications.cs`
+- **Device state:** the Settings page sends the subscription of the browser again on each visit, so the server row follows the account that is signed in · `src/Autobots.Web/wwwroot/js/push.js`
+
+**Tradeoffs accepted**
+- A browser can show its own "updated in the background" note when the worker skips a push for an open chat. This is rare, and better than a push for the chat that the person reads.
+
+**Out of scope**
+- Native mobile push (Expo), email notifications, quiet hours, a push for each tool call.
+
 ## Issue #24 - Pages and file storage
 _Branch: cs-port-v2 · 2026-12-16_
 

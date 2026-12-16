@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Autobots.Web.Controllers;
 
-public sealed class SettingsController(IApiClient api, ISecurityApi security, IComputerApiClient computers) : Controller
+public sealed class SettingsController(IApiClient api, ISecurityApi security, IComputerApiClient computers, INotificationApiClient notifications) : Controller
 {
     [HttpGet("/settings")]
     public async Task<IActionResult> Index(CancellationToken cancellationToken)
@@ -56,6 +56,19 @@ public sealed class SettingsController(IApiClient api, ISecurityApi security, IC
         return result.Succeeded ? Redirect("/settings") : await PageAsync(null, result.Error, cancellationToken);
     }
 
+    /// <summary>Saves what the account wants a push for in the current space.</summary>
+    [HttpPost("/settings/notifications")]
+    public async Task<IActionResult> SetNotifications(bool replies, bool approvals, bool routines, CancellationToken cancellationToken)
+    {
+        if (await BotSpaces.CurrentAsync(api, Request, cancellationToken) is not { } space)
+        {
+            return Redirect("/sign-in");
+        }
+
+        var error = await notifications.SetSettingsAsync(space, new NotificationSettingsInfo(replies, approvals, routines), cancellationToken);
+        return error is null ? Redirect("/settings") : await PageAsync(null, error, cancellationToken);
+    }
+
     private async Task<IActionResult> PageAsync(NewApiKey? created, string? error, CancellationToken cancellationToken)
     {
         ViewData["SignedIn"] = true;
@@ -65,6 +78,7 @@ public sealed class SettingsController(IApiClient api, ISecurityApi security, IC
         var passkeys = await security.ListPasskeysAsync(cancellationToken);
         var space = await BotSpaces.CurrentAsync(api, Request, cancellationToken);
         var computerSettings = space is { } id ? await computers.GetSettingsAsync(id, cancellationToken) : null;
-        return View("Index", new SettingsPage(keys, passkeys, created, error, computerSettings));
+        var notificationSettings = space is { } current ? await notifications.GetSettingsAsync(current, cancellationToken) : null;
+        return View("Index", new SettingsPage(keys, passkeys, created, error, computerSettings, notificationSettings));
     }
 }

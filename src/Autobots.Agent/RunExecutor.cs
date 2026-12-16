@@ -1,6 +1,9 @@
+using System.Data.Common;
 using System.Diagnostics;
+using System.Security.Cryptography;
 using System.Text;
 using Newtonsoft.Json.Linq;
+using Autobots.Agent.Push;
 using Autobots.Agent.Tools;
 using Autobots.Data.Entities;
 using Autobots.Data.Persistence;
@@ -94,6 +97,7 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
                 a.Token.ThrowIfCancellationRequested();
                 if (await ResolveCallsAsync(a) == CallsState.Parked)
                 {
+                    await NotifyAsync(a, approval: true);
                     return RunOutcome.Waiting;
                 }
 
@@ -112,6 +116,7 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
 
                 if (await TryCompleteAsync(a, context.LastUserSeq))
                 {
+                    await NotifyAsync(a, approval: false);
                     return RunOutcome.Completed;
                 }
             }
@@ -376,6 +381,34 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
     }
 
     /// <summary>
+    /// Sends a push after the commit that ended the run or parked it for an approval. A failed push does not change the run.
+    /// </summary>
+    private async Task NotifyAsync(Attempt a, bool approval)
+    {
+        try
+        {
+            using var scope = scopes.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<AutobotsDbContext>();
+            var sender = scope.ServiceProvider.GetRequiredService<PushSender>();
+            if (approval)
+            {
+                if (await RunNotifications.ApprovalAsync(db, a.ThreadId, a.RunId, CancellationToken.None) is { } note)
+                {
+                    await sender.SendAsync(a.AccountId, a.SpaceId, PushKind.Approval, note, CancellationToken.None);
+                }
+            }
+            else if (await RunNotifications.ReplyAsync(db, a.ThreadId, a.RunId, CancellationToken.None) is { } reply)
+            {
+                await sender.SendAsync(a.AccountId, a.SpaceId, reply.Kind, reply.Note, CancellationToken.None);
+            }
+        }
+        catch (Exception e) when (e is DbException or InvalidOperationException or CryptographicException)
+        {
+            LogPushFailed(logger, a.RunId, e);
+        }
+    }
+
+    /// <summary>
     /// Ends the run when no user message is waiting. The check runs under the lock of the run row, and the sender of a
     /// message takes the same lock, so a steering message is never lost. Returns false when a message is waiting.
     /// </summary>
@@ -617,6 +650,9 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
 
         return string.Join("\n", parts.Where(p => p.Length > 0));
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The push for run {RunId} failed.")]
+    private static partial void LogPushFailed(ILogger logger, Guid runId, Exception e);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Run {RunId} lost its lease.")]
     private static partial void LogLost(ILogger logger, Guid runId, Exception e);

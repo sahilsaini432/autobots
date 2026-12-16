@@ -33,6 +33,9 @@ public sealed class AutobotsDbContext(DbContextOptions<AutobotsDbContext> option
     public DbSet<ScreenControlLease> ScreenControlLeases => Set<ScreenControlLease>();
     public DbSet<BackupJob> BackupJobs => Set<BackupJob>();
     public DbSet<Experiment> Experiments => Set<Experiment>();
+    public DbSet<PushSubscription> PushSubscriptions => Set<PushSubscription>();
+    public DbSet<NotificationSetting> NotificationSettings => Set<NotificationSetting>();
+    public DbSet<VapidKey> VapidKeys => Set<VapidKey>();
     public DbSet<RunJob> RunJobs => Set<RunJob>();
     public DbSet<Lease> Leases => Set<Lease>();
     public DbSet<ApiKey> ApiKeys => Set<ApiKey>();
@@ -224,6 +227,22 @@ public sealed class AutobotsDbContext(DbContextOptions<AutobotsDbContext> option
         });
 
         builder.Entity<BackupJob>().HasOne<Space>().WithMany().HasForeignKey(j => j.SpaceId).OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<PushSubscription>(e =>
+        {
+            e.HasOne<Account>().WithMany().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => x.Endpoint).IsUnique();
+            e.HasIndex(x => x.AccountId);
+        });
+
+        builder.Entity<NotificationSetting>(e =>
+        {
+            e.HasKey(x => new { x.AccountId, x.SpaceId });
+            e.HasOne<Account>().WithMany().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Space>().WithMany().HasForeignKey(x => x.SpaceId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<VapidKey>(e => e.Property(x => x.Id).ValueGeneratedNever());
 
         builder.Entity<Experiment>(e =>
         {

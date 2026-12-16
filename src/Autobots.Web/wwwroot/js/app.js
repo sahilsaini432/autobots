@@ -26,3 +26,24 @@ document.addEventListener("click", async (event) => {
   installButton().hidden = true;
   await prompt.prompt();
 });
+
+// Sign-out removes what this browser keeps for the account: the offline chats and the push subscription.
+document.addEventListener("submit", async (event) => {
+  const form = event.target;
+  if (!(form instanceof HTMLFormElement) || form.getAttribute("action") !== "/sign-out" || form.dataset.cleared) return;
+  event.preventDefault();
+  form.dataset.cleared = "true";
+  try {
+    const registration = await navigator.serviceWorker?.getRegistration();
+    const subscription = await registration?.pushManager?.getSubscription();
+    if (subscription) {
+      const body = new URLSearchParams(new FormData(form));
+      body.set("endpoint", subscription.endpoint);
+      await fetch("/push/unsubscribe", { method: "POST", body, credentials: "same-origin" });
+      await subscription.unsubscribe();
+    }
+    await window.caches?.delete("autobots-pages-v1");
+  } finally {
+    form.submit();
+  }
+});

@@ -4,6 +4,7 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Docker.DotNet" />
     <PackageReference Include="KubernetesClient" />
+    <PackageReference Include="Lib.Net.Http.WebPush" />
     <PackageReference Include="SkiaSharp" />
     <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
     <PackageReference Include="ModelContextProtocol" />

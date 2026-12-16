@@ -2,6 +2,7 @@ using Autobots.Agent.Computers;
 using Autobots.Agent.Computers.Kubernetes;
 using Autobots.Agent.Integrations;
 using Autobots.Agent.Pages;
+using Autobots.Agent.Push;
 using Autobots.Agent.Tools;
 using Autobots.Data.Storage;
 using Microsoft.Extensions.Configuration;
@@ -35,6 +36,8 @@ public static class AgentExtensions
     public static IServiceCollection AddTools(this IServiceCollection services)
     {
         services.TryAddSingleton<WebToolOptions>();
+        services.TryAddSingleton(sp => sp.GetRequiredService<IConfiguration>().GetSection("Push").Get<PushOptions>() ?? new PushOptions());
+        services.TryAddSingleton<PushSender>();
         services.AddSingleton<ITool, WebFetchTool>();
         services.AddSingleton<ITool>(sp => new WebSearchTool(sp.GetService<IWebSearchProvider>() ?? SearxngFromConfiguration(sp.GetRequiredService<IConfiguration>())));
         services.AddSingleton<ITool, MemorySearchTool>();

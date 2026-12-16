@@ -20,6 +20,7 @@ public sealed partial class SettingsTests : IDisposable
             {
                 services.AddScoped<IApiClient>(_ => _api);
                 services.AddScoped<IComputerApiClient>(_ => new FakeComputerApiClient());
+                services.AddScoped<INotificationApiClient>(_ => new FakeNotificationApiClient());
                 services.AddScoped<ISecurityApi>(_ => _security);
             }));
     }

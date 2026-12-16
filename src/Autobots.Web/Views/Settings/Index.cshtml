@@ -24,6 +24,24 @@
         </form>
     }
 
+    @if (Model.Notifications is { } notify)
+    {
+        <h2>Notifications</h2>
+        <div class="row" id="push-device" hidden>
+            <span class="muted" id="push-state"></span>
+            <button type="button" class="button primary" id="push-on" hidden>Turn on for this device</button>
+            <button type="button" class="button" id="push-off" hidden>Turn off for this device</button>
+        </div>
+        <p class="notice" id="push-error" role="alert" hidden></p>
+        <form asp-antiforgery="true" method="post" action="/settings/notifications" class="stack">
+            <span class="muted">In this space, notify me about:</span>
+            <label><input type="checkbox" name="replies" value="true" checked="@notify.Replies" /> Replies</label>
+            <label><input type="checkbox" name="approvals" value="true" checked="@notify.Approvals" /> Approval requests</label>
+            <label><input type="checkbox" name="routines" value="true" checked="@notify.Routines" /> Routine results</label>
+            <div class="row"><button type="submit" class="button">Save</button></div>
+        </form>
+    }
+
     <h2>Passkeys</h2>
     @if (Model.Passkeys.Count == 0)
     {
@@ -104,3 +122,4 @@
     </form>
 </section>
 <script src="/js/passkeys.js" defer></script>
+<script src="/js/push.js" defer></script>

@@ -8,4 +8,5 @@ public sealed record SettingsPage(
     IReadOnlyList<PasskeyItem> Passkeys,
     NewApiKey? NewKey = null,
     string? Error = null,
-    ComputerSettingsInfo? Computers = null);
+    ComputerSettingsInfo? Computers = null,
+    NotificationSettingsInfo? Notifications = null);
