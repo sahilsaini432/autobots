@@ -90,7 +90,7 @@ internal sealed class IntegrationService(AutobotsDbContext db, SecretProtector p
                 throw new InvalidRequestException("The transport must be http or stdio.");
         }
 
-        if (await db.Integrations.AnyAsync(i => i.SpaceId == spaceId && EF.Functions.ILike(i.Name, name.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_")), ct))
+        if (await db.Integrations.AnyAsync(i => i.SpaceId == spaceId && EF.Functions.ILike(i.Name, LikePattern.Escape(name)), ct))
         {
             throw new ConflictException("An integration with this name exists.");
         }

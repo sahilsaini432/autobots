@@ -4,7 +4,9 @@ using Autobots.Api.Bots;
 using Autobots.Api.Chats;
 using Autobots.Api.Computers;
 using Autobots.Api.Integrations;
+using Autobots.Api.Memory;
 using Autobots.Api.Screens;
+using Autobots.Api.Skills;
 using Autobots.Api.Tools;
 using Autobots.Api.Routines;
 using Autobots.Auth;
@@ -44,6 +46,8 @@ app.MapIntegrations();
 app.MapRoutines();
 app.MapScreens();
 app.MapComputers();
+app.MapMemory();
+app.MapSkills();
 app.MapMessaging();
 app.Run();
 

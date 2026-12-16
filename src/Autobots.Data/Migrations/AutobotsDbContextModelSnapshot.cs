@@ -1371,6 +1371,11 @@ namespace Autobots.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("description");
+
                     b.Property<string>("Files")
                         .IsRequired()
                         .HasColumnType("jsonb")

@@ -61,7 +61,10 @@ public sealed class Skill
     public Guid Id { get; set; } = Ids.New();
     public Guid SpaceId { get; set; }
     public required string Name { get; set; }
+    /// <summary>When the skill helps. The model reads it to decide when to load the skill.</summary>
+    public string Description { get; set; } = "";
     public string Instructions { get; set; } = "";
+    /// <summary>Text files of the skill, as objects with <c>path</c> and <c>content</c>.</summary>
     public JArray Files { get; set; } = new();
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 }

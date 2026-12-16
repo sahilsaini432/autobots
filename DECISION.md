@@ -1,3 +1,25 @@
+## Issue #23 - Skills and memory
+_Branch: cs-port-v2 · 2026-12-16_
+
+**Decisions**
+- **Memory store:** keep the `memory_entries` table. A fact has a bot (bot memory) or no bot (shared memory of the space) · `src/Autobots.Data/Entities/Bots.cs`
+- **Memory tools:** `memory_write` (with scope `bot` or `space`), `memory_search` (Postgres full-text search with the `simple` configuration, then a text match), `memory_forget` (by the exact text of the fact) · `src/Autobots.Agent/Tools/MemoryTools.cs`
+- **Recall:** the run adds the newest saved facts of the bot and the space (at most 50) as a system message after the instructions. The list changes only when the facts change, so the cached prefix stays stable between runs · `src/Autobots.Agent/MemoryPrompts.Prompt.cs`, `src/Autobots.Agent/RunExecutor.cs`
+- **Skill data:** add `description` to `skills` (additive migration). A skill has a name, a description of when to use it, instructions and text files · `src/Autobots.Data/Entities/Bots.cs`
+- **Skill load:** a bot tool source gives the tool `load_skill` only to a bot with attached skills. Its description lists the skills by name and description, and the call returns the instructions and the files. The chat shows the call, so a person sees which skill loaded · `src/Autobots.Agent/Tools/SkillTools.cs`
+- **API:** `/api/spaces/{id}/memory` (list, add, delete) and `/api/spaces/{id}/skills` (list, create, delete) and `/api/spaces/{id}/bots/{botId}/skills/{skillId}` (attach, detach). Space members can use them, as for chats · `src/Autobots.Api/Memory/`, `src/Autobots.Api/Skills/`
+- **PWA:** a Memory page (shared facts and the facts of each bot, add and delete) and a Skills page (add with files, attach to bots, delete) · `src/Autobots.Web/Controllers/MemoryController.cs`, `src/Autobots.Web/Controllers/SkillsController.cs`
+
+**During implementation**
+- **Tool name:** `memory_read` becomes `memory_search` with a required `query`. The newest facts are already in the recall message, so a list of all facts has no use · `src/Autobots.Agent/Tools/Memory.ToolDefinition.cs`
+- **LIKE escape:** one shared helper escapes the wildcards for `ILIKE`. The memory search, the forget, the skill names and the integration names use it · `src/Autobots.Data/Persistence/LikePattern.cs`
+- **Skill files:** the web app reads each uploaded file as text (at most 100 KB) and sends it in the JSON body. The API stores the files in the `files` column; no file storage is necessary · `src/Autobots.Web/Controllers/SkillsController.cs`
+- **Web API helper:** the new clients share one helper for the cookie session and the error text, instead of a copy in each client · `src/Autobots.Web/Services/ApiCalls.cs`
+
+**Out of scope**
+- Memory providers (Supermemory, Honcho and others), recall by meaning and the open work list.
+- Skills from GitHub or plugins, `/` to pick a skill in the composer, and teach a task by showing it.
+
 ## Issue #21 - Kubernetes computer
 _Branch: cs-port-v2 · 2026-12-16_
 

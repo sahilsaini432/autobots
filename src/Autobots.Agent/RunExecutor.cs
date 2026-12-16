@@ -286,6 +286,12 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
             chat.Add(new ChatMessage(ChatRole.System, instructions));
         }
 
+        var facts = await MemoryFacts.NewestAsync(db, a.SpaceId, a.BotId, a.Token);
+        if (facts.Count > 0)
+        {
+            chat.Add(new ChatMessage(ChatRole.System, MemoryPrompts.Recall(facts)));
+        }
+
         foreach (var message in messages)
         {
             chat.AddRange(ModelMessages(message));

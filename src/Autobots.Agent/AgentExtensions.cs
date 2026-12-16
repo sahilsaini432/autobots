@@ -35,8 +35,10 @@ public static class AgentExtensions
         services.TryAddSingleton<WebToolOptions>();
         services.AddSingleton<ITool, WebFetchTool>();
         services.AddSingleton<ITool>(sp => new WebSearchTool(sp.GetService<IWebSearchProvider>() ?? SearxngFromConfiguration(sp.GetRequiredService<IConfiguration>())));
-        services.AddSingleton<ITool, MemoryReadTool>();
+        services.AddSingleton<ITool, MemorySearchTool>();
         services.AddSingleton<ITool, MemoryWriteTool>();
+        services.AddSingleton<ITool, MemoryForgetTool>();
+        services.AddSingleton<IBotToolSource, SkillToolSource>();
         services.AddComputers();
         services.AddIntegrations();
         services.TryAddSingleton<ToolRegistry>();
