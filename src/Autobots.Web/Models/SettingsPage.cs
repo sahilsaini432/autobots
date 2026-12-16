@@ -9,4 +9,5 @@ public sealed record SettingsPage(
     NewApiKey? NewKey = null,
     string? Error = null,
     ComputerSettingsInfo? Computers = null,
-    NotificationSettingsInfo? Notifications = null);
+    NotificationSettingsInfo? Notifications = null,
+    bool IsAdmin = false);

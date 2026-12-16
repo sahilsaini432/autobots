@@ -1,3 +1,25 @@
+## Issue #27 - Admin area
+_Branch: cs-port-v2 · 2026-12-16_
+
+**Decisions**
+- **Who is an admin:** `accounts.is_admin` is the one source. The first account of an install gets it at sign-up; an admin can grant it to others — the .NET port has no email check yet, so an email allow-list (as in the TypeScript code) would let anyone claim an admin email · `src/Autobots.Data/Persistence/FirstAdmin.cs`
+- **First admin race:** the sign-up takes a transaction-level advisory lock before it checks for an admin, so two first sign-ups at the same time do not both become admin
+- **Policy:** new `install-admin` policy. Its handler reads `is_admin` from the database on each request, so a revoke works at once · `src/Autobots.Auth/Admin/AdminAuthorization.cs`
+- **Lockout guard:** an admin cannot remove their own admin right — an install always keeps one admin
+- **API:** `/api/admin/accounts`, `/spaces`, `/runs`, `/computers`, `/experiments`. Lists show the newest 200 rows; accounts and spaces take a search text · `src/Autobots.Api/Admin/AdminEndpoints.cs`
+- **Actions:** grant or remove admin, and turn an experiment on or off. Runs and computers are read-only — a stop from the admin page would skip the owner's view of the run
+- **Web:** `/admin` pages only, one page with a tab for each list. A normal account gets 403. Settings shows an "Admin" link to admins only · `src/Autobots.Web/Controllers/AdminController.cs`
+- **No raw ids:** lists show emails, names, bot and space names, states and times
+
+**During implementation**
+- **Existing installs:** the migrator also runs the first-admin rule after the migrations, so an install that had accounts before this change gets its oldest account as admin · `src/Autobots.Data.Migrator/Program.cs`
+- **Rule location:** the first-admin rule lives in Data (`FirstAdmin`), because both the migrator and sign-up use it · `src/Autobots.Data/Persistence/FirstAdmin.cs`
+- **Web account info:** `AccountInfo` got an optional `IsAdmin`, read from `/api/me`, which already returned it · `src/Autobots.Web/Services/IApiClient.cs`
+- **Lists:** a list is a server query with subqueries for names and counts, no paging — 200 rows are enough to find a problem; search narrows the rest
+
+**Out of scope**
+- Delete or suspend an account, stop a run or a computer from the admin page, audit log.
+
 ## Issue #26 - Push notifications and offline use
 _Branch: cs-port-v2 · 2026-12-16_
 

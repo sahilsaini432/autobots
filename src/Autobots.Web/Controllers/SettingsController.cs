@@ -79,6 +79,7 @@ public sealed class SettingsController(IApiClient api, ISecurityApi security, IC
         var space = await BotSpaces.CurrentAsync(api, Request, cancellationToken);
         var computerSettings = space is { } id ? await computers.GetSettingsAsync(id, cancellationToken) : null;
         var notificationSettings = space is { } current ? await notifications.GetSettingsAsync(current, cancellationToken) : null;
-        return View("Index", new SettingsPage(keys, passkeys, created, error, computerSettings, notificationSettings));
+        var me = await api.GetMeAsync(cancellationToken);
+        return View("Index", new SettingsPage(keys, passkeys, created, error, computerSettings, notificationSettings, me?.IsAdmin == true));
     }
 }

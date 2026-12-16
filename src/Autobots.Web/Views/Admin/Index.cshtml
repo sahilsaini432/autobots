@@ -1,0 +1,135 @@
+@model Autobots.Web.Models.AdminPage
+@{
+    static string When(DateTimeOffset? time) => time?.ToString("yyyy-MM-dd HH:mm") ?? "";
+}
+<section class="panel wide stack">
+    <h1>Admin</h1>
+    <nav class="row" aria-label="Admin lists">
+        @foreach (var (id, name) in Autobots.Web.Models.AdminPage.Tabs)
+        {
+            <a href="/admin/@id" class="button @(id == Model.Tab ? "primary" : "")" aria-current="@(id == Model.Tab ? "page" : null)">@name</a>
+        }
+    </nav>
+    @if (Model.Error is not null)
+    {
+        <p class="notice" role="alert">@Model.Error</p>
+    }
+
+    @if (Model.Accounts is { } accounts)
+    {
+        <form method="get" action="/admin/accounts" class="row">
+            <label>Search <input type="search" name="q" value="@Model.Search" placeholder="Email or name" /></label>
+            <button type="submit" class="button">Search</button>
+        </form>
+        <table class="admin-table">
+            <thead><tr><th>Email</th><th>Name</th><th>Spaces</th><th>Created</th><th>Admin</th></tr></thead>
+            <tbody>
+                @foreach (var account in accounts)
+                {
+                    <tr>
+                        <td>@account.Email</td>
+                        <td>@account.Name</td>
+                        <td>@account.Spaces</td>
+                        <td>@When(account.CreatedAt)</td>
+                        <td>
+                            @if (account.Id == Model.CurrentAccountId)
+                            {
+                                <span class="muted">You</span>
+                            }
+                            else
+                            {
+                                <form asp-antiforgery="true" method="post" action="/admin/accounts/@account.Id/admin">
+                                    <input type="hidden" name="isAdmin" value="@(account.IsAdmin ? "false" : "true")" />
+                                    <button type="submit" class="button">@(account.IsAdmin ? "Remove admin" : "Make admin")</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+
+    @if (Model.Spaces is { } spaces)
+    {
+        <form method="get" action="/admin/spaces" class="row">
+            <label>Search <input type="search" name="q" value="@Model.Search" placeholder="Space name" /></label>
+            <button type="submit" class="button">Search</button>
+        </form>
+        <table class="admin-table">
+            <thead><tr><th>Name</th><th>Owner</th><th>Members</th><th>Bots</th><th>Created</th></tr></thead>
+            <tbody>
+                @foreach (var space in spaces)
+                {
+                    <tr><td>@space.Name</td><td>@space.Owner</td><td>@space.Members</td><td>@space.Bots</td><td>@When(space.CreatedAt)</td></tr>
+                }
+            </tbody>
+        </table>
+    }
+
+    @if (Model.Runs is { } runs)
+    {
+        <form method="get" action="/admin/runs" class="row">
+            <label>State
+                <select name="q">
+                    <option value="">All</option>
+                    @foreach (var status in Autobots.Web.Models.AdminPage.RunStatuses)
+                    {
+                        <option value="@status" selected="@(status == Model.Search)">@status</option>
+                    }
+                </select>
+            </label>
+            <button type="submit" class="button">Show</button>
+        </form>
+        <table class="admin-table">
+            <thead><tr><th>State</th><th>Bot</th><th>Space</th><th>Account</th><th>Lease holder</th><th>Started by</th><th>Created</th></tr></thead>
+            <tbody>
+                @foreach (var run in runs)
+                {
+                    <tr>
+                        <td>@run.Status @if (run.Error is not null) { <span class="muted" title="@run.Error">(error)</span> }</td>
+                        <td>@run.Bot</td>
+                        <td>@run.Space</td>
+                        <td>@run.Account</td>
+                        <td>@(run.LeaseOwner is null ? "" : $"{run.LeaseOwner} until {When(run.LeaseExpiresAt)}")</td>
+                        <td>@run.Trigger</td>
+                        <td>@When(run.CreatedAt)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+
+    @if (Model.Computers is { } computers)
+    {
+        <table class="admin-table">
+            <thead><tr><th>Bot</th><th>Space</th><th>Provider</th><th>Kind</th><th>State</th><th>Last used</th></tr></thead>
+            <tbody>
+                @foreach (var computer in computers)
+                {
+                    <tr><td>@computer.Bot</td><td>@computer.Space</td><td>@computer.Kind</td><td>@computer.Scope</td><td>@computer.State</td><td>@When(computer.LastUsedAt)</td></tr>
+                }
+            </tbody>
+        </table>
+    }
+
+    @if (Model.Experiments is { } experiments)
+    {
+        @if (experiments.Count == 0)
+        {
+            <p class="muted">No experiments.</p>
+        }
+        <ul class="bot-list">
+            @foreach (var experiment in experiments)
+            {
+                <li class="row">
+                    <span class="bot-text"><span class="bot-name">@experiment.Key</span> <span class="muted">@string.Join(", ", experiment.Variants)</span></span>
+                    <form asp-antiforgery="true" method="post" action="/admin/experiments/@experiment.Key">
+                        <input type="hidden" name="enabled" value="@(experiment.Enabled ? "false" : "true")" />
+                        <button type="submit" class="button">@(experiment.Enabled ? "Turn off" : "Turn on")</button>
+                    </form>
+                </li>
+            }
+        </ul>
+    }
+</section>

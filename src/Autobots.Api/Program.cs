@@ -1,6 +1,7 @@
 using Autobots.Serialization;
 using Autobots.Agent;
 using Autobots.Api.Bots;
+using Autobots.Api.Admin;
 using Autobots.Api.Chats;
 using Autobots.Api.Computers;
 using Autobots.Api.Integrations;
@@ -52,6 +53,7 @@ app.MapMemory();
 app.MapSkills();
 app.MapPages();
 app.MapPush();
+app.MapAdmin();
 app.MapMessaging();
 app.Run();
 

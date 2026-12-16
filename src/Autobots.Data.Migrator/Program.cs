@@ -13,4 +13,6 @@ await using (var scope = host.Services.CreateAsyncScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AutobotsDbContext>();
     await db.Database.MigrateAsync();
+    // An install that had accounts before the admin area gets its oldest account as admin.
+    await FirstAdmin.ClaimAsync(db, CancellationToken.None);
 }
