@@ -1,7 +1,10 @@
 @model Autobots.Web.Models.ChatPage
 <section class="panel wide chat">
     <div class="row">
-        <a href="/chats" class="button" aria-label="Back to chats">Chats</a>
+        @if (ViewData["Embed"] is not true)
+        {
+            <a href="/chats" class="button" aria-label="Back to chats">Chats</a>
+        }
         <h1>@Model.BotName</h1>
     </div>
     <div id="messages" class="messages" aria-live="polite" data-live-topic="@Model.Topic" data-live-url="/chats/@Model.ThreadId/messages">

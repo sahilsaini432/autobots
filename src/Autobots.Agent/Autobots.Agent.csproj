@@ -4,6 +4,8 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Docker.DotNet" />
     <PackageReference Include="KubernetesClient" />
+    <PackageReference Include="SkiaSharp" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
     <PackageReference Include="ModelContextProtocol" />
     <ProjectReference Include="..\Autobots.Data\Autobots.Data.csproj" />
     <ProjectReference Include="..\Autobots.Models\Autobots.Models.csproj" />

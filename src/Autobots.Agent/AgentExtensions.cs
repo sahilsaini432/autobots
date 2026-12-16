@@ -1,7 +1,9 @@
 using Autobots.Agent.Computers;
 using Autobots.Agent.Computers.Kubernetes;
 using Autobots.Agent.Integrations;
+using Autobots.Agent.Pages;
 using Autobots.Agent.Tools;
+using Autobots.Data.Storage;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -39,6 +41,11 @@ public static class AgentExtensions
         services.AddSingleton<ITool, MemoryWriteTool>();
         services.AddSingleton<ITool, MemoryForgetTool>();
         services.AddSingleton<IBotToolSource, SkillToolSource>();
+        services.AddObjectStore();
+        services.AddSingleton<ITool, PageCreateTool>();
+        services.AddSingleton<ITool, PageUpdateTool>();
+        services.AddSingleton<ITool, PageReadTool>();
+        services.AddSingleton<ITool, PagePictureTool>();
         services.AddComputers();
         services.AddIntegrations();
         services.TryAddSingleton<ToolRegistry>();

@@ -16,6 +16,14 @@
             {
                 <div class="markdown">@Html.Raw(Autobots.Web.Services.ChatMarkdown.ToHtml(block.Text))</div>
             }
+            else if (block is { Type: "tool_call", CallStatus: "done" } && Autobots.Web.Services.PageMarkdown.PageIdOf(block.CallName, block.CallResult) is { } pageId)
+            {
+                <a class="page-card" href="/pages/@pageId" target="_top">
+                    <span class="muted">Page</span>
+                    <strong>@block.CallResult[(block.CallResult.IndexOf("): ", StringComparison.Ordinal) + 3)..]</strong>
+                    <span class="button">Open</span>
+                </a>
+            }
             else if (block.Type == "tool_call")
             {
                 <div class="tool-call" data-call-status="@block.CallStatus">

@@ -137,6 +137,8 @@ public sealed class AutobotsDbContext(DbContextOptions<AutobotsDbContext> option
         {
             e.HasOne<Space>().WithMany().HasForeignKey(p => p.SpaceId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Bot>().WithMany().HasForeignKey(p => p.BotId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne<Account>().WithMany().HasForeignKey(p => p.AccountId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<ChatThread>().WithMany().HasForeignKey(p => p.ThreadId).OnDelete(DeleteBehavior.SetNull);
             e.HasIndex(p => p.ShareToken).IsUnique();
         });
 

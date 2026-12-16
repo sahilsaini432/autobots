@@ -33,6 +33,8 @@
         const stick = isThread && nearBottom();
         live.innerHTML = inner ? inner.innerHTML : html;
         localTimes();
+        // Other scripts (for example the page charts) draw their parts of the new content.
+        live.dispatchEvent(new CustomEvent("live:updated", { bubbles: true }));
         if (stick) toBottom();
       } while (again);
     } finally {

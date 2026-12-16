@@ -42,7 +42,7 @@ public sealed class ChatsController(IApiClient api, IBotApiClient bots, IChatApi
     }
 
     [HttpGet("/chats/{id:guid}")]
-    public async Task<IActionResult> Thread(Guid id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Thread(Guid id, bool embed, CancellationToken cancellationToken)
     {
         if (await CurrentAsync(cancellationToken) is not { } here)
         {
@@ -61,6 +61,8 @@ public sealed class ChatsController(IApiClient api, IBotApiClient bots, IChatApi
         var run = await chats.GetRunAsync(space, id, cancellationToken);
         ViewData["SignedIn"] = true;
         ViewData["Title"] = name;
+        // The page view shows the chat below the page in a frame, without the bar of the app.
+        ViewData["Embed"] = embed;
         return View(new ChatPage(id, name, new MessageListModel(id, name, messages, run), $"thread:{id:D}"));
     }
 

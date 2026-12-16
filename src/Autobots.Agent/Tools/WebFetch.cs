@@ -33,16 +33,25 @@ public sealed partial class WebFetchTool : ITool, IDisposable
     public WebFetchTool(WebToolOptions options)
     {
         _options = options;
+        _http = CreatePublicClient(options, "Autobots/1.0 (+web_fetch)");
+    }
+
+    /// <summary>
+    /// An HTTP client that reaches only public addresses, unless the options allow private networks. Each connection,
+    /// also after a redirect, checks the address that the name resolved to.
+    /// </summary>
+    public static HttpClient CreatePublicClient(WebToolOptions options, string userAgent)
+    {
         var handler = new SocketsHttpHandler
         {
             AllowAutoRedirect = true,
             MaxAutomaticRedirections = 5,
             PooledConnectionLifetime = TimeSpan.FromMinutes(5),
-            // Each connection, also after a redirect, checks the address that the name resolved to.
-            ConnectCallback = ConnectAsync,
+            ConnectCallback = (context, ct) => ConnectAsync(options, context, ct),
         };
-        _http = new HttpClient(handler) { Timeout = options.Timeout };
-        _http.DefaultRequestHeaders.UserAgent.ParseAdd("Autobots/1.0 (+web_fetch)");
+        var http = new HttpClient(handler) { Timeout = options.Timeout };
+        http.DefaultRequestHeaders.UserAgent.ParseAdd(userAgent);
+        return http;
     }
 
     public ToolDefinition Definition => WebFetchDefinition.Value;
@@ -106,11 +115,11 @@ public sealed partial class WebFetchTool : ITool, IDisposable
         return Encoding.UTF8.GetString(buffer, 0, length);
     }
 
-    private async ValueTask<Stream> ConnectAsync(SocketsHttpConnectionContext context, CancellationToken cancellationToken)
+    private static async ValueTask<Stream> ConnectAsync(WebToolOptions options, SocketsHttpConnectionContext context, CancellationToken cancellationToken)
     {
         var host = context.DnsEndPoint.Host;
         var addresses = await Dns.GetHostAddressesAsync(host, cancellationToken);
-        var allowed = addresses.Where(a => _options.AllowPrivateNetworks || IsPublic(a)).ToArray();
+        var allowed = addresses.Where(a => options.AllowPrivateNetworks || IsPublic(a)).ToArray();
         if (allowed.Length == 0)
         {
             throw new HttpRequestException("This address is on a private network. Only public pages can be fetched.");

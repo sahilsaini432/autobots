@@ -34,6 +34,29 @@ public static class SandboxFiles
         return content.TrimEnd('\n');
     }
 
+    /// <summary>Reads a file of any type. A file larger than <paramref name="maxBytes"/> is refused.</summary>
+    public static async Task<byte[]> ReadBytesAsync(ISandboxProvider provider, string handle, string path, int maxBytes, CancellationToken cancellationToken)
+    {
+        var result = await provider.ExecAsync(
+            handle,
+            ["sh", "-c", "size=$(wc -c < \"$1\") || exit 1; [ \"$size\" -le \"$2\" ] || { echo \"The file has $size bytes. The most is $2.\" >&2; exit 3; }; base64 -w 0 -- \"$1\"", "sh", path, maxBytes.ToString()],
+            null,
+            cancellationToken);
+        if (result.ExitCode != 0)
+        {
+            throw new ToolInputException(Clean(result.Error, $"Cannot read {path}."));
+        }
+
+        try
+        {
+            return Convert.FromBase64String(result.Output.Trim());
+        }
+        catch (FormatException)
+        {
+            throw new ToolInputException($"Cannot read {path}.");
+        }
+    }
+
     /// <summary>Writes a text file. It makes the parent folders. It replaces a file that exists.</summary>
     public static async Task WriteAsync(ISandboxProvider provider, string handle, string path, string content, CancellationToken cancellationToken)
     {

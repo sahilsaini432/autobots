@@ -67,7 +67,7 @@ internal sealed class ChatService(AutobotsDbContext db, ISignalPublisher signals
                           select a.StorageKey).ToListAsync(ct);
         db.Threads.Remove(thread);
         await db.SaveChangesAsync(ct);
-        files.DeleteQuietly(keys);
+        await files.DeleteQuietlyAsync(keys);
         await signals.PublishAsync(ChatTopics.Thread(threadId), ct);
         await signals.PublishAsync(ChatTopics.Threads(spaceId, accountId), ct);
     }

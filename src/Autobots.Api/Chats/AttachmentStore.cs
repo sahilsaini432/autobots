@@ -1,20 +1,20 @@
 using Autobots.Auth;
 using Autobots.Data.Entities;
 using Autobots.Data.Persistence;
+using Autobots.Data.Storage;
 using Microsoft.EntityFrameworkCore;
 
 namespace Autobots.Api.Chats;
 
 public sealed record AttachmentDto(string Id, string FileName, string ContentType, long SizeBytes);
 
-/// <summary>Keeps attachment files under <c>DATA_DIR/attachments</c>. The database row holds the name, type and size.</summary>
-internal sealed partial class AttachmentStore(IConfiguration configuration, AutobotsDbContext db, ILogger<AttachmentStore> logger)
+/// <summary>
+/// Keeps attachment files in the object store under <c>attachments/</c>. The database row holds the name, type and size.
+/// </summary>
+internal sealed partial class AttachmentStore(IObjectStore store, AutobotsDbContext db, ILogger<AttachmentStore> logger)
 {
     public const long MaxBytes = 25L * 1024 * 1024;
     public const int MaxFileName = 200;
-
-    private string Root => Path.GetFullPath(Path.Combine(
-        configuration["DATA_DIR"] ?? throw new InvalidOperationException("DATA_DIR is not set."), "attachments"));
 
     public async Task<AttachmentDto> SaveAsync(Guid spaceId, string? fileName, string? contentType, Stream content, CancellationToken ct)
     {
@@ -26,32 +26,30 @@ internal sealed partial class AttachmentStore(IConfiguration configuration, Auto
             StorageKey = "",
         };
         attachment.StorageKey = $"{spaceId:N}/{attachment.Id:N}";
-        var path = PathOf(attachment.StorageKey);
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        // The size is checked before the file reaches the store. One byte more than the limit is enough to refuse it.
+        using var buffer = new MemoryStream();
+        await CopyAtMostAsync(content, buffer, MaxBytes + 1, ct);
+        attachment.SizeBytes = buffer.Length;
+        if (attachment.SizeBytes == 0)
+        {
+            throw new InvalidRequestException("The file is empty.");
+        }
+
+        if (attachment.SizeBytes > MaxBytes)
+        {
+            throw new InvalidRequestException("The file is larger than 25 MB.");
+        }
+
+        buffer.Position = 0;
+        await store.PutAsync(KeyOf(attachment.StorageKey), buffer, ct);
         try
         {
-            await using (var file = File.Create(path))
-            {
-                await content.CopyToAsync(file, ct);
-                attachment.SizeBytes = file.Length;
-            }
-
-            if (attachment.SizeBytes == 0)
-            {
-                throw new InvalidRequestException("The file is empty.");
-            }
-
-            if (attachment.SizeBytes > MaxBytes)
-            {
-                throw new InvalidRequestException("The file is larger than 25 MB.");
-            }
-
             db.Attachments.Add(attachment);
             await db.SaveChangesAsync(ct);
         }
         catch
         {
-            DeleteQuietly([attachment.StorageKey]);
+            await DeleteQuietlyAsync([attachment.StorageKey]);
             throw;
         }
 
@@ -67,19 +65,18 @@ internal sealed partial class AttachmentStore(IConfiguration configuration, Auto
                                 where a.Id == attachmentId && a.SpaceId == spaceId && t.AccountId == accountId
                                 select a).FirstOrDefaultAsync(ct)
             ?? throw new NotFoundException("This file does not exist.");
-        var path = PathOf(attachment.StorageKey);
-        return File.Exists(path)
-            ? (attachment, File.OpenRead(path))
+        return await store.OpenAsync(KeyOf(attachment.StorageKey), ct) is { } content
+            ? (attachment, content)
             : throw new NotFoundException("This file does not exist.");
     }
 
-    public void DeleteQuietly(IEnumerable<string> storageKeys)
+    public async Task DeleteQuietlyAsync(IEnumerable<string> storageKeys)
     {
         foreach (var key in storageKeys)
         {
             try
             {
-                File.Delete(PathOf(key));
+                await store.DeleteAsync(KeyOf(key), CancellationToken.None);
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
@@ -88,7 +85,20 @@ internal sealed partial class AttachmentStore(IConfiguration configuration, Auto
         }
     }
 
-    private string PathOf(string storageKey) => Path.Combine(Root, storageKey);
+    /// <summary>The row keeps the key without the folder, as the files were laid out before the object store.</summary>
+    private static string KeyOf(string storageKey) => "attachments/" + storageKey;
+
+    private static async Task CopyAtMostAsync(Stream source, Stream target, long limit, CancellationToken ct)
+    {
+        var buffer = new byte[81920];
+        long total = 0;
+        int read;
+        while (total < limit && (read = await source.ReadAsync(buffer.AsMemory(0, (int)Math.Min(buffer.Length, limit - total)), ct)) > 0)
+        {
+            await target.WriteAsync(buffer.AsMemory(0, read), ct);
+            total += read;
+        }
+    }
 
     private static string CleanName(string? fileName)
     {

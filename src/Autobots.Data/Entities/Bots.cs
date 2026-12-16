@@ -116,8 +116,13 @@ public sealed class Page
     public Guid Id { get; set; } = Ids.New();
     public Guid SpaceId { get; set; }
     public Guid? BotId { get; set; }
+    /// <summary>The person of the chat that made the page. Only this account sees the page; others need the share link.</summary>
+    public Guid? AccountId { get; set; }
+    /// <summary>The chat that made the page. The page view shows this chat below the page.</summary>
+    public Guid? ThreadId { get; set; }
     public required string Title { get; set; }
     public int CurrentVersion { get; set; }
+    /// <summary>Set while the page is shared: anyone with the link <c>/p/&lt;token&gt;</c> can read it.</summary>
     public string? ShareToken { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;

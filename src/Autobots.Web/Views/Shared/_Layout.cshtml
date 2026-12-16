@@ -14,7 +14,9 @@
     <script src="/js/htmx.min.js" defer></script>
     <script src="/js/app.js" defer></script>
 </head>
-<body>
+<body class="@(ViewData["Embed"] is true ? "embed" : "")">
+    @if (ViewData["Embed"] is not true)
+    {
     <header class="bar">
         <a href="/" class="brand">Autobots</a>
         @if (ViewData["SignedIn"] is true)
@@ -31,6 +33,7 @@
             </form>
         }
     </header>
+    }
     <main>
         @RenderBody()
     </main>

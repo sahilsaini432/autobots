@@ -1,3 +1,31 @@
+## Issue #24 - Pages and file storage
+_Branch: cs-port-v2 · 2026-12-16_
+
+**Decisions**
+- **Object store:** `IObjectStore` (put, open, delete, list, delete by prefix) with `DiskObjectStore` under `DATA_DIR`. The keys are paths such as `pages/<id>/pictures/<name>.webp`. S3 is a later provider of the same interface · `src/Autobots.Data/Storage/`
+- **Attachments:** `AttachmentStore` uses the object store with the key `attachments/<space>/<id>`. The disk layout does not change, so files that exist stay readable · `src/Autobots.Api/Chats/AttachmentStore.cs`
+- **Page format:** Markdown. A fenced `chart` block holds a small JSON chart spec, and a fenced `mermaid` block holds a diagram. A picture is `![text](picture:<name>)`. The server renders the Markdown with raw HTML off; the client draws the charts (own SVG code) and the diagrams (Mermaid, served from `wwwroot`) · `src/Autobots.Web/Services/PageMarkdown.cs`, `src/Autobots.Web/wwwroot/js/pages.js`
+- **Page owner:** add `account_id` and `thread_id` to `pages` (additive migration). A page belongs to the person of the chat that made it, like the chat. Other people see it only through its share link · `src/Autobots.Data/Entities/Bots.cs`
+- **Tools:** `page_create`, `page_update` (a new version of the same page), `page_read` and `page_picture` · `src/Autobots.Agent/Pages/`
+- **Pictures:** `page_picture` takes a web address or a file on the bot computer, and stores a still WebP of at most 1600 px. A page holds at most 24 pictures. SkiaSharp (MIT) encodes the WebP · `src/Autobots.Agent/Pages/PagePictures.cs`
+- **Share:** a random share token turns on the public link `/p/<token>`. The owner turns it off again · `src/Autobots.Api/Pages/`
+- **PWA:** a page card in the chat for each `page_create` and `page_update` call, and a full-screen page view with the chat below. The page view reloads on the content-free signal of the chat · `src/Autobots.Web/Controllers/PagesController.cs`, `src/Autobots.Web/Views/Pages/`
+
+**During implementation**
+- **Attachment size check:** the upload goes to a buffer of at most 25 MB plus one byte before it reaches the store, so a file that is too large never gets written · `src/Autobots.Api/Chats/AttachmentStore.cs`
+- **Picture fetch guard:** `page_picture` uses the same public-address guard as `web_fetch`. The guard moved into `WebFetchTool.CreatePublicClient`, so both tools share it · `src/Autobots.Agent/Tools/WebFetch.cs`
+- **Binary file read:** a computer file goes through `base64` in an exec command, with a size check first. Every provider gets it, as for the text file tools · `src/Autobots.Agent/Computers/SandboxFiles.cs`
+- **Version numbers:** an update locks the page row (`FOR UPDATE`) in a transaction under the retry strategy, so two updates at the same time get two version numbers · `src/Autobots.Agent/Pages/PageStore.cs`
+- **Chat below the page:** the page view shows the chat in a same-origin frame (`/chats/<id>?embed=true`, without the bar of the app). The chat keeps its own live updates and composer · `src/Autobots.Web/Views/Pages/Show.cshtml`, `src/Autobots.Web/Views/Shared/_Layout.cshtml`
+- **Page card:** the card reads the page id from the result text of the page tool (`Saved page <id> ...`). No new block type is necessary · `src/Autobots.Web/Services/PageMarkdown.cs`
+- **Mermaid:** version 11 is copied into `wwwroot/lib/mermaid` with its MIT license. It loads only when a page has a diagram, and runs with `securityLevel: strict` · `src/Autobots.Web/wwwroot/js/pages.js`
+
+**Tradeoffs accepted**
+- The Mermaid file is 3.5 MB in the repository. It is not fetched from a CDN, so the app works offline and with no outside host.
+
+**Out of scope**
+- S3, PDF download, sharing with specific people, comments and review, page ticks and notes, rename and pin.
+
 ## Issue #23 - Skills and memory
 _Branch: cs-port-v2 · 2026-12-16_
 

@@ -997,6 +997,10 @@ namespace Autobots.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<Guid?>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
                     b.Property<Guid?>("BotId")
                         .HasColumnType("uuid")
                         .HasColumnName("bot_id");
@@ -1017,6 +1021,10 @@ namespace Autobots.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("space_id");
 
+                    b.Property<Guid?>("ThreadId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("thread_id");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasColumnType("text")
@@ -1029,6 +1037,9 @@ namespace Autobots.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_pages");
 
+                    b.HasIndex("AccountId")
+                        .HasDatabaseName("ix_pages_account_id");
+
                     b.HasIndex("BotId")
                         .HasDatabaseName("ix_pages_bot_id");
 
@@ -1038,6 +1049,9 @@ namespace Autobots.Data.Migrations
 
                     b.HasIndex("SpaceId")
                         .HasDatabaseName("ix_pages_space_id");
+
+                    b.HasIndex("ThreadId")
+                        .HasDatabaseName("ix_pages_thread_id");
 
                     b.ToTable("pages", (string)null);
                 });
@@ -1871,6 +1885,12 @@ namespace Autobots.Data.Migrations
 
             modelBuilder.Entity("Autobots.Data.Entities.Page", b =>
                 {
+                    b.HasOne("Autobots.Data.Entities.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_pages_accounts_account_id");
+
                     b.HasOne("Autobots.Data.Entities.Bot", null)
                         .WithMany()
                         .HasForeignKey("BotId")
@@ -1883,6 +1903,12 @@ namespace Autobots.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_pages_spaces_space_id");
+
+                    b.HasOne("Autobots.Data.Entities.ChatThread", null)
+                        .WithMany()
+                        .HasForeignKey("ThreadId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_pages_threads_thread_id");
                 });
 
             modelBuilder.Entity("Autobots.Data.Entities.PageVersion", b =>
