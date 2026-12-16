@@ -1,0 +1,24 @@
+<section class="panel stack">
+    <h1>Sign in the CLI</h1>
+    @if (ViewData["Done"] is string done)
+    {
+        <p>@done</p>
+    }
+    else
+    {
+        <p class="muted">Enter the code that the terminal shows. Allow it only if you started this sign-in.</p>
+        @if (ViewData["Error"] is string error)
+        {
+            <p class="notice" role="alert">@error</p>
+        }
+        <form asp-antiforgery="true" method="post" action="/device" class="stack">
+            <label>Code
+                <input type="text" name="code" value="@ViewData["Code"]" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" required />
+            </label>
+            <div class="row">
+                <button type="submit" name="allow" value="true" class="button primary">Allow</button>
+                <button type="submit" name="allow" value="false" class="button">Deny</button>
+            </div>
+        </form>
+    }
+</section>

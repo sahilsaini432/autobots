@@ -39,6 +39,7 @@ public sealed class AutobotsDbContext(DbContextOptions<AutobotsDbContext> option
     public DbSet<RunJob> RunJobs => Set<RunJob>();
     public DbSet<Lease> Leases => Set<Lease>();
     public DbSet<ApiKey> ApiKeys => Set<ApiKey>();
+    public DbSet<DeviceLogin> DeviceLogins => Set<DeviceLogin>();
     public DbSet<MessagingConnection> MessagingConnections => Set<MessagingConnection>();
     public DbSet<MessagingConversation> MessagingConversations => Set<MessagingConversation>();
 
@@ -227,6 +228,14 @@ public sealed class AutobotsDbContext(DbContextOptions<AutobotsDbContext> option
         });
 
         builder.Entity<BackupJob>().HasOne<Space>().WithMany().HasForeignKey(j => j.SpaceId).OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<DeviceLogin>(e =>
+        {
+            e.HasOne<Account>().WithMany().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => x.DeviceCodeHash).IsUnique();
+            e.HasIndex(x => x.UserCode).IsUnique();
+            e.HasIndex(x => x.ExpiresAt);
+        });
 
         builder.Entity<PushSubscription>(e =>
         {

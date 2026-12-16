@@ -1,3 +1,27 @@
+## Issue #28 - CLI
+_Branch: cs-port-v2 · 2026-12-16_
+
+**Decisions**
+- **Project:** `src/Autobots.Cli` with `System.CommandLine` 3; the program name is `autobots`. Commands: `login`, `logout`, `bots`, `chat` · `src/Autobots.Cli/Program.cs`
+- **Server address:** the CLI talks to the web app address, the only public one. The web app forwards `/api/*` to the API only when the request has an `Authorization` header, and it removes cookies — a browser page on another site cannot use the cookie session through this route · `src/Autobots.Web/Program.cs`
+- **Device code route:** `/api/auth/device/*` needs no header, so the web app also forwards it, without cookies
+- **Credential:** the CLI keeps one API key in `~/.autobots/cli.json`, readable only by the user on Linux and macOS. `login` reads a key from a hidden prompt or from standard input, never from an argument — an argument stays in the shell history
+- **Device code:** `login --device` shows a code; the person enters it at `/device` in the web app and allows it; the API makes an API key named "CLI" and gives it to the waiting CLI once. New table `device_logins` (hash of the device code, user code, state, protected key, expiry), additive migration · `src/Autobots.Api/Devices/DeviceLoginEndpoints.cs`
+- **No polling:** the CLI waits in one request that the API holds until a signal says the code was allowed or denied (at most 50 seconds, then the CLI asks again). The API signal listener completes the waiting request
+- **Stream:** `chat` sends the message, joins the thread topic on the SignalR hub with the API key, and on each signal reads the messages after its own and prints the new text. It ends when the run completes, fails or waits for an approval · `src/Autobots.Cli/ChatCommand.cs`
+- **Bot name:** `chat <bot>` finds the bot by name, without case, in the spaces of the account; two bots with the same name need `--space`
+- **Ctrl+C:** stops the run on the server, then exits
+
+**During implementation**
+- **Wait primitive:** `SignalListener.NextAsync(topic, timeout)` lets a request in the API wait for a signal of the same Postgres channel. It also wakes after a lost connection, so the caller reads the state again · `src/Autobots.Api/Chats/ChatSignals.cs`
+- **One-time key:** the token request reads and deletes the allowed row in one `DELETE ... RETURNING`, so two requests with the same device code cannot both get the key
+- **Device route filter:** the web app forwards only `start` and `token` without a header (a route constraint). `decide` goes through the web page and its antiforgery check · `src/Autobots.Web/Program.cs`
+- **Exit codes:** `chat` returns 0 (done), 1 (failed), 2 (waits for an approval) and 130 (stopped), so a script can tell them apart · `src/Autobots.Cli/ChatCommand.cs`
+- **Server address in the device step:** the CLI shows `<server>/device`, because the server address is the web app. No new setting is necessary
+
+**Out of scope**
+- Attachments, approvals from the terminal, a full-screen chat UI, packaging as a dotnet tool.
+
 ## Issue #27 - Admin area
 _Branch: cs-port-v2 · 2026-12-16_
 

@@ -3,6 +3,7 @@ using Autobots.Agent;
 using Autobots.Api.Bots;
 using Autobots.Api.Admin;
 using Autobots.Api.Chats;
+using Autobots.Api.Devices;
 using Autobots.Api.Computers;
 using Autobots.Api.Integrations;
 using Autobots.Api.Memory;
@@ -54,6 +55,7 @@ app.MapSkills();
 app.MapPages();
 app.MapPush();
 app.MapAdmin();
+app.MapDeviceLogin();
 app.MapMessaging();
 app.Run();
 
