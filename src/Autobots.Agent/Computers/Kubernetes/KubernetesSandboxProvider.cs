@@ -13,7 +13,8 @@ public sealed class KubernetesSandboxOptions
     public bool Enabled { get; set; }
 
     /// <summary>The namespace of the computer pods and their volume claims.</summary>
-    public string Namespace { get; set; } = "default";
+    /// <summary>The namespace of the computers. Empty means the namespace of the pod in a cluster, else <c>default</c>.</summary>
+    public string Namespace { get; set; } = "";
 
     /// <summary>The image of a computer. The cluster must be able to pull it, or have it already.</summary>
     public string Image { get; set; } = "debian:bookworm-slim";

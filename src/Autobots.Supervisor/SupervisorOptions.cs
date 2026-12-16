@@ -50,6 +50,13 @@ public sealed class SupervisorOptions
     /// <summary>The most active screens of a team computer. Zero means no limit.</summary>
     public int TeamScreenLimit { get; set; }
 
+    /// <summary>
+    /// A Docker network for the computers, or null. When the supervisor runs in a container, the computers join the
+    /// network of the other services, and the screen address is the computer name on that network. When it is null,
+    /// Docker publishes the screen port on the host loopback.
+    /// </summary>
+    public string? Network { get; set; }
+
     /// <summary>Reads the settings from configuration. Environment names keep the TypeScript ones.</summary>
     public static SupervisorOptions From(IConfiguration configuration) => new()
     {
@@ -66,6 +73,7 @@ public sealed class SupervisorOptions
         OtlpHeaders = NullIfEmpty(configuration["SANDBOX_OTLP_HEADERS"]),
         Egress = First(configuration, "SANDBOX_COMPUTER_EGRESS", "Sandbox:Egress") ?? "open",
         TeamScreenLimit = int.TryParse(First(configuration, "SANDBOX_TEAM_SCREEN_LIMIT", "Sandbox:TeamScreenLimit"), out var limit) ? limit : 0,
+        Network = NullIfEmpty(configuration["Sandbox:Network"]),
     };
 
     /// <summary>Parses a size like <c>2g</c>, <c>512m</c> or plain bytes. Null when the value does not parse.</summary>

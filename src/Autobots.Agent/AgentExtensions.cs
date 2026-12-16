@@ -152,6 +152,11 @@ public static class AgentExtensions
         var config = k8s.KubernetesClientConfiguration.IsInCluster()
             ? k8s.KubernetesClientConfiguration.InClusterConfig()
             : k8s.KubernetesClientConfiguration.BuildConfigFromConfigFile();
+        if (string.IsNullOrWhiteSpace(options.Namespace))
+        {
+            options.Namespace = string.IsNullOrWhiteSpace(config.Namespace) ? "default" : config.Namespace;
+        }
+
         return new KubernetesSandboxProvider(new k8s.Kubernetes(config), options);
     }
 

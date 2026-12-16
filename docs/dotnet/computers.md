@@ -109,3 +109,12 @@ A team computer keeps its provider.
 
 A space admin can delete the computer of a bot on the bot settings page (`DELETE /api/spaces/{id}/bots/{botId}/computer`).
 The files stay, and the next tool call makes a new computer.
+
+## Computers in a container deploy
+
+When the supervisor runs in a container (the Docker Compose deploy), set `Sandbox:Network` to the Docker network of
+the other services. The computers then join that network, Docker publishes no port, and the screen address is
+`http://<computer name>:<gateway port>`. Without the setting, Docker publishes the screen port on the host loopback,
+which only host processes reach.
+
+In a Kubernetes deploy, an empty `Sandbox:Kubernetes:Namespace` means the namespace of the pod.

@@ -75,6 +75,11 @@ public sealed class ComputerStore(SupervisorOptions options) : IDisposable
     {
         var container = await InspectAsync(name, cancellationToken)
             ?? throw new KeyNotFoundException($"The computer {name} was not found.");
+        if (options.Network is not null)
+        {
+            return $"http://{name}:{ScreenScripts.GatewayPort}";
+        }
+
         // The assigned host port is in the network settings; the host config keeps the request,
         // which has an empty port.
         if (container.NetworkSettings?.Ports is { } ports
@@ -184,7 +189,9 @@ public sealed class ComputerStore(SupervisorOptions options) : IDisposable
             ExtraHosts = ["host.docker.internal:host-gateway"],
             // The screen gateway listens on this port in the container. Docker publishes it on the
             // host loopback with a free port, so only processes of this machine can reach it.
-            PortBindings = new Dictionary<string, IList<PortBinding>>
+            // On a shared network the other services reach the gateway by the computer name, so no port is published.
+            NetworkMode = options.Network,
+            PortBindings = options.Network is not null ? null : new Dictionary<string, IList<PortBinding>>
             {
                 [$"{ScreenScripts.GatewayPort}/tcp"] = [new PortBinding { HostIP = "127.0.0.1", HostPort = "" }],
             },

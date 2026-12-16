@@ -1,3 +1,32 @@
+## Issue #29 - Self-host and deploy
+_Branch: cs-port-v2 · 2026-12-16_
+
+**Decisions**
+- **One AppHost, two modes:** `dotnet run` on the AppHost is the self-host mode (the sandbox view stays); `aspire publish` uses the same AppHost in publish mode. `Deploy:Target` picks `compose` (default) or `kubernetes` — one compute environment for each publish keeps every resource on one target · `src/Autobots.AppHost/Deploy.cs`
+- **Ports in containers:** in publish mode each project gets one HTTP endpoint on port 8080 with `ASPNETCORE_URLS=http://+:8080`, in place of the loopback URL of run mode · `src/Autobots.AppHost/AppHost.cs`
+- **Secrets:** the supervisor token and the screen proxy secret become secret parameters in publish mode, so no secret goes into the published files
+- **Public address:** a `public-host` parameter sets the passkey domain, the passkey origin and the MCP OAuth return address
+- **Compose computers:** the supervisor container mounts the Docker socket and runs as root (the socket is root access already). Computers join the compose network, and the screen address becomes `http://<computer>:<port>` on that network — the loopback port of run mode is not reachable from other containers · new `Sandbox:Network` setting in `src/Autobots.Supervisor/SupervisorOptions.cs`
+- **Kubernetes computers:** no supervisor; api and worker use the Kubernetes provider with their own namespace. The chart gets a ServiceAccount, a Role (pods, pods/exec, pods/log, persistentvolumeclaims) and a RoleBinding
+- **Computer image:** a `computer-image` parameter. The self-hoster builds it from `infra/sandboxes/computer` and pushes it where the cluster can pull it — a Dockerfile resource would become a running service in compose
+- **DATA_DIR:** one volume at `/data` for api and worker: a named compose volume, or a ReadWriteMany PVC in Kubernetes (api and worker can run on different nodes)
+- **Dashboard:** both publishers add the standalone Aspire dashboard, and the services send their telemetry to it
+- **Backup:** `infra/backup/backup.sh` and `restore.sh` for compose: `pg_dump -Fc` and a tar of the data volume, with a time stamp. The Kubernetes steps are in the docs
+- **Docs:** `docs/self-host.md` and `README.md` describe the .NET stack only
+
+**During implementation**
+- **Compose network name:** the compose publisher adds a network named `aspire`, so with the project name `autobots` Docker calls it `autobots_aspire`. The supervisor gets that name · `src/Autobots.AppHost/Deploy.cs`
+- **Loopback ports:** the compose file binds the web app to `127.0.0.1:8080` and the dashboard to `127.0.0.1:18888`. The publisher maps no host port for the web app, and the dashboard port was open on all addresses
+- **Postgres volume name:** publish mode names the volume `autobots-postgres`. The default name has a hash of the checkout path, so a publish from another folder would point at an empty volume
+- **Supervisor token only for compose:** a parameter that the chart does not use still makes the publisher wait for a value, so the token exists only when the supervisor does
+- **Namespace:** an empty `Sandbox:Kubernetes:Namespace` now means the namespace of the pod (from the in-cluster config), else `default` · `src/Autobots.Agent/AgentExtensions.cs`
+- **Images:** `infra/deploy/build-images.sh` builds the service images with `dotnet publish -t:PublishContainer` and the computer image with Docker; no Dockerfile for each service is necessary
+- **AppHost config:** the Aspire CLI wrote `src/Autobots.AppHost/aspire.config.json`, which points the CLI at the AppHost. It stays, so `aspire publish` works in that folder
+- **Checks done:** `aspire publish` output for compose and Kubernetes was read and checked; a container build of the migrator worked. A full deploy on a clean VM was not run here
+
+**Out of scope**
+- TLS termination (the docs show a reverse proxy), S3 storage, a managed Postgres setup, image publishing to a registry.
+
 ## Issue #28 - CLI
 _Branch: cs-port-v2 · 2026-12-16_
 
