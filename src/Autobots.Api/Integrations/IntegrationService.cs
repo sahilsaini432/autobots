@@ -32,7 +32,7 @@ public sealed record TestResultDto(string Status, string? AuthorizationUrl, IRea
 
 public sealed record OAuthCompleteRequest(string? Code);
 
-internal sealed class IntegrationService(AutobotsDbContext db, SecretProtector protector, McpConnections connections, McpOptions options)
+internal sealed class IntegrationService(AutobotsDbContext db, SecretProtector protector, McpConnections connections, ApiSources apiSources, McpOptions options)
 {
     public const int MaxName = 80;
     public const int MaxPairs = 20;
@@ -69,6 +69,10 @@ internal sealed class IntegrationService(AutobotsDbContext db, SecretProtector p
                 config.Headers = Pairs(request.Headers, "headers");
                 config.OAuth = OAuthClient(request);
                 break;
+            case IntegrationCatalog.OpenApi or IntegrationCatalog.GraphQl:
+                url = ValidUrl(request.Url ?? catalog?.Url);
+                config.Headers = Pairs(request.Headers, "headers");
+                break;
             case IntegrationCatalog.Stdio:
                 if (!options.AllowStdio)
                 {
@@ -90,7 +94,7 @@ internal sealed class IntegrationService(AutobotsDbContext db, SecretProtector p
                 config.Env = Pairs(request.Env, "environment");
                 break;
             default:
-                throw new InvalidRequestException("The transport must be http or stdio.");
+                throw new InvalidRequestException("The transport must be http, stdio, openapi or graphql.");
         }
 
         if (await db.Integrations.AnyAsync(i => i.SpaceId == spaceId && EF.Functions.ILike(i.Name, LikePattern.Escape(name)), ct))
@@ -111,12 +115,15 @@ internal sealed class IntegrationService(AutobotsDbContext db, SecretProtector p
         db.Integrations.Remove(integration);
         await db.SaveChangesAsync(ct);
         await connections.CloseAsync(integrationId);
+        apiSources.Forget(integrationId);
     }
 
     public async Task<TestResultDto> TestAsync(Guid spaceId, Guid integrationId, CancellationToken ct)
     {
-        await FindAsync(spaceId, integrationId, ct);
-        var result = await connections.TestAsync(integrationId, ct);
+        var integration = await FindAsync(spaceId, integrationId, ct);
+        var result = ApiSources.IsApiTransport(integration.Transport)
+            ? await apiSources.TestAsync(integrationId, integration.Name, ct)
+            : await connections.TestAsync(integrationId, ct);
         return new TestResultDto(result.Status, result.AuthorizationUrl?.ToString(), result.Tools ?? [], result.Error);
     }
 

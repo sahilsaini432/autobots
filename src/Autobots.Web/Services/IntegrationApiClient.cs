@@ -66,7 +66,7 @@ public sealed class IntegrationApiClient(HttpClient http, IHttpContextAccessor a
             : new
             {
                 name = input.Name,
-                transport = "http",
+                transport = input.Type is "openapi" or "graphql" ? input.Type : "http",
                 url = input.Url,
                 headers = Headers(input),
                 oauthClientId = input.AuthMode == "oauth" && !string.IsNullOrWhiteSpace(input.OAuthClientId) ? input.OAuthClientId.Trim() : null,

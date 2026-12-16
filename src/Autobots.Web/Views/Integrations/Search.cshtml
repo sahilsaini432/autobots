@@ -25,18 +25,18 @@
                 <p class="muted">@result.Description</p>
             }
             <ul class="settings-group">
-                @foreach (var surface in result.Surfaces.Where(s => s.Kind == "mcp" && s.Source is not null))
+                @foreach (var surface in result.Surfaces.Where(s => s.Source is not null))
                 {
                     <li class="settings-row">
                         <span class="settings-row-text">
-                            <span>MCP server</span>
+                            <span>@(surface.Kind switch { "openapi" => "OpenAPI source", "graphql" => "GraphQL source", _ => "MCP server" })</span>
                             <span class="settings-row-hint">@surface.Source</span>
                             @if (surface.Note is not null)
                             {
                                 <span class="settings-row-hint">@surface.Note</span>
                             }
                         </span>
-                        <a class="button sm" href="/integrations/new?name=@Uri.EscapeDataString(result.Name)&amp;url=@Uri.EscapeDataString(surface.Source!)&amp;authMode=@(surface.AuthType ?? "none")&amp;headerName=@Uri.EscapeDataString(surface.HeaderName ?? "")">Add</a>
+                        <a class="button sm" href="/integrations/new?type=@surface.Kind&amp;name=@Uri.EscapeDataString(result.Name)&amp;url=@Uri.EscapeDataString(surface.Source!)&amp;authMode=@(surface.AuthType ?? "none")&amp;headerName=@Uri.EscapeDataString(surface.HeaderName ?? "")">Add</a>
                     </li>
                 }
             </ul>

@@ -11,6 +11,8 @@ public static class IntegrationCatalog
 {
     public const string Http = "http";
     public const string Stdio = "stdio";
+    public const string OpenApi = "openapi";
+    public const string GraphQl = "graphql";
 
     public static readonly IReadOnlyList<CatalogIntegration> All =
     [

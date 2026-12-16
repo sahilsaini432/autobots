@@ -279,6 +279,113 @@ public sealed class McpTests(ApiFixture api)
         }
     }
 
+    private static async Task<WebApplication> StartApiServerAsync(List<string> seen)
+    {
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        var app = builder.Build();
+        app.MapGet("/openapi.json", () => Results.Text("""
+            {
+              "openapi": "3.0.0",
+              "servers": [{ "url": "https://elsewhere.example/v1" }],
+              "paths": {
+                "/pets/{id}": { "get": { "operationId": "getPet", "summary": "Reads a pet.",
+                  "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }, { "name": "verbose", "in": "query", "schema": { "type": "boolean" } }] } },
+                "/pets": { "post": { "operationId": "createPet", "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Pet" } } } } } }
+              },
+              "components": { "schemas": { "Pet": { "type": "object", "properties": { "name": { "type": "string" } } } } }
+            }
+            """, "application/json"));
+        app.MapGet("/pets/{id}", (string id, bool? verbose, HttpContext http) =>
+        {
+            seen.Add($"GET /pets/{id} verbose={verbose} key={http.Request.Headers["X-Key"]}");
+            return Results.Json(new { id, name = "rex" });
+        });
+        app.MapPost("/pets", async (HttpContext http) =>
+        {
+            seen.Add($"POST /pets {await new StreamReader(http.Request.Body).ReadToEndAsync()}");
+            return Results.Json(new { created = true });
+        });
+        app.MapPost("/graphql", async (HttpContext http) =>
+        {
+            var body = Newtonsoft.Json.Linq.JObject.Parse(await new StreamReader(http.Request.Body).ReadToEndAsync());
+            var query = (string)body["query"]!;
+            seen.Add($"GRAPHQL key={http.Request.Headers["X-Key"]}");
+            if (query.Contains("__schema", StringComparison.Ordinal))
+            {
+                return Results.Text("""
+                    {"data":{"__schema":{"queryType":{"name":"Query"},"mutationType":{"name":"Mutation"},"types":[
+                      {"kind":"OBJECT","name":"Query","fields":[{"name":"hello","args":[],"type":{"kind":"SCALAR","name":"String"}}],"inputFields":null},
+                      {"kind":"OBJECT","name":"Mutation","fields":[{"name":"reset","args":[],"type":{"kind":"SCALAR","name":"Boolean"}}],"inputFields":null}]}}}
+                    """, "application/json");
+            }
+
+            return Results.Text("""{"data":{"hello":"world"}}""", "application/json");
+        });
+        await app.StartAsync();
+        return app;
+    }
+
+    private static string AddressOf(WebApplication app) => app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
+
+    [Fact]
+    public async Task An_openapi_document_gives_one_tool_for_each_operation_and_a_call_uses_the_headers_and_the_host_of_the_document()
+    {
+        List<string> seen = [];
+        await using var server = await StartApiServerAsync(seen);
+        var chat = await NewChatAsync();
+        var response = await chat.Client.PostJsonAsync($"/api/spaces/{chat.SpaceId}/integrations",
+            new { name = "Pets", transport = "openapi", url = $"{AddressOf(server)}/openapi.json", headers = new Dictionary<string, string> { ["X-Key"] = "k1" } });
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var id = (await response.Content.ReadTokenAsync()).Prop("id").Str()!;
+
+        var test = await TestAsync(chat, id);
+        Assert.Equal("ok", test.Prop("status").Str());
+        Assert.Equal(["Pets__getPet", "Pets__createPet"], test.Prop("tools").Items().Select(t => t.Str()));
+
+        await AttachAsync(chat, id);
+        Script(call => call.Index == 0
+            ? FakeModel.ToolCall("Pets__getPet", new() { ["id"] = "7", ["verbose"] = true })
+            : FakeModel.Text($"Result: {ToolTests.ResultOf(call)}"));
+        await SendAndWaitAsync(chat, "Read pet 7.");
+
+        var call = (await CallsAsync(chat)).Single();
+        Assert.Equal("done", call.Prop("status").Str());
+        Assert.StartsWith("200", call.Prop("result").Str(), StringComparison.Ordinal);
+        Assert.Contains("rex", call.Prop("result").Str(), StringComparison.Ordinal);
+        // The document named another host. The call still went to the host of the document, with the header.
+        Assert.Equal(["GET /pets/7 verbose=True key=k1"], seen);
+        var schema = api.Model.Calls[0].Options!.Tools!.Single(t => t.Name == "Pets__createPet");
+        Assert.Contains("\"name\"", ((Microsoft.Extensions.AI.AIFunctionDeclaration)schema).JsonSchema.GetRawText(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_graphql_endpoint_gives_a_query_and_a_mutation_tool_and_a_bad_document_is_reported()
+    {
+        List<string> seen = [];
+        await using var server = await StartApiServerAsync(seen);
+        var chat = await NewChatAsync();
+        var response = await chat.Client.PostJsonAsync($"/api/spaces/{chat.SpaceId}/integrations",
+            new { name = "Gql", transport = "graphql", url = $"{AddressOf(server)}/graphql", headers = new Dictionary<string, string> { ["X-Key"] = "k2" } });
+        var id = (await response.Content.ReadTokenAsync()).Prop("id").Str()!;
+
+        var test = await TestAsync(chat, id);
+        Assert.Equal(["Gql__query", "Gql__mutation"], test.Prop("tools").Items().Select(t => t.Str()));
+
+        await AttachAsync(chat, id);
+        Script(call => call.Index == 0
+            ? FakeModel.ToolCall("Gql__query", new() { ["query"] = "{ hello }" })
+            : FakeModel.Text($"Result: {ToolTests.ResultOf(call)}"));
+        await SendAndWaitAsync(chat, "Say hello.");
+        Assert.Contains("world", (await CallsAsync(chat)).Single().Prop("result").Str(), StringComparison.Ordinal);
+        Assert.Contains("GRAPHQL key=k2", seen);
+
+        var bad = await chat.Client.PostJsonAsync($"/api/spaces/{chat.SpaceId}/integrations",
+            new { name = "Broken", transport = "openapi", url = $"{AddressOf(server)}/pets/1" });
+        var broken = await TestAsync(chat, (await bad.Content.ReadTokenAsync()).Prop("id").Str()!);
+        Assert.Equal("error", broken.Prop("status").Str());
+    }
+
     [Fact]
     public async Task An_integration_has_a_unique_name_and_a_stranger_cannot_use_it_and_a_delete_removes_it()
     {

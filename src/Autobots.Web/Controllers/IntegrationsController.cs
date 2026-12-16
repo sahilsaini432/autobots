@@ -19,10 +19,10 @@ public sealed class IntegrationsController(IApiClient api, IBotApiClient bots, I
 
     /// <summary>A search result opens this form with the address and the auth mode filled in.</summary>
     [HttpGet("/integrations/new")]
-    public async Task<IActionResult> New(string? name, string? url, string? authMode, string? headerName, CancellationToken cancellationToken) =>
+    public async Task<IActionResult> New(string? type, string? name, string? url, string? authMode, string? headerName, CancellationToken cancellationToken) =>
         await BotSpaces.CurrentAsync(api, Request, cancellationToken) is null
             ? Redirect("/sign-in")
-            : Form(name is null && url is null ? null : new IntegrationInput(null, name ?? "", url ?? "", null, authMode, headerName), null);
+            : Form(new IntegrationInput(null, name ?? "", url ?? "", null, authMode, headerName, Type: Kind(type)), null);
 
     [HttpGet("/integrations/search")]
     public async Task<IActionResult> Search(string? q, CancellationToken cancellationToken)
@@ -63,14 +63,14 @@ public sealed class IntegrationsController(IApiClient api, IBotApiClient bots, I
     [HttpPost("/integrations")]
     public async Task<IActionResult> Create(
         string? catalogId, string? name, string? url, string? accessToken, string? authMode, string? headerName, string? headerValue,
-        string? oauthClientId, string? oauthClientSecret, CancellationToken cancellationToken)
+        string? oauthClientId, string? oauthClientSecret, string? type, CancellationToken cancellationToken)
     {
         if (await BotSpaces.CurrentAsync(api, Request, cancellationToken) is not { } space)
         {
             return Redirect("/sign-in");
         }
 
-        var input = new IntegrationInput(catalogId, (name ?? "").Trim(), (url ?? "").Trim(), accessToken, authMode, headerName, headerValue, oauthClientId, oauthClientSecret);
+        var input = new IntegrationInput(catalogId, (name ?? "").Trim(), (url ?? "").Trim(), accessToken, authMode, headerName, headerValue, oauthClientId, oauthClientSecret, Kind(type));
         var result = await integrations.CreateAsync(space, input, cancellationToken);
         if (result.Succeeded)
         {
@@ -165,6 +165,8 @@ public sealed class IntegrationsController(IApiClient api, IBotApiClient bots, I
 
         return Redirect($"/integrations/{id}");
     }
+
+    private static string Kind(string? type) => type is "openapi" or "graphql" ? type : "mcp";
 
     private async Task<IActionResult> ListAsync(Guid space, string? error, string? notice, CancellationToken cancellationToken)
     {

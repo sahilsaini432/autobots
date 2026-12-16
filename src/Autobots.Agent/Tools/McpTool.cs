@@ -76,7 +76,8 @@ public sealed partial class McpToolSource(IServiceScopeFactory scopes, McpConnec
             var db = scope.ServiceProvider.GetRequiredService<AutobotsDbContext>();
             attached = (await db.BotIntegrations
                 .Where(b => b.BotId == botId)
-                .Join(db.Integrations, b => b.IntegrationId, i => i.Id, (_, i) => new { i.Id, i.Name })
+                .Join(db.Integrations, b => b.IntegrationId, i => i.Id, (_, i) => new { i.Id, i.Name, i.Transport })
+                .Where(i => i.Transport == IntegrationCatalog.Http || i.Transport == IntegrationCatalog.Stdio)
                 .OrderBy(i => i.Name).ThenBy(i => i.Id)
                 .ToListAsync(cancellationToken)).Select(i => (i.Id, i.Name)).ToList();
         }

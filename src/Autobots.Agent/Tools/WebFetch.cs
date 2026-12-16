@@ -40,11 +40,11 @@ public sealed partial class WebFetchTool : ITool, IDisposable
     /// An HTTP client that reaches only public addresses, unless the options allow private networks. Each connection,
     /// also after a redirect, checks the address that the name resolved to.
     /// </summary>
-    public static HttpClient CreatePublicClient(WebToolOptions options, string userAgent)
+    public static HttpClient CreatePublicClient(WebToolOptions options, string userAgent, bool followRedirects = true)
     {
         var handler = new SocketsHttpHandler
         {
-            AllowAutoRedirect = true,
+            AllowAutoRedirect = followRedirects,
             MaxAutomaticRedirections = 5,
             PooledConnectionLifetime = TimeSpan.FromMinutes(5),
             ConnectCallback = (context, ct) => ConnectAsync(options, context, ct),

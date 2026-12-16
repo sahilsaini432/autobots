@@ -1,27 +1,33 @@
 @model Autobots.Web.Models.IntegrationFormPage
 @using Autobots.Web.Models
 @{
-    ViewData["Title"] = "Add an MCP server";
+    var type = Model.Draft?.Type is "openapi" or "graphql" ? Model.Draft.Type : "mcp";
+    var title = type switch { "openapi" => "Add an OpenAPI source", "graphql" => "Add a GraphQL source", _ => "Add an MCP server" };
+    ViewData["Title"] = title;
+    var modes = type == "mcp"
+        ? new List<PickerOption> { new("none", "None"), new("bearer", "Bearer token"), new("header", "Custom header"), new("oauth", "OAuth") }
+        : [new("none", "None"), new("bearer", "Bearer token"), new("header", "Custom header")];
     var mode = string.IsNullOrEmpty(Model.Draft?.AuthMode) ? "none" : Model.Draft.AuthMode;
     string Shown(string section) => mode == section ? "" : "hidden";
 }
 <section class="page-content narrow">
     <p><a href="/integrations" class="muted">&larr; Integrations</a></p>
-    <h1>Add an MCP server</h1>
+    <h1>@title</h1>
     @if (Model.Error is not null)
     {
         <p class="notice" role="alert">@Model.Error</p>
     }
     <form asp-antiforgery="true" method="post" action="/integrations" class="stack" data-auth-form>
+        <input type="hidden" name="type" value="@type" />
         <label class="field"><span class="field-label">Name</span>
             <input type="text" name="name" value="@Model.Draft?.Name" maxlength="80" required />
         </label>
-        <label class="field"><span class="field-label">Address</span>
-            <input type="url" name="url" value="@Model.Draft?.Url" maxlength="2000" placeholder="https://example.com/mcp" required />
+        <label class="field"><span class="field-label">@(type switch { "openapi" => "Address of the OpenAPI document (JSON)", "graphql" => "Address of the endpoint", _ => "Address" })</span>
+            <input type="url" name="url" value="@Model.Draft?.Url" maxlength="2000" placeholder="@(type switch { "openapi" => "https://example.com/openapi.json", "graphql" => "https://example.com/graphql", _ => "https://example.com/mcp" })" required />
         </label>
         @await Html.PartialAsync("Components/_Picker", new PickerModel(
             "auth-mode", "authMode", "Authentication", mode,
-            [new("none", "None"), new("bearer", "Bearer token"), new("header", "Custom header"), new("oauth", "OAuth")]))
+            modes))
         <div data-auth="bearer" @Shown("bearer")>
             <label class="field"><span class="field-label">Token</span>
                 <input type="password" name="accessToken" autocomplete="off" />
@@ -35,6 +41,8 @@
                 <input type="password" name="headerValue" autocomplete="off" />
             </label>
         </div>
+        @if (type == "mcp")
+        {
         <div data-auth="oauth" @Shown("oauth")>
             <p class="settings-row-hint">You allow the access after you add the server. Most servers set up the app by themselves.</p>
             <details>
@@ -47,6 +55,7 @@
                 </label>
             </details>
         </div>
+        }
         <p><button type="submit" class="button primary">Add server</button></p>
     </form>
 </section>

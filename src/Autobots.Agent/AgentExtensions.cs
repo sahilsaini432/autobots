@@ -61,6 +61,9 @@ public static class AgentExtensions
         services.TryAddSingleton(sp => sp.GetRequiredService<IConfiguration>().GetSection("Mcp").Get<McpOptions>() ?? new McpOptions());
         services.TryAddSingleton<McpConnections>();
         services.AddSingleton<IBotToolSource, McpToolSource>();
+        services.TryAddSingleton<WebToolOptions>();
+        services.TryAddSingleton<ApiSources>();
+        services.AddSingleton<IBotToolSource, ApiToolSource>();
         return services;
     }
 

@@ -150,8 +150,11 @@ public sealed partial class IntegrationPagesTests : IDisposable
         _integrations.DomainSearch = true;
         Assert.Contains("Search by domain", await BodyAsync(await Client().GetAsync("/integrations", TestContext.Current.CancellationToken)), StringComparison.Ordinal);
         var results = await BodyAsync(await Client().GetAsync("/integrations/search?q=example.com", TestContext.Current.CancellationToken));
-        Assert.Contains("name=Example&amp;url=https%3A%2F%2Fexample.com%2Fmcp&amp;authMode=header&amp;headerName=X-Key", results, StringComparison.Ordinal);
-        Assert.DoesNotContain("example-api", results, StringComparison.Ordinal);
+        Assert.Contains("type=mcp&amp;name=Example&amp;url=https%3A%2F%2Fexample.com%2Fmcp&amp;authMode=header&amp;headerName=X-Key", results, StringComparison.Ordinal);
+        Assert.Contains("type=openapi&amp;name=Example&amp;url=https%3A%2F%2Fexample.com%2Fo.json", results, StringComparison.Ordinal);
+        var spec = await BodyAsync(await Client().GetAsync("/integrations/new?type=openapi&url=https%3A%2F%2Fexample.com%2Fo.json", TestContext.Current.CancellationToken));
+        Assert.Contains("Add an OpenAPI source", spec, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-value=\"oauth\"", spec, StringComparison.Ordinal);
 
         var form = await BodyAsync(await Client().GetAsync("/integrations/new?name=Example&url=https%3A%2F%2Fexample.com%2Fmcp&authMode=header&headerName=X-Key", TestContext.Current.CancellationToken));
         Assert.Contains("value=\"https://example.com/mcp\"", form, StringComparison.Ordinal);

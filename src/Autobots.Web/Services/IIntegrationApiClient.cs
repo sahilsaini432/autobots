@@ -8,6 +8,7 @@ public sealed record CatalogIntegrationInfo(string Id, string Name, string Descr
 
 /// <param name="AccessToken">A bearer token for the server. It is optional.</param>
 /// <param name="AuthMode"><c>none</c>, <c>bearer</c>, <c>header</c> or <c>oauth</c>. Empty means a bearer token when there is one.</param>
+/// <param name="Type"><c>mcp</c> (empty), <c>openapi</c> or <c>graphql</c>.</param>
 /// <param name="OAuthClientId">The id of an OAuth app that the person made at the server. Without it the server registers one.</param>
 public sealed record IntegrationInput(
     string? CatalogId,
@@ -18,7 +19,8 @@ public sealed record IntegrationInput(
     string? HeaderName = null,
     string? HeaderValue = null,
     string? OAuthClientId = null,
-    string? OAuthClientSecret = null);
+    string? OAuthClientSecret = null,
+    string? Type = null);
 
 /// <summary>The outcome of a test. <see cref="Status"/> is <c>ok</c>, <c>needs-auth</c> or <c>error</c>.</summary>
 public sealed record IntegrationTestInfo(string Status, string? AuthorizationUrl, IReadOnlyList<string> Tools, string? Error);
