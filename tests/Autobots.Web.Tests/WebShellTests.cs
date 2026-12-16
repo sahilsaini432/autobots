@@ -17,6 +17,7 @@ public sealed partial class WebShellTests : IDisposable
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
             builder.ConfigureTestServices(services =>
             {
+                services.AddShellFakes();
                 services.AddScoped<IApiClient>(_ => _api);
                 services.AddScoped<IBotApiClient>(_ => new FakeBotApiClient());
             }));

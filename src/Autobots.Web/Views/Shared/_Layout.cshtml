@@ -10,61 +10,53 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icons/icon-192.png" type="image/png" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
     <link rel="stylesheet" href="/css/site.css" />
     <script src="/js/htmx.min.js" defer></script>
     <script src="/js/app.js" defer></script>
+    <script src="/js/ui.js" defer></script>
 </head>
 <body class="@(ViewData["Embed"] is true ? "embed" : "")">
     @if (ViewData["Embed"] is not true)
     {
         @if (ViewData["SignedIn"] is true)
         {
-            var path = Context.Request.Path.Value ?? "";
-            string Active(string segment) => segment == "/"
-                ? path == "/" || path.StartsWith("/bots", StringComparison.OrdinalIgnoreCase) ? "active" : ""
-                : path.StartsWith(segment, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+            <partial name="_Icons" />
             <div class="app-shell">
-                <aside class="app-sidebar" aria-label="Primary navigation">
-                    <a href="/" class="brand"><span class="brand-mark" aria-hidden="true">A</span><span>Autobots</span></a>
-                    <nav class="sidebar-nav">
-                        <form asp-antiforgery="true" method="post" action="/chats" class="nav-form">
-                            <button type="submit" class="nav-link nav-action"><span aria-hidden="true">↗</span> New chat</button>
-                        </form>
-                        <a class="nav-link @Active("/")" href="/"><span aria-hidden="true">◉</span> Bots</a>
-                        <a class="nav-link @Active("/chats")" href="/chats"><span aria-hidden="true">▤</span> Chats</a>
-                        <a class="nav-link @Active("/pages")" href="/pages"><span aria-hidden="true">▧</span> Pages</a>
-                        <a class="nav-link @Active("/routines")" href="/routines"><span aria-hidden="true">◷</span> Routines</a>
-                        <a class="nav-link @Active("/integrations")" href="/integrations"><span aria-hidden="true">⌘</span> Integrations</a>
-                        <a class="nav-link @Active("/skills")" href="/skills"><span aria-hidden="true">◇</span> Skills</a>
-                        <a class="nav-link @Active("/memory")" href="/memory"><span aria-hidden="true">◌</span> Memory</a>
-                    </nav>
+                <aside class="app-sidebar" id="app-sidebar" aria-label="Primary navigation">
+                    <div class="sidebar-head">
+                        <a href="/" class="brand"><span class="brand-mark" aria-hidden="true">A</span><span>Autobots</span></a>
+                        <button type="button" class="button ghost sm menu-button" data-drawer-toggle aria-label="Close menu"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+                    </div>
+                    <div class="sidebar-scroll">
+                        @await Component.InvokeAsync("Sidebar")
+                    </div>
+                    <div class="sidebar-foot">
+                        <button type="button" class="nav-link account-button" popovertarget="account-menu" aria-haspopup="menu"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg><span>Account</span></button>
+                        <div popover id="account-menu" class="account-menu" role="menu">
+                            <a class="nav-link" role="menuitem" href="/settings"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg><span>Settings</span></a>
+                            <a class="nav-link" role="menuitem" href="/integrations"><svg class="icon" aria-hidden="true"><use href="#i-plug"/></svg><span>Integrations</span></a>
+                            <a class="nav-link" role="menuitem" href="/skills"><svg class="icon" aria-hidden="true"><use href="#i-sparkles"/></svg><span>Skills</span></a>
+                            <form asp-antiforgery="true" method="post" action="/sign-out">
+                                <button type="submit" class="nav-link" role="menuitem"><svg class="icon" aria-hidden="true"><use href="#i-log-out"/></svg><span>Sign out</span></button>
+                            </form>
+                        </div>
+                    </div>
                 </aside>
+                <div class="drawer-backdrop" data-drawer-toggle></div>
                 <div class="app-main">
                     <header class="workspace-bar">
-                        <a href="/" class="brand mobile-brand"><span class="brand-mark" aria-hidden="true">A</span><span>Autobots</span></a>
+                        <button type="button" class="button ghost sm menu-button" data-drawer-toggle aria-label="Open menu" aria-controls="app-sidebar"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
                         @await Component.InvokeAsync("SpaceSwitcher")
                         <span class="spacer"></span>
-                        <button type="button" id="install-button" class="button" hidden>Install</button>
-                        <a href="/settings/models" class="button model-settings-link">Models</a>
-                        <a href="/settings" class="button">Settings</a>
-                        <form asp-antiforgery="true" method="post" action="/sign-out">
-                            <button type="submit" class="button">Sign out</button>
-                        </form>
+                        <button type="button" id="install-button" class="button sm" hidden>Install</button>
                     </header>
-                    <nav class="mobile-nav" aria-label="Primary navigation">
-                        <form asp-antiforgery="true" method="post" action="/chats">
-                            <button type="submit">New chat</button>
-                        </form>
-                        <a href="/">Bots</a>
-                        <a href="/chats">Chats</a>
-                        <a href="/pages">Pages</a>
-                        <a href="/settings/models">Models</a>
-                    </nav>
                     <main>
                         @RenderBody()
                     </main>
                 </div>
             </div>
+            <partial name="_ConfirmDialog" />
         }
         else
         {

@@ -1,6 +1,7 @@
 @model Autobots.Web.Models.ModelsPage
 @{
-    ViewData["Title"] = "Model connections";
+    Layout = "_SettingsLayout";
+    ViewData["SettingsSection"] = "models";
     string ProviderLabel(string kind) => Model.Providers.FirstOrDefault(p => p.Id == kind)?.Label ?? kind;
     var subscriptionProviders = Model.Providers
         .Where(p => p.Id is "anthropic-subscription" or "github-copilot")
@@ -14,9 +15,6 @@
         : null;
 }
 <section class="page-content model-settings">
-    <div class="page-heading">
-        <h1>Models</h1>
-    </div>
     @if (Model.Error is not null)
     {
         <p class="notice" role="alert">@Model.Error</p>

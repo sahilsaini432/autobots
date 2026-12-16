@@ -1,0 +1,23 @@
+@model Autobots.Web.Models.SettingsPage
+@{
+    Layout = "_SettingsLayout";
+    ViewData["SettingsSection"] = "computers";
+}
+@if (Model.Error is not null)
+{
+    <p class="notice" role="alert">@Model.Error</p>
+}
+@if (Model.Computers is { Providers.Count: > 1 } computers)
+{
+    <form asp-antiforgery="true" method="post" action="/settings/computers" data-picker-submit>
+        <ul class="settings-group">
+            <li class="settings-row">
+                <span class="settings-row-text">New bot computers in this space</span>
+                @await Html.PartialAsync("Components/_Picker", new Autobots.Web.Models.PickerModel(
+                    "computer-provider", "provider", "Provider", computers.Provider,
+                    [.. computers.Providers.Select(p => new Autobots.Web.Models.PickerOption(p.Id, p.Name))]))
+            </li>
+        </ul>
+        <noscript><button type="submit" class="button primary">Save</button></noscript>
+    </form>
+}

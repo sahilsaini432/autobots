@@ -1,0 +1,39 @@
+@model Autobots.Web.ViewComponents.SidebarModel
+@{
+    var path = Context.Request.Path.Value ?? "";
+    string Active(string prefix) => path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+    string ChatActive(Guid id) => path.StartsWith($"/chats/{id}", StringComparison.OrdinalIgnoreCase) ? "active" : "";
+}
+<div class="sidebar-group">
+    <form asp-antiforgery="true" method="post" action="/chats" class="nav-form">
+        <button type="submit" class="nav-link nav-action"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>New chat</span></button>
+    </form>
+    <a class="nav-link @Active("/chats")" href="/chats"><svg class="icon" aria-hidden="true"><use href="#i-message"/></svg><span>All chats</span></a>
+    <a class="nav-link @Active("/pages")" href="/pages"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><span>Pages</span></a>
+    <a class="nav-link @Active("/routines")" href="/routines"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><span>Routines</span></a>
+</div>
+<div class="sidebar-group">
+    <p class="sidebar-label">Bots</p>
+    @foreach (var entry in Model.Bots)
+    {
+        <a class="nav-link bot-link" href="/bots/@entry.Bot.Id">
+            <span class="avatar sm c-@(string.IsNullOrEmpty(entry.Bot.Color) ? "slate" : entry.Bot.Color)" aria-hidden="true">@char.ToUpperInvariant(entry.Bot.Name[0])</span>
+            <span>@entry.Bot.Name</span>
+        </a>
+        @foreach (var chat in entry.Chats)
+        {
+            <a class="nav-link chat-link @ChatActive(chat.Id)" href="/chats/@chat.Id"><span>@(chat.Preview.Length > 0 ? chat.Preview : "New chat")</span></a>
+        }
+    }
+    <a class="nav-link @(path == "/bots/new" ? "active" : "")" href="/bots/new"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>Create bot</span></a>
+</div>
+@if (Model.Chats.Count > 0)
+{
+    <div class="sidebar-group">
+        <p class="sidebar-label">Other chats</p>
+        @foreach (var chat in Model.Chats)
+        {
+            <a class="nav-link chat-link @ChatActive(chat.Id)" href="/chats/@chat.Id"><span>@(chat.Preview.Length > 0 ? chat.Preview : "New chat")</span></a>
+        }
+    </div>
+}

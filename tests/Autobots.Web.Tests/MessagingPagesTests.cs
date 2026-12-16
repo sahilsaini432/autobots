@@ -61,6 +61,7 @@ public sealed partial class MessagingPagesTests : IDisposable
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
             builder.ConfigureTestServices(services =>
             {
+                services.AddShellFakes();
                 services.AddScoped<IApiClient>(_ => _api);
                 services.AddScoped<IBotApiClient>(_ => _bots);
                 services.AddScoped<IMessagingApiClient>(_ => _messaging);

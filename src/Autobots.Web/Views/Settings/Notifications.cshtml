@@ -1,0 +1,33 @@
+@model Autobots.Web.Models.SettingsPage
+@{
+    Layout = "_SettingsLayout";
+    ViewData["SettingsSection"] = "notifications";
+}
+@if (Model.Error is not null)
+{
+    <p class="notice" role="alert">@Model.Error</p>
+}
+@if (Model.Notifications is { } notify)
+{
+    <div class="settings-block">
+        <h2>This device</h2>
+        <ul class="settings-group" id="push-device" hidden>
+            <li class="settings-row">
+                <span class="settings-row-text" id="push-state"></span>
+                <button type="button" class="button primary sm" id="push-on" hidden>Turn on</button>
+                <button type="button" class="button sm" id="push-off" hidden>Turn off</button>
+            </li>
+        </ul>
+        <p class="notice" id="push-error" role="alert" hidden></p>
+    </div>
+    <form asp-antiforgery="true" method="post" action="/settings/notifications" class="settings-block">
+        <h2>Notify me about</h2>
+        <ul class="settings-group">
+            <li class="settings-row"><label for="n-replies">Replies</label><input id="n-replies" type="checkbox" name="replies" value="true" checked="@notify.Replies" /></li>
+            <li class="settings-row"><label for="n-approvals">Approval requests</label><input id="n-approvals" type="checkbox" name="approvals" value="true" checked="@notify.Approvals" /></li>
+            <li class="settings-row"><label for="n-routines">Routine results</label><input id="n-routines" type="checkbox" name="routines" value="true" checked="@notify.Routines" /></li>
+        </ul>
+        <p><button type="submit" class="button primary">Save</button></p>
+    </form>
+}
+<script src="/js/push.js" defer></script>

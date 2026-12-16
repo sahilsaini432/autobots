@@ -9,8 +9,11 @@ namespace Autobots.Web.Tests;
 
 public sealed partial class SettingsTests : IDisposable
 {
-    private readonly FakeApiClient _api = new() { Me = new AccountInfo(Guid.NewGuid(), "a@example.com", "Ada") };
+    private readonly FakeApiClient _api = new() { Me = new AccountInfo(Guid.NewGuid(), "a@example.com", "Ada"), Spaces = [new SpaceInfo(Guid.NewGuid(), "Home", "personal", "owner")] };
     private readonly FakeSecurityApi _security = new();
+    private readonly FakeBotApiClient _bots = new();
+    private readonly FakeChatApiClient _chats = new();
+    private readonly FakeComputerApiClient _computers = new();
     private readonly WebApplicationFactory<Program> _factory;
 
     public SettingsTests()
@@ -18,8 +21,11 @@ public sealed partial class SettingsTests : IDisposable
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
             builder.ConfigureTestServices(services =>
             {
+                services.AddShellFakes();
                 services.AddScoped<IApiClient>(_ => _api);
-                services.AddScoped<IComputerApiClient>(_ => new FakeComputerApiClient());
+                services.AddScoped<IComputerApiClient>(_ => _computers);
+                services.AddScoped<IBotApiClient>(_ => _bots);
+                services.AddScoped<IChatApiClient>(_ => _chats);
                 services.AddScoped<INotificationApiClient>(_ => new FakeNotificationApiClient());
                 services.AddScoped<ISecurityApi>(_ => _security);
             }));
@@ -56,6 +62,35 @@ public sealed partial class SettingsTests : IDisposable
         // A revoked key has no revoke button. Only the active key and the passkey have a form that names them.
         Assert.Contains($"/settings/api-keys/{key.Id}/revoke", body, StringComparison.Ordinal);
         Assert.DoesNotContain($"/settings/api-keys/{revoked.Id}/revoke", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_settings_nav_lists_only_the_sections_the_host_supports()
+    {
+        using var without = await Client().GetAsync("/settings", TestContext.Current.CancellationToken);
+        var page = await without.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Contains("href=\"/settings/models\"", page, StringComparison.Ordinal);
+        Assert.Contains("href=\"/settings/memory\"", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("href=\"/settings/computers\"", page, StringComparison.Ordinal);
+
+        _computers.Settings = new ComputerSettingsInfo("docker", [new("docker", "Docker"), new("e2b", "Cloud")]);
+        using var with = await Client().GetAsync("/settings/computers", TestContext.Current.CancellationToken);
+        page = await with.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Contains("href=\"/settings/computers\" aria-current=\"page\"", page, StringComparison.Ordinal);
+        Assert.Contains("data-value=\"e2b\"", page, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_sidebar_lists_each_bot_with_its_newest_chat()
+    {
+        var bot = new BotInfo(Guid.NewGuid(), "Researcher", "", "", "blue");
+        _bots.Bots.Add(bot);
+        _chats.BotId = bot.Id;
+        using var response = await Client().GetAsync("/settings", TestContext.Current.CancellationToken);
+
+        var page = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Contains($"href=\"/bots/{bot.Id}\"", page, StringComparison.Ordinal);
+        Assert.Contains($"href=\"/chats/{_chats.ThreadId}\"", page, StringComparison.Ordinal);
     }
 
     [Fact]

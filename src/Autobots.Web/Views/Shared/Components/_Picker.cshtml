@@ -1,0 +1,33 @@
+@model Autobots.Web.Models.PickerModel
+@{
+    var selected = Model.Options.FirstOrDefault(o => o.Value == Model.Value);
+    var group = "";
+}
+<div class="field picker" data-picker>
+    <span class="field-label" id="@Model.Id-label">@Model.Label</span>
+    <input type="hidden" name="@Model.Name" value="@Model.Value" data-picker-value />
+    <button type="button" class="picker-button" id="@Model.Id" popovertarget="@Model.Id-list" aria-haspopup="listbox" aria-labelledby="@Model.Id-label @Model.Id" data-picker-button>
+        <span data-picker-text>@(selected?.Label ?? Model.Placeholder)</span>
+        <svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+    </button>
+    <div popover class="picker-popover" id="@Model.Id-list">
+        <input type="search" class="picker-search" placeholder="Search" aria-label="Search @Model.Label" autocomplete="off" data-picker-search hidden="@(Model.Options.Count <= 7)" />
+        <ul role="listbox" class="picker-list" aria-labelledby="@Model.Id-label">
+            @foreach (var option in Model.Options)
+            {
+                @if (option.Group != group)
+                {
+                    group = option.Group;
+                    @if (group.Length > 0)
+                    {
+                        <li role="presentation" class="picker-group" data-picker-group>@group</li>
+                    }
+                }
+                <li role="option" tabindex="-1" class="picker-option" data-value="@option.Value" data-label="@option.Label" data-search="@((option.Label + " " + option.Hint).ToLowerInvariant())" aria-selected="@(option.Value == Model.Value ? "true" : "false")">
+                    <span>@option.Label @if (option.Hint.Length > 0) { <small>@option.Hint</small> }</span>
+                </li>
+            }
+            <li role="presentation" class="picker-empty" data-picker-empty hidden>No match.</li>
+        </ul>
+    </div>
+</div>

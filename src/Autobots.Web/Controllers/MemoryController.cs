@@ -7,13 +7,13 @@ namespace Autobots.Web.Controllers;
 /// <summary>Shows what the bots of the space remember, and lets a person add and delete facts.</summary>
 public sealed class MemoryController(IApiClient api, IBotApiClient bots, IKnowledgeApiClient knowledge) : Controller
 {
-    [HttpGet("/memory")]
+    [HttpGet("/settings/memory")]
     public async Task<IActionResult> Index(CancellationToken cancellationToken) =>
         await BotSpaces.CurrentAsync(api, Request, cancellationToken) is { } space
             ? await PageAsync(space, null, cancellationToken)
             : Redirect("/sign-in");
 
-    [HttpPost("/memory")]
+    [HttpPost("/settings/memory")]
     public async Task<IActionResult> Add(string? content, Guid? botId, CancellationToken cancellationToken)
     {
         if (await BotSpaces.CurrentAsync(api, Request, cancellationToken) is not { } space)
@@ -22,10 +22,10 @@ public sealed class MemoryController(IApiClient api, IBotApiClient bots, IKnowle
         }
 
         var error = await knowledge.AddFactAsync(space, botId, (content ?? "").Trim(), cancellationToken);
-        return error is null ? Redirect("/memory") : await PageAsync(space, error, cancellationToken);
+        return error is null ? Redirect("/settings/memory") : await PageAsync(space, error, cancellationToken);
     }
 
-    [HttpPost("/memory/{id:guid}/delete")]
+    [HttpPost("/settings/memory/{id:guid}/delete")]
     public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {
         if (await BotSpaces.CurrentAsync(api, Request, cancellationToken) is not { } space)
@@ -34,7 +34,7 @@ public sealed class MemoryController(IApiClient api, IBotApiClient bots, IKnowle
         }
 
         var error = await knowledge.DeleteFactAsync(space, id, cancellationToken);
-        return error is null ? Redirect("/memory") : await PageAsync(space, error, cancellationToken);
+        return error is null ? Redirect("/settings/memory") : await PageAsync(space, error, cancellationToken);
     }
 
     private async Task<IActionResult> PageAsync(Guid space, string? error, CancellationToken cancellationToken)

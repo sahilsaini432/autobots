@@ -80,6 +80,7 @@ public sealed class ModelPagesTests
         using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
             builder.ConfigureTestServices(services =>
             {
+                services.AddShellFakes();
                 services.AddScoped<IApiClient>(_ => api);
                 services.AddScoped<IModelApiClient>(_ => new FakeModels { Connections = [connection] });
             }));

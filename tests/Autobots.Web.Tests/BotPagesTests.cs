@@ -23,6 +23,7 @@ public sealed partial class BotPagesTests : IDisposable
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
             builder.ConfigureTestServices(services =>
             {
+                services.AddShellFakes();
                 services.AddScoped<IApiClient>(_ => _api);
                 services.AddScoped<IComputerApiClient>(_ => new FakeComputerApiClient());
                 services.AddScoped<IBotApiClient>(_ => _bots);

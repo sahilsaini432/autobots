@@ -24,6 +24,7 @@ public sealed partial class ScreenPagesTests : IDisposable
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
             builder.ConfigureTestServices(services =>
             {
+                services.AddShellFakes();
                 services.AddScoped<IApiClient>(_ => _api);
                 services.AddScoped<IScreenApiClient>(_ => _screens);
             }));

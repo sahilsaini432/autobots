@@ -1,0 +1,148 @@
+// Small behaviors of the shared UI: picker, confirm dialog, mobile drawer, account menu and theme.
+// Every handler is delegated from the document, so content that htmx swaps in works without a rescan.
+
+const options = (picker) => Array.from(picker.querySelectorAll("[role=option]"));
+const visible = (picker) => options(picker).filter((option) => !option.hidden);
+
+// Pop a popover under (or above) the control that opened it. The popover sits in the top layer, so it needs fixed coordinates.
+const place = (popover, anchor) => {
+  const rect = anchor.getBoundingClientRect();
+  const width = popover.offsetWidth;
+  const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
+  const below = window.innerHeight - rect.bottom;
+  popover.style.left = `${left}px`;
+  if (below < 280 && rect.top > below) {
+    popover.style.top = "auto";
+    popover.style.bottom = `${window.innerHeight - rect.top + 4}px`;
+  } else {
+    popover.style.bottom = "auto";
+    popover.style.top = `${rect.bottom + 4}px`;
+  }
+};
+
+const filter = (picker, query) => {
+  const text = query.trim().toLowerCase();
+  let shown = 0;
+  for (const option of options(picker)) {
+    option.hidden = text !== "" && !(option.dataset.search ?? "").includes(text);
+    if (!option.hidden) shown++;
+  }
+  // A group heading stays only while one of its options shows.
+  for (const group of picker.querySelectorAll("[data-picker-group]")) {
+    let next = group.nextElementSibling;
+    let any = false;
+    while (next && !next.hasAttribute("data-picker-group")) {
+      if (!next.hidden) any = true;
+      next = next.nextElementSibling;
+    }
+    group.hidden = !any;
+  }
+  const empty = picker.querySelector("[data-picker-empty]");
+  if (empty) empty.hidden = shown > 0;
+};
+
+const choose = (picker, option) => {
+  const input = picker.querySelector("[data-picker-value]");
+  const label = picker.querySelector("[data-picker-text]");
+  for (const other of options(picker)) other.setAttribute("aria-selected", String(other === option));
+  if (input) {
+    input.value = option.dataset.value ?? "";
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+  if (label) label.textContent = option.dataset.label ?? option.textContent.trim();
+  picker.querySelector("[popover]")?.hidePopover();
+  picker.querySelector("[data-picker-button]")?.focus();
+  // A picker inside a form with data-picker-submit saves at once, like a role row.
+  const form = picker.closest("form[data-picker-submit]");
+  if (form) form.requestSubmit();
+};
+
+document.addEventListener("toggle", (event) => {
+  const popover = event.target;
+  if (!(popover instanceof HTMLElement) || !popover.matches(".picker-popover, .account-menu")) return;
+  if (event.newState !== "open") return;
+  const anchor = document.querySelector(`[popovertarget="${popover.id}"]`);
+  if (anchor) place(popover, anchor);
+  const search = popover.querySelector("[data-picker-search]");
+  if (search instanceof HTMLInputElement) {
+    search.value = "";
+    filter(popover.closest("[data-picker]"), "");
+    search.focus();
+  }
+}, true);
+
+document.addEventListener("input", (event) => {
+  const search = event.target;
+  if (search instanceof HTMLInputElement && search.matches("[data-picker-search]")) {
+    filter(search.closest("[data-picker]"), search.value);
+  }
+});
+
+document.addEventListener("click", (event) => {
+  const target = event.target instanceof Element ? event.target : null;
+  if (!target) return;
+  const option = target.closest("[role=option]");
+  if (option instanceof HTMLElement && option.closest("[data-picker]")) {
+    choose(option.closest("[data-picker]"), option);
+    return;
+  }
+  if (target.closest("[data-drawer-toggle]")) {
+    document.body.classList.toggle("drawer-open");
+  } else if (target.closest(".drawer-backdrop, .app-sidebar a")) {
+    document.body.classList.remove("drawer-open");
+  }
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") document.body.classList.remove("drawer-open");
+  const picker = event.target instanceof Element ? event.target.closest("[data-picker]") : null;
+  if (!picker) return;
+  const list = visible(picker);
+  const index = list.indexOf(document.activeElement);
+  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    event.preventDefault();
+    const next = event.key === "ArrowDown" ? Math.min(index + 1, list.length - 1) : Math.max(index - 1, 0);
+    list[next]?.focus();
+  } else if (event.key === "Enter" && index >= 0) {
+    event.preventDefault();
+    choose(picker, list[index]);
+  } else if (event.key === "Enter" && event.target.matches("[data-picker-search]")) {
+    event.preventDefault();
+    if (list[0]) choose(picker, list[0]);
+  }
+});
+
+// A form with data-confirm asks first in a dialog. The form submits on "Confirm".
+document.addEventListener("submit", (event) => {
+  const form = event.target;
+  if (!(form instanceof HTMLFormElement) || !form.dataset.confirm || form.dataset.confirmed) return;
+  const dialog = document.getElementById("confirm-dialog");
+  if (!(dialog instanceof HTMLDialogElement)) return;
+  event.preventDefault();
+  dialog.querySelector("[data-confirm-title]").textContent = form.dataset.confirmTitle ?? "Are you sure?";
+  dialog.querySelector("[data-confirm-body]").textContent = form.dataset.confirm;
+  dialog.querySelector("[data-confirm-ok]").textContent = form.dataset.confirmLabel ?? "Confirm";
+  dialog.returnValue = "";
+  dialog.addEventListener("close", () => {
+    if (dialog.returnValue !== "ok") return;
+    form.dataset.confirmed = "true";
+    form.requestSubmit();
+    delete form.dataset.confirmed;
+  }, { once: true });
+  dialog.showModal();
+}, true);
+
+// Theme: "system" removes the attribute so the operating system decides.
+const theme = document.querySelector("[data-theme-select]");
+if (theme instanceof HTMLSelectElement) {
+  theme.value = localStorage.getItem("theme") ?? "system";
+  theme.addEventListener("change", () => {
+    if (theme.value === "system") {
+      localStorage.removeItem("theme");
+      document.documentElement.removeAttribute("data-theme");
+    } else {
+      localStorage.setItem("theme", theme.value);
+      document.documentElement.dataset.theme = theme.value;
+    }
+  });
+}

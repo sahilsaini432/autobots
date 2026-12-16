@@ -135,7 +135,12 @@ internal static class BotSpaces
             return null;
         }
 
-        var spaces = await api.GetSpacesAsync(cancellationToken);
+        return Pick(await api.GetSpacesAsync(cancellationToken), request);
+    }
+
+    /// <summary>Returns the space of the cookie, or the first space when the cookie names none.</summary>
+    public static Guid? Pick(IReadOnlyList<SpaceInfo> spaces, HttpRequest request)
+    {
         var saved = Guid.TryParse(request.Cookies[HomeController.SpaceCookie], out var id) ? id : (Guid?)null;
         return (spaces.FirstOrDefault(s => s.Id == saved) ?? (spaces.Count > 0 ? spaces[0] : null))?.Id;
     }

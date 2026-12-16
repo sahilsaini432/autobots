@@ -1,52 +1,40 @@
 @model Autobots.Web.Models.MemoryPage
-<section class="panel wide">
-    <div class="row">
-        <h1>Memory</h1>
-        <span class="spacer"></span>
-        <a href="/" class="button">Bots</a>
-    </div>
-    @if (Model.Error is not null)
-    {
-        <p class="notice" role="alert">@Model.Error</p>
-    }
-    @foreach (var group in Model.Groups)
-    {
+@{
+    Layout = "_SettingsLayout";
+    ViewData["SettingsSection"] = "memory";
+}
+@if (Model.Error is not null)
+{
+    <p class="notice" role="alert">@Model.Error</p>
+}
+@foreach (var group in Model.Groups)
+{
+    <div class="settings-block">
         <h2>@group.Title</h2>
-        @if (group.Facts.Count == 0)
-        {
-            <p class="muted">Nothing saved yet.</p>
-        }
-        else
-        {
-            <ul class="rows">
-                @foreach (var fact in group.Facts)
-                {
-                    <li>
-                        <span>@fact.Content <span class="muted">@fact.CreatedAt.ToString("yyyy-MM-dd")</span></span>
-                        <form asp-antiforgery="true" method="post" action="/memory/@fact.Id/delete" hx-boost="true" hx-confirm="Delete this fact?">
-                            <button type="submit" class="button">Delete</button>
-                        </form>
-                    </li>
-                }
-            </ul>
-        }
-    }
-</section>
-<section class="panel">
+        <ul class="settings-group">
+            @if (group.Facts.Count == 0)
+            {
+                <li class="settings-row"><span class="settings-row-hint">Nothing saved yet.</span></li>
+            }
+            @foreach (var fact in group.Facts)
+            {
+                <li class="settings-row">
+                    <span class="settings-row-text">@fact.Content <span class="settings-row-hint">@fact.CreatedAt.ToString("yyyy-MM-dd")</span></span>
+                    <form asp-antiforgery="true" method="post" action="/settings/memory/@fact.Id/delete" data-confirm="The bots forget this fact." data-confirm-title="Delete fact?" data-confirm-label="Delete">
+                        <button type="submit" class="button destructive sm">Delete</button>
+                    </form>
+                </li>
+            }
+        </ul>
+    </div>
+}
+<form asp-antiforgery="true" method="post" action="/settings/memory" class="settings-block stack">
     <h2>Add a fact</h2>
-    <form asp-antiforgery="true" method="post" action="/memory" class="stack">
-        <label>Fact
-            <textarea name="content" rows="2" maxlength="1000" required></textarea>
-        </label>
-        <label>Who knows it
-            <select name="botId">
-                <option value="">All bots</option>
-                @foreach (var bot in Model.Bots)
-                {
-                    <option value="@bot.Id">@bot.Name</option>
-                }
-            </select>
-        </label>
-        <button type="submit" class="button primary">Save fact</button>
-    </form>
-</section>
+    <label class="field"><span class="field-label">Fact</span>
+        <textarea name="content" rows="2" maxlength="1000" required></textarea>
+    </label>
+    @await Html.PartialAsync("Components/_Picker", new Autobots.Web.Models.PickerModel(
+        "memory-bot", "botId", "Who knows it", "",
+        [new("", "All bots"), .. Model.Bots.Select(b => new Autobots.Web.Models.PickerOption(b.Id.ToString(), b.Name))]))
+    <p><button type="submit" class="button primary">Save fact</button></p>
+</form>
