@@ -2,199 +2,47 @@
 @{
     Layout = "_SettingsLayout";
     ViewData["SettingsSection"] = "models";
-    string ProviderLabel(string kind) => Model.Providers.FirstOrDefault(p => p.Id == kind)?.Label ?? kind;
-    var subscriptionProviders = Model.Providers
-        .Where(p => p.Id is "anthropic-subscription" or "github-copilot")
-        .ToList();
-    var apiKeyProviders = Model.Providers
-        .Where(p => p.Id is not ("anthropic-subscription" or "github-copilot"))
-        .ToList();
-    var defaultApiKeyProvider = apiKeyProviders.FirstOrDefault(p => p.Id == "openai-compatible") ?? apiKeyProviders.FirstOrDefault();
-    var defaultApiKeyPreset = defaultApiKeyProvider is { } selectedApiProvider
-        ? selectedApiProvider.Presets.FirstOrDefault(p => p.BaseUrl == selectedApiProvider.DefaultBaseUrl)
-        : null;
 }
-<section class="page-content model-settings">
-    @if (Model.Error is not null)
-    {
-        <p class="notice" role="alert">@Model.Error</p>
-    }
-
-    <section class="settings-section">
-        <div class="section-heading">
-            <h2>Connections</h2>
-        </div>
-        @if (Model.Connections.Count == 0)
-        {
-            <p class="muted">Connect a model provider to use it with your bots.</p>
-        }
-        else
-        {
-            <ul class="connection-list">
-                @foreach (var connection in Model.Connections)
-                {
-                    <li class="connection-row">
-                        <div class="connection-detail">
-                            <strong>@connection.Name</strong>
-                            <span class="muted">@ProviderLabel(connection.Kind)@(connection.BaseUrl is null ? "" : " · " + connection.BaseUrl)</span>
-                            @if (connection.DefaultModelId is not null)
-                            {
-                                <span class="muted">Default: @connection.DefaultModelId</span>
-                            }
-                            @if (Model.TestedId == connection.Id && Model.Tested is { } tested)
-                            {
-                                <span class="connection-test @(tested.Ok ? "success" : "failure")" role="@(tested.Ok ? "status" : "alert")">@tested.Message</span>
-                            }
-                        </div>
-                        <div class="connection-actions">
-                            <form asp-antiforgery="true" method="post" action="/settings/models/connections/@connection.Id/test">
-                                <button type="submit" class="button">Test</button>
-                            </form>
-                            <form asp-antiforgery="true" method="post" action="/settings/models/connections/@connection.Id/delete" hx-boost="true" hx-confirm="Delete this connection?">
-                                <button type="submit" class="button">Remove</button>
-                            </form>
-                        </div>
-                    </li>
-                }
-            </ul>
-        }
-    </section>
-
-    <section class="settings-section">
-        <div class="section-heading">
-            <h2>Connect a model provider</h2>
-        </div>
-        @if (Model.OAuthSession is { } session)
-        {
-            <div class="oauth-panel"
-                 data-oauth-topic="model-sign-in:@Model.AccountId:@session.LoginId"
-                 data-oauth-status-url="/settings/models/oauth/@session.LoginId/status">
-                <h3>Sign in with @ProviderLabel(session.Provider)</h3>
-                @if (session.Mode == "device-code")
-                {
-                    <p class="muted">Enter this code on the GitHub sign-in page.</p>
-                    <div class="oauth-code-row">
-                        <code class="oauth-code">@session.UserCode</code>
-                        <button type="button" class="button" data-copy-code="@session.UserCode">Copy code</button>
-                    </div>
-                    <p class="oauth-actions">
-                        <a class="button primary" href="@session.VerificationUri" target="_blank" rel="noopener noreferrer">Open GitHub</a>
-                    </p>
-                    <p id="oauth-status" class="muted" role="status" aria-live="polite">Waiting for you to sign in. Code expires at @session.ExpiresAt.ToLocalTime().ToString("t").</p>
-                    <button type="button" class="button" data-check-sign-in>Check sign-in</button>
-                }
-                else
-                {
-                    <p class="muted">Open the provider page, then paste the code it gives you.</p>
-                    <p class="oauth-actions">
-                        <a class="button primary" href="@session.VerificationUri" target="_blank" rel="noopener noreferrer">Open @ProviderLabel(session.Provider)</a>
-                    </p>
-                    <form asp-antiforgery="true" method="post" action="/settings/models/oauth/@session.LoginId/complete" class="stack">
-                        <label>Authorization code
-                            <input type="text" name="code" autocomplete="off" required />
-                        </label>
-                        <button type="submit" class="button primary">Complete sign-in</button>
-                    </form>
-                }
-                <a class="muted oauth-cancel" href="/settings/models">Start over</a>
-            </div>
-        }
-        else if (subscriptionProviders.Count > 0)
-        {
-            <h3 class="provider-method-heading">Use a subscription</h3>
-            <form asp-antiforgery="true" method="post" action="/settings/models/oauth/start" class="stack subscription-form">
-                <label>Subscription
-                    <select name="provider" required>
-                        @foreach (var provider in subscriptionProviders)
-                        {
-                            <option value="@provider.Id">@provider.Label</option>
-                        }
-                    </select>
-                </label>
-                <label>Connection name
-                    <input type="text" name="name" maxlength="80" placeholder="Personal subscription" required />
-                </label>
-                <label>Default model
-                    <input type="text" name="defaultModelId" maxlength="200" />
-                </label>
-                <button type="submit" class="button primary">Continue to sign in</button>
-            </form>
-        }
-        else
-        {
-            <p class="muted">No subscription sign-in options are available.</p>
-        }
-        <details class="api-key-setup" open>
-            <summary>Use an API key or compatible endpoint</summary>
-            <form id="model-connection-form" asp-antiforgery="true" method="post" action="/settings/models/connections" class="stack">
-                <label>Name
-                    <input type="text" name="name" maxlength="80" required />
-                </label>
-                <label>Provider
-                    <select id="model-provider" name="kind">
-                        @foreach (var provider in apiKeyProviders)
-                        {
-                            var presets = string.Join(", ", provider.Presets.Select(p => p.Label));
-                            <option value="@provider.Id"
-                                    selected="@(provider.Id == defaultApiKeyProvider?.Id)"
-                                    data-default-base-url="@provider.DefaultBaseUrl"
-                                    data-base-url-required="@provider.BaseUrlRequired.ToString().ToLowerInvariant()">
-                                @(presets.Length > 0 ? $"{provider.Label} ({presets})" : provider.Label)
-                            </option>
-                        }
-                    </select>
-                </label>
-                <label>Base URL
-                    <input id="model-base-url" type="url" name="baseUrl" list="address-presets"
-                           value="@defaultApiKeyProvider?.DefaultBaseUrl"
-                           required="@(defaultApiKeyProvider?.BaseUrlRequired == true)"
-                           placeholder="https://..." />
-                    <span class="field-hint">Use a preset or enter the server's base URL.</span>
-                    <datalist id="address-presets">
-                        @foreach (var provider in apiKeyProviders)
-                        {
-                            @foreach (var preset in provider.Presets)
-                            {
-                                <option value="@preset.BaseUrl" data-provider="@provider.Id" data-api-key-required="@preset.ApiKeyRequired.ToString().ToLowerInvariant()">
-                                    @provider.Label: @preset.Label
-                                </option>
-                            }
-                        }
-                    </datalist>
-                </label>
-                <label>API key
-                    <input id="model-api-key" type="password" name="apiKey" autocomplete="new-password"
-                           required="@(defaultApiKeyPreset?.ApiKeyRequired == true)" />
-                </label>
-                <label>Default model
-                    <input type="text" name="defaultModelId" maxlength="200" />
-                </label>
-                <button type="submit" class="button primary">Add connection</button>
-            </form>
-        </details>
-    </section>
-
-    <section class="settings-section">
-        <div class="section-heading">
-            <h2>Default models</h2>
-        </div>
-        @await Html.PartialAsync("_Roles", (Model.AccountRoles, Model, "account"))
-    </section>
-
-    @if (Model.SpaceId is not null)
-    {
-        <section class="settings-section">
-            <div class="section-heading">
-                <h2>@Model.SpaceName</h2>
-            </div>
-            <p class="muted">Space choices override your account defaults.</p>
-            @await Html.PartialAsync("_Roles", (Model.SpaceOverrides, Model, "space"))
-        </section>
-    }
-</section>
-<script src="/js/model-connections.js" defer></script>
-@if (Model.OAuthSession?.Mode == "device-code")
+@if (Model.Error is not null)
 {
-    <script src="/js/signalr.min.js" defer></script>
-    <script src="/js/model-oauth.js" defer></script>
+    <p class="notice" role="alert">@Model.Error</p>
 }
+
+<div class="settings-block">
+    <h2>Models for your bots</h2>
+    @await Html.PartialAsync("_Roles", (Model.AccountRoles, Model, "account"))
+</div>
+
+<div class="settings-block">
+    <h2>Providers</h2>
+    <ul class="settings-group">
+        @foreach (var connection in Model.Connections)
+        {
+            <li class="settings-row">
+                <a class="settings-row-text nav-link" href="/settings/models/connections/@connection.Id">
+                    <span>@connection.Name</span>
+                    <span class="settings-row-hint">@Model.ProviderLabel(connection.Kind)@(connection.DefaultModelId is null ? "" : " · " + connection.DefaultModelId)</span>
+                </a>
+                <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+            </li>
+        }
+        <li class="settings-row">
+            <form method="get" action="/settings/models/new" data-picker-submit>
+                @await Html.PartialAsync("Components/_Picker", new Autobots.Web.Models.PickerModel(
+                    "add-provider", "provider", "Add provider", null,
+                    [.. Model.Providers.Select(p => new Autobots.Web.Models.PickerOption(p.Id, p.Label, "", p.Popular is null ? "All providers" : "Popular"))],
+                    "Choose a provider"))
+            </form>
+        </li>
+    </ul>
+</div>
+
+@if (Model.SpaceId is not null)
+{
+    <div class="settings-block">
+        <h2>@Model.SpaceName</h2>
+        <p class="muted">These choices replace the models above in this space.</p>
+        @await Html.PartialAsync("_Roles", (Model.SpaceOverrides, Model, "space"))
+    </div>
+}
+<script src="/js/model-connections.js" defer></script>

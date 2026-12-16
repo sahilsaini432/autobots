@@ -91,6 +91,13 @@ public sealed class ModelApiClient(HttpClient http, IHttpContextAccessor accesso
         }
     }
 
+    public Task<ModelWriteResult> UpdateConnectionAsync(Guid id, ConnectionInput input, CancellationToken cancellationToken) =>
+        WriteAsync(HttpMethod.Put, $"/api/model-connections/{id}", input, cancellationToken);
+
+    public async Task<ModelListInfo> ModelsAsync(Guid id, CancellationToken cancellationToken) =>
+        await ReadAsync<ModelListInfo>(HttpMethod.Get, $"/api/model-connections/{id}/models", cancellationToken)
+        ?? new ModelListInfo([], "Could not load the models.");
+
     public Task<ModelWriteResult> DeleteConnectionAsync(Guid id, CancellationToken cancellationToken) =>
         WriteAsync(HttpMethod.Delete, $"/api/model-connections/{id}", null, cancellationToken);
 

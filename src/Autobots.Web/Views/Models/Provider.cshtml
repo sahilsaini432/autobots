@@ -1,0 +1,87 @@
+@model Autobots.Web.Models.ModelProviderPage
+@{
+    Layout = "_SettingsLayout";
+    ViewData["SettingsSection"] = "models";
+    var provider = Model.Provider;
+}
+<p><a href="/settings/models" class="muted">&larr; Models</a></p>
+<h2>@provider.Label</h2>
+@if (Model.Error is not null)
+{
+    <p class="notice" role="alert">@Model.Error</p>
+}
+@if (provider.SignIn is { } signIn)
+{
+    @if (Model.OAuthSession is { } session)
+    {
+        <div class="oauth-panel"
+             data-oauth-topic="model-sign-in:@Model.AccountId:@session.LoginId"
+             data-oauth-status-url="/settings/models/oauth/@session.LoginId/status">
+            <h3>@signIn.LoginLabel</h3>
+            @if (session.Mode == "device-code")
+            {
+                <p class="muted">Enter this code on the sign-in page.</p>
+                <div class="oauth-code-row">
+                    <code class="oauth-code">@session.UserCode</code>
+                    <button type="button" class="button" data-copy-code="@session.UserCode">Copy code</button>
+                </div>
+                <p class="oauth-actions">
+                    <a class="button primary" href="@session.VerificationUri" target="_blank" rel="noopener noreferrer">Open sign-in page</a>
+                </p>
+                <p id="oauth-status" class="muted" role="status" aria-live="polite">Waiting for you to sign in. Code expires at @session.ExpiresAt.ToLocalTime().ToString("t").</p>
+                <button type="button" class="button" data-check-sign-in>Check sign-in</button>
+            }
+            else
+            {
+                <p class="muted">Open the provider page, then paste the code it gives you.</p>
+                <p class="oauth-actions">
+                    <a class="button primary" href="@session.VerificationUri" target="_blank" rel="noopener noreferrer">Open @provider.Label</a>
+                </p>
+                <form asp-antiforgery="true" method="post" action="/settings/models/oauth/@session.LoginId/complete" class="stack">
+                    <label class="field"><span class="field-label">Authorization code</span>
+                        <input type="text" name="code" autocomplete="off" required />
+                    </label>
+                    <button type="submit" class="button primary">Complete sign-in</button>
+                </form>
+            }
+            <a class="muted oauth-cancel" href="/settings/models/new/@provider.Id">Start over</a>
+        </div>
+    }
+    else
+    {
+        <form asp-antiforgery="true" method="post" action="/settings/models/oauth/start" class="stack">
+            <input type="hidden" name="provider" value="@provider.Id" />
+            <input type="hidden" name="name" value="@Model.Name" />
+            <input type="hidden" name="defaultModelId" value="@Model.Model" />
+            <p><button type="submit" class="button primary lg">@signIn.LoginLabel</button></p>
+            <span class="settings-row-hint">@signIn.Hint</span>
+        </form>
+    }
+}
+else
+{
+    <form asp-antiforgery="true" method="post" action="/settings/models/connections" class="stack">
+        <input type="hidden" name="kind" value="@provider.Id" />
+        <label class="field"><span class="field-label">Name</span>
+            <input type="text" name="name" maxlength="80" value="@Model.Name" required />
+        </label>
+        @if (provider.BaseUrlRequired)
+        {
+            <label class="field"><span class="field-label">Web address</span>
+                <input type="url" name="baseUrl" value="@Model.BaseUrl" placeholder="https://..." required />
+            </label>
+        }
+        <label class="field"><span class="field-label">API key</span>
+            <input type="password" name="apiKey" autocomplete="new-password" />
+        </label>
+        <label class="field"><span class="field-label">Model</span>
+            <input type="text" name="defaultModelId" maxlength="200" value="@Model.Model" />
+        </label>
+        <p><button type="submit" class="button primary">Connect</button></p>
+    </form>
+}
+@if (Model.OAuthSession?.Mode == "device-code")
+{
+    <script src="/js/signalr.min.js" defer></script>
+    <script src="/js/model-oauth.js" defer></script>
+}

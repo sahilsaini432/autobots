@@ -1,25 +1,28 @@
+@using Autobots.Web.Models
 @model (IReadOnlyList<Autobots.Web.Services.RoleInfo> Roles, Autobots.Web.Models.ModelsPage Page, string Scope)
-<ul class="model-role-list">
-    @foreach (var (id, label) in Autobots.Web.Models.ModelsPage.Roles)
+@{
+    var connected = Model.Page.Connections.Select(c => c.Kind).ToHashSet();
+    var defaults = System.Text.Json.JsonSerializer.Serialize(Model.Page.Connections.Where(c => c.DefaultModelId is not null).ToDictionary(c => c.Id.ToString(), c => c.DefaultModelId));
+}
+<ul class="settings-group">
+    @foreach (var (id, label) in ModelsPage.Roles)
     {
         var current = Model.Roles.FirstOrDefault(r => r.Role == id);
-        <li>
-            <form asp-antiforgery="true" method="post" action="/settings/models/roles" class="row">
+        var key = $"role-{Model.Scope}-{id}";
+        var options = new List<PickerOption> { new("", Model.Scope == "space" ? "Use my choice" : "None") };
+        options.AddRange(Model.Page.Connections.Select(c => new PickerOption(c.Id.ToString(), c.Name, Model.Page.ProviderLabel(c.Kind), "Connected")));
+        options.AddRange(Model.Page.Providers.Where(p => !connected.Contains(p.Id)).Select(p => new PickerOption("new:" + p.Id, p.Label, "", "Connect a provider")));
+        <li class="settings-row">
+            <span class="settings-row-text">@label</span>
+            <form asp-antiforgery="true" method="post" action="/settings/models/roles" class="row" data-model-form data-defaults="@defaults">
                 <input type="hidden" name="scope" value="@Model.Scope" />
                 <input type="hidden" name="role" value="@id" />
-                <label>@label
-                    <select name="connectionId">
-                        <option value="">@(Model.Scope == "space" ? "Use my account choice" : "None")</option>
-                        @foreach (var connection in Model.Page.Connections)
-                        {
-                            <option value="@connection.Id" selected="@(current?.ConnectionId == connection.Id)">@connection.Name</option>
-                        }
-                    </select>
+                @await Html.PartialAsync("Components/_Picker", new PickerModel(key, "connectionId", "Provider", current?.ConnectionId.ToString() ?? "", options, "None"))
+                <label class="field"><span class="field-label">Model</span>
+                    <input type="text" name="modelId" maxlength="200" list="@key-models" value="@current?.ModelId" autocomplete="off" />
+                    <datalist id="@key-models"></datalist>
                 </label>
-                <label>Model
-                    <input type="text" name="modelId" maxlength="200" value="@current?.ModelId" />
-                </label>
-                <button type="submit" class="button">Save</button>
+                <button type="submit" class="button sm">Save</button>
             </form>
         </li>
     }

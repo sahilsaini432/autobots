@@ -4,17 +4,25 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Autobots.Web.Controllers;
 
-/// <summary>The page where a member connects model providers and picks a model for each role.</summary>
+/// <summary>The settings pages where a member connects model providers and picks a model for each role.</summary>
 public sealed class ModelsController(IApiClient api, IModelApiClient models) : Controller
 {
+    private const string NewPrefix = "new:";
+
     [HttpGet("/settings/models")]
-    public async Task<IActionResult> Index(CancellationToken cancellationToken)
-    {
-        var account = await api.GetMeAsync(cancellationToken);
-        return account is null
-            ? Redirect("/sign-in")
-            : await PageAsync(null, null, null, account.Id, cancellationToken);
-    }
+    public async Task<IActionResult> Index(CancellationToken cancellationToken) =>
+        await api.GetMeAsync(cancellationToken) is null ? Redirect("/sign-in") : await IndexAsync(null, cancellationToken);
+
+    /// <summary>The add provider picker sends a GET with the chosen provider.</summary>
+    [HttpGet("/settings/models/new")]
+    public IActionResult Pick(string? provider) =>
+        Redirect(string.IsNullOrWhiteSpace(provider) ? "/settings/models" : $"/settings/models/new/{Uri.EscapeDataString(provider)}");
+
+    [HttpGet("/settings/models/new/{providerId}")]
+    public async Task<IActionResult> New(string providerId, CancellationToken cancellationToken) =>
+        await api.GetMeAsync(cancellationToken) is { } account
+            ? await ProviderAsync(providerId, account.Id, null, null, null, null, null, cancellationToken)
+            : Redirect("/sign-in");
 
     [HttpPost("/settings/models/connections")]
     public async Task<IActionResult> Create(string? name, string? kind, string? baseUrl, string? apiKey, string? defaultModelId, CancellationToken cancellationToken)
@@ -26,7 +34,9 @@ public sealed class ModelsController(IApiClient api, IModelApiClient models) : C
         }
 
         var result = await models.CreateConnectionAsync(new ConnectionInput(name ?? "", kind ?? "", baseUrl, apiKey, defaultModelId), cancellationToken);
-        return result.Succeeded ? Redirect("/settings/models") : await PageAsync(null, null, result.Error, account.Id, cancellationToken);
+        return result.Succeeded
+            ? Redirect("/settings/models")
+            : await ProviderAsync(kind ?? "", account.Id, result.Error, null, name, baseUrl, defaultModelId, cancellationToken);
     }
 
     [HttpPost("/settings/models/oauth/start")]
@@ -40,13 +50,13 @@ public sealed class ModelsController(IApiClient api, IModelApiClient models) : C
 
         if (string.IsNullOrWhiteSpace(provider) || string.IsNullOrWhiteSpace(name) || name.Trim().Length > 80)
         {
-            return await PageAsync(null, null, "Choose a provider and enter a connection name of up to 80 characters.", account.Id, cancellationToken);
+            return await IndexAsync("Choose a provider and enter a connection name of up to 80 characters.", cancellationToken);
         }
 
         var result = await models.StartOAuthAsync(provider, name.Trim(), defaultModelId, cancellationToken);
         return result.Succeeded && result.Session is { } session
-            ? await PageAsync(null, null, null, account.Id, cancellationToken, session)
-            : await PageAsync(null, null, result.Error ?? "Could not start sign-in. Try again.", account.Id, cancellationToken);
+            ? await ProviderAsync(provider, account.Id, null, session, name, null, defaultModelId, cancellationToken)
+            : await ProviderAsync(provider, account.Id, result.Error ?? "Could not start sign-in. Try again.", null, name, null, defaultModelId, cancellationToken);
     }
 
     [HttpGet("/settings/models/oauth/{loginId:guid}/status")]
@@ -67,21 +77,55 @@ public sealed class ModelsController(IApiClient api, IModelApiClient models) : C
     [HttpPost("/settings/models/oauth/{loginId:guid}/complete")]
     public async Task<IActionResult> CompleteOAuth(Guid loginId, string? code, CancellationToken cancellationToken)
     {
-        var account = await api.GetMeAsync(cancellationToken);
-        if (account is null)
+        if (await api.GetMeAsync(cancellationToken) is null)
         {
             return Redirect("/sign-in");
         }
 
         if (string.IsNullOrWhiteSpace(code))
         {
-            return await PageAsync(null, null, "Paste the code from the provider to finish sign-in.", account.Id, cancellationToken);
+            return await IndexAsync("Paste the code from the provider to finish sign-in.", cancellationToken);
         }
 
         var result = await models.CompleteOAuthAsync(loginId, code.Trim(), cancellationToken);
         return result.Succeeded
             ? Redirect("/settings/models")
-            : await PageAsync(null, null, result.Error ?? "Sign-in did not complete. Start again.", account.Id, cancellationToken);
+            : await IndexAsync(result.Error ?? "Sign-in did not complete. Start again.", cancellationToken);
+    }
+
+    [HttpGet("/settings/models/connections/{id:guid}")]
+    public async Task<IActionResult> Connection(Guid id, CancellationToken cancellationToken) =>
+        await api.GetMeAsync(cancellationToken) is null ? Redirect("/sign-in") : await ConnectionAsync(id, null, null, cancellationToken);
+
+    /// <summary>Lists the models of a connection for the model field. The page asks when the field gets focus, not on a timer.</summary>
+    [HttpGet("/settings/models/connections/{id:guid}/models")]
+    public async Task<IActionResult> Models(Guid id, CancellationToken cancellationToken)
+    {
+        if (await api.GetMeAsync(cancellationToken) is null)
+        {
+            return Unauthorized();
+        }
+
+        Response.Headers.CacheControl = "no-store";
+        return Json(await models.ModelsAsync(id, cancellationToken));
+    }
+
+    [HttpPost("/settings/models/connections/{id:guid}/update")]
+    public async Task<IActionResult> Update(Guid id, string? name, string? defaultModelId, CancellationToken cancellationToken)
+    {
+        if (await api.GetMeAsync(cancellationToken) is null)
+        {
+            return Redirect("/sign-in");
+        }
+
+        var current = (await models.ConnectionsAsync(cancellationToken)).FirstOrDefault(c => c.Id == id);
+        if (current is null)
+        {
+            return NotFound();
+        }
+
+        var result = await models.UpdateConnectionAsync(id, new ConnectionInput(name ?? "", current.Kind, current.BaseUrl, null, defaultModelId), cancellationToken);
+        return result.Succeeded ? Redirect($"/settings/models/connections/{id}") : await ConnectionAsync(id, null, result.Error, cancellationToken);
     }
 
     [HttpPost("/settings/models/connections/{id:guid}/delete")]
@@ -92,25 +136,26 @@ public sealed class ModelsController(IApiClient api, IModelApiClient models) : C
     }
 
     [HttpPost("/settings/models/connections/{id:guid}/test")]
-    public async Task<IActionResult> Test(Guid id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Test(Guid id, CancellationToken cancellationToken) =>
+        await api.GetMeAsync(cancellationToken) is null
+            ? Redirect("/sign-in")
+            : await ConnectionAsync(id, await models.TestConnectionAsync(id, cancellationToken), null, cancellationToken);
+
+    /// <summary>
+    /// Sets or clears one role. An empty connection clears it. A connection of the form <c>new:{provider}</c> opens the page
+    /// that connects that provider. <paramref name="scope"/> is "account" or "space".
+    /// </summary>
+    [HttpPost("/settings/models/roles")]
+    public async Task<IActionResult> SetRole(string? scope, string? role, string? connectionId, string? modelId, CancellationToken cancellationToken)
     {
-        var account = await api.GetMeAsync(cancellationToken);
-        if (account is null)
+        if (await api.GetMeAsync(cancellationToken) is null)
         {
             return Redirect("/sign-in");
         }
 
-        return await PageAsync(id, await models.TestConnectionAsync(id, cancellationToken), null, account.Id, cancellationToken);
-    }
-
-    /// <summary>Sets or clears one role. An empty connection clears it. <paramref name="scope"/> is "account" or "space".</summary>
-    [HttpPost("/settings/models/roles")]
-    public async Task<IActionResult> SetRole(string? scope, string? role, Guid? connectionId, string? modelId, CancellationToken cancellationToken)
-    {
-        var account = await api.GetMeAsync(cancellationToken);
-        if (account is null)
+        if (connectionId?.StartsWith(NewPrefix, StringComparison.Ordinal) == true)
         {
-            return Redirect("/sign-in");
+            return Redirect($"/settings/models/new/{Uri.EscapeDataString(connectionId[NewPrefix.Length..])}");
         }
 
         var spaceId = scope == "space" ? await BotSpaces.CurrentAsync(api, Request, cancellationToken) : null;
@@ -119,42 +164,62 @@ public sealed class ModelsController(IApiClient api, IModelApiClient models) : C
             return Redirect("/settings/models");
         }
 
-        if (connectionId is not null && string.IsNullOrWhiteSpace(modelId))
+        var connection = Guid.TryParse(connectionId, out var parsed) ? parsed : (Guid?)null;
+        if (connection is not null && string.IsNullOrWhiteSpace(modelId))
         {
-            return await PageAsync(null, null, "Enter a model for this role.", account.Id, cancellationToken);
+            return await IndexAsync("Enter a model for this role.", cancellationToken);
         }
 
-        var result = connectionId is { } connection && !string.IsNullOrWhiteSpace(modelId)
-            ? await models.SetRoleAsync(spaceId, role ?? "", connection, modelId.Trim(), cancellationToken)
+        var result = connection is { } id && !string.IsNullOrWhiteSpace(modelId)
+            ? await models.SetRoleAsync(spaceId, role ?? "", id, modelId.Trim(), cancellationToken)
             : await models.ClearRoleAsync(spaceId, role ?? "", cancellationToken);
-        return result.Succeeded ? Redirect("/settings/models") : await PageAsync(null, null, result.Error, account.Id, cancellationToken);
+        return result.Succeeded ? Redirect("/settings/models") : await IndexAsync(result.Error, cancellationToken);
     }
 
-    private async Task<IActionResult> PageAsync(
-        Guid? testedId,
-        ModelTestResult? tested,
-        string? error,
-        Guid accountId,
-        CancellationToken cancellationToken,
-        ModelOAuthSessionInfo? oauthSession = null)
+    private async Task<IActionResult> IndexAsync(string? error, CancellationToken cancellationToken)
     {
-        ViewData["SignedIn"] = true;
-        // The page never holds a key, but keep the page out of shared caches anyway.
-        Response.Headers.CacheControl = "no-store";
+        Prepare();
         var spaceId = await BotSpaces.CurrentAsync(api, Request, cancellationToken);
         var space = spaceId is { } id ? (await api.GetSpacesAsync(cancellationToken)).FirstOrDefault(s => s.Id == id) : null;
-        var page = new ModelsPage(
+        return View("Index", new ModelsPage(
             await models.ProvidersAsync(cancellationToken),
             await models.ConnectionsAsync(cancellationToken),
             await models.AccountRolesAsync(cancellationToken),
             space?.Id,
             space?.Name,
             space is null ? [] : (await models.SpaceRolesAsync(space.Id, cancellationToken)).Overrides,
-            testedId,
-            tested,
-            error,
-            accountId,
-            oauthSession);
-        return View("Index", page);
+            error));
+    }
+
+    private async Task<IActionResult> ProviderAsync(
+        string providerId, Guid accountId, string? error, ModelOAuthSessionInfo? session, string? name, string? baseUrl, string? model, CancellationToken cancellationToken)
+    {
+        if ((await models.ProvidersAsync(cancellationToken)).FirstOrDefault(p => p.Id == providerId) is not { } provider)
+        {
+            return NotFound();
+        }
+
+        Prepare();
+        return View("Provider", new ModelProviderPage(
+            provider, accountId, name ?? provider.Label, baseUrl ?? provider.DefaultBaseUrl, model ?? provider.RecommendedModel, error, session));
+    }
+
+    private async Task<IActionResult> ConnectionAsync(Guid id, ModelTestResult? tested, string? error, CancellationToken cancellationToken)
+    {
+        if ((await models.ConnectionsAsync(cancellationToken)).FirstOrDefault(c => c.Id == id) is not { } connection)
+        {
+            return NotFound();
+        }
+
+        var label = (await models.ProvidersAsync(cancellationToken)).FirstOrDefault(p => p.Id == connection.Kind)?.Label ?? connection.Kind;
+        Prepare();
+        return View("Connection", new ModelConnectionPage(connection, label, tested, error));
+    }
+
+    private void Prepare()
+    {
+        ViewData["SignedIn"] = true;
+        // The page never holds a key, but keep the page out of shared caches anyway.
+        Response.Headers.CacheControl = "no-store";
     }
 }

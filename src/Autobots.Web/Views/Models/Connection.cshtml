@@ -1,0 +1,50 @@
+@model Autobots.Web.Models.ModelConnectionPage
+@{
+    Layout = "_SettingsLayout";
+    ViewData["SettingsSection"] = "models";
+    var connection = Model.Connection;
+}
+<p><a href="/settings/models" class="muted">&larr; Models</a></p>
+<h2>@connection.Name</h2>
+@if (Model.Error is not null)
+{
+    <p class="notice" role="alert">@Model.Error</p>
+}
+<form asp-antiforgery="true" method="post" action="/settings/models/connections/@connection.Id/update" class="settings-block" data-model-form data-source="@connection.Id">
+    <ul class="settings-group">
+        <li class="settings-row"><span class="settings-row-text">Provider</span><span class="muted">@Model.ProviderLabel</span></li>
+        <li class="settings-row">
+            <label for="connection-name">Name</label>
+            <input id="connection-name" type="text" name="name" maxlength="80" value="@connection.Name" required />
+        </li>
+        <li class="settings-row">
+            <label for="connection-model">Default model</label>
+            <span>
+                <input id="connection-model" type="text" name="defaultModelId" maxlength="200" list="connection-models" value="@connection.DefaultModelId" autocomplete="off" />
+                <datalist id="connection-models"></datalist>
+            </span>
+        </li>
+    </ul>
+    <p><button type="submit" class="button primary">Save</button></p>
+</form>
+<ul class="settings-group">
+    <li class="settings-row">
+        <span class="settings-row-text">
+            Test
+            @if (Model.Tested is { } tested)
+            {
+                <span class="connection-test @(tested.Ok ? "success" : "failure")" role="@(tested.Ok ? "status" : "alert")">@tested.Message</span>
+            }
+        </span>
+        <form asp-antiforgery="true" method="post" action="/settings/models/connections/@connection.Id/test">
+            <button type="submit" class="button sm">Test connection</button>
+        </form>
+    </li>
+    <li class="settings-row">
+        <span class="settings-row-text">Disconnect</span>
+        <form asp-antiforgery="true" method="post" action="/settings/models/connections/@connection.Id/delete" data-confirm="This removes the connection from every space." data-confirm-title="Disconnect @connection.Name?" data-confirm-label="Disconnect">
+            <button type="submit" class="button destructive sm">Disconnect</button>
+        </form>
+    </li>
+</ul>
+<script src="/js/model-connections.js" defer></script>

@@ -8,29 +8,21 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Autobots.Web.Tests;
 
-public sealed class ModelPagesTests
+public sealed partial class ModelPagesTests
 {
     private sealed class FakeModels : IModelApiClient
     {
         public IReadOnlyList<ModelConnectionInfo> Connections { get; set; } = [];
 
+        public List<string> Calls { get; } = [];
+
         public Task<IReadOnlyList<ProviderInfo>> ProvidersAsync(CancellationToken c) =>
             Task.FromResult<IReadOnlyList<ProviderInfo>>(
             [
-                new("anthropic", "Anthropic", false, null, []),
-                new("anthropic-subscription", "Claude Pro/Max", false, null, []),
-                new("github-copilot", "GitHub Copilot", false, null, []),
-                new(
-                    "openai-compatible",
-                    "OpenAI compatible",
-                    true,
-                    "https://api.openai.com/v1",
-                    [
-                        new ProviderPreset("OpenAI", "https://api.openai.com/v1", true),
-                        new ProviderPreset("OpenRouter", "https://openrouter.ai/api/v1", true),
-                        new ProviderPreset("Ollama", "http://localhost:11434/v1", false),
-                        new ProviderPreset("vLLM", "http://localhost:8000/v1", false),
-                    ]),
+                new("anthropic", "Anthropic", false, null, 1, "claude-haiku-5-5"),
+                new("openrouter", "OpenRouter", false, "https://openrouter.ai/api/v1", 3, "anthropic/claude-haiku-5.5"),
+                new("github-copilot", "GitHub Copilot", false, null, null, null, new("device-code", "Sign in with GitHub Copilot", "Copilot")),
+                new("ollama", "Ollama", true, "http://localhost:11434/v1"),
             ]);
 
         public Task<IReadOnlyList<ModelConnectionInfo>> ConnectionsAsync(CancellationToken c) => Task.FromResult(Connections);
@@ -45,6 +37,14 @@ public sealed class ModelPagesTests
 
         public Task<ModelOAuthCompleteResult> CompleteOAuthAsync(Guid loginId, string code, CancellationToken c) =>
             Task.FromResult(new ModelOAuthCompleteResult(false, null, "Not configured."));
+
+        public Task<ModelWriteResult> UpdateConnectionAsync(Guid id, ConnectionInput input, CancellationToken c)
+        {
+            Calls.Add($"update {id} {input.Name} {input.BaseUrl}");
+            return Task.FromResult(new ModelWriteResult(true, null));
+        }
+
+        public Task<ModelListInfo> ModelsAsync(Guid id, CancellationToken c) => Task.FromResult(new ModelListInfo(["m-one", "m-two"], null));
 
         public Task<ModelWriteResult> DeleteConnectionAsync(Guid id, CancellationToken c) => Task.FromResult(new ModelWriteResult(true, null));
 
@@ -72,34 +72,73 @@ public sealed class ModelPagesTests
         }
     }
 
-    [Fact]
-    public async Task The_models_page_shows_labels_and_never_a_connection_id_or_key()
-    {
-        var connection = new ModelConnectionInfo(Guid.NewGuid(), "My Claude", "anthropic", null, "m", true);
-        var api = new FakeApiClient { Me = new AccountInfo(Guid.NewGuid(), "a@example.com", "Ada") };
-        using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+    private static HttpClient Client(WebApplicationFactory<Program> factory) =>
+        factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = false });
+
+    private static WebApplicationFactory<Program> Factory(FakeModels fake) =>
+        new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
             builder.ConfigureTestServices(services =>
             {
                 services.AddShellFakes();
-                services.AddScoped<IApiClient>(_ => api);
-                services.AddScoped<IModelApiClient>(_ => new FakeModels { Connections = [connection] });
+                services.AddScoped<IApiClient>(_ => new FakeApiClient { Me = new AccountInfo(Guid.NewGuid(), "a@example.com", "Ada") });
+                services.AddScoped<IModelApiClient>(_ => fake);
             }));
-        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = false });
 
-        using var response = await client.GetAsync("/settings/models", TestContext.Current.CancellationToken);
+    [Fact]
+    public async Task The_models_page_lists_connections_and_providers_by_label_and_never_shows_an_id_or_key()
+    {
+        var connection = new ModelConnectionInfo(Guid.NewGuid(), "My Claude", "anthropic", null, "m", true);
+        using var factory = Factory(new FakeModels { Connections = [connection] });
+
+        using var response = await Client(factory).GetAsync("/settings/models", TestContext.Current.CancellationToken);
 
         var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Contains("My Claude", body, StringComparison.Ordinal);
-        Assert.Contains("Test", body, StringComparison.Ordinal);
-        Assert.Contains("Anthropic", body, StringComparison.Ordinal);
-        Assert.Contains("Claude Pro/Max", body, StringComparison.Ordinal);
-        Assert.Contains("GitHub Copilot", body, StringComparison.Ordinal);
-        Assert.Contains("OpenAI compatible (OpenAI, OpenRouter, Ollama, vLLM)", body, StringComparison.Ordinal);
-        Assert.Contains("https://api.openai.com/v1", body, StringComparison.Ordinal);
-        Assert.Contains("data-api-key-required=\"true\"", body, StringComparison.Ordinal);
-        Assert.Contains("data-api-key-required=\"false\"", body, StringComparison.Ordinal);
+        Assert.Contains($"href=\"/settings/models/connections/{connection.Id}\"", body, StringComparison.Ordinal);
+        Assert.Contains("Main model", body, StringComparison.Ordinal);
+        Assert.Contains("data-value=\"openrouter\"", body, StringComparison.Ordinal);
+        Assert.Contains("data-value=\"new:ollama\"", body, StringComparison.Ordinal);
         Assert.DoesNotContain($">{connection.Id}<", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_provider_page_offers_a_sign_in_or_a_key_form_by_what_the_provider_supports()
+    {
+        using var factory = Factory(new FakeModels());
+        var client = Client(factory);
+
+        var signIn = await (await client.GetAsync("/settings/models/new/github-copilot", TestContext.Current.CancellationToken)).Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Contains("Sign in with GitHub Copilot", signIn, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"apiKey\"", signIn, StringComparison.Ordinal);
+
+        var key = await (await client.GetAsync("/settings/models/new/ollama", TestContext.Current.CancellationToken)).Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Contains("name=\"apiKey\"", key, StringComparison.Ordinal);
+        Assert.Contains("value=\"http://localhost:11434/v1\"", key, StringComparison.Ordinal);
+
+        var recommended = await (await client.GetAsync("/settings/models/new/anthropic", TestContext.Current.CancellationToken)).Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Contains("value=\"claude-haiku-5-5\"", recommended, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"baseUrl\"", recommended, StringComparison.Ordinal);
+
+        using var missing = await client.GetAsync("/settings/models/new/nothing", TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+    }
+
+    [Fact]
+    public async Task A_connection_page_confirms_a_disconnect_and_a_rename_keeps_the_address()
+    {
+        var connection = new ModelConnectionInfo(Guid.NewGuid(), "Local", "ollama", "http://host/v1", "m", false);
+        var fake = new FakeModels { Connections = [connection] };
+        using var factory = Factory(fake);
+        var client = Client(factory);
+
+        var page = await (await client.GetAsync($"/settings/models/connections/{connection.Id}", TestContext.Current.CancellationToken)).Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Contains("This removes the connection from every space.", page, StringComparison.Ordinal);
+
+        using var saved = await PostFormAsync(client, $"/settings/models/connections/{connection.Id}", $"/settings/models/connections/{connection.Id}/update",
+            new() { ["name"] = "Renamed", ["defaultModelId"] = "m" });
+        Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
+        Assert.Equal([$"update {connection.Id} Renamed http://host/v1"], fake.Calls);
     }
 
     [Fact]
@@ -144,6 +183,20 @@ public sealed class ModelPagesTests
         Assert.Equal(connectionId.ToString(), (string?)sent["modelConnectionId"]);
         Assert.Equal("m1", (string?)sent["modelId"]);
         Assert.Equal("high", (string?)sent["thinkingLevel"]);
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex("name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"")]
+    private static partial System.Text.RegularExpressions.Regex TokenPattern();
+
+    private static async Task<HttpResponseMessage> PostFormAsync(HttpClient client, string tokenPage, string path, Dictionary<string, string> fields)
+    {
+        using var page = await client.GetAsync(tokenPage, TestContext.Current.CancellationToken);
+        var html = await page.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        fields["__RequestVerificationToken"] = TokenPattern().Match(html).Groups[1].Value;
+        var cookie = page.Headers.GetValues("Set-Cookie").First(c => c.Contains(".AspNetCore.Antiforgery", StringComparison.Ordinal)).Split(';')[0];
+        using var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = new FormUrlEncodedContent(fields) };
+        request.Headers.Add("Cookie", cookie);
+        return await client.SendAsync(request, TestContext.Current.CancellationToken);
     }
 
     private static HttpResponseMessage Json(string body) => new(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") };

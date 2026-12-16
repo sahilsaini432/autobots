@@ -386,6 +386,10 @@ input[type="checkbox"], input[type="radio"] { min-height: 0; width: 1.125rem; he
 .field { display: grid; gap: 0.25rem; }
 .field-label { font: var(--text-small); color: var(--muted-foreground); }
 
+.settings-row > form.row { flex-wrap: wrap; justify-content: flex-end; align-items: end; }
+.settings-row .picker { min-width: 12rem; }
+.settings-row input[type="text"], .settings-row input[type="url"] { min-width: 10rem; }
+
 /* Picker: a button that opens a popover with a search box and a list of options. */
 .picker { position: relative; }
 .picker-button { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; width: 100%; min-height: var(--control-lg); padding: 0 0.75rem; border: 1px solid var(--input); border-radius: var(--radius-control); background: var(--background); color: var(--foreground); font: inherit; text-align: left; cursor: pointer; }
@@ -441,39 +445,18 @@ dialog.confirm form { display: flex; justify-content: flex-end; gap: 0.5rem; mar
 .chat .composer textarea { min-height: 3.5rem; max-height: 12rem; border-color: var(--input); }
 
 /* Model settings */
-.model-settings > .page-heading { margin-bottom: 1.5rem; }
-.settings-section { padding: 1.4rem 0 1.65rem; border-top: 1px solid var(--border); }
 .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
 .section-heading h2 { margin: 0; font-size: 1.05rem; text-wrap: balance; }
-.provider-method-heading { margin: 0 0 0.9rem; font-size: 0.95rem; }
-.connection-list, .model-role-list { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
-.connection-row { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; padding: 0.9rem 0; border-top: 1px solid var(--border); }
-.connection-detail { display: grid; min-width: 0; gap: 0.15rem; overflow-wrap: anywhere; }
-.connection-detail > strong { font-weight: 600; }
-.connection-detail > .muted { font-size: 0.875rem; }
-.connection-actions { display: flex; flex: none; gap: 0.4rem; }
-.connection-actions form { margin: 0; }
-.connection-actions .button { min-height: 2.25rem; padding-inline: 0.7rem; font-size: 0.875rem; }
 .connection-test { font-size: 0.875rem; }
 .connection-test.success { color: #54c58b; }
 .connection-test.failure { color: var(--destructive); }
-.subscription-form { max-width: 38rem; }
 .oauth-panel { display: grid; gap: 0.9rem; max-width: 40rem; padding: 1.2rem; border: 1px solid var(--border); border-radius: 0.75rem; }
 .oauth-panel h3 { margin: 0; font-size: 1rem; }
 .oauth-panel p { margin: 0; }
 .oauth-code-row, .oauth-actions { display: flex; align-items: center; gap: 0.75rem; }
 .oauth-code { width: fit-content; padding: 0.5rem 0.75rem; border-radius: 0.5rem; background: var(--card); color: var(--foreground); font-size: 1.4rem; letter-spacing: 0.14em; }
 .oauth-cancel { width: fit-content; }
-.api-key-setup { max-width: 42rem; margin-top: 1.4rem; padding: 0.8rem 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
-.api-key-setup summary { width: fit-content; color: var(--foreground); font-weight: 600; cursor: pointer; }
-.api-key-setup[open] summary { margin-bottom: 1.2rem; }
-.api-key-setup .stack { max-width: 38rem; }
 .field-hint { color: var(--muted-foreground); font-size: 0.8125rem; }
-.model-role-list > li { padding: 0.85rem 0; border-bottom: 1px solid var(--border); }
-.model-role-list form { align-items: end; }
-.model-role-list label { flex: 1; min-width: 10rem; }
-.model-role-list select, .model-role-list input { width: 100%; }
-.model-role-list .button { flex: none; }
 
 @media (max-width: 58rem) {
   .app-shell { display: block; }
@@ -487,8 +470,6 @@ dialog.confirm form { display: flex; justify-content: flex-end; gap: 0.5rem; mar
   .settings-nav a { flex: none; white-space: nowrap; }
   .app-main > main { padding: 1.5rem 1rem calc(1.5rem + env(safe-area-inset-bottom)); }
   .chat { height: calc(100dvh - 10.5rem); }
-  .connection-row { align-items: flex-start; }
-  .model-role-list form { flex-wrap: wrap; align-items: end; }
 }
 
 @media (max-width: 35rem) {
@@ -499,9 +480,7 @@ dialog.confirm form { display: flex; justify-content: flex-end; gap: 0.5rem; mar
   .page-heading .button { padding-inline: 0.7rem; }
   .chat { min-height: 24rem; }
   .chat .message, .chat .message.user { max-width: 100%; }
-  .connection-row { flex-direction: column; gap: 0.75rem; }
   .connection-actions { width: 100%; }
-  .model-role-list label { min-width: 8rem; }
   .oauth-panel { padding: 1rem; }
   .oauth-code-row { flex-wrap: wrap; }
 }
