@@ -17,6 +17,7 @@ public static class ModelExtensions
     public static IServiceCollection AddModels(this IServiceCollection services)
     {
         services.AddDataProtection().SetApplicationName("Autobots").PersistKeysToDbContext<Data.Persistence.AutobotsDbContext>();
+        services.AddMemoryCache();
         services.AddHttpClient(ConnectionTester.HttpClientName);
         services.AddHttpClient(SubscriptionOAuth.HttpClientName)
             .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
@@ -65,6 +66,8 @@ public static class ModelExtensions
             await s.DeleteAsync(AccountId(user), id, ct);
             return Results.NoContent();
         });
+        connections.MapGet("/{id:guid}/models", async (Guid id, ClaimsPrincipal user, ModelConnectionService s, CancellationToken ct) =>
+            Reply.Ok(await s.ListModelsAsync(AccountId(user), id, ct)));
         connections.MapPost("/{id:guid}/test", async (Guid id, Body<TestRequest>? request, ClaimsPrincipal user, ModelConnectionService s, CancellationToken ct) =>
             Reply.Ok(await s.TestAsync(AccountId(user), id, request?.Value.ModelId, ct)));
 

@@ -6,18 +6,24 @@ namespace Autobots.Models;
 
 public sealed class ClaudeSubscriptionProvider : IModelProvider
 {
-    public ModelProviderInfo Info { get; } = new(SubscriptionOAuth.Claude, "Claude Pro/Max", false, null, []);
+    public ModelProviderInfo Info { get; } = new(SubscriptionOAuth.Claude, "Claude Pro/Max", false, null, [], SignIn: new("auth-url", "Sign in with Claude", "Claude Pro/Max"));
 
     public IChatClient CreateClient(ModelEndpoint endpoint, string modelId, HttpClient http) =>
         new AnthropicProvider().CreateClient(endpoint, modelId, SubscriptionHttp.Create(http, claude: true));
+
+    public Task<IReadOnlyList<string>> ListModelsAsync(ModelEndpoint endpoint, HttpClient http, CancellationToken ct) =>
+        new AnthropicProvider().ListModelsAsync(endpoint, http, ct);
 }
 
 public sealed class CopilotSubscriptionProvider : IModelProvider
 {
-    public ModelProviderInfo Info { get; } = new(SubscriptionOAuth.Copilot, "GitHub Copilot", false, null, []);
+    public ModelProviderInfo Info { get; } = new(SubscriptionOAuth.Copilot, "GitHub Copilot", false, null, [], SignIn: new("device-code", "Sign in with GitHub Copilot", "Copilot"));
 
     public IChatClient CreateClient(ModelEndpoint endpoint, string modelId, HttpClient http) =>
         new OpenAiCompatibleProvider().CreateClient(endpoint, modelId, SubscriptionHttp.Create(http, claude: false));
+
+    public Task<IReadOnlyList<string>> ListModelsAsync(ModelEndpoint endpoint, HttpClient http, CancellationToken ct) =>
+        new OpenAiCompatibleProvider().ListModelsAsync(endpoint, SubscriptionHttp.Create(http, claude: false), ct);
 }
 
 internal static class SubscriptionHttp
