@@ -70,3 +70,42 @@ gateway URL. The web app forwards the page and the WebSocket, and the browser ne
 - Limits: 1 GiB memory, 1 CPU and 512 processes. A command runs as the computer's own user, and the container has no mount of the host.
 - The supervisor reaches Docker with the default settings of `Docker.DotNet`. It needs access to the Docker socket.
 - A command that the timeout stops can leave a child process in the container. The container limits stay in force.
+## Kubernetes computers
+
+A computer can also run as a pod in a Kubernetes cluster. The api and the worker talk to the cluster through
+`KubernetesSandboxProvider` (`src/Autobots.Agent/Computers/Kubernetes`). No supervisor is necessary.
+
+- Each computer is one pod with the computer name and the same labels as a container.
+- The home folder is the persistent volume claim `<name>-workspace`, mounted at `/home/autobots`.
+- A stop or a delete removes the pod. The claim stays, so the next tool call makes the pod again with the same files.
+- Commands and files use the exec API of the cluster. The pod declares the screen gateway port `6080` with the name `screen`.
+- Screens (screen tools, view and control) are available only on Docker computers.
+
+Settings, in the `Sandbox:Kubernetes` section:
+
+| Setting | Default | Notes |
+| --- | --- | --- |
+| `Enabled` | `false` | Turns the provider on. `Sandbox:Provider=kubernetes` also turns it on and makes it the default. |
+| `Namespace` | `default` | The namespace of the pods and claims. |
+| `Image` | `debian:bookworm-slim` | The AppHost gives the computer image it built. The cluster must see it. |
+| `StorageSize` | `5Gi` | The size of each workspace claim. |
+| `StorageClass` | (cluster default) | The storage class of each workspace claim. |
+
+In a pod the provider uses the service account of the pod. On a host it uses the kubeconfig file.
+
+### Local use
+
+1. Turn on Kubernetes in Docker Desktop. Docker Desktop Kubernetes sees the local images. With kind, load the image
+   with `kind load docker-image <image>`.
+2. Start the AppHost with `Sandbox__Kubernetes__Enabled=true`. The AppHost then gives the api and the worker the
+   Kubernetes settings, and the dashboard shows the computer pods under `sandboxes` with their pod logs.
+
+## Provider of a space
+
+When the server offers more than one provider, a space admin picks the provider of new computers on the settings
+page (`PUT /api/spaces/{id}/computers/settings`). A space without a choice uses `Sandbox:Provider`. A private computer
+of another provider is deleted and made again with the new provider at the next tool call, so its files do not move.
+A team computer keeps its provider.
+
+A space admin can delete the computer of a bot on the bot settings page (`DELETE /api/spaces/{id}/bots/{botId}/computer`).
+The files stay, and the next tool call makes a new computer.

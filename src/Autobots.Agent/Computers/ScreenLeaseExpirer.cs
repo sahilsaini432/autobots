@@ -20,7 +20,7 @@ public sealed partial class ScreenLeaseExpirer(
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        if (host.Provider is not IScreenProvider)
+        if (!host.HasScreens)
         {
             return;
         }
@@ -42,8 +42,7 @@ public sealed partial class ScreenLeaseExpirer(
     /// <summary>Ends each expired lease once. Returns how many it ended.</summary>
     public async Task<int> ExpireAsync(CancellationToken cancellationToken)
     {
-        var provider = host.Provider;
-        if (provider is not IScreenProvider screens)
+        if (!host.HasScreens)
         {
             return 0;
         }
@@ -53,7 +52,7 @@ public sealed partial class ScreenLeaseExpirer(
         var now = DateTimeOffset.UtcNow;
         var expired = await db.ScreenControlLeases
             .Where(l => l.ExpiresAt <= now)
-            .Join(db.Computers, l => l.ComputerId, c => c.Id, (l, c) => new { l.Id, c.ExternalId })
+            .Join(db.Computers, l => l.ComputerId, c => c.Id, (l, c) => new { l.Id, c.ExternalId, c.Kind })
             .ToListAsync(cancellationToken);
         var ended = 0;
         foreach (var lease in expired)
@@ -67,7 +66,7 @@ public sealed partial class ScreenLeaseExpirer(
                 continue;
             }
 
-            if (lease.ExternalId is { Length: > 0 } handle)
+            if (lease.ExternalId is { Length: > 0 } handle && host.Find(lease.Kind) is IScreenProvider screens)
             {
                 await ReleaseControlAsync(screens, handle, lease.Id.ToString("N"), cancellationToken);
             }

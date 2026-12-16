@@ -19,6 +19,7 @@ public sealed partial class SettingsTests : IDisposable
             builder.ConfigureTestServices(services =>
             {
                 services.AddScoped<IApiClient>(_ => _api);
+                services.AddScoped<IComputerApiClient>(_ => new FakeComputerApiClient());
                 services.AddScoped<ISecurityApi>(_ => _security);
             }));
     }

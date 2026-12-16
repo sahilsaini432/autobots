@@ -27,7 +27,7 @@ public sealed class ScreenService(AutobotsDbContext db, SandboxHost host, Comput
     private sealed record OpenScreen(IScreenProvider Screens, string Handle, Guid ComputerId, string ScreenId);
 
     /// <summary>True when computers with screens are set and the capability secret is set.</summary>
-    public bool Enabled => host.Provider is IScreenProvider && _secret.Length > 0;
+    public bool Enabled => host.HasScreens && _secret.Length > 0;
 
     /// <summary>
     /// The URL of the screen of a bot: the control URL when the caller holds a live lease, so a
@@ -249,7 +249,7 @@ public sealed class ScreenService(AutobotsDbContext db, SandboxHost host, Comput
 
     private async Task<OpenScreen> OpenScreenAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken)
     {
-        if (host.Provider is not IScreenProvider screens)
+        if (!host.HasScreens)
         {
             throw new NotFoundException("This server has no computers with screens.");
         }
@@ -267,6 +267,11 @@ public sealed class ScreenService(AutobotsDbContext db, SandboxHost host, Comput
         catch (ToolInputException e)
         {
             throw new InvalidRequestException(e.Message);
+        }
+
+        if (computer.Provider is not IScreenProvider screens)
+        {
+            throw new InvalidRequestException($"The {computer.Provider.Id} computer of this bot has no screen.");
         }
 
         var screen = await screens.EnsureScreenAsync(computer.Handle, botId, cancellationToken);

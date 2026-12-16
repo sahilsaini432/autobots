@@ -40,8 +40,8 @@ public sealed partial class ComputerIdleStopper(
     /// <summary>Stops each idle computer once. Returns how many it stopped.</summary>
     public async Task<int> StopIdleAsync(CancellationToken cancellationToken)
     {
-        var provider = host.Provider;
-        if (provider is null)
+        var kinds = host.Providers.Select(p => p.Id).ToList();
+        if (kinds.Count == 0)
         {
             return 0;
         }
@@ -50,8 +50,8 @@ public sealed partial class ComputerIdleStopper(
         var db = scope.ServiceProvider.GetRequiredService<AutobotsDbContext>();
         var cutoff = DateTimeOffset.UtcNow - options.IdleTimeout;
         var idle = await db.Computers
-            .Where(c => c.Kind == provider.Id && c.State == "running" && c.ExternalId != null && c.LastUsedAt < cutoff)
-            .Select(c => new { c.Id, c.ExternalId })
+            .Where(c => kinds.Contains(c.Kind) && c.State == "running" && c.ExternalId != null && c.LastUsedAt < cutoff)
+            .Select(c => new { c.Id, c.ExternalId, c.Kind })
             .ToListAsync(cancellationToken);
         var stopped = 0;
         foreach (var computer in idle)
@@ -61,7 +61,7 @@ public sealed partial class ComputerIdleStopper(
                 .ExecuteUpdateAsync(s => s.SetProperty(c => c.State, "stopped"), cancellationToken);
             if (claimed == 1)
             {
-                await provider.StopAsync(computer.ExternalId!, cancellationToken);
+                await host.Find(computer.Kind)!.StopAsync(computer.ExternalId!, cancellationToken);
                 stopped++;
             }
         }

@@ -13,6 +13,7 @@ builder.Services.AddHttpClient<IRoutineApiClient, RoutineApiClient>(client => cl
 builder.Services.AddHttpClient<IIntegrationApiClient, IntegrationApiClient>(client => client.BaseAddress = new Uri("https+http://api"));
 builder.Services.AddHttpClient<IModelApiClient, ModelApiClient>(client => client.BaseAddress = new Uri("https+http://api"));
 builder.Services.AddHttpClient<IMessagingApiClient, MessagingApiClient>(client => client.BaseAddress = new Uri("https+http://api"));
+builder.Services.AddHttpClient<IComputerApiClient, ComputerApiClient>(client => client.BaseAddress = new Uri("https+http://api"));
 builder.Services.AddHttpClient<IScreenApiClient, ScreenApiClient>(client => client.BaseAddress = new Uri("https+http://api"));
 builder.Services.AddHttpClient<IScreenTargetApi, ScreenTargetApi>(client => client.BaseAddress = new Uri("https+http://api"));
 // The screen proxy forwards pages and WebSockets itself, one destination per request, so it uses

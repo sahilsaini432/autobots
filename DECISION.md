@@ -1,3 +1,32 @@
+## Issue #21 - Kubernetes computer
+_Branch: cs-port-v2 · 2026-12-16_
+
+**Decisions**
+- **Provider placement:** the Kubernetes provider is an in-process client of the cluster in the api and the worker, not a supervisor backend. A cluster has its own API and its own access control, so no host daemon is necessary · `src/Autobots.Agent/Computers/Kubernetes/KubernetesSandboxProvider.cs`
+- **Pod and volume:** one pod per computer with the computer name, and one persistent volume claim `<name>-workspace` mounted at `/home/autobots`. Stop and delete remove the pod; the claim stays, as the Docker volume stays · `src/Autobots.Agent/Computers/Kubernetes/KubernetesSandboxProvider.cs`
+- **Exec and files:** `NamespacedPodExecAsync` over the WebSocket of the cluster. Files use the exec commands of `SandboxFiles`, so the file tools work with no new code · `src/Autobots.Agent/Computers/Kubernetes/KubernetesSandboxProvider.cs`
+- **Screen port:** the pod declares the gateway port 6080 with the name `screen`. The screen tools and the screen viewer stay on the Docker provider (see Out of scope) · `src/Autobots.Agent/Computers/Kubernetes/KubernetesSandboxProvider.cs`
+- **More than one provider:** `SandboxHost` holds every configured provider and a default. A computer row keeps its `kind`, so each call goes to the provider of the computer · `src/Autobots.Agent/Computers/ComputerService.cs`
+- **Provider per space:** new nullable column `spaces.computer_provider` (additive migration). Null means the default of the server. A space admin picks the provider on the settings page · `src/Autobots.Data/Entities/Accounts.cs`, `src/Autobots.Api/Computers/`
+- **Switch of provider:** a private computer of another kind is deleted and made again with the space provider at the next tool call. Team computers keep their kind · `src/Autobots.Agent/Computers/ComputerService.cs`
+- **Delete a computer:** new route `DELETE /api/spaces/{id}/bots/{botId}/computer` and a button on the bot settings page. The workspace stays · `src/Autobots.Api/Computers/ComputerEndpoints.cs`
+- **Watcher:** the AppHost shows pods with label `autobots.sandbox=true` under `sandboxes`, with state and pod logs, when Kubernetes is on · `src/Autobots.AppHost/KubernetesSandboxWatcher.cs`
+- **Configuration:** `Sandbox:Kubernetes:Enabled`, `Namespace`, `Image`, `StorageSize`, `StorageClass`. The AppHost turns it on with `Sandbox:Kubernetes:Enabled=true` and gives the computer image it built · `src/Autobots.AppHost/AppHost.cs`
+
+**During implementation**
+- **Pod volume access:** the pod sets `fsGroup: 1000`, the group of the computer user. A new claim is root-owned, and a Docker volume takes the owner of the image home instead · `src/Autobots.Agent/Computers/Kubernetes/KubernetesSandboxProvider.cs`
+- **Pod start wait:** the provider reads the pod, then watches it from that version until it runs. A pull or start error stops the wait at once with the reason · `src/Autobots.Agent/Computers/Kubernetes/KubernetesSandboxProvider.cs`
+- **Exec environment:** the exec API takes no environment, so the provider puts `env K=V` before the program · `src/Autobots.Agent/Computers/Kubernetes/KubernetesSandboxProvider.cs`
+- **Screen tools:** they stay on when any provider has screens. On a computer without screens the tool gives the model a clear error · `src/Autobots.Agent/Tools/ScreenTools.cs`, `src/Autobots.Api/Screens/ScreenService.cs`
+
+**Tradeoffs accepted**
+- A switch of provider gives the bot a new, empty home folder. The old Docker volume or claim stays and is not copied.
+- The image must be visible to the cluster. Docker Desktop Kubernetes sees local images; kind needs `kind load docker-image`.
+
+**Out of scope**
+- Screens (view, control, screen tools) on Kubernetes computers. The screen processes live in the supervisor, which reaches only Docker.
+- Kubernetes network policies for egress.
+
 ## Issue #20 - Screens: see and control the bot's desktop
 _Branch: cs-port-v2 · 2026-12-15_
 

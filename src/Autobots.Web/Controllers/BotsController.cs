@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Autobots.Web.Controllers;
 
-public sealed class BotsController(IApiClient api, IBotApiClient bots) : Controller
+public sealed class BotsController(IApiClient api, IBotApiClient bots, IComputerApiClient computers) : Controller
 {
     [HttpGet("/bots/new")]
     public async Task<IActionResult> New(CancellationToken cancellationToken) =>
@@ -33,7 +33,11 @@ public sealed class BotsController(IApiClient api, IBotApiClient bots) : Control
 
         var result = await bots.GetAsync(space, id, cancellationToken);
         return result.Bot is { } bot
-            ? Form(BotForm.From(bot) with { Tools = await bots.ListToolsAsync(space, id, cancellationToken) })
+            ? Form(BotForm.From(bot) with
+            {
+                Tools = await bots.ListToolsAsync(space, id, cancellationToken),
+                HasComputer = (await computers.GetSettingsAsync(space, cancellationToken))?.Provider is not null,
+            })
             : NotFound();
     }
 
@@ -84,6 +88,25 @@ public sealed class BotsController(IApiClient api, IBotApiClient bots) : Control
 
         var result = await bots.ArchiveAsync(space, id, cancellationToken);
         return result.Missing ? NotFound() : Redirect("/");
+    }
+
+    /// <summary>Deletes the computer of the bot. The files in its home folder stay; the next tool call makes a new computer.</summary>
+    [HttpPost("/bots/{id:guid}/computer/delete")]
+    public async Task<IActionResult> DeleteComputer(Guid id, CancellationToken cancellationToken)
+    {
+        if (await CurrentSpaceAsync(cancellationToken) is not { } space)
+        {
+            return SignIn();
+        }
+
+        var result = await computers.DeleteAsync(space, id, cancellationToken);
+        if (result.Succeeded)
+        {
+            return Redirect($"/bots/{id}");
+        }
+
+        var bot = (await bots.GetAsync(space, id, cancellationToken)).Bot;
+        return bot is null ? NotFound() : Form(BotForm.From(bot) with { Error = result.Error, HasComputer = true });
     }
 
     /// <summary>Returns the space that the browser chose, or the first space of the account.</summary>

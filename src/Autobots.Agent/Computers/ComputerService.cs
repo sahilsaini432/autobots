@@ -6,9 +6,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Autobots.Agent.Computers;
 
-/// <summary>The provider of the process, or null when computers are off. The host sets <c>Sandbox:Provider</c>.</summary>
-public sealed record SandboxHost(ISandboxProvider? Provider);
-
 /// <summary>When a computer stops after no tool used it.</summary>
 public sealed class ComputerOptions
 {
@@ -25,14 +22,31 @@ public sealed class ComputerService(AutobotsDbContext db, SandboxHost host)
 {
     public async Task<OpenComputer> OpenAsync(Guid botId, CancellationToken cancellationToken)
     {
-        var provider = host.Provider ?? throw new ToolInputException("Computers are off on this server.");
-        var bot = await db.Bots.AsNoTracking().FirstAsync(b => b.Id == botId, cancellationToken);
-        var computerId = bot.ComputerId ?? await MakePrivateAsync(bot, provider, cancellationToken);
-        var computer = await db.Computers.AsNoTracking().FirstAsync(c => c.Id == computerId, cancellationToken);
-        if (computer.Kind != provider.Id)
+        if (host.Provider is null)
         {
-            throw new ToolInputException($"This computer needs the {computer.Kind} provider.");
+            throw new ToolInputException("Computers are off on this server.");
         }
+
+        var bot = await db.Bots.AsNoTracking().FirstAsync(b => b.Id == botId, cancellationToken);
+        var wanted = await ProviderForSpaceAsync(bot.SpaceId, cancellationToken);
+        var computer = bot.ComputerId is { } id ? await db.Computers.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id, cancellationToken) : null;
+
+        // The space chose another provider after the bot got its private computer. The bot gets a new one there.
+        if (computer is { Scope: "private" } && computer.Kind != wanted.Id)
+        {
+            await DeleteComputerAsync(computer, cancellationToken);
+            computer = null;
+        }
+
+        if (computer is null)
+        {
+            var madeId = await MakePrivateAsync(bot, wanted, cancellationToken);
+            computer = await db.Computers.AsNoTracking().FirstAsync(c => c.Id == madeId, cancellationToken);
+        }
+
+        var provider = host.Find(computer.Kind)
+            ?? throw new ToolInputException($"This computer needs the {computer.Kind} provider, which is off on this server.");
+        var computerId = computer.Id;
 
         // The idle stop reads this time. It is written before the start, so the stop cannot take a computer that is just in use.
         await db.Computers.Where(c => c.Id == computerId)
@@ -46,6 +60,43 @@ public sealed class ComputerService(AutobotsDbContext db, SandboxHost host)
         }
 
         return new OpenComputer(provider, handle, computerId);
+    }
+
+    /// <summary>The provider of new computers in a space: the choice of the space, or the default of the server.</summary>
+    public async Task<ISandboxProvider> ProviderForSpaceAsync(Guid spaceId, CancellationToken cancellationToken)
+    {
+        var chosen = await db.Spaces.Where(s => s.Id == spaceId).Select(s => s.ComputerProvider).FirstOrDefaultAsync(cancellationToken);
+        return host.Find(chosen) ?? host.Provider ?? throw new ToolInputException("Computers are off on this server.");
+    }
+
+    /// <summary>
+    /// Deletes the private computer of a bot. The workspace stays, so a new computer of the same name gets it back.
+    /// Returns false when the bot has no private computer. A team computer stays: other bots use it.
+    /// </summary>
+    public async Task<bool> DeleteAsync(Guid botId, CancellationToken cancellationToken)
+    {
+        var computer = await db.Bots.Where(b => b.Id == botId)
+            .Join(db.Computers, b => b.ComputerId, c => c.Id, (b, c) => c)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(cancellationToken);
+        if (computer is not { Scope: "private" })
+        {
+            return false;
+        }
+
+        await DeleteComputerAsync(computer, cancellationToken);
+        return true;
+    }
+
+    private async Task DeleteComputerAsync(Computer computer, CancellationToken cancellationToken)
+    {
+        if (computer.ExternalId is { } handle && host.Find(computer.Kind) is { } provider)
+        {
+            await provider.DeleteAsync(handle, cancellationToken);
+        }
+
+        // The foreign keys clear the computer of the bot and remove its screens and control lease.
+        await db.Computers.Where(c => c.Id == computer.Id).ExecuteDeleteAsync(cancellationToken);
     }
 
     /// <summary>Marks the use of a computer after a command ended.</summary>

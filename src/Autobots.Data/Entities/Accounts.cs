@@ -20,6 +20,8 @@ public sealed class Space
     public required string Name { get; set; }
     public bool IsDefault { get; set; }
     public Guid? CreatedByAccountId { get; set; }
+    /// <summary>The provider of new computers in the space, for example <c>docker</c> or <c>kubernetes</c>. Null means the default of the server.</summary>
+    public string? ComputerProvider { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 }
 

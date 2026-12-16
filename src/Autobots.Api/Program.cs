@@ -2,6 +2,7 @@ using Autobots.Serialization;
 using Autobots.Agent;
 using Autobots.Api.Bots;
 using Autobots.Api.Chats;
+using Autobots.Api.Computers;
 using Autobots.Api.Integrations;
 using Autobots.Api.Screens;
 using Autobots.Api.Tools;
@@ -42,6 +43,7 @@ app.MapTools();
 app.MapIntegrations();
 app.MapRoutines();
 app.MapScreens();
+app.MapComputers();
 app.MapMessaging();
 app.Run();
 

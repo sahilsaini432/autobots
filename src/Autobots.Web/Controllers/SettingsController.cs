@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Autobots.Web.Controllers;
 
-public sealed class SettingsController(IApiClient api, ISecurityApi security) : Controller
+public sealed class SettingsController(IApiClient api, ISecurityApi security, IComputerApiClient computers) : Controller
 {
     [HttpGet("/settings")]
     public async Task<IActionResult> Index(CancellationToken cancellationToken)
@@ -43,6 +43,19 @@ public sealed class SettingsController(IApiClient api, ISecurityApi security) : 
         return Redirect("/settings");
     }
 
+    /// <summary>Picks the provider of new computers in the current space.</summary>
+    [HttpPost("/settings/computers")]
+    public async Task<IActionResult> SetComputerProvider(string? provider, CancellationToken cancellationToken)
+    {
+        if (await BotSpaces.CurrentAsync(api, Request, cancellationToken) is not { } space)
+        {
+            return Redirect("/sign-in");
+        }
+
+        var result = await computers.SetProviderAsync(space, provider ?? "", cancellationToken);
+        return result.Succeeded ? Redirect("/settings") : await PageAsync(null, result.Error, cancellationToken);
+    }
+
     private async Task<IActionResult> PageAsync(NewApiKey? created, string? error, CancellationToken cancellationToken)
     {
         ViewData["SignedIn"] = true;
@@ -50,6 +63,8 @@ public sealed class SettingsController(IApiClient api, ISecurityApi security) : 
         Response.Headers.CacheControl = "no-store";
         var keys = await security.ListApiKeysAsync(cancellationToken);
         var passkeys = await security.ListPasskeysAsync(cancellationToken);
-        return View("Index", new SettingsPage(keys, passkeys, created, error));
+        var space = await BotSpaces.CurrentAsync(api, Request, cancellationToken);
+        var computerSettings = space is { } id ? await computers.GetSettingsAsync(id, cancellationToken) : null;
+        return View("Index", new SettingsPage(keys, passkeys, created, error, computerSettings));
     }
 }

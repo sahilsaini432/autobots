@@ -1,4 +1,5 @@
 using Autobots.Agent.Computers;
+using Autobots.Agent.Computers.Kubernetes;
 using Autobots.Agent.Integrations;
 using Autobots.Agent.Tools;
 using Microsoft.Extensions.Configuration;
@@ -52,13 +53,14 @@ public static class AgentExtensions
     }
 
     /// <summary>
-    /// Adds the shell and file tools of a bot computer. They stay off until the host sets <c>Sandbox:Provider</c> to <c>docker</c>,
-    /// or registers its own <see cref="SandboxHost"/>.
+    /// Adds the shell and file tools of a bot computer. They stay off until the host turns on a provider: <c>docker</c> with
+    /// <c>Sandbox:SupervisorUrl</c>, or <c>kubernetes</c> with <c>Sandbox:Kubernetes:Enabled</c>. <c>Sandbox:Provider</c> names the
+    /// default provider. A host can also register its own <see cref="SandboxHost"/>.
     /// </summary>
     public static IServiceCollection AddComputers(this IServiceCollection services)
     {
         services.TryAddSingleton<ComputerOptions>();
-        services.TryAddSingleton(sp => new SandboxHost(SupervisorFromConfiguration(sp.GetRequiredService<IConfiguration>())));
+        services.TryAddSingleton(sp => HostFromConfiguration(sp.GetRequiredService<IConfiguration>()));
         services.TryAddScoped<ComputerService>();
         services.AddSingleton<ITool, ShellTool>();
         services.AddSingleton<ITool, ReadFileTool>();
@@ -85,14 +87,32 @@ public static class AgentExtensions
         return services;
     }
 
-    private static SupervisorSandboxProvider? SupervisorFromConfiguration(IConfiguration configuration)
+    private static SandboxHost HostFromConfiguration(IConfiguration configuration)
     {
-        if (!string.Equals(configuration["Sandbox:Provider"], "docker", StringComparison.OrdinalIgnoreCase))
+        var defaultId = configuration["Sandbox:Provider"]?.Trim().ToLowerInvariant();
+        List<ISandboxProvider> providers = [];
+        if (SupervisorFromConfiguration(configuration, defaultId) is { } docker)
+        {
+            providers.Add(docker);
+        }
+
+        if (KubernetesFromConfiguration(configuration, defaultId) is { } kubernetes)
+        {
+            providers.Add(kubernetes);
+        }
+
+        return new SandboxHost(providers, defaultId);
+    }
+
+    private static SupervisorSandboxProvider? SupervisorFromConfiguration(IConfiguration configuration, string? defaultId)
+    {
+        var url = configuration["Sandbox:SupervisorUrl"];
+        if (defaultId != SupervisorSandboxProvider.ProviderId && string.IsNullOrWhiteSpace(url))
         {
             return null;
         }
 
-        if (!Uri.TryCreate(configuration["Sandbox:SupervisorUrl"], UriKind.Absolute, out var url))
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var supervisorUrl))
         {
             throw new InvalidOperationException(
                 "Sandbox:Provider is docker, but Sandbox:SupervisorUrl is not set. The computers live behind the supervisor.");
@@ -100,9 +120,27 @@ public static class AgentExtensions
 
         return new SupervisorSandboxProvider(new SupervisorSandboxOptions
         {
-            SupervisorUrl = url,
+            SupervisorUrl = supervisorUrl,
             SupervisorToken = configuration["Sandbox:SupervisorToken"] ?? "",
         });
+    }
+
+    private static KubernetesSandboxProvider? KubernetesFromConfiguration(IConfiguration configuration, string? defaultId)
+    {
+        var options = configuration.GetSection("Sandbox:Kubernetes").Get<KubernetesSandboxOptions>() ?? new KubernetesSandboxOptions();
+        if (!options.Enabled && defaultId != KubernetesSandboxProvider.ProviderId)
+        {
+            return null;
+        }
+
+        options.OtlpEndpoint ??= configuration["SANDBOX_OTLP_ENDPOINT"];
+        options.OtlpProtocol ??= configuration["SANDBOX_OTLP_PROTOCOL"];
+        options.OtlpHeaders ??= configuration["SANDBOX_OTLP_HEADERS"];
+        // In a pod the provider uses the service account of the pod; on a host it uses the kubeconfig file.
+        var config = k8s.KubernetesClientConfiguration.IsInCluster()
+            ? k8s.KubernetesClientConfiguration.InClusterConfig()
+            : k8s.KubernetesClientConfiguration.BuildConfigFromConfigFile();
+        return new KubernetesSandboxProvider(new k8s.Kubernetes(config), options);
     }
 
     private static SearxngSearchProvider? SearxngFromConfiguration(IConfiguration configuration) =>

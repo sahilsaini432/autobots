@@ -9,10 +9,11 @@ namespace Autobots.Agent.Tools;
 /// </summary>
 public abstract class ScreenTool(SandboxHost host) : ComputerTool(host)
 {
-    public override bool IsAvailable => Host.Provider is IScreenProvider;
+    public override bool IsAvailable => Host.HasScreens;
 
     protected static IScreenProvider ScreensOf(OpenComputer computer) =>
-        (IScreenProvider)computer.Provider;
+        computer.Provider as IScreenProvider
+            ?? throw new ToolInputException($"The {computer.Provider.Id} computer of this bot has no screen.");
 
     protected static Task<BotScreen> ScreenOfAsync(IScreenProvider screens, OpenComputer computer, ToolContext context, CancellationToken cancellationToken) =>
         screens.EnsureScreenAsync(computer.Handle, context.BotId, cancellationToken);

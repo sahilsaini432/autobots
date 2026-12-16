@@ -8,6 +8,22 @@
     <h2>Models</h2>
     <p><a href="/settings/models" class="button">Model connections</a></p>
 
+    @if (Model.Computers is { Providers.Count: > 1 } computers)
+    {
+        <h2>Computers</h2>
+        <form asp-antiforgery="true" method="post" action="/settings/computers" class="row">
+            <label>Run new bot computers in this space on
+                <select name="provider">
+                    @foreach (var provider in computers.Providers)
+                    {
+                        <option value="@provider.Id" selected="@(provider.Id == computers.Provider)">@provider.Name</option>
+                    }
+                </select>
+            </label>
+            <button type="submit" class="button primary">Save</button>
+        </form>
+    }
+
     <h2>Passkeys</h2>
     @if (Model.Passkeys.Count == 0)
     {

@@ -79,6 +79,19 @@ foreach (var service in new[] { api, worker })
     service.WithEnvironment("Mcp__AllowStdio", "true").WithEnvironment("Mcp__OAuthRedirectBase", webUrl);
 }
 
+// Kubernetes computers are off until Sandbox:Kubernetes:Enabled is true (for example the Kubernetes of Docker Desktop).
+// The pods use the computer image that the AppHost built; the cluster must see the local images.
+if (string.Equals(builder.Configuration["Sandbox:Kubernetes:Enabled"], "true", StringComparison.OrdinalIgnoreCase))
+{
+    var ns = builder.Configuration["Sandbox:Kubernetes:Namespace"] ?? "default";
+    foreach (var service in new[] { api, worker })
+    {
+        service.WithEnvironment("Sandbox__Kubernetes__Enabled", "true")
+            .WithEnvironment("Sandbox__Kubernetes__Namespace", ns)
+            .WithEnvironment("Sandbox__Kubernetes__Image", computerImageRef);
+    }
+}
+
 builder.AddSandboxes();
 
 builder.Build().Run();

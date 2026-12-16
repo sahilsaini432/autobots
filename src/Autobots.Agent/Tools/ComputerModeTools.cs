@@ -13,7 +13,7 @@ public sealed class EnterComputerModeTool(SandboxHost host) : ITool
 
     public ToolDefinition Definition => EnterComputerModeDefinition.Value;
 
-    public bool IsAvailable => host.Provider is IScreenProvider;
+    public bool IsAvailable => host.HasScreens;
 
     public Task<ToolOutput> RunAsync(JObject arguments, ToolContext context, CancellationToken cancellationToken) =>
         throw new NotSupportedException("Computer mode runs in the run loop, not as a tool call.");

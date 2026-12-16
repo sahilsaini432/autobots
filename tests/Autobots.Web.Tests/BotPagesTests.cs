@@ -24,6 +24,7 @@ public sealed partial class BotPagesTests : IDisposable
             builder.ConfigureTestServices(services =>
             {
                 services.AddScoped<IApiClient>(_ => _api);
+                services.AddScoped<IComputerApiClient>(_ => new FakeComputerApiClient());
                 services.AddScoped<IBotApiClient>(_ => _bots);
             }));
     }
