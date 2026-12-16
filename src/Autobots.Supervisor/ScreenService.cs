@@ -14,7 +14,7 @@ public sealed class ScreenLimitException(int limit) : Exception($"All {limit} Te
 /// <summary>
 /// The screens of the computers: one bot, one X display, one browser profile. A screen starts
 /// when the first tool or viewer asks for it and closes after 30 minutes without use, as
-/// <c>docs/computer-runtime.md</c> describes. The browser profile stays in the workspace.
+/// <c>docs/computers.md</c> describes. The browser profile stays in the workspace.
 /// </summary>
 public sealed class ScreenService(ExecService exec, ComputerStore computers, SupervisorOptions options, TimeProvider time, ILogger<ScreenService> logger) : IDisposable
 {

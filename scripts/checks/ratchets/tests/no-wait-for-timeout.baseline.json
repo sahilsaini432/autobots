@@ -1,7 +1,0 @@
-{
-  "apps/web/e2e/bots/avatar-motion.spec.ts": 3,
-  "apps/web/e2e/bots/logo-avatar-motion-conformance.spec.ts": 1,
-  "apps/web/e2e/bots/logo-avatars.spec.ts": 10,
-  "apps/web/e2e/computers/computer-screen-error.spec.ts": 4,
-  "apps/web/e2e/pages/pages.spec.ts": 3
-}

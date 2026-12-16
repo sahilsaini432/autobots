@@ -4,7 +4,7 @@ namespace Autobots.Auth;
 
 /// <summary>
 /// The lifecycle emails whose wording a deployment supplies. This repository holds keys and
-/// <c>{placeholders}</c> only. Keep it in step with <c>packages/auth/src/email-copy/email-keys.ts</c>.
+/// <c>{placeholders}</c> only.
 /// </summary>
 public static class EmailCopyKeys
 {

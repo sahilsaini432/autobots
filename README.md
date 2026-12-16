@@ -58,7 +58,7 @@ dotnet run --project src/Autobots.Cli -- login --server https://autobots.example
 dotnet run --project src/Autobots.Cli -- chat Helper "hello"
 ```
 
-See [docs/dotnet/cli.md](./docs/dotnet/cli.md).
+See [docs/dotnet/cli.md](./docs/cli.md).
 
 ## Development
 
@@ -74,19 +74,19 @@ rules of the code.
 ## Documentation
 
 - [Self-hosting](./docs/self-host.md)
-- [Computers](./docs/dotnet/computers.md)
-- [Sandboxes in the dashboard](./docs/dotnet/aspire-sandboxes.md)
-- [Agent runs](./docs/dotnet/agent-runs.md)
-- [Tools and approvals](./docs/dotnet/tools-and-approvals.md)
-- [MCP and integrations](./docs/dotnet/mcp-integrations.md)
-- [Memory and skills](./docs/dotnet/memory-and-skills.md)
-- [Routines](./docs/dotnet/routines.md)
-- [Pages and file storage](./docs/dotnet/pages.md)
-- [Messaging apps](./docs/dotnet/messaging.md)
-- [Realtime updates](./docs/dotnet/realtime.md)
-- [Push notifications and offline use](./docs/dotnet/push.md)
-- [Admin area](./docs/dotnet/admin.md)
-- [CLI](./docs/dotnet/cli.md)
+- [Computers](./docs/computers.md)
+- [Sandboxes in the dashboard](./docs/aspire-sandboxes.md)
+- [Agent runs](./docs/agent-runs.md)
+- [Tools and approvals](./docs/tools-and-approvals.md)
+- [MCP and integrations](./docs/mcp-integrations.md)
+- [Memory and skills](./docs/memory-and-skills.md)
+- [Routines](./docs/routines.md)
+- [Pages and file storage](./docs/pages.md)
+- [Messaging apps](./docs/messaging.md)
+- [Realtime updates](./docs/realtime.md)
+- [Push notifications and offline use](./docs/push.md)
+- [Admin area](./docs/admin.md)
+- [CLI](./docs/cli.md)
 
 ## Thanks
 

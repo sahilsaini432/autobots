@@ -1,8 +1,9 @@
 name: publish-server-image
 
-# Builds the server images and pushes them to the GitHub Container Registry
-# for this repository. A package keeps the visibility that its owner sets in
-# the package settings; this workflow never changes it.
+# Builds the computer image and pushes it to the GitHub Container Registry
+# for this repository. infra/deploy/build-images.sh builds the .NET images.
+# A package keeps the visibility that its owner sets in the package settings;
+# this workflow never changes it.
 on:
   push:
     tags: ["v*"]
@@ -23,12 +24,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: app
-            dockerfile: infra/compose/Dockerfile
-            context: .
-          - name: updater
-            dockerfile: infra/updater/Dockerfile
-            context: .
           - name: computer
             dockerfile: infra/sandboxes/computer/Dockerfile
             context: infra/sandboxes/computer

@@ -1,3 +1,26 @@
+## Issue #30 - Remove the TypeScript code
+_Branch: cs-port-v2 · 2026-12-16_
+
+**Decisions**
+- **Delete:** `apps/`, `packages/`, the TypeScript supervisor (`infra/sandboxes/supervisor`), the TypeScript deploy files (`infra/compose`, `infra/updater`, `infra/railway`, `infra/render`, `infra/preview`, `infra/cloud-init`, `infra/systemd`, `railway.json`, `render.yaml`), the pnpm, turbo, biome, vitest, lingui and TypeScript configs, `patches/`, `.env.example`, the TypeScript examples, and the scripts of the TypeScript checks
+- **Computer image:** stays. Its two `.d.ts` files only gave types to the TypeScript web app, so they go too; the image needs no TypeScript
+- **Workflows:** `dotnet.yml` stays. `pr-metadata.yml` stays with its one plain Node script, because the PR rules still apply. `publish-server-image.yml` builds the computer image only; the .NET images come from `infra/deploy/build-images.sh`
+- **Docs:** `docs/dotnet/*` moves up to `docs/`; the TypeScript docs go. `docs/self-host.md` is the .NET guide already · `docs/`
+- **Agent skills:** the skills for the TypeScript tooling and UI go (`translate`, `prune-tests`, `composio`, `ui-before-after`, `release`, `ui-design`); `pr-watch` stays without its TypeScript test. The UI principles stay in AGENTS.md
+- **AGENTS.md:** the .NET rules become the only rules; the product, UI and architecture principles stay, with .NET paths
+- **Local folders:** `node_modules/` and `.turbo/` are not in git. This change does not touch them on disk
+
+**During implementation**
+- **Extra deletions:** `infra/sandboxes/desktop`, `infra/sandboxes/protected-browser`, `.github/scripts`, `SETUP_PROMPT.md` and `DESIGN.md` serve only the TypeScript stack, so they go too
+- **Egress script:** `restrict-computer-egress.sh` keyed on per-computer bridges that only the TypeScript supervisor made, so it cannot apply to the .NET supervisor. It is not kept. `docs/computers.md` and `SECURITY.md` now say what the egress setting does
+- **CHANGELOG:** stays as history, with a note that its doc links are in the git history
+- **Ignore rules:** `node_modules` and `.turbo` stay in `.gitignore`, because old checkouts still have them on disk. The generated Prisma client in `packages/db` is no longer ignored and shows as untracked; delete that folder by hand
+- **CI:** `dotnet.yml` now runs on every pull request, not only on pull requests to `cs-port`, because it is the only build check left · `.github/workflows/dotnet.yml`
+- **pr-watch:** the Playwright screenshot gallery was TypeScript CI, so `pr-screenshots` and its text go
+
+**Out of scope**
+- A rewrite of the product docs (`PRODUCT.md`, `VISION.md`) and the review bot configs.
+
 ## Issue #29 - Self-host and deploy
 _Branch: cs-port-v2 · 2026-12-16_
 

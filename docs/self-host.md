@@ -202,12 +202,12 @@ the volume, and scale them up again.
 
 - The first account that signs up becomes the admin of the install. The admin area is at `/admin`.
 - Add a model connection in **Settings > Model connections**.
-- To use the CLI, see [CLI](./dotnet/cli.md).
+- To use the CLI, see [CLI](./cli.md).
 
 ## More
 
-- [Computers](./dotnet/computers.md)
-- [Sandboxes in the dashboard](./dotnet/aspire-sandboxes.md)
-- [Pages and file storage](./dotnet/pages.md)
-- [Push notifications and offline use](./dotnet/push.md)
-- [Admin area](./dotnet/admin.md)
+- [Computers](./computers.md)
+- [Sandboxes in the dashboard](./aspire-sandboxes.md)
+- [Pages and file storage](./pages.md)
+- [Push notifications and offline use](./push.md)
+- [Admin area](./admin.md)
