@@ -12,6 +12,8 @@ public sealed class IntegrationApiClient(HttpClient http, IHttpContextAccessor a
 
     private sealed record CatalogDto(string Id, string Name, string Description);
 
+    private sealed record ImportDto(string Repository, List<string> Skills, List<string> Servers, List<string> Skipped);
+
     private sealed record CapabilitiesDto(bool DomainSearch);
 
     private sealed record AuthDto(string Type, string? HeaderName, string? Note);
@@ -55,6 +57,27 @@ public sealed class IntegrationApiClient(HttpClient http, IHttpContextAccessor a
         catch (Exception e) when (e is HttpRequestException or JsonException)
         {
             return new CatalogSearchResult(false, [], "Something went wrong. Try again.");
+        }
+    }
+
+    public async Task<GitHubImportOutcome> ImportFromGitHubAsync(Guid spaceId, string source, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var response = await SendAsync(HttpMethod.Post, $"{Path(spaceId)}/github-import", new { source }, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+            {
+                return new GitHubImportOutcome(false, await ReadErrorAsync(response, cancellationToken));
+            }
+
+            var dto = await response.Content.ReadJsonAsync<ImportDto>(cancellationToken);
+            return dto is null
+                ? new GitHubImportOutcome(false, "Something went wrong. Try again.")
+                : new GitHubImportOutcome(true, null, dto.Repository, dto.Skills, dto.Servers, dto.Skipped);
+        }
+        catch (Exception e) when (e is HttpRequestException or JsonException)
+        {
+            return new GitHubImportOutcome(false, "Something went wrong. Try again.");
         }
     }
 

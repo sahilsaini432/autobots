@@ -1,6 +1,7 @@
 using System.Net;
 using Autobots.Agent;
 using Autobots.Agent.Integrations;
+using Autobots.Api.Integrations;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
@@ -276,6 +277,65 @@ public sealed class McpTests(ApiFixture api)
         finally
         {
             options.CatalogUrl = null;
+        }
+    }
+
+    [Fact]
+    public async Task A_github_import_adds_the_skills_and_the_remote_servers_of_a_repository_and_reports_what_it_skipped()
+    {
+        const string sha = "0123456789abcdef0123456789abcdef01234567";
+        const string tree = "89abcdef0123456789abcdef0123456789abcdef";
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        await using var github = builder.Build();
+        github.MapGet("/repos/acme/kit/commits", () => Results.Json(new[] { new { sha, commit = new { tree = new { sha = tree } } } }));
+        github.MapGet($"/repos/acme/kit/git/trees/{tree}", () => Results.Json(new
+        {
+            truncated = false,
+            tree = new object[]
+            {
+                new { path = "skills/greet/SKILL.md", type = "blob", mode = "100644", size = 90 },
+                new { path = "skills/greet/notes.md", type = "blob", mode = "100644", size = 10 },
+                new { path = "skills/greet/run.sh", type = "blob", mode = "100644", size = 10 },
+                new { path = ".mcp.json", type = "blob", mode = "100644", size = 200 },
+            },
+        }));
+        github.MapGet($"/acme/kit/{sha}/skills/greet/SKILL.md", () => Results.Text("---\nname: greeter\ndescription: \"Says hello.\"\n---\nSay hello to the person.\n"));
+        github.MapGet($"/acme/kit/{sha}/skills/greet/notes.md", () => Results.Text("Notes."));
+        github.MapGet($"/acme/kit/{sha}/.mcp.json", () => Results.Text("""
+            {"mcpServers":{"remote":{"url":"https://example.com/mcp","headers":{"X-Key":"abc"}},"local":{"command":"npx","args":["x"]}}}
+            """));
+        await github.StartAsync();
+        var address = github.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
+        var options = api.Services.GetRequiredService<GitHubImportOptions>();
+        (options.ApiUrl, options.RawUrl) = (address, address);
+        try
+        {
+            var chat = await NewChatAsync();
+            var path = $"/api/spaces/{chat.SpaceId}";
+            var response = await chat.Client.PostJsonAsync($"{path}/integrations/github-import", new { source = "acme/kit" });
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var result = await response.Content.ReadTokenAsync();
+            Assert.Equal(["greeter"], result.Prop("skills").Items().Select(i => i.Str()));
+            Assert.Equal(["remote"], result.Prop("servers").Items().Select(i => i.Str()));
+            Assert.Contains("local", result.Prop("skipped").Items().Single().Str(), StringComparison.Ordinal);
+
+            var skill = (await chat.Client.GetTokenAsync($"{path}/skills")).Items().Single();
+            Assert.Equal("Says hello.", skill.Prop("description").Str());
+            Assert.Equal("Say hello to the person.", skill.Prop("instructions").Str());
+            Assert.Equal(["notes.md"], skill.Prop("files").Items().Select(i => i.Str()));
+            Assert.Contains((await chat.Client.GetTokenAsync($"{path}/integrations")).Items(), i => i.Prop("name").Str() == "remote");
+
+            // A second import adds nothing that exists already.
+            var again = await (await chat.Client.PostJsonAsync($"{path}/integrations/github-import", new { source = "acme/kit" })).Content.ReadTokenAsync();
+            Assert.Empty(again.Prop("skills").Items());
+            Assert.Empty(again.Prop("servers").Items());
+
+            Assert.Equal(HttpStatusCode.BadRequest, (await chat.Client.PostJsonAsync($"{path}/integrations/github-import", new { source = "acme/../kit" })).StatusCode);
+        }
+        finally
+        {
+            (options.ApiUrl, options.RawUrl) = (new GitHubImportOptions().ApiUrl, new GitHubImportOptions().RawUrl);
         }
     }
 

@@ -24,6 +24,14 @@ internal sealed class FakeIntegrationApiClient : IIntegrationApiClient
 
     public bool DomainSearch { get; set; }
 
+    public Task<GitHubImportOutcome> ImportFromGitHubAsync(Guid spaceId, string source, CancellationToken cancellationToken)
+    {
+        Calls.Add($"import {source}");
+        return Task.FromResult(source.Contains("bad", StringComparison.Ordinal)
+            ? new GitHubImportOutcome(false, "This repository, or this reference, was not found.")
+            : new GitHubImportOutcome(true, null, "acme/kit", ["greeter"], ["remote"], ["The server local runs a local program. Only remote servers can be imported."]));
+    }
+
     public Task<bool> DomainSearchAsync(Guid spaceId, CancellationToken cancellationToken) => Task.FromResult(DomainSearch);
 
     public Task<CatalogSearchResult> SearchCatalogAsync(Guid spaceId, string query, CancellationToken cancellationToken)

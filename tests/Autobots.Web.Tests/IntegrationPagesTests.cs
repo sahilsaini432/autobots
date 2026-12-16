@@ -163,6 +163,23 @@ public sealed partial class IntegrationPagesTests : IDisposable
     }
 
     [Fact]
+    public async Task The_import_page_shows_what_was_added_and_what_was_left_out_or_the_error()
+    {
+        Assert.Contains("From GitHub", await BodyAsync(await Client().GetAsync("/integrations", TestContext.Current.CancellationToken)), StringComparison.Ordinal);
+        using var ok = await PostFormAsync("/integrations/import", new KeyValuePair<string, string>("source", "acme/kit"));
+        var page = await BodyAsync(ok);
+        Assert.Contains("Skills added: greeter", page, StringComparison.Ordinal);
+        Assert.Contains("Servers added: remote", page, StringComparison.Ordinal);
+        Assert.Contains("Only remote servers can be imported.", page, StringComparison.Ordinal);
+        Assert.Contains("import acme/kit", _integrations.Calls);
+
+        using var bad = await PostFormAsync("/integrations/import", new KeyValuePair<string, string>("source", "bad/repo"));
+        var failed = await BodyAsync(bad);
+        Assert.Contains("was not found", failed, StringComparison.Ordinal);
+        Assert.Contains("value=\"bad/repo\"", failed, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_test_shows_the_tools_or_sends_the_person_to_the_page_that_allows_the_access()
     {
         var integration = Add();

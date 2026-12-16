@@ -33,6 +33,8 @@ public sealed record CatalogSurfaceInfo(string Kind, string Slug, string? Source
 
 public sealed record CatalogResultInfo(string Domain, string Name, string Description, string? PageUrl, IReadOnlyList<CatalogSurfaceInfo> Surfaces);
 
+public sealed record GitHubImportOutcome(bool Succeeded, string? Error, string Repository = "", IReadOnlyList<string>? Skills = null, IReadOnlyList<string>? Servers = null, IReadOnlyList<string>? Skipped = null);
+
 public sealed record CatalogSearchResult(bool Succeeded, IReadOnlyList<CatalogResultInfo> Results, string? Error);
 
 /// <summary>The web reaches the integration API only through this interface, so tests can use a fake.</summary>
@@ -47,6 +49,8 @@ public interface IIntegrationApiClient
     Task<bool> DomainSearchAsync(Guid spaceId, CancellationToken cancellationToken);
 
     Task<CatalogSearchResult> SearchCatalogAsync(Guid spaceId, string query, CancellationToken cancellationToken);
+
+    Task<GitHubImportOutcome> ImportFromGitHubAsync(Guid spaceId, string source, CancellationToken cancellationToken);
 
     Task<IntegrationResult> CreateAsync(Guid spaceId, IntegrationInput input, CancellationToken cancellationToken);
 

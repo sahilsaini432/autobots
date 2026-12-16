@@ -24,6 +24,29 @@ public sealed class IntegrationsController(IApiClient api, IBotApiClient bots, I
             ? Redirect("/sign-in")
             : Form(new IntegrationInput(null, name ?? "", url ?? "", null, authMode, headerName, Type: Kind(type)), null);
 
+    [HttpGet("/integrations/import")]
+    public async Task<IActionResult> Import(CancellationToken cancellationToken) =>
+        await BotSpaces.CurrentAsync(api, Request, cancellationToken) is null ? Redirect("/sign-in") : ImportView(new IntegrationImportPage());
+
+    [HttpPost("/integrations/import")]
+    public async Task<IActionResult> Import(string? source, CancellationToken cancellationToken)
+    {
+        if (await BotSpaces.CurrentAsync(api, Request, cancellationToken) is not { } space)
+        {
+            return Redirect("/sign-in");
+        }
+
+        var text = source?.Trim() ?? "";
+        return ImportView(new IntegrationImportPage(text, await integrations.ImportFromGitHubAsync(space, text, cancellationToken)));
+    }
+
+    private ViewResult ImportView(IntegrationImportPage page)
+    {
+        ViewData["SignedIn"] = true;
+        ViewData["Title"] = "Import from GitHub";
+        return View("Import", page);
+    }
+
     [HttpGet("/integrations/search")]
     public async Task<IActionResult> Search(string? q, CancellationToken cancellationToken)
     {

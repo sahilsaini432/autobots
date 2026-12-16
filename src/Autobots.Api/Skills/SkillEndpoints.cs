@@ -79,7 +79,7 @@ public static class SkillExtensions
         return app;
     }
 
-    private static Skill Validate(Guid spaceId, SkillRequest request)
+    internal static Skill Validate(Guid spaceId, SkillRequest request)
     {
         var name = request.Name?.Trim();
         var description = request.Description?.Trim() ?? "";

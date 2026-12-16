@@ -14,6 +14,9 @@ public sealed record IntegrationListPage(
     string? Notice = null,
     bool DomainSearch = false);
 
+/// <summary>The form that imports from a GitHub repository, and the result of the last import.</summary>
+public sealed record IntegrationImportPage(string Source = "", GitHubImportOutcome? Outcome = null);
+
 /// <summary>The results of a search by domain.</summary>
 public sealed record IntegrationSearchPage(string Query, IReadOnlyList<CatalogResultInfo> Results, string? Error = null);
 

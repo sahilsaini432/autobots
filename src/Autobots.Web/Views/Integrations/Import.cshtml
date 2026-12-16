@@ -1,0 +1,33 @@
+@model Autobots.Web.Models.IntegrationImportPage
+<section class="page-content narrow">
+    <p><a href="/integrations" class="muted">&larr; Integrations</a></p>
+    <h1>Import from GitHub</h1>
+    <form asp-antiforgery="true" method="post" action="/integrations/import" class="row">
+        <label class="field"><span class="field-label">Repository</span>
+            <input type="text" name="source" value="@Model.Source" placeholder="owner/repo or owner/repo/folder" maxlength="300" required />
+        </label>
+        <button type="submit" class="button primary">Import</button>
+    </form>
+    @if (Model.Outcome is { Succeeded: false } failed)
+    {
+        <p class="notice" role="alert">@failed.Error</p>
+    }
+    else if (Model.Outcome is { } done)
+    {
+        <div class="settings-block" role="status">
+            <h2>@done.Repository</h2>
+            @if (done.Skills is { Count: > 0 })
+            {
+                <p>Skills added: @string.Join(", ", done.Skills)</p>
+            }
+            @if (done.Servers is { Count: > 0 })
+            {
+                <p>Servers added: @string.Join(", ", done.Servers). <a href="/integrations">Choose which bots use them.</a></p>
+            }
+            @foreach (var line in done.Skipped ?? [])
+            {
+                <p class="muted">@line</p>
+            }
+        </div>
+    }
+</section>

@@ -1,6 +1,7 @@
 using Autobots.Auth;
 using Autobots.Auth.Spaces;
 using Autobots.Serialization;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Autobots.Api.Integrations;
 
@@ -11,6 +12,11 @@ public static class IntegrationExtensions
         services.AddHttpClient(IntegrationCatalogSearch.HttpClientName)
             .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
         services.AddScoped<IntegrationCatalogSearch>();
+        services.AddHttpClient(GitHubImport.HttpClientName)
+            .ConfigureHttpClient(c => c.DefaultRequestHeaders.UserAgent.ParseAdd("Autobots/1.0"))
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+        services.TryAddSingleton<GitHubImportOptions>();
+        services.AddScoped<GitHubImport>();
         return services.AddScoped<IntegrationService>();
     }
 
@@ -28,6 +34,8 @@ public static class IntegrationExtensions
         group.MapGet("/integrations/capabilities", (IntegrationCatalogSearch search) => Reply.Ok(new IntegrationCapabilities(search.Enabled)));
         group.MapGet("/integrations/catalog/search", async (string? q, IntegrationCatalogSearch search, CancellationToken ct) =>
             Reply.Ok(await search.SearchAsync(q, ct)));
+        group.MapPost("/integrations/github-import", async (Guid id, Body<GitHubImportRequest> request, GitHubImport import, CancellationToken ct) =>
+            Reply.Ok(await import.ImportAsync(id, request.Value.Source, ct)));
         group.MapGet("/integrations", async (Guid id, IntegrationService service, CancellationToken ct) =>
             Reply.Ok(await service.ListAsync(id, ct)));
         group.MapPost("/integrations", async (Guid id, Body<IntegrationRequest> request, IntegrationService service, CancellationToken ct) =>
