@@ -10,6 +10,7 @@ public sealed class AutobotsDbContext(DbContextOptions<AutobotsDbContext> option
     public DbSet<Space> Spaces => Set<Space>();
     public DbSet<SpaceMember> SpaceMembers => Set<SpaceMember>();
     public DbSet<ModelConnection> ModelConnections => Set<ModelConnection>();
+    public DbSet<ModelSignIn> ModelSignIns => Set<ModelSignIn>();
     public DbSet<ModelRoleAssignment> ModelRoleAssignments => Set<ModelRoleAssignment>();
     public DbSet<Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey> DataProtectionKeys => Set<Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey>();
     public DbSet<Bot> Bots => Set<Bot>();
@@ -76,6 +77,13 @@ public sealed class AutobotsDbContext(DbContextOptions<AutobotsDbContext> option
         {
             e.HasOne<Space>().WithMany().HasForeignKey(c => c.SpaceId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Account>().WithMany().HasForeignKey(c => c.AccountId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<ModelSignIn>(e =>
+        {
+            e.HasOne<Account>().WithMany().HasForeignKey(s => s.AccountId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<ModelConnection>().WithMany().HasForeignKey(s => s.ConnectionId).OnDelete(DeleteBehavior.SetNull);
+            e.HasIndex(s => s.ExpiresAt);
         });
 
         builder.Entity<ModelRoleAssignment>(e =>

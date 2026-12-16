@@ -16,6 +16,81 @@ public sealed class ModelApiClient(HttpClient http, IHttpContextAccessor accesso
     public Task<ModelWriteResult> CreateConnectionAsync(ConnectionInput input, CancellationToken cancellationToken) =>
         WriteAsync(HttpMethod.Post, "/api/model-connections", input, cancellationToken);
 
+    public async Task<ModelOAuthStartResult> StartOAuthAsync(string provider, string name, string? defaultModelId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var response = await SendAsync(
+                HttpMethod.Post,
+                "/api/model-connections/oauth/start",
+                new { provider, name, defaultModelId },
+                cancellationToken);
+            if (!response.IsSuccessStatusCode)
+            {
+                return new ModelOAuthStartResult(false, null, await ReadErrorAsync(response, cancellationToken));
+            }
+
+            var session = await response.Content.ReadJsonAsync<ModelOAuthSessionInfo>(cancellationToken);
+            return session is null
+                ? new ModelOAuthStartResult(false, null, "Could not start sign-in. Try again.")
+                : new ModelOAuthStartResult(true, session, null);
+        }
+        catch (Exception e) when (e is HttpRequestException or JsonException)
+        {
+            return new ModelOAuthStartResult(false, null, "Could not start sign-in. Try again.");
+        }
+    }
+
+    public async Task<ModelOAuthStatusResult> OAuthStatusAsync(Guid loginId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var response = await SendAsync(
+                HttpMethod.Get,
+                $"/api/model-connections/oauth/{loginId}",
+                null,
+                cancellationToken);
+            if (!response.IsSuccessStatusCode)
+            {
+                return new ModelOAuthStatusResult(false, null, await ReadErrorAsync(response, cancellationToken));
+            }
+
+            var status = await response.Content.ReadJsonAsync<ModelOAuthStatusInfo>(cancellationToken);
+            return status is null
+                ? new ModelOAuthStatusResult(false, null, "Could not check sign-in. Try again.")
+                : new ModelOAuthStatusResult(true, status, null);
+        }
+        catch (Exception e) when (e is HttpRequestException or JsonException)
+        {
+            return new ModelOAuthStatusResult(false, null, "Could not check sign-in. Try again.");
+        }
+    }
+
+    public async Task<ModelOAuthCompleteResult> CompleteOAuthAsync(Guid loginId, string code, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var response = await SendAsync(
+                HttpMethod.Post,
+                $"/api/model-connections/oauth/{loginId}/complete",
+                new { code },
+                cancellationToken);
+            if (!response.IsSuccessStatusCode)
+            {
+                return new ModelOAuthCompleteResult(false, null, await ReadErrorAsync(response, cancellationToken));
+            }
+
+            var status = await response.Content.ReadJsonAsync<ModelOAuthStatusInfo>(cancellationToken);
+            return status is null
+                ? new ModelOAuthCompleteResult(false, null, "Could not finish sign-in. Try again.")
+                : new ModelOAuthCompleteResult(status.Status == "connected", status, status.Error);
+        }
+        catch (Exception e) when (e is HttpRequestException or JsonException)
+        {
+            return new ModelOAuthCompleteResult(false, null, "Could not finish sign-in. Try again.");
+        }
+    }
+
     public Task<ModelWriteResult> DeleteConnectionAsync(Guid id, CancellationToken cancellationToken) =>
         WriteAsync(HttpMethod.Delete, $"/api/model-connections/{id}", null, cancellationToken);
 

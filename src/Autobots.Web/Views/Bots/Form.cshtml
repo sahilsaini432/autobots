@@ -2,8 +2,10 @@
 @{
     var isNew = Model.BotId is null;
 }
-<section class="panel">
-    <h1>@(isNew ? "New bot" : "Bot settings")</h1>
+<section class="page-content narrow">
+    <div class="page-heading">
+        <h1>@(isNew ? "Create a bot" : "Bot settings")</h1>
+    </div>
     <form asp-antiforgery="true" method="post" action="@(isNew ? "/bots" : $"/bots/{Model.BotId}")" class="stack">
         @if (Model.Error is not null)
         {
@@ -18,7 +20,7 @@
         <label>Instructions
             <textarea name="instructions" rows="8" maxlength="20000">@Model.Instructions</textarea>
         </label>
-        <label>Avatar color
+        <label>Bot color
             <select name="color">
                 @foreach (var color in Autobots.Web.Services.BotColors.All)
                 {

@@ -17,7 +17,10 @@ internal sealed class FakeIntegrationApiClient : IIntegrationApiClient
         Task.FromResult<IReadOnlyList<IntegrationInfo>>(Integrations.ToList());
 
     public Task<IReadOnlyList<CatalogIntegrationInfo>> CatalogAsync(Guid spaceId, CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<CatalogIntegrationInfo>>([new("notion", "Notion", "Pages.")]);
+        Task.FromResult<IReadOnlyList<CatalogIntegrationInfo>>([
+            new("notion", "Notion", "Pages."),
+            new("context7", "Context7", "Current library documentation."),
+        ]);
 
     public Task<IntegrationResult> CreateAsync(Guid spaceId, IntegrationInput input, CancellationToken cancellationToken)
     {

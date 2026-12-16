@@ -56,6 +56,9 @@ public sealed partial class IntegrationPagesTests : IDisposable
         Assert.Contains("Demo", body, StringComparison.Ordinal);
         Assert.Contains("https://example.com/mcp", body, StringComparison.Ordinal);
         Assert.Contains("Notion", body, StringComparison.Ordinal);
+        Assert.Contains("Find an integration", body, StringComparison.Ordinal);
+        Assert.Contains("Context7", body, StringComparison.Ordinal);
+        Assert.Contains("data-search=\"Context7 Current library documentation.\"", body, StringComparison.Ordinal);
         Assert.Matches($"value=\"{_bot.Id}\"[^>]*checked", body);
         Assert.DoesNotContain($">{integration.Id}<", body, StringComparison.Ordinal);
     }

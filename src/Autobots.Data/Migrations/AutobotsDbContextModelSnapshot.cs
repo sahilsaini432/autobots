@@ -1048,6 +1048,81 @@ namespace Autobots.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Autobots.Data.Entities.ModelSignIn", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<Guid?>("ConnectionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("connection_id");
+
+                    b.Property<string>("DefaultModelId")
+                        .HasColumnType("text")
+                        .HasColumnName("default_model_id");
+
+                    b.Property<string>("EncryptedState")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("encrypted_state");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<DateTimeOffset?>("LeaseExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("lease_expires_at");
+
+                    b.Property<Guid?>("LeaseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("lease_id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("provider");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.Property<string>("UserCode")
+                        .HasColumnType("text")
+                        .HasColumnName("user_code");
+
+                    b.Property<string>("VerificationUri")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("verification_uri");
+
+                    b.HasKey("Id")
+                        .HasName("pk_model_sign_ins");
+
+                    b.HasIndex("AccountId")
+                        .HasDatabaseName("ix_model_sign_ins_account_id");
+
+                    b.HasIndex("ConnectionId")
+                        .HasDatabaseName("ix_model_sign_ins_connection_id");
+
+                    b.HasIndex("ExpiresAt")
+                        .HasDatabaseName("ix_model_sign_ins_expires_at");
+
+                    b.ToTable("model_sign_ins", (string)null);
+                });
+
             modelBuilder.Entity("Autobots.Data.Entities.NotificationSetting", b =>
                 {
                     b.Property<Guid>("AccountId")
@@ -2048,6 +2123,22 @@ namespace Autobots.Data.Migrations
                         .HasForeignKey("SpaceId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .HasConstraintName("fk_model_role_assignments_spaces_space_id");
+                });
+
+            modelBuilder.Entity("Autobots.Data.Entities.ModelSignIn", b =>
+                {
+                    b.HasOne("Autobots.Data.Entities.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_model_sign_ins_accounts_account_id");
+
+                    b.HasOne("Autobots.Data.Entities.ModelConnection", null)
+                        .WithMany()
+                        .HasForeignKey("ConnectionId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_model_sign_ins_model_connections_connection_id");
                 });
 
             modelBuilder.Entity("Autobots.Data.Entities.NotificationSetting", b =>

@@ -66,10 +66,10 @@ public static class AuthExtensions
         services.AddScoped<IAuthorizationHandler, InstallAdminHandler>();
         services.AddScoped<SpaceService>();
         services.AddScoped<ApiKeyService>();
+        services.AddIdentityStoreOptions();
         services.AddIdentityCore<Account>(options =>
             {
                 options.User.RequireUniqueEmail = true;
-                DatabaseOptions.ConfigureIdentityStore(options.Stores);
                 options.Password.RequiredLength = 8;
                 options.Password.RequireNonAlphanumeric = false;
                 options.Password.RequireUppercase = false;

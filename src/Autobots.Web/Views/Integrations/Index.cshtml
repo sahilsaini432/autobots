@@ -67,18 +67,22 @@
 </section>
 @if (Model.Catalog.Count > 0)
 {
-    <section class="panel">
+    <section class="panel integration-catalog" data-integration-catalog>
         <h2>Add from the list</h2>
         <form asp-antiforgery="true" method="post" action="/integrations" class="stack">
-            <label>Integration
-                <select name="catalogId">
+            <label for="catalog-search">Find an integration
+                <input id="catalog-search" type="search" autocomplete="off" aria-controls="catalog-integrations" data-catalog-search />
+            </label>
+            <label for="catalog-integrations">Integration
+                <select id="catalog-integrations" name="catalogId" data-catalog-select>
                     @foreach (var item in Model.Catalog)
                     {
-                        <option value="@item.Id">@item.Name</option>
+                        <option value="@item.Id" data-search="@(item.Name + " " + item.Description)">@item.Name</option>
                     }
                 </select>
             </label>
-            <button type="submit" class="button primary">Add</button>
+            <p class="field-hint" data-catalog-status role="status" aria-live="polite"></p>
+            <button type="submit" class="button primary" data-catalog-add>Add</button>
         </form>
     </section>
 }

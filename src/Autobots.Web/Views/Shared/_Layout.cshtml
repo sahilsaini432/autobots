@@ -17,25 +17,72 @@
 <body class="@(ViewData["Embed"] is true ? "embed" : "")">
     @if (ViewData["Embed"] is not true)
     {
-    <header class="bar">
-        <a href="/" class="brand">Autobots</a>
         @if (ViewData["SignedIn"] is true)
         {
-            @await Component.InvokeAsync("SpaceSwitcher")
+            var path = Context.Request.Path.Value ?? "";
+            string Active(string segment) => segment == "/"
+                ? path == "/" || path.StartsWith("/bots", StringComparison.OrdinalIgnoreCase) ? "active" : ""
+                : path.StartsWith(segment, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+            <div class="app-shell">
+                <aside class="app-sidebar" aria-label="Primary navigation">
+                    <a href="/" class="brand"><span class="brand-mark" aria-hidden="true">A</span><span>Autobots</span></a>
+                    <nav class="sidebar-nav">
+                        <form asp-antiforgery="true" method="post" action="/chats" class="nav-form">
+                            <button type="submit" class="nav-link nav-action"><span aria-hidden="true">↗</span> New chat</button>
+                        </form>
+                        <a class="nav-link @Active("/")" href="/"><span aria-hidden="true">◉</span> Bots</a>
+                        <a class="nav-link @Active("/chats")" href="/chats"><span aria-hidden="true">▤</span> Chats</a>
+                        <a class="nav-link @Active("/pages")" href="/pages"><span aria-hidden="true">▧</span> Pages</a>
+                        <a class="nav-link @Active("/routines")" href="/routines"><span aria-hidden="true">◷</span> Routines</a>
+                        <a class="nav-link @Active("/integrations")" href="/integrations"><span aria-hidden="true">⌘</span> Integrations</a>
+                        <a class="nav-link @Active("/skills")" href="/skills"><span aria-hidden="true">◇</span> Skills</a>
+                        <a class="nav-link @Active("/memory")" href="/memory"><span aria-hidden="true">◌</span> Memory</a>
+                    </nav>
+                </aside>
+                <div class="app-main">
+                    <header class="workspace-bar">
+                        <a href="/" class="brand mobile-brand"><span class="brand-mark" aria-hidden="true">A</span><span>Autobots</span></a>
+                        @await Component.InvokeAsync("SpaceSwitcher")
+                        <span class="spacer"></span>
+                        <button type="button" id="install-button" class="button" hidden>Install</button>
+                        <a href="/settings/models" class="button model-settings-link">Models</a>
+                        <a href="/settings" class="button">Settings</a>
+                        <form asp-antiforgery="true" method="post" action="/sign-out">
+                            <button type="submit" class="button">Sign out</button>
+                        </form>
+                    </header>
+                    <nav class="mobile-nav" aria-label="Primary navigation">
+                        <form asp-antiforgery="true" method="post" action="/chats">
+                            <button type="submit">New chat</button>
+                        </form>
+                        <a href="/">Bots</a>
+                        <a href="/chats">Chats</a>
+                        <a href="/pages">Pages</a>
+                        <a href="/settings/models">Models</a>
+                    </nav>
+                    <main>
+                        @RenderBody()
+                    </main>
+                </div>
+            </div>
         }
-        <span class="spacer"></span>
-        <button type="button" id="install-button" class="button" hidden>Install</button>
-        @if (ViewData["SignedIn"] is true)
+        else
         {
-            <a href="/settings" class="button">Settings</a>
-            <form asp-antiforgery="true" method="post" action="/sign-out">
-                <button type="submit" class="button">Sign out</button>
-            </form>
+            <header class="bar">
+                <a href="/" class="brand">Autobots</a>
+                <span class="spacer"></span>
+                <button type="button" id="install-button" class="button" hidden>Install</button>
+            </header>
+            <main>
+                @RenderBody()
+            </main>
         }
-    </header>
     }
-    <main>
-        @RenderBody()
-    </main>
+    else
+    {
+        <main>
+            @RenderBody()
+        </main>
+    }
 </body>
 </html>

@@ -20,7 +20,7 @@ public sealed record SpaceRoles(IReadOnlyList<RoleDto> Overrides, IReadOnlyList<
 /// <summary>A resolved role with the plain key. Only server code that calls a model may hold it.</summary>
 public sealed record ResolvedModel(string Kind, ModelEndpoint Endpoint, string ModelId, Guid ConnectionId = default);
 
-public sealed class ModelConnectionService(AutobotsDbContext db, SecretProtector secrets, ModelProviders providers, ConnectionTester tester)
+public sealed class ModelConnectionService(AutobotsDbContext db, SecretProtector secrets, ModelProviders providers, ConnectionTester tester, SubscriptionCredentials subscriptions)
 {
     public const int MaxName = 80;
 
@@ -59,7 +59,7 @@ public sealed class ModelConnectionService(AutobotsDbContext db, SecretProtector
     public async Task<ConnectionTestResult> TestAsync(Guid accountId, Guid id, string? modelId, CancellationToken ct)
     {
         var connection = await FindAsync(accountId, id, ct);
-        var resolved = ToResolved(connection, modelId ?? connection.DefaultModelId);
+        var resolved = await ToResolvedAsync(connection, modelId ?? connection.DefaultModelId, ct);
         return await tester.TestAsync(connection.Kind, resolved.Endpoint, resolved.ModelId, ct);
     }
 
@@ -105,14 +105,14 @@ public sealed class ModelConnectionService(AutobotsDbContext db, SecretProtector
         }
 
         var connection = await db.ModelConnections.FirstAsync(c => c.Id == assignment.ModelConnectionId, ct);
-        return ToResolved(connection, assignment.ModelId);
+        return await ToResolvedAsync(connection, assignment.ModelId, ct);
     }
 
     /// <summary>Finds a model that a run pinned in its checkpoint. Returns null when the connection is gone.</summary>
     public async Task<ResolvedModel?> ResolvePinnedAsync(Guid connectionId, string modelId, CancellationToken ct)
     {
         var connection = await db.ModelConnections.FirstOrDefaultAsync(c => c.Id == connectionId, ct);
-        return connection is null ? null : ToResolved(connection, modelId);
+        return connection is null ? null : await ToResolvedAsync(connection, modelId, ct);
     }
 
     private async Task SetRoleAsync(Guid? ownerAccountId, Guid? ownerSpaceId, Guid accountId, string role, RoleRequest request, CancellationToken ct)
@@ -178,6 +178,12 @@ public sealed class ModelConnectionService(AutobotsDbContext db, SecretProtector
             throw new InvalidRequestException("Choose a supported provider.");
         }
 
+        if (kind is SubscriptionOAuth.Claude or SubscriptionOAuth.Copilot
+            && (isNew || !string.IsNullOrEmpty(request.ApiKey) || !string.IsNullOrWhiteSpace(request.BaseUrl)))
+        {
+            throw new InvalidRequestException("Sign in to connect this provider.");
+        }
+
         var baseUrl = request.BaseUrl?.Trim();
         if (string.IsNullOrEmpty(baseUrl))
         {
@@ -202,12 +208,17 @@ public sealed class ModelConnectionService(AutobotsDbContext db, SecretProtector
     private static bool IsHttpUrl(string value) =>
         Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https";
 
-    private ResolvedModel ToResolved(ModelConnection c, string? modelId) =>
-        new(c.Kind, new ModelEndpoint(c.BaseUrl, c.EncryptedApiKey is null ? null : secrets.Unprotect(c.EncryptedApiKey)), modelId ?? "", c.Id);
+    private async Task<ResolvedModel> ToResolvedAsync(ModelConnection c, string? modelId, CancellationToken ct)
+    {
+        var endpoint = c.Kind is SubscriptionOAuth.Claude or SubscriptionOAuth.Copilot
+            ? await subscriptions.ResolveAsync(c, ct)
+            : new ModelEndpoint(c.BaseUrl, c.EncryptedApiKey is null ? null : secrets.Unprotect(c.EncryptedApiKey));
+        return new(c.Kind, endpoint, modelId ?? "", c.Id);
+    }
 
     private static string ValidRole(string role) =>
         ModelRoles.All.Contains(role) ? role : throw new InvalidRequestException("The role must be main, approval or computer-use.");
 
-    private static ConnectionDto ToDto(ModelConnection c) =>
+    internal static ConnectionDto ToDto(ModelConnection c) =>
         new(c.Id.ToString(), c.Name, c.Kind, c.BaseUrl, c.DefaultModelId, c.EncryptedApiKey is not null);
 }

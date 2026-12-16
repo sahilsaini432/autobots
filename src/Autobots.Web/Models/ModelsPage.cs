@@ -13,7 +13,9 @@ public sealed record ModelsPage(
     IReadOnlyList<RoleInfo> SpaceOverrides,
     Guid? TestedId = null,
     ModelTestResult? Tested = null,
-    string? Error = null)
+    string? Error = null,
+    Guid AccountId = default,
+    ModelOAuthSessionInfo? OAuthSession = null)
 {
     public static readonly IReadOnlyList<(string Id, string Label)> Roles =
         [("main", "Main"), ("approval", "Approval"), ("computer-use", "Computer use")];

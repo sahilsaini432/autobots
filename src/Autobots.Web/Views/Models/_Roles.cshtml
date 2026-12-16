@@ -1,5 +1,5 @@
 @model (IReadOnlyList<Autobots.Web.Services.RoleInfo> Roles, Autobots.Web.Models.ModelsPage Page, string Scope)
-<ul class="rows">
+<ul class="model-role-list">
     @foreach (var (id, label) in Autobots.Web.Models.ModelsPage.Roles)
     {
         var current = Model.Roles.FirstOrDefault(r => r.Role == id);

@@ -18,6 +18,22 @@ public sealed record ModelTestResult(bool Ok, string Message);
 /// <summary>The outcome of a write. <see cref="Error"/> is the message to show when it failed.</summary>
 public sealed record ModelWriteResult(bool Succeeded, string? Error);
 
+public sealed record ModelOAuthSessionInfo(
+    Guid LoginId,
+    string Provider,
+    string Mode,
+    string VerificationUri,
+    string? UserCode,
+    DateTimeOffset ExpiresAt);
+
+public sealed record ModelOAuthStatusInfo(string Status, ModelConnectionInfo? Connection, string? Error = null);
+
+public sealed record ModelOAuthStartResult(bool Succeeded, ModelOAuthSessionInfo? Session, string? Error);
+
+public sealed record ModelOAuthStatusResult(bool Succeeded, ModelOAuthStatusInfo? Status, string? Error);
+
+public sealed record ModelOAuthCompleteResult(bool Succeeded, ModelOAuthStatusInfo? Status, string? Error);
+
 /// <summary>The web reaches the model settings only through this interface, so tests can use a fake.</summary>
 public interface IModelApiClient
 {
@@ -26,6 +42,12 @@ public interface IModelApiClient
     Task<IReadOnlyList<ModelConnectionInfo>> ConnectionsAsync(CancellationToken cancellationToken);
 
     Task<ModelWriteResult> CreateConnectionAsync(ConnectionInput input, CancellationToken cancellationToken);
+
+    Task<ModelOAuthStartResult> StartOAuthAsync(string provider, string name, string? defaultModelId, CancellationToken cancellationToken);
+
+    Task<ModelOAuthStatusResult> OAuthStatusAsync(Guid loginId, CancellationToken cancellationToken);
+
+    Task<ModelOAuthCompleteResult> CompleteOAuthAsync(Guid loginId, string code, CancellationToken cancellationToken);
 
     Task<ModelWriteResult> DeleteConnectionAsync(Guid id, CancellationToken cancellationToken);
 

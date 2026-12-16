@@ -2,6 +2,37 @@ if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js"));
 }
 
+document.querySelectorAll("[data-integration-catalog]").forEach((catalog) => {
+  const search = catalog.querySelector("[data-catalog-search]");
+  const select = catalog.querySelector("[data-catalog-select]");
+  const status = catalog.querySelector("[data-catalog-status]");
+  const add = catalog.querySelector("[data-catalog-add]");
+  if (!(search instanceof HTMLInputElement) || !(select instanceof HTMLSelectElement) ||
+      !(status instanceof HTMLElement) || !(add instanceof HTMLButtonElement)) return;
+
+  const options = Array.from(select.options);
+  const update = () => {
+    const query = search.value.trim().toLowerCase();
+    const matching = options.filter((option) =>
+      (option.dataset.search ?? option.textContent ?? "").toLowerCase().includes(query));
+
+    for (const option of options) option.hidden = !matching.includes(option);
+    if (matching.length > 0) {
+      if (!matching.includes(select.selectedOptions[0])) select.value = matching[0].value;
+      select.disabled = false;
+      add.disabled = false;
+      status.textContent = `${matching.length} integrations`;
+    } else {
+      select.disabled = true;
+      add.disabled = true;
+      status.textContent = "No integrations match.";
+    }
+  };
+
+  search.addEventListener("input", update);
+  update();
+});
+
 // The browser sends this event only when the app can be installed. Until then the button stays hidden.
 let installEvent = null;
 const installButton = () => document.getElementById("install-button");

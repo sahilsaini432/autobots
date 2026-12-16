@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 // Applies the migrations, then exits. The api and worker wait for this to finish.
 var builder = Host.CreateApplicationBuilder(args);
 builder.AddServiceDefaults();
+builder.Services.AddIdentityStoreOptions();
 builder.AddNpgsqlDbContext<AutobotsDbContext>("autobots", configureDbContextOptions: options =>
     options.UseSnakeCaseNamingConvention()
         .UseNpgsql(npgsql => npgsql.MigrationsAssembly(typeof(AutobotsDbContext).Assembly.GetName().Name)));

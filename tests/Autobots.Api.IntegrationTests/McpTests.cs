@@ -217,7 +217,13 @@ public sealed class McpTests(ApiFixture api)
         var chat = await NewChatAsync();
 
         var catalog = await chat.Client.GetTokenAsync($"/api/spaces/{chat.SpaceId}/integrations/catalog");
-        Assert.Contains(catalog.Items(), c => c.Prop("id").Str() == "everything");
+        var entries = catalog.Items().ToArray();
+        Assert.Equal(entries.Length, entries.Select(c => c.Prop("id").Str()).Distinct(StringComparer.Ordinal).Count());
+        Assert.All(entries.Where(c => c.Prop("transport").Str() == "http"), c =>
+            Assert.True(Uri.TryCreate(c.Prop("url").Str(), UriKind.Absolute, out var url) && url.Scheme == "https"));
+        Assert.Contains(entries, c => c.Prop("id").Str() == "everything");
+        Assert.Contains(entries, c => c.Prop("id").Str() == "google-calendar" && c.Prop("url").Str() == "https://calendarmcp.googleapis.com/mcp/v1");
+        Assert.Contains(entries, c => c.Prop("id").Str() == "context7" && c.Prop("url").Str() == "https://mcp.context7.com/mcp");
 
         var response = await chat.Client.PostJsonAsync($"/api/spaces/{chat.SpaceId}/integrations", new { catalogId = "everything" });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);

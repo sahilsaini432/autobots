@@ -18,6 +18,23 @@ public sealed class ModelConnection
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 }
 
+public sealed class ModelSignIn
+{
+    public Guid Id { get; set; } = Ids.New();
+    public Guid AccountId { get; set; }
+    public required string Provider { get; set; }
+    public required string Name { get; set; }
+    public string? DefaultModelId { get; set; }
+    public required string EncryptedState { get; set; }
+    public required string VerificationUri { get; set; }
+    public string? UserCode { get; set; }
+    public DateTimeOffset ExpiresAt { get; set; }
+    public string Status { get; set; } = "pending";
+    public Guid? ConnectionId { get; set; }
+    public Guid? LeaseId { get; set; }
+    public DateTimeOffset? LeaseExpiresAt { get; set; }
+}
+
 /// <summary>The model for one role. A row with <see cref="SpaceId"/> overrides the row with <see cref="AccountId"/>.</summary>
 public sealed class ModelRoleAssignment
 {

@@ -42,7 +42,8 @@ public sealed partial class BotPagesTests : IDisposable
         using var response = await Client().GetAsync("/", TestContext.Current.CancellationToken);
 
         var body = await BodyAsync(response);
-        Assert.Contains("No bots yet.", body, StringComparison.Ordinal);
+        Assert.Contains("Start with a bot", body, StringComparison.Ordinal);
+        Assert.Contains("Create your first bot", body, StringComparison.Ordinal);
         Assert.Contains("href=\"/bots/new\"", body, StringComparison.Ordinal);
     }
 

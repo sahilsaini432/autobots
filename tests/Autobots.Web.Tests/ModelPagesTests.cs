@@ -15,11 +15,36 @@ public sealed class ModelPagesTests
         public IReadOnlyList<ModelConnectionInfo> Connections { get; set; } = [];
 
         public Task<IReadOnlyList<ProviderInfo>> ProvidersAsync(CancellationToken c) =>
-            Task.FromResult<IReadOnlyList<ProviderInfo>>([new("anthropic", "Anthropic", false, null, [])]);
+            Task.FromResult<IReadOnlyList<ProviderInfo>>(
+            [
+                new("anthropic", "Anthropic", false, null, []),
+                new("anthropic-subscription", "Claude Pro/Max", false, null, []),
+                new("github-copilot", "GitHub Copilot", false, null, []),
+                new(
+                    "openai-compatible",
+                    "OpenAI compatible",
+                    true,
+                    "https://api.openai.com/v1",
+                    [
+                        new ProviderPreset("OpenAI", "https://api.openai.com/v1", true),
+                        new ProviderPreset("OpenRouter", "https://openrouter.ai/api/v1", true),
+                        new ProviderPreset("Ollama", "http://localhost:11434/v1", false),
+                        new ProviderPreset("vLLM", "http://localhost:8000/v1", false),
+                    ]),
+            ]);
 
         public Task<IReadOnlyList<ModelConnectionInfo>> ConnectionsAsync(CancellationToken c) => Task.FromResult(Connections);
 
         public Task<ModelWriteResult> CreateConnectionAsync(ConnectionInput input, CancellationToken c) => Task.FromResult(new ModelWriteResult(true, null));
+
+        public Task<ModelOAuthStartResult> StartOAuthAsync(string provider, string name, string? defaultModelId, CancellationToken c) =>
+            Task.FromResult(new ModelOAuthStartResult(false, null, "Not configured."));
+
+        public Task<ModelOAuthStatusResult> OAuthStatusAsync(Guid loginId, CancellationToken c) =>
+            Task.FromResult(new ModelOAuthStatusResult(false, null, "Not configured."));
+
+        public Task<ModelOAuthCompleteResult> CompleteOAuthAsync(Guid loginId, string code, CancellationToken c) =>
+            Task.FromResult(new ModelOAuthCompleteResult(false, null, "Not configured."));
 
         public Task<ModelWriteResult> DeleteConnectionAsync(Guid id, CancellationToken c) => Task.FromResult(new ModelWriteResult(true, null));
 
@@ -65,9 +90,38 @@ public sealed class ModelPagesTests
         var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Contains("My Claude", body, StringComparison.Ordinal);
-        Assert.Contains("Test connection", body, StringComparison.Ordinal);
+        Assert.Contains("Test", body, StringComparison.Ordinal);
         Assert.Contains("Anthropic", body, StringComparison.Ordinal);
+        Assert.Contains("Claude Pro/Max", body, StringComparison.Ordinal);
+        Assert.Contains("GitHub Copilot", body, StringComparison.Ordinal);
+        Assert.Contains("OpenAI compatible (OpenAI, OpenRouter, Ollama, vLLM)", body, StringComparison.Ordinal);
+        Assert.Contains("https://api.openai.com/v1", body, StringComparison.Ordinal);
+        Assert.Contains("data-api-key-required=\"true\"", body, StringComparison.Ordinal);
+        Assert.Contains("data-api-key-required=\"false\"", body, StringComparison.Ordinal);
         Assert.DoesNotContain($">{connection.Id}<", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Subscription_sign_in_starts_through_the_model_api_without_exposing_credentials()
+    {
+        var loginId = Guid.NewGuid();
+        var handler = new FakeHandler((_, _) => Json(
+            $$"""{"loginId":"{{loginId}}","provider":"github-copilot","mode":"device-code","verificationUri":"https://github.com/login/device","userCode":"ABCD-EFGH","expiresAt":"2030-01-01T00:00:00+00:00"}"""));
+        var models = new ModelApiClient(new HttpClient(handler) { BaseAddress = new Uri("http://api") }, new HttpContextAccessor());
+
+        var result = await models.StartOAuthAsync("github-copilot", "Work Copilot", "gpt-6", TestContext.Current.CancellationToken);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(loginId, result.Session?.LoginId);
+        Assert.Equal("device-code", result.Session?.Mode);
+        var call = Assert.Single(handler.Calls);
+        Assert.Equal(HttpMethod.Post, call.Method);
+        Assert.Equal("/api/model-connections/oauth/start", call.Path);
+        var body = Autobots.Serialization.Json.Parse(call.Body);
+        Assert.Equal("github-copilot", (string?)body["provider"]);
+        Assert.Equal("Work Copilot", (string?)body["name"]);
+        Assert.Equal("gpt-6", (string?)body["defaultModelId"]);
+        Assert.DoesNotContain("access_token", call.Body, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

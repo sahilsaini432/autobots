@@ -1,23 +1,29 @@
 @model Autobots.Web.Models.ChatListPage
-<section class="panel wide">
-    <div class="row">
-        <h1>Chats</h1>
-        <span class="spacer"></span>
+<section class="page-content">
+    <div class="page-heading">
+        <div>
+            <h1>Chats</h1>
+            <p class="muted">Pick up where you left off.</p>
+        </div>
         <form asp-antiforgery="true" method="post" action="/chats">
-            <button type="submit" class="button primary">New chat</button>
+            <button type="submit" class="button primary">Start a chat</button>
         </form>
     </div>
     <div data-live-topic="@Model.Topic" data-live-url="/chats">
         @if (Model.Chats.Count == 0)
         {
-            <p class="muted">No chats yet.</p>
+            <div class="empty-state">
+                <h2>No conversations yet</h2>
+                <p class="muted">Choose a bot to start your first chat.</p>
+                <a href="/" class="button">Browse bots</a>
+            </div>
         }
         else
         {
             <ul class="bot-list">
                 @foreach (var chat in Model.Chats)
                 {
-                    <li>
+                    <li class="conversation-row">
                         <a href="/chats/@chat.Thread.Id" class="bot-row">
                             <span class="bot-text">
                                 <span class="bot-name">@chat.BotName</span>
