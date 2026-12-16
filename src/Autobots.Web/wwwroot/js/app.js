@@ -4,29 +4,18 @@ if ("serviceWorker" in navigator) {
 
 document.querySelectorAll("[data-integration-catalog]").forEach((catalog) => {
   const search = catalog.querySelector("[data-catalog-search]");
-  const select = catalog.querySelector("[data-catalog-select]");
   const status = catalog.querySelector("[data-catalog-status]");
-  const add = catalog.querySelector("[data-catalog-add]");
-  if (!(search instanceof HTMLInputElement) || !(select instanceof HTMLSelectElement) ||
-      !(status instanceof HTMLElement) || !(add instanceof HTMLButtonElement)) return;
+  const tiles = Array.from(catalog.querySelectorAll("[data-search]"));
+  if (!(search instanceof HTMLInputElement) || !(status instanceof HTMLElement)) return;
 
-  const options = Array.from(select.options);
   const update = () => {
     const query = search.value.trim().toLowerCase();
-    const matching = options.filter((option) =>
-      (option.dataset.search ?? option.textContent ?? "").toLowerCase().includes(query));
-
-    for (const option of options) option.hidden = !matching.includes(option);
-    if (matching.length > 0) {
-      if (!matching.includes(select.selectedOptions[0])) select.value = matching[0].value;
-      select.disabled = false;
-      add.disabled = false;
-      status.textContent = `${matching.length} integrations`;
-    } else {
-      select.disabled = true;
-      add.disabled = true;
-      status.textContent = "No integrations match.";
+    let shown = 0;
+    for (const tile of tiles) {
+      tile.hidden = !(tile.dataset.search ?? "").toLowerCase().includes(query);
+      if (!tile.hidden) shown++;
     }
+    status.textContent = shown > 0 ? `${shown} integrations` : "No integrations match.";
   };
 
   search.addEventListener("input", update);

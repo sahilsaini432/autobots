@@ -1,0 +1,67 @@
+@model Autobots.Web.Models.IntegrationDetailPage
+@{
+    var integration = Model.Integration;
+}
+<section class="page-content narrow">
+    <p><a href="/integrations" class="muted">&larr; Integrations</a></p>
+    <h1>@integration.Name</h1>
+    @if (Model.Error is not null)
+    {
+        <p class="notice" role="alert">@Model.Error</p>
+    }
+    @if (Model.Notice is not null)
+    {
+        <p class="notice">@Model.Notice</p>
+    }
+    <div class="settings-block">
+        <ul class="settings-group">
+            <li class="settings-row">
+                <span class="settings-row-text">
+                    <span>@(integration.Transport == "stdio" ? "Local program" : integration.Url)</span>
+                    @if (integration.Authorized)
+                    {
+                        <span class="settings-row-hint">Access allowed</span>
+                    }
+                    @if (Model.Tested is { } tested)
+                    {
+                        @if (tested.Status == "ok")
+                        {
+                            <span class="settings-row-hint">Works. Tools: @(tested.Tools.Count == 0 ? "none" : string.Join(", ", tested.Tools))</span>
+                        }
+                        else
+                        {
+                            <span class="notice" role="alert">@(tested.Error ?? "The server needs a person to allow the access.")</span>
+                        }
+                    }
+                </span>
+                <form asp-antiforgery="true" method="post" action="/integrations/@integration.Id/test">
+                    <button type="submit" class="button sm">Test</button>
+                </form>
+            </li>
+        </ul>
+    </div>
+    @if (Model.Bots.Count > 0)
+    {
+        <form asp-antiforgery="true" method="post" action="/integrations/@integration.Id/bots" class="settings-block">
+            <h2>Bots that use it</h2>
+            <ul class="settings-group">
+                @foreach (var bot in Model.Bots)
+                {
+                    <li class="settings-row">
+                        <label for="bot-@bot.Id">@bot.Name</label>
+                        <input id="bot-@bot.Id" type="checkbox" name="botIds" value="@bot.Id" checked="@integration.BotIds.Contains(bot.Id)" />
+                    </li>
+                }
+            </ul>
+            <p><button type="submit" class="button primary">Save</button></p>
+        </form>
+    }
+    <ul class="settings-group">
+        <li class="settings-row">
+            <span class="settings-row-text">Remove</span>
+            <form asp-antiforgery="true" method="post" action="/integrations/@integration.Id/delete" data-confirm="Bots that use this integration lose its tools." data-confirm-title="Remove @integration.Name?" data-confirm-label="Remove">
+                <button type="submit" class="button destructive sm">Remove</button>
+            </form>
+        </li>
+    </ul>
+</section>

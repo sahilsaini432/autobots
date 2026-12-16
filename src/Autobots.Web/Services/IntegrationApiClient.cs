@@ -36,9 +36,22 @@ public sealed class IntegrationApiClient(HttpClient http, IHttpContextAccessor a
                 name = input.Name,
                 transport = "http",
                 url = input.Url,
-                headers = string.IsNullOrWhiteSpace(input.AccessToken) ? null : new Dictionary<string, string> { ["Authorization"] = "Bearer " + input.AccessToken.Trim() },
+                headers = Headers(input),
+                oauthClientId = input.AuthMode == "oauth" && !string.IsNullOrWhiteSpace(input.OAuthClientId) ? input.OAuthClientId.Trim() : null,
+                oauthClientSecret = input.AuthMode == "oauth" && !string.IsNullOrWhiteSpace(input.OAuthClientSecret) ? input.OAuthClientSecret.Trim() : null,
             };
         return CallAsync(HttpMethod.Post, Path(spaceId), body, cancellationToken);
+    }
+
+    private static Dictionary<string, string>? Headers(IntegrationInput input)
+    {
+        var mode = string.IsNullOrEmpty(input.AuthMode) ? (string.IsNullOrWhiteSpace(input.AccessToken) ? "none" : "bearer") : input.AuthMode;
+        return mode switch
+        {
+            "bearer" when !string.IsNullOrWhiteSpace(input.AccessToken) => new() { ["Authorization"] = "Bearer " + input.AccessToken.Trim() },
+            "header" when !string.IsNullOrWhiteSpace(input.HeaderName) => new() { [input.HeaderName.Trim()] = input.HeaderValue ?? "" },
+            _ => null,
+        };
     }
 
     public Task<IntegrationResult> DeleteAsync(Guid spaceId, Guid integrationId, CancellationToken cancellationToken) =>

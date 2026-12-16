@@ -112,6 +112,14 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
+// The authentication picker of the add server form shows the fields of the chosen mode.
+document.addEventListener("change", (event) => {
+  const input = event.target;
+  const form = input instanceof Element ? input.closest("[data-auth-form]") : null;
+  if (!form || !input.matches("[data-picker-value]")) return;
+  for (const section of form.querySelectorAll("[data-auth]")) section.hidden = section.dataset.auth !== input.value;
+});
+
 // A form with data-confirm asks first in a dialog. The form submits on "Confirm".
 document.addEventListener("submit", (event) => {
   const form = event.target;

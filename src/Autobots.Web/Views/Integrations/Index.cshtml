@@ -1,9 +1,14 @@
 @model Autobots.Web.Models.IntegrationListPage
-<section class="panel wide">
-    <div class="row">
+<section class="page-content">
+    <div class="page-heading">
         <h1>Integrations</h1>
-        <span class="spacer"></span>
-        <a href="/" class="button">Bots</a>
+        <div class="add-menu">
+            <button type="button" class="button primary" popovertarget="add-integration" aria-haspopup="menu"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Add</button>
+            <div popover id="add-integration" class="account-menu" role="menu">
+                <a class="nav-link" role="menuitem" href="/integrations/new"><svg class="icon" aria-hidden="true"><use href="#i-plug"/></svg><span>MCP server</span></a>
+                <a class="nav-link" role="menuitem" href="#browse"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span>Browse MCP servers</span></a>
+            </div>
+        </div>
     </div>
     @if (Model.Error is not null)
     {
@@ -13,91 +18,46 @@
     {
         <p class="notice">@Model.Notice</p>
     }
-    @if (Model.Integrations.Count == 0)
+    @if (Model.Integrations.Count > 0)
     {
-        <p class="muted">No integrations yet.</p>
+        <div class="settings-block">
+            <h2>Connected</h2>
+            <ul class="settings-group">
+                @foreach (var row in Model.Integrations)
+                {
+                    var integration = row.Integration;
+                    <li class="settings-row">
+                        <a class="settings-row-text nav-link" href="/integrations/@integration.Id">
+                            <span>@integration.Name</span>
+                            <span class="settings-row-hint">@(integration.Transport == "stdio" ? "Local program" : integration.Url)@(integration.Authorized ? " · Access allowed" : "")</span>
+                        </a>
+                        <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+                    </li>
+                }
+            </ul>
+        </div>
     }
-    else
+    @if (Model.Catalog.Count > 0)
     {
-        <ul class="bot-list stacked">
-            @foreach (var row in Model.Integrations)
-            {
-                var integration = row.Integration;
-                <li>
-                    <span class="bot-row">
-                        <span class="bot-text">
-                            <span class="bot-name">@integration.Name</span>
-                            <span class="muted">@(integration.Transport == "stdio" ? "Local program" : integration.Url)@(integration.Authorized ? " · Access allowed" : "")</span>
-                            @if (row.Tested is { } tested)
-                            {
-                                @if (tested.Status == "ok")
-                                {
-                                    <span class="muted">Works. Tools: @(tested.Tools.Count == 0 ? "none" : string.Join(", ", tested.Tools))</span>
-                                }
-                                else
-                                {
-                                    <span class="notice" role="alert">@(tested.Error ?? "The server needs a person to allow the access.")</span>
-                                }
-                            }
-                        </span>
-                    </span>
-                    <form asp-antiforgery="true" method="post" action="/integrations/@integration.Id/test">
-                        <button type="submit" class="button">Test</button>
-                    </form>
-                    <form asp-antiforgery="true" method="post" action="/integrations/@integration.Id/delete" hx-boost="true" hx-confirm="Remove this integration?">
-                        <button type="submit" class="button">Remove</button>
-                    </form>
-                    @if (Model.Bots.Count > 0)
-                    {
-                        <form asp-antiforgery="true" method="post" action="/integrations/@integration.Id/bots" class="row">
-                            @foreach (var bot in Model.Bots)
-                            {
-                                <label class="row">
-                                    <input type="checkbox" name="botIds" value="@bot.Id" checked="@integration.BotIds.Contains(bot.Id)" />
-                                    <span>@bot.Name</span>
-                                </label>
-                            }
-                            <button type="submit" class="button">Save bots</button>
-                        </form>
-                    }
-                </li>
-            }
-        </ul>
-    }
-</section>
-@if (Model.Catalog.Count > 0)
-{
-    <section class="panel integration-catalog" data-integration-catalog>
-        <h2>Add from the list</h2>
-        <form asp-antiforgery="true" method="post" action="/integrations" class="stack">
-            <label for="catalog-search">Find an integration
+        <div class="settings-block integration-catalog" id="browse" data-integration-catalog>
+            <h2>Browse</h2>
+            <label class="field" for="catalog-search"><span class="field-label">Find an integration</span>
                 <input id="catalog-search" type="search" autocomplete="off" aria-controls="catalog-integrations" data-catalog-search />
             </label>
-            <label for="catalog-integrations">Integration
-                <select id="catalog-integrations" name="catalogId" data-catalog-select>
-                    @foreach (var item in Model.Catalog)
-                    {
-                        <option value="@item.Id" data-search="@(item.Name + " " + item.Description)">@item.Name</option>
-                    }
-                </select>
-            </label>
-            <p class="field-hint" data-catalog-status role="status" aria-live="polite"></p>
-            <button type="submit" class="button primary" data-catalog-add>Add</button>
-        </form>
-    </section>
-}
-<section class="panel">
-    <h2>Add a server</h2>
-    <form asp-antiforgery="true" method="post" action="/integrations" class="stack">
-        <label>Name
-            <input type="text" name="name" value="@Model.Draft?.Name" maxlength="80" required />
-        </label>
-        <label>Address
-            <input type="url" name="url" value="@Model.Draft?.Url" maxlength="2000" placeholder="https://example.com/mcp" required />
-        </label>
-        <label>Access token (optional)
-            <input type="password" name="accessToken" autocomplete="off" />
-        </label>
-        <button type="submit" class="button primary">Add server</button>
-    </form>
+            <p class="settings-row-hint" data-catalog-status role="status" aria-live="polite"></p>
+            <ul class="catalog-grid" id="catalog-integrations">
+                @foreach (var item in Model.Catalog)
+                {
+                    <li class="catalog-tile" data-search="@(item.Name + " " + item.Description)">
+                        <span class="tile-mark" aria-hidden="true">@char.ToUpperInvariant(item.Name[0])</span>
+                        <span class="settings-row-text"><strong>@item.Name</strong><span class="settings-row-hint">@item.Description</span></span>
+                        <form asp-antiforgery="true" method="post" action="/integrations">
+                            <input type="hidden" name="catalogId" value="@item.Id" />
+                            <button type="submit" class="button sm">Add</button>
+                        </form>
+                    </li>
+                }
+            </ul>
+        </div>
+    }
 </section>

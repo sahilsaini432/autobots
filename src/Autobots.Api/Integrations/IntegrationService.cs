@@ -24,7 +24,9 @@ public sealed record IntegrationRequest(
     string? Command,
     List<string>? Args,
     Dictionary<string, string>? Env,
-    Dictionary<string, string>? Headers);
+    Dictionary<string, string>? Headers,
+    string? OAuthClientId = null,
+    string? OAuthClientSecret = null);
 
 public sealed record TestResultDto(string Status, string? AuthorizationUrl, IReadOnlyList<string> Tools, string? Error);
 
@@ -65,6 +67,7 @@ internal sealed class IntegrationService(AutobotsDbContext db, SecretProtector p
             case IntegrationCatalog.Http:
                 url = ValidUrl(request.Url ?? catalog?.Url);
                 config.Headers = Pairs(request.Headers, "headers");
+                config.OAuth = OAuthClient(request);
                 break;
             case IntegrationCatalog.Stdio:
                 if (!options.AllowStdio)
@@ -171,6 +174,24 @@ internal sealed class IntegrationService(AutobotsDbContext db, SecretProtector p
         }
 
         return uri.ToString();
+    }
+
+    /// <summary>A server that does not support dynamic client registration needs the id, and maybe the secret, of an app that the person made there.</summary>
+    private static McpOAuthState? OAuthClient(IntegrationRequest request)
+    {
+        var id = request.OAuthClientId?.Trim();
+        var secret = request.OAuthClientSecret?.Trim();
+        if (string.IsNullOrEmpty(id))
+        {
+            return string.IsNullOrEmpty(secret) ? null : throw new InvalidRequestException("A client secret needs a client id.");
+        }
+
+        if (id.Length > MaxValue || secret?.Length > MaxValue)
+        {
+            throw new InvalidRequestException("The OAuth client id or secret is too long.");
+        }
+
+        return new McpOAuthState { ClientId = id, ClientSecret = string.IsNullOrEmpty(secret) ? null : secret };
     }
 
     private static Dictionary<string, string> Pairs(Dictionary<string, string>? pairs, string label)

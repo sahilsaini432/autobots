@@ -192,6 +192,30 @@ public sealed class McpTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task An_oauth_client_id_of_the_person_replaces_dynamic_registration_and_the_secret_is_stored_encrypted()
+    {
+        await using var server = await McpTestServer.StartAsync(requireOAuth: true);
+        var chat = await NewChatAsync();
+        var response = await chat.Client.PostJsonAsync($"/api/spaces/{chat.SpaceId}/integrations",
+            new { name = "Own app", transport = "http", url = server.Url, oauthClientId = "my-client", oauthClientSecret = "my-client-secret" });
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var id = (await response.Content.ReadTokenAsync()).Prop("id").Str()!;
+
+        var result = await TestAsync(chat, id);
+
+        Assert.Equal("needs-auth", result.Prop("status").Str());
+        Assert.Contains("client_id=my-client", result.Prop("authorizationUrl").Str(), StringComparison.Ordinal);
+        Assert.DoesNotContain("my-client-secret", result.ToString(), StringComparison.Ordinal);
+        await using var scope = api.Services.CreateAsyncScope();
+        var row = await scope.ServiceProvider.GetRequiredService<AutobotsDbContext>().Integrations.SingleAsync(i => i.Id == Guid.Parse(id));
+        Assert.DoesNotContain("my-client-secret", row.EncryptedConfig, StringComparison.Ordinal);
+
+        var orphan = await chat.Client.PostJsonAsync($"/api/spaces/{chat.SpaceId}/integrations",
+            new { name = "Secret only", transport = "http", url = server.Url, oauthClientSecret = "x" });
+        Assert.Equal(HttpStatusCode.BadRequest, orphan.StatusCode);
+    }
+
+    [Fact]
     public async Task An_integration_has_a_unique_name_and_a_stranger_cannot_use_it_and_a_delete_removes_it()
     {
         await using var server = await McpTestServer.StartAsync();

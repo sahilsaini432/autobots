@@ -48,7 +48,7 @@ public sealed partial class IntegrationPagesTests : IDisposable
     }
 
     [Fact]
-    public async Task The_page_lists_integrations_with_the_bots_that_use_them_and_shows_no_ids()
+    public async Task The_page_lists_integrations_and_the_catalog_and_shows_no_ids()
     {
         var integration = Add(_bot.Id);
         using var response = await Client().GetAsync("/integrations", TestContext.Current.CancellationToken);
@@ -60,7 +60,6 @@ public sealed partial class IntegrationPagesTests : IDisposable
         Assert.Contains("Find an integration", body, StringComparison.Ordinal);
         Assert.Contains("Context7", body, StringComparison.Ordinal);
         Assert.Contains("data-search=\"Context7 Current library documentation.\"", body, StringComparison.Ordinal);
-        Assert.Matches($"value=\"{_bot.Id}\"[^>]*checked", body);
         Assert.DoesNotContain($">{integration.Id}<", body, StringComparison.Ordinal);
     }
 
@@ -78,6 +77,67 @@ public sealed partial class IntegrationPagesTests : IDisposable
         Assert.Contains("name exists", body, StringComparison.Ordinal);
         Assert.Contains("Keep me", body, StringComparison.Ordinal);
         Assert.DoesNotContain("t0ken", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_add_form_offers_the_four_auth_modes_and_the_detail_page_lists_the_bots()
+    {
+        var form = await BodyAsync(await Client().GetAsync("/integrations/new", TestContext.Current.CancellationToken));
+        foreach (var mode in new[] { "none", "bearer", "header", "oauth" })
+        {
+            Assert.Contains($"data-value=\"{mode}\"", form, StringComparison.Ordinal);
+        }
+
+        Assert.Contains("name=\"oauthClientId\"", form, StringComparison.Ordinal);
+
+        var integration = Add(_bot.Id);
+        var detail = await BodyAsync(await Client().GetAsync($"/integrations/{integration.Id}", TestContext.Current.CancellationToken));
+        Assert.Contains("Helper", detail, StringComparison.Ordinal);
+        Assert.Matches($"value=\"{_bot.Id}\"[^>]*checked", detail);
+        Assert.Contains("Bots that use this integration lose its tools.", detail, StringComparison.Ordinal);
+        using var missing = await Client().GetAsync($"/integrations/{Guid.NewGuid()}", TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("bearer", "abc", null, null, "Authorization", "Bearer abc")]
+    [InlineData("header", null, "X-Api-Key", "k1", "X-Api-Key", "k1")]
+    [InlineData(null, "abc", null, null, "Authorization", "Bearer abc")]
+    public async Task The_client_sends_the_header_of_the_chosen_auth_mode(string? mode, string? token, string? headerName, string? headerValue, string expectedName, string expectedValue)
+    {
+        string? body = null;
+        var handler = new RecordingHandler(b => body = b);
+        var client = new IntegrationApiClient(new HttpClient(handler) { BaseAddress = new Uri("http://api") }, new Microsoft.AspNetCore.Http.HttpContextAccessor());
+
+        await client.CreateAsync(Guid.NewGuid(), new IntegrationInput(null, "S", "https://e.com/mcp", token, mode, headerName, headerValue), TestContext.Current.CancellationToken);
+
+        var headers = Autobots.Serialization.Json.Parse(body!)["headers"]!;
+        Assert.Equal(expectedValue, (string?)headers[expectedName]);
+    }
+
+    [Fact]
+    public async Task An_oauth_client_goes_to_the_api_only_in_oauth_mode()
+    {
+        string? body = null;
+        var client = new IntegrationApiClient(new HttpClient(new RecordingHandler(b => body = b)) { BaseAddress = new Uri("http://api") }, new Microsoft.AspNetCore.Http.HttpContextAccessor());
+
+        await client.CreateAsync(Guid.NewGuid(), new IntegrationInput(null, "S", "https://e.com/mcp", null, "oauth", null, null, "id-1", "secret-1"), TestContext.Current.CancellationToken);
+        var sent = Autobots.Serialization.Json.Parse(body!);
+        Assert.Equal("id-1", (string?)sent["oauthClientId"]);
+        Assert.Equal("secret-1", (string?)sent["oauthClientSecret"]);
+
+        await client.CreateAsync(Guid.NewGuid(), new IntegrationInput(null, "S", "https://e.com/mcp", null, "none", null, null, "id-1", "secret-1"), TestContext.Current.CancellationToken);
+        var none = Autobots.Serialization.Json.Parse(body!)["oauthClientId"];
+        Assert.True(none is null || none.Type == Newtonsoft.Json.Linq.JTokenType.Null);
+    }
+
+    private sealed class RecordingHandler(Action<string> record) : HttpMessageHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            record(request.Content is null ? "" : await request.Content.ReadAsStringAsync(cancellationToken));
+            return new HttpResponseMessage(HttpStatusCode.Created) { Content = new StringContent("{}", System.Text.Encoding.UTF8, "application/json") };
+        }
     }
 
     [Fact]

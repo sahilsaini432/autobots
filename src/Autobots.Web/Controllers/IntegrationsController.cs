@@ -14,20 +14,45 @@ public sealed class IntegrationsController(IApiClient api, IBotApiClient bots, I
             return Redirect("/sign-in");
         }
 
-        return await PageAsync(space, null, null, null, null, cancellationToken);
+        return await ListAsync(space, null, null, cancellationToken);
     }
 
-    [HttpPost("/integrations")]
-    public async Task<IActionResult> Create(string? catalogId, string? name, string? url, string? accessToken, CancellationToken cancellationToken)
+    [HttpGet("/integrations/new")]
+    public async Task<IActionResult> New(CancellationToken cancellationToken) =>
+        await BotSpaces.CurrentAsync(api, Request, cancellationToken) is null ? Redirect("/sign-in") : Form(null, null);
+
+    [HttpGet("/integrations/{id:guid}")]
+    public async Task<IActionResult> Detail(Guid id, CancellationToken cancellationToken)
     {
         if (await BotSpaces.CurrentAsync(api, Request, cancellationToken) is not { } space)
         {
             return Redirect("/sign-in");
         }
 
-        var input = new IntegrationInput(catalogId, (name ?? "").Trim(), (url ?? "").Trim(), accessToken);
+        return await DetailAsync(space, id, null, null, null, cancellationToken);
+    }
+
+    [HttpPost("/integrations")]
+    public async Task<IActionResult> Create(
+        string? catalogId, string? name, string? url, string? accessToken, string? authMode, string? headerName, string? headerValue,
+        string? oauthClientId, string? oauthClientSecret, CancellationToken cancellationToken)
+    {
+        if (await BotSpaces.CurrentAsync(api, Request, cancellationToken) is not { } space)
+        {
+            return Redirect("/sign-in");
+        }
+
+        var input = new IntegrationInput(catalogId, (name ?? "").Trim(), (url ?? "").Trim(), accessToken, authMode, headerName, headerValue, oauthClientId, oauthClientSecret);
         var result = await integrations.CreateAsync(space, input, cancellationToken);
-        return result.Succeeded ? Redirect("/integrations") : await PageAsync(space, input with { AccessToken = null }, result.Error, null, null, cancellationToken);
+        if (result.Succeeded)
+        {
+            return Redirect("/integrations");
+        }
+
+        // A secret never goes back into the page.
+        return string.IsNullOrEmpty(catalogId)
+            ? Form(input with { AccessToken = null, HeaderValue = null, OAuthClientSecret = null }, result.Error)
+            : await ListAsync(space, result.Error, null, cancellationToken);
     }
 
     /// <summary>Tests the connection. A server that needs OAuth sends the browser to the page where the person allows the access.</summary>
@@ -50,7 +75,7 @@ public sealed class IntegrationsController(IApiClient api, IBotApiClient bots, I
             return Redirect(authorization.ToString());
         }
 
-        return await PageAsync(space, null, null, null, (id, result), cancellationToken);
+        return await DetailAsync(space, id, result, null, null, cancellationToken);
     }
 
     /// <summary>The OAuth server sends the person back here with a code.</summary>
@@ -64,13 +89,13 @@ public sealed class IntegrationsController(IApiClient api, IBotApiClient bots, I
 
         if (string.IsNullOrEmpty(code))
         {
-            return await PageAsync(space, null, "The access was not allowed.", null, null, cancellationToken);
+            return await DetailAsync(space, id, null, "The access was not allowed.", null, cancellationToken);
         }
 
         var result = await integrations.CompleteOAuthAsync(space, id, code, cancellationToken);
         return result.Succeeded
-            ? await PageAsync(space, null, null, "Access allowed. Test the integration to see its tools.", null, cancellationToken)
-            : await PageAsync(space, null, result.Error, null, null, cancellationToken);
+            ? await DetailAsync(space, id, null, null, "Access allowed. Test the integration to see its tools.", cancellationToken)
+            : await DetailAsync(space, id, null, result.Error, null, cancellationToken);
     }
 
     [HttpPost("/integrations/{id:guid}/delete")]
@@ -110,18 +135,34 @@ public sealed class IntegrationsController(IApiClient api, IBotApiClient bots, I
             }
         }
 
-        return Redirect("/integrations");
+        return Redirect($"/integrations/{id}");
     }
 
-    private async Task<IActionResult> PageAsync(
-        Guid space, IntegrationInput? draft, string? error, string? notice, (Guid Id, IntegrationTestInfo Result)? tested, CancellationToken cancellationToken)
+    private async Task<IActionResult> ListAsync(Guid space, string? error, string? notice, CancellationToken cancellationToken)
     {
-        var rows = (await integrations.ListAsync(space, cancellationToken))
-            .Select(i => new IntegrationRow(i, tested is { } t && t.Id == i.Id ? t.Result : null))
-            .ToList();
+        var rows = (await integrations.ListAsync(space, cancellationToken)).Select(i => new IntegrationRow(i)).ToList();
         ViewData["SignedIn"] = true;
         ViewData["Title"] = "Integrations";
         return View("Index", new IntegrationListPage(
-            rows, await integrations.CatalogAsync(space, cancellationToken), await bots.ListAsync(space, cancellationToken), draft, error, notice));
+            rows, await integrations.CatalogAsync(space, cancellationToken), await bots.ListAsync(space, cancellationToken), error, notice));
+    }
+
+    private ViewResult Form(IntegrationInput? draft, string? error)
+    {
+        ViewData["SignedIn"] = true;
+        ViewData["Title"] = "Add an MCP server";
+        return View("New", new IntegrationFormPage(draft, error));
+    }
+
+    private async Task<IActionResult> DetailAsync(Guid space, Guid id, IntegrationTestInfo? tested, string? error, string? notice, CancellationToken cancellationToken)
+    {
+        if ((await integrations.ListAsync(space, cancellationToken)).FirstOrDefault(i => i.Id == id) is not { } integration)
+        {
+            return NotFound();
+        }
+
+        ViewData["SignedIn"] = true;
+        ViewData["Title"] = integration.Name;
+        return View("Detail", new IntegrationDetailPage(integration, await bots.ListAsync(space, cancellationToken), tested, error, notice));
     }
 }
