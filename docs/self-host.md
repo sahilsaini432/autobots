@@ -131,6 +131,10 @@ Deploy__Target=kubernetes aspire publish -o ../../chart
 cd ../..
 ```
 
+The publish asks for the parameter values (`postgres-password`, `screen-proxy-secret`, `public-host`). The chart does
+not keep them, so any value is good here; the values file below gives the real ones. To skip the questions, give them with
+`env`, for example `env Parameters__postgres-password=unused Deploy__Target=kubernetes aspire publish -o ../../chart`.
+
 Make a values file, for example `autobots-values.yaml`, and keep it private:
 
 ```yaml
