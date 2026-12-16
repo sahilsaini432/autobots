@@ -12,6 +12,9 @@ public sealed class McpOptions
     /// <summary>The address that an OAuth server sends the person back to. It points to the web app. Empty turns OAuth off.</summary>
     public string? OAuthRedirectBase { get; set; }
 
+    /// <summary>The address of a catalog that finds the integrations of a domain. Empty turns search by domain off.</summary>
+    public string? CatalogUrl { get; set; }
+
     /// <summary>How long a connection stays open after the last use.</summary>
     public TimeSpan IdleTimeout { get; set; } = TimeSpan.FromMinutes(10);
 

@@ -1,5 +1,11 @@
 using System.Net;
 using Autobots.Agent;
+using Autobots.Agent.Integrations;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.AspNetCore.Http;
 using Autobots.Data.Persistence;
 using Autobots.Serialization;
 using Microsoft.EntityFrameworkCore;
@@ -213,6 +219,64 @@ public sealed class McpTests(ApiFixture api)
         var orphan = await chat.Client.PostJsonAsync($"/api/spaces/{chat.SpaceId}/integrations",
             new { name = "Secret only", transport = "http", url = server.Url, oauthClientSecret = "x" });
         Assert.Equal(HttpStatusCode.BadRequest, orphan.StatusCode);
+    }
+
+    [Fact]
+    public async Task Search_by_domain_is_off_until_the_host_names_a_catalog_and_then_returns_the_surfaces_with_an_auth_mode()
+    {
+        var chat = await NewChatAsync();
+        var path = $"/api/spaces/{chat.SpaceId}/integrations";
+        var options = api.Services.GetRequiredService<McpOptions>();
+        Assert.False((await chat.Client.GetTokenAsync($"{path}/capabilities")).Prop("domainSearch").Bool());
+        Assert.Equal(HttpStatusCode.NotFound, (await chat.Client.GetAsync($"{path}/catalog/search?q=example.com")).StatusCode);
+
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        await using var catalog = builder.Build();
+        string? seen = null;
+        catalog.MapGet("/catalog/api/search", (HttpContext http) =>
+        {
+            seen = http.Request.QueryString.Value;
+            return Results.Json(new
+            {
+                results = new object[]
+                {
+                    new
+                    {
+                        domain = "example.com",
+                        name = "Example",
+                        description = "Things.",
+                        url = "https://example.com",
+                        surfaces = new object[]
+                        {
+                            new { kind = "mcp", slug = "example-mcp", url = "https://example.com/mcp", auth = new { kind = "oauth2" } },
+                            new { kind = "openapi", slug = "example-api", url = "https://example.com/openapi.json", auth = new { kind = "oauth2", header = "X-Key: abc" } },
+                            new { kind = "cli", slug = "example-cli", url = "https://example.com/cli" },
+                        },
+                    },
+                    new { domain = "", name = "Broken" },
+                },
+            });
+        });
+        await catalog.StartAsync();
+        options.CatalogUrl = catalog.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First() + "/catalog";
+        try
+        {
+            Assert.True((await chat.Client.GetTokenAsync($"{path}/capabilities")).Prop("domainSearch").Bool());
+            var result = (await chat.Client.GetTokenAsync($"{path}/catalog/search?q=example.com")).Items().Single();
+
+            Assert.Equal("?q=example.com&limit=8", seen);
+            var surfaces = result.Prop("surfaces").Items().ToList();
+            Assert.Equal(["mcp", "openapi"], surfaces.Select(s => s.Prop("kind").Str()));
+            Assert.Equal("oauth", surfaces[0].Prop("auth").Prop("type").Str());
+            Assert.Equal("header", surfaces[1].Prop("auth").Prop("type").Str());
+            Assert.Equal("X-Key", surfaces[1].Prop("auth").Prop("headerName").Str());
+            Assert.Equal(HttpStatusCode.BadRequest, (await chat.Client.GetAsync($"{path}/catalog/search?q=a")).StatusCode);
+        }
+        finally
+        {
+            options.CatalogUrl = null;
+        }
     }
 
     [Fact]

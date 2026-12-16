@@ -17,9 +17,37 @@ public sealed class IntegrationsController(IApiClient api, IBotApiClient bots, I
         return await ListAsync(space, null, null, cancellationToken);
     }
 
+    /// <summary>A search result opens this form with the address and the auth mode filled in.</summary>
     [HttpGet("/integrations/new")]
-    public async Task<IActionResult> New(CancellationToken cancellationToken) =>
-        await BotSpaces.CurrentAsync(api, Request, cancellationToken) is null ? Redirect("/sign-in") : Form(null, null);
+    public async Task<IActionResult> New(string? name, string? url, string? authMode, string? headerName, CancellationToken cancellationToken) =>
+        await BotSpaces.CurrentAsync(api, Request, cancellationToken) is null
+            ? Redirect("/sign-in")
+            : Form(name is null && url is null ? null : new IntegrationInput(null, name ?? "", url ?? "", null, authMode, headerName), null);
+
+    [HttpGet("/integrations/search")]
+    public async Task<IActionResult> Search(string? q, CancellationToken cancellationToken)
+    {
+        if (await BotSpaces.CurrentAsync(api, Request, cancellationToken) is not { } space)
+        {
+            return Redirect("/sign-in");
+        }
+
+        if (!await integrations.DomainSearchAsync(space, cancellationToken))
+        {
+            return NotFound();
+        }
+
+        ViewData["SignedIn"] = true;
+        ViewData["Title"] = "Search by domain";
+        var query = (q ?? "").Trim();
+        if (query.Length == 0)
+        {
+            return View("Search", new IntegrationSearchPage("", []));
+        }
+
+        var result = await integrations.SearchCatalogAsync(space, query, cancellationToken);
+        return View("Search", new IntegrationSearchPage(query, result.Results, result.Error));
+    }
 
     [HttpGet("/integrations/{id:guid}")]
     public async Task<IActionResult> Detail(Guid id, CancellationToken cancellationToken)
@@ -144,7 +172,8 @@ public sealed class IntegrationsController(IApiClient api, IBotApiClient bots, I
         ViewData["SignedIn"] = true;
         ViewData["Title"] = "Integrations";
         return View("Index", new IntegrationListPage(
-            rows, await integrations.CatalogAsync(space, cancellationToken), await bots.ListAsync(space, cancellationToken), error, notice));
+            rows, await integrations.CatalogAsync(space, cancellationToken), await bots.ListAsync(space, cancellationToken), error, notice,
+            await integrations.DomainSearchAsync(space, cancellationToken)));
     }
 
     private ViewResult Form(IntegrationInput? draft, string? error)

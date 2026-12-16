@@ -11,7 +11,11 @@ public sealed record IntegrationListPage(
     IReadOnlyList<CatalogIntegrationInfo> Catalog,
     IReadOnlyList<BotInfo> Bots,
     string? Error = null,
-    string? Notice = null);
+    string? Notice = null,
+    bool DomainSearch = false);
+
+/// <summary>The results of a search by domain.</summary>
+public sealed record IntegrationSearchPage(string Query, IReadOnlyList<CatalogResultInfo> Results, string? Error = null);
 
 /// <summary>The form that adds a server by its address. <see cref="Draft"/> keeps what the user typed when a save fails.</summary>
 public sealed record IntegrationFormPage(IntegrationInput? Draft = null, string? Error = null);

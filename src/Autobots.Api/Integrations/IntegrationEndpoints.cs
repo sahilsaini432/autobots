@@ -6,7 +6,13 @@ namespace Autobots.Api.Integrations;
 
 public static class IntegrationExtensions
 {
-    public static IServiceCollection AddIntegrationSettings(this IServiceCollection services) => services.AddScoped<IntegrationService>();
+    public static IServiceCollection AddIntegrationSettings(this IServiceCollection services)
+    {
+        services.AddHttpClient(IntegrationCatalogSearch.HttpClientName)
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+        services.AddScoped<IntegrationCatalogSearch>();
+        return services.AddScoped<IntegrationService>();
+    }
 
     /// <summary>
     /// Maps the integration routes under <c>/api/spaces/{id}</c>. Only admins may use them: an integration holds secrets,
@@ -19,6 +25,9 @@ public static class IntegrationExtensions
             .AddEndpointFilter(ClientErrors);
 
         group.MapGet("/integrations/catalog", (IntegrationService service) => Reply.Ok(service.Catalog()));
+        group.MapGet("/integrations/capabilities", (IntegrationCatalogSearch search) => Reply.Ok(new IntegrationCapabilities(search.Enabled)));
+        group.MapGet("/integrations/catalog/search", async (string? q, IntegrationCatalogSearch search, CancellationToken ct) =>
+            Reply.Ok(await search.SearchAsync(q, ct)));
         group.MapGet("/integrations", async (Guid id, IntegrationService service, CancellationToken ct) =>
             Reply.Ok(await service.ListAsync(id, ct)));
         group.MapPost("/integrations", async (Guid id, Body<IntegrationRequest> request, IntegrationService service, CancellationToken ct) =>

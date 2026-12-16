@@ -12,6 +12,14 @@ public sealed class IntegrationApiClient(HttpClient http, IHttpContextAccessor a
 
     private sealed record CatalogDto(string Id, string Name, string Description);
 
+    private sealed record CapabilitiesDto(bool DomainSearch);
+
+    private sealed record AuthDto(string Type, string? HeaderName, string? Note);
+
+    private sealed record SurfaceDto(string Kind, string Slug, string? Source, AuthDto? Auth);
+
+    private sealed record ResultDto(string Domain, string Name, string Description, string? PageUrl, List<SurfaceDto> Surfaces);
+
     private sealed record TestDto(string Status, string? AuthorizationUrl, List<string>? Tools, string? Error);
 
     public async Task<IReadOnlyList<IntegrationInfo>> ListAsync(Guid spaceId, CancellationToken cancellationToken)
@@ -24,6 +32,30 @@ public sealed class IntegrationApiClient(HttpClient http, IHttpContextAccessor a
     {
         var rows = await ReadAsync<List<CatalogDto>>(HttpMethod.Get, Path(spaceId) + "/catalog", cancellationToken);
         return rows?.Select(i => new CatalogIntegrationInfo(i.Id, i.Name, i.Description)).ToList() ?? [];
+    }
+
+    public async Task<bool> DomainSearchAsync(Guid spaceId, CancellationToken cancellationToken) =>
+        (await ReadAsync<CapabilitiesDto>(HttpMethod.Get, Path(spaceId) + "/capabilities", cancellationToken))?.DomainSearch == true;
+
+    public async Task<CatalogSearchResult> SearchCatalogAsync(Guid spaceId, string query, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var response = await SendAsync(HttpMethod.Get, $"{Path(spaceId)}/catalog/search?q={Uri.EscapeDataString(query)}", null, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+            {
+                return new CatalogSearchResult(false, [], await ReadErrorAsync(response, cancellationToken));
+            }
+
+            var rows = await response.Content.ReadJsonAsync<List<ResultDto>>(cancellationToken) ?? [];
+            return new CatalogSearchResult(true, [.. rows.Select(r => new CatalogResultInfo(
+                r.Domain, r.Name, r.Description, r.PageUrl,
+                [.. r.Surfaces.Select(s => new CatalogSurfaceInfo(s.Kind, s.Slug, s.Source, s.Auth?.Type, s.Auth?.HeaderName, s.Auth?.Note))]))], null);
+        }
+        catch (Exception e) when (e is HttpRequestException or JsonException)
+        {
+            return new CatalogSearchResult(false, [], "Something went wrong. Try again.");
+        }
     }
 
     public Task<IntegrationResult> CreateAsync(Guid spaceId, IntegrationInput input, CancellationToken cancellationToken)

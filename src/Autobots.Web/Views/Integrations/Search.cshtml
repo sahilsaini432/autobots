@@ -1,0 +1,45 @@
+@model Autobots.Web.Models.IntegrationSearchPage
+<section class="page-content narrow">
+    <p><a href="/integrations" class="muted">&larr; Integrations</a></p>
+    <h1>Search by domain</h1>
+    <form method="get" action="/integrations/search" class="row">
+        <label class="field"><span class="field-label">Domain</span>
+            <input type="search" name="q" value="@Model.Query" placeholder="example.com" minlength="2" maxlength="253" required />
+        </label>
+        <button type="submit" class="button primary">Search</button>
+    </form>
+    @if (Model.Error is not null)
+    {
+        <p class="notice" role="alert">@Model.Error</p>
+    }
+    else if (Model.Query.Length > 0 && Model.Results.Count == 0)
+    {
+        <p class="muted">Nothing found for this domain.</p>
+    }
+    @foreach (var result in Model.Results)
+    {
+        <div class="settings-block">
+            <h2>@result.Name <span class="muted">@result.Domain</span></h2>
+            @if (result.Description.Length > 0)
+            {
+                <p class="muted">@result.Description</p>
+            }
+            <ul class="settings-group">
+                @foreach (var surface in result.Surfaces.Where(s => s.Kind == "mcp" && s.Source is not null))
+                {
+                    <li class="settings-row">
+                        <span class="settings-row-text">
+                            <span>MCP server</span>
+                            <span class="settings-row-hint">@surface.Source</span>
+                            @if (surface.Note is not null)
+                            {
+                                <span class="settings-row-hint">@surface.Note</span>
+                            }
+                        </span>
+                        <a class="button sm" href="/integrations/new?name=@Uri.EscapeDataString(result.Name)&amp;url=@Uri.EscapeDataString(surface.Source!)&amp;authMode=@(surface.AuthType ?? "none")&amp;headerName=@Uri.EscapeDataString(surface.HeaderName ?? "")">Add</a>
+                    </li>
+                }
+            </ul>
+        </div>
+    }
+</section>

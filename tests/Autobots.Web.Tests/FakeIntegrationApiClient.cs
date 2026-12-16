@@ -22,6 +22,17 @@ internal sealed class FakeIntegrationApiClient : IIntegrationApiClient
             new("context7", "Context7", "Current library documentation."),
         ]);
 
+    public bool DomainSearch { get; set; }
+
+    public Task<bool> DomainSearchAsync(Guid spaceId, CancellationToken cancellationToken) => Task.FromResult(DomainSearch);
+
+    public Task<CatalogSearchResult> SearchCatalogAsync(Guid spaceId, string query, CancellationToken cancellationToken)
+    {
+        Calls.Add($"search {query}");
+        return Task.FromResult(new CatalogSearchResult(true, [new("example.com", "Example", "Things.", null,
+            [new("mcp", "example-mcp", "https://example.com/mcp", "header", "X-Key", null), new("openapi", "example-api", "https://example.com/o.json", null, null, null)])], null));
+    }
+
     public Task<IntegrationResult> CreateAsync(Guid spaceId, IntegrationInput input, CancellationToken cancellationToken)
     {
         Calls.Add($"create {input.CatalogId} {input.Name} {input.Url} {input.AccessToken}");

@@ -26,6 +26,13 @@ public sealed record IntegrationTestInfo(string Status, string? AuthorizationUrl
 /// <summary>The outcome of an integration call. <see cref="Missing"/> is true when the integration or the access is gone.</summary>
 public sealed record IntegrationResult(bool Succeeded, string? Error, bool Missing = false);
 
+/// <param name="AuthType"><c>none</c>, <c>bearer</c>, <c>header</c> or <c>oauth</c>. Null when the catalog does not say.</param>
+public sealed record CatalogSurfaceInfo(string Kind, string Slug, string? Source, string? AuthType, string? HeaderName, string? Note);
+
+public sealed record CatalogResultInfo(string Domain, string Name, string Description, string? PageUrl, IReadOnlyList<CatalogSurfaceInfo> Surfaces);
+
+public sealed record CatalogSearchResult(bool Succeeded, IReadOnlyList<CatalogResultInfo> Results, string? Error);
+
 /// <summary>The web reaches the integration API only through this interface, so tests can use a fake.</summary>
 public interface IIntegrationApiClient
 {
@@ -33,6 +40,11 @@ public interface IIntegrationApiClient
     Task<IReadOnlyList<IntegrationInfo>> ListAsync(Guid spaceId, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<CatalogIntegrationInfo>> CatalogAsync(Guid spaceId, CancellationToken cancellationToken);
+
+    /// <summary>True when the host set up search by domain. The page shows no search before that.</summary>
+    Task<bool> DomainSearchAsync(Guid spaceId, CancellationToken cancellationToken);
+
+    Task<CatalogSearchResult> SearchCatalogAsync(Guid spaceId, string query, CancellationToken cancellationToken);
 
     Task<IntegrationResult> CreateAsync(Guid spaceId, IntegrationInput input, CancellationToken cancellationToken);
 

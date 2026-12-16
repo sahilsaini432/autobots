@@ -141,6 +141,25 @@ public sealed partial class IntegrationPagesTests : IDisposable
     }
 
     [Fact]
+    public async Task Search_by_domain_shows_only_when_the_host_sets_it_up_and_a_result_prefills_the_form()
+    {
+        Assert.DoesNotContain("Search by domain", await BodyAsync(await Client().GetAsync("/integrations", TestContext.Current.CancellationToken)), StringComparison.Ordinal);
+        using var off = await Client().GetAsync("/integrations/search?q=example.com", TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.NotFound, off.StatusCode);
+
+        _integrations.DomainSearch = true;
+        Assert.Contains("Search by domain", await BodyAsync(await Client().GetAsync("/integrations", TestContext.Current.CancellationToken)), StringComparison.Ordinal);
+        var results = await BodyAsync(await Client().GetAsync("/integrations/search?q=example.com", TestContext.Current.CancellationToken));
+        Assert.Contains("name=Example&amp;url=https%3A%2F%2Fexample.com%2Fmcp&amp;authMode=header&amp;headerName=X-Key", results, StringComparison.Ordinal);
+        Assert.DoesNotContain("example-api", results, StringComparison.Ordinal);
+
+        var form = await BodyAsync(await Client().GetAsync("/integrations/new?name=Example&url=https%3A%2F%2Fexample.com%2Fmcp&authMode=header&headerName=X-Key", TestContext.Current.CancellationToken));
+        Assert.Contains("value=\"https://example.com/mcp\"", form, StringComparison.Ordinal);
+        Assert.Contains("value=\"X-Key\"", form, StringComparison.Ordinal);
+        Assert.Contains("data-value=\"header\"", form, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_test_shows_the_tools_or_sends_the_person_to_the_page_that_allows_the_access()
     {
         var integration = Add();

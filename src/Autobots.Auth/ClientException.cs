@@ -13,3 +13,6 @@ public sealed class ForbiddenException(string message) : ClientException(message
 public sealed class ConflictException(string message) : ClientException(message, 409);
 
 public sealed class InvalidRequestException(string message) : ClientException(message, 400);
+
+/// <summary>A service that this server depends on did not answer. Trying again later may work.</summary>
+public sealed class ServiceUnavailableException(string message) : ClientException(message, 503);
