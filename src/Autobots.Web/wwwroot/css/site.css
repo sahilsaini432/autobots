@@ -513,6 +513,7 @@ dialog.palette a:hover, dialog.palette a:focus, dialog.palette a.active { backgr
 @media (hover: none) { .message-copy { opacity: 1; } }
 
 .chat-menu { width: 13rem; }
+.chat-menu [hidden] { display: none; }
 .chat-menu .nav-link { color: var(--foreground); }
 .chat-menu form[data-chat-delete] .nav-link { color: var(--destructive, #ef4444); }
 dialog.confirm form input[type="text"] { flex: 1; }

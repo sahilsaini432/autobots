@@ -23,7 +23,7 @@
             <ul class="bot-list">
                 @foreach (var chat in Model.Chats)
                 {
-                    <li class="conversation-row" data-chat-id="@chat.Thread.Id" data-chat-title="@chat.Thread.Title">
+                    <li class="conversation-row" data-chat-id="@chat.Thread.Id" data-chat-title="@chat.Thread.Title" data-bot-id="@chat.Thread.BotId">
                         <a href="/chats/@chat.Thread.Id" class="bot-row">
                             <span class="bot-text">
                                 <span class="bot-name">@(string.IsNullOrWhiteSpace(chat.Thread.Title) ? chat.BotName : chat.Thread.Title)</span>

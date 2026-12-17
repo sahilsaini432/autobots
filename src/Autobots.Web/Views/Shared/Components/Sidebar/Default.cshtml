@@ -16,13 +16,13 @@
     <p class="sidebar-label">Bots</p>
     @foreach (var entry in Model.Bots)
     {
-        <a class="nav-link bot-link" href="/bots/@entry.Bot.Id">
+        <a class="nav-link bot-link" href="/bots/@entry.Bot.Id" data-bot-id="@entry.Bot.Id">
             <span class="avatar sm c-@(string.IsNullOrEmpty(entry.Bot.Color) ? "slate" : entry.Bot.Color)" aria-hidden="true">@char.ToUpperInvariant(entry.Bot.Name[0])</span>
             <span>@entry.Bot.Name</span>
         </a>
         @foreach (var chat in entry.Chats)
         {
-            <a class="nav-link chat-link @ChatActive(chat.Id)" href="/chats/@chat.Id" data-chat-id="@chat.Id" data-chat-title="@chat.Title"><span>@(chat.Label.Length > 0 ? chat.Label : "New chat")</span></a>
+            <a class="nav-link chat-link @ChatActive(chat.Id)" href="/chats/@chat.Id" data-chat-id="@chat.Id" data-chat-title="@chat.Title" data-bot-id="@chat.BotId"><span>@(chat.Label.Length > 0 ? chat.Label : "New chat")</span></a>
         }
     }
     <a class="nav-link @(path == "/bots/new" ? "active" : "")" href="/bots/new"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>Create bot</span></a>
@@ -33,7 +33,7 @@
         <p class="sidebar-label">Other chats</p>
         @foreach (var chat in Model.Chats)
         {
-            <a class="nav-link chat-link @ChatActive(chat.Id)" href="/chats/@chat.Id" data-chat-id="@chat.Id" data-chat-title="@chat.Title"><span>@(chat.Label.Length > 0 ? chat.Label : "New chat")</span></a>
+            <a class="nav-link chat-link @ChatActive(chat.Id)" href="/chats/@chat.Id" data-chat-id="@chat.Id" data-chat-title="@chat.Title" data-bot-id="@chat.BotId"><span>@(chat.Label.Length > 0 ? chat.Label : "New chat")</span></a>
         }
     </div>
 }

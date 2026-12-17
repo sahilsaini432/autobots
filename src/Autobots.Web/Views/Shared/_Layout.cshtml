@@ -59,6 +59,10 @@
             </div>
             <partial name="_ConfirmDialog" />
             <div popover id="chat-menu" class="account-menu chat-menu" role="menu" aria-label="Chat actions">
+                <form asp-antiforgery="true" method="post" action="/chats" data-chat-new hidden>
+                    <input type="hidden" name="botId" />
+                    <button type="submit" class="nav-link" role="menuitem"><svg class="icon" aria-hidden="true"><use href="#i-message"/></svg><span>Chat with bot</span></button>
+                </form>
                 <button type="button" class="nav-link" role="menuitem" data-chat-rename><svg class="icon" aria-hidden="true"><use href="#i-pencil"/></svg><span>Rename</span></button>
                 <a class="nav-link" role="menuitem" data-chat-export download><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span>Export as Markdown</span></a>
                 <form asp-antiforgery="true" method="post" data-chat-delete data-confirm="The messages and files of this chat are deleted. This cannot be undone." data-confirm-title="Delete this chat?" data-confirm-label="Delete">

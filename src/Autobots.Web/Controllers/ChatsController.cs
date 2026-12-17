@@ -63,7 +63,7 @@ public sealed class ChatsController(IApiClient api, IBotApiClient bots, IChatApi
         ViewData["Title"] = name;
         // The page view shows the chat below the page in a frame, without the bar of the app.
         ViewData["Embed"] = embed;
-        return View(new ChatPage(id, name, new MessageListModel(id, name, messages, run), $"thread:{id:D}", thread.Thread.Title));
+        return View(new ChatPage(id, name, new MessageListModel(id, name, messages, run), $"thread:{id:D}", thread.Thread.Title, thread.Thread.BotId));
     }
 
     /// <summary>The message list as an HTML fragment. The page reads it again after each signal.</summary>

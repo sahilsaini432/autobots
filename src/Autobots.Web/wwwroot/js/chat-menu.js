@@ -7,21 +7,29 @@ if (menu && renameDialog) {
 
   const open = (element, x, y) => {
     current = { id: element.dataset.chatId, title: element.dataset.chatTitle ?? "", label: element.textContent.trim() };
-    menu.querySelector("[data-chat-export]").href = `/chats/${current.id}/export`;
-    const remove = menu.querySelector("[data-chat-delete]");
-    remove.action = `/chats/${current.id}/delete`;
-    remove.querySelector("[name=returnUrl]").value = back();
+    // A bot in the roster has no chat of its own, so only "Chat with bot" shows for it.
+    const hasChat = Boolean(current.id);
+    const botId = element.dataset.botId ?? "";
+    menu.querySelector("[data-chat-new]").hidden = !botId;
+    menu.querySelector("[data-chat-new] [name=botId]").value = botId;
+    for (const item of menu.querySelectorAll("[data-chat-rename], [data-chat-export], [data-chat-delete]")) item.hidden = !hasChat;
+    if (hasChat) {
+      menu.querySelector("[data-chat-export]").href = `/chats/${current.id}/export`;
+      const remove = menu.querySelector("[data-chat-delete]");
+      remove.action = `/chats/${current.id}/delete`;
+      remove.querySelector("[name=returnUrl]").value = back();
+    }
     menu.showPopover();
     const room = 8;
     const left = Math.min(x, window.innerWidth - menu.offsetWidth - room);
     const top = Math.min(y, window.innerHeight - menu.offsetHeight - room);
     menu.style.left = `${Math.max(room, left)}px`;
     menu.style.top = `${Math.max(room, top)}px`;
-    menu.querySelector("[role=menuitem]").focus();
+    [...menu.querySelectorAll("[role=menuitem]")].find((item) => item.offsetParent)?.focus();
   };
 
   document.addEventListener("contextmenu", (event) => {
-    const element = event.target instanceof Element ? event.target.closest("[data-chat-id]") : null;
+    const element = event.target instanceof Element ? event.target.closest("[data-chat-id], [data-bot-id]") : null;
     if (!element || event.target.closest("input, textarea")) return;
     event.preventDefault();
     open(element, event.clientX, event.clientY);

@@ -50,6 +50,14 @@ public sealed partial class ChatPagesTests : IDisposable
         var thread = await BodyAsync(await Client().GetAsync($"/chats/{_chats.ThreadId}", TestContext.Current.CancellationToken));
         Assert.Contains($"data-chat-id=\"{_chats.ThreadId}\"", thread, StringComparison.Ordinal);
         Assert.Contains("id=\"chat-menu\"", thread, StringComparison.Ordinal);
+        Assert.Contains("data-chat-new", thread, StringComparison.Ordinal);
+        var botId = Guid.NewGuid();
+        _bots.Bots.Add(new BotInfo(botId, "Helper", "", "", "blue"));
+        _chats.BotId = botId;
+        Assert.Contains($"data-bot-id=\"{botId}\"", await BodyAsync(await Client().GetAsync($"/chats/{_chats.ThreadId}", TestContext.Current.CancellationToken)), StringComparison.Ordinal);
+        using var started = await PostFormAsync($"/chats/{_chats.ThreadId}", "/chats", new() { ["botId"] = botId.ToString() });
+        Assert.Equal(HttpStatusCode.Redirect, started.StatusCode);
+        Assert.Contains($"create {botId}", _chats.Calls);
 
         using var renamed = await PostFormAsync($"/chats/{_chats.ThreadId}", $"/chats/{_chats.ThreadId}/rename", new() { ["title"] = "Trip plan", ["returnUrl"] = $"/chats/{_chats.ThreadId}" });
         Assert.Equal(HttpStatusCode.Redirect, renamed.StatusCode);
