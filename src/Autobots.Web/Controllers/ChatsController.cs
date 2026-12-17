@@ -63,7 +63,7 @@ public sealed class ChatsController(IApiClient api, IBotApiClient bots, IChatApi
         ViewData["Title"] = name;
         // The page view shows the chat below the page in a frame, without the bar of the app.
         ViewData["Embed"] = embed;
-        return View(new ChatPage(id, name, new MessageListModel(id, name, messages, run), $"thread:{id:D}"));
+        return View(new ChatPage(id, name, new MessageListModel(id, name, messages, run), $"thread:{id:D}", thread.Thread.Title));
     }
 
     /// <summary>The message list as an HTML fragment. The page reads it again after each signal.</summary>
@@ -87,6 +87,51 @@ public sealed class ChatsController(IApiClient api, IBotApiClient bots, IChatApi
         var run = await chats.GetRunAsync(space, id, cancellationToken);
         Response.Headers.CacheControl = "no-store";
         return PartialView("_Messages", new MessageListModel(id, name, messages, run));
+    }
+
+    /// <summary>Gives a chat a name. The person returns to the page where the menu opened.</summary>
+    [HttpPost("/chats/{id:guid}/rename")]
+    public async Task<IActionResult> Rename(Guid id, string? title, string? returnUrl, CancellationToken cancellationToken)
+    {
+        if (await CurrentAsync(cancellationToken) is not { } here)
+        {
+            return Redirect("/sign-in");
+        }
+
+        var result = await chats.RenameThreadAsync(here.Space, id, title ?? "", cancellationToken);
+        return result.Missing ? NotFound() : LocalRedirect(ReturnTo(returnUrl, null));
+    }
+
+    [HttpPost("/chats/{id:guid}/delete")]
+    public async Task<IActionResult> Delete(Guid id, string? returnUrl, CancellationToken cancellationToken)
+    {
+        if (await CurrentAsync(cancellationToken) is not { } here)
+        {
+            return Redirect("/sign-in");
+        }
+
+        return await chats.DeleteThreadAsync(here.Space, id, cancellationToken) ? LocalRedirect(ReturnTo(returnUrl, id)) : NotFound();
+    }
+
+    /// <summary>The chat as a Markdown file.</summary>
+    [HttpGet("/chats/{id:guid}/export")]
+    public async Task<IActionResult> Export(Guid id, CancellationToken cancellationToken)
+    {
+        if (await CurrentAsync(cancellationToken) is not { } here)
+        {
+            return Unauthorized();
+        }
+
+        var thread = await chats.GetThreadAsync(here.Space, id, cancellationToken);
+        if (thread.Thread is null || await chats.ListMessagesAsync(here.Space, id, cancellationToken) is not { } messages)
+        {
+            return NotFound();
+        }
+
+        var bot = NameOf(await BotNamesAsync(here.Space, cancellationToken), thread.Thread.BotId);
+        var title = thread.Thread.Label is { Length: > 0 } label ? label : bot;
+        Response.Headers.XContentTypeOptions = "nosniff";
+        return File(System.Text.Encoding.UTF8.GetBytes(ChatMarkdownExport.Build(title, bot, messages)), "text/markdown; charset=utf-8", ChatMarkdownExport.FileName(title));
     }
 
     /// <summary>Stops the reply that is running in a chat.</summary>
@@ -173,6 +218,13 @@ public sealed class ChatsController(IApiClient api, IBotApiClient bots, IChatApi
         Response.Headers.XContentTypeOptions = "nosniff";
         return File(file.Content, file.ContentType, file.FileName);
     }
+
+    /// <summary>The page to show after a change: a local chat page, but not the page of a deleted chat.</summary>
+    private string ReturnTo(string? returnUrl, Guid? deleted) =>
+        returnUrl is { Length: > 0 } && Url.IsLocalUrl(returnUrl) && returnUrl.StartsWith("/chats", StringComparison.Ordinal)
+            && (deleted is not { } gone || !returnUrl.Contains(gone.ToString(), StringComparison.OrdinalIgnoreCase))
+            ? returnUrl
+            : "/chats";
 
     private sealed record Here(Guid Account, Guid Space);
 

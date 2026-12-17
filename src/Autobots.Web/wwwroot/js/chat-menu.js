@@ -1,0 +1,54 @@
+// The menu of a chat: right-click a chat, or use the button in the chat header. It renames, exports and deletes.
+const menu = document.getElementById("chat-menu");
+const renameDialog = document.getElementById("rename-dialog");
+if (menu && renameDialog) {
+  let current = null;
+  const back = () => location.pathname + location.search;
+
+  const open = (element, x, y) => {
+    current = { id: element.dataset.chatId, title: element.dataset.chatTitle ?? "", label: element.textContent.trim() };
+    menu.querySelector("[data-chat-export]").href = `/chats/${current.id}/export`;
+    const remove = menu.querySelector("[data-chat-delete]");
+    remove.action = `/chats/${current.id}/delete`;
+    remove.querySelector("[name=returnUrl]").value = back();
+    menu.showPopover();
+    const room = 8;
+    const left = Math.min(x, window.innerWidth - menu.offsetWidth - room);
+    const top = Math.min(y, window.innerHeight - menu.offsetHeight - room);
+    menu.style.left = `${Math.max(room, left)}px`;
+    menu.style.top = `${Math.max(room, top)}px`;
+    menu.querySelector("[role=menuitem]").focus();
+  };
+
+  document.addEventListener("contextmenu", (event) => {
+    const element = event.target instanceof Element ? event.target.closest("[data-chat-id]") : null;
+    if (!element || event.target.closest("input, textarea")) return;
+    event.preventDefault();
+    open(element, event.clientX, event.clientY);
+  });
+
+  document.addEventListener("click", (event) => {
+    const button = event.target instanceof Element ? event.target.closest("[data-chat-menu]") : null;
+    if (!button) return;
+    const box = button.getBoundingClientRect();
+    open(button.closest("[data-chat-id]"), box.left, box.bottom + 4);
+  });
+
+  menu.addEventListener("click", (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    if (target?.closest("[data-chat-rename]")) {
+      menu.hidePopover();
+      const form = renameDialog.querySelector("form");
+      form.action = `/chats/${current.id}/rename`;
+      form.querySelector("[name=returnUrl]").value = back();
+      const input = form.querySelector("[name=title]");
+      input.value = current.title || current.label;
+      renameDialog.showModal();
+      input.select();
+    } else if (target?.closest("[data-chat-export]")) {
+      menu.hidePopover();
+    }
+  });
+
+  renameDialog.querySelector("[data-rename-cancel]").addEventListener("click", () => renameDialog.close());
+}

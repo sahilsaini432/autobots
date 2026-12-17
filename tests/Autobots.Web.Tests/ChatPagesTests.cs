@@ -43,6 +43,36 @@ public sealed partial class ChatPagesTests : IDisposable
     private static BlockInfo Text(string text) => new("text", text, null, "", 0);
 
     [Fact]
+    public async Task The_chat_menu_renames_deletes_and_exports_a_chat()
+    {
+        _chats.Messages.Add(Message("user", Text("Hello **there**")));
+        _chats.Messages.Add(Message("bot", Text("Hi.")));
+        var thread = await BodyAsync(await Client().GetAsync($"/chats/{_chats.ThreadId}", TestContext.Current.CancellationToken));
+        Assert.Contains($"data-chat-id=\"{_chats.ThreadId}\"", thread, StringComparison.Ordinal);
+        Assert.Contains("id=\"chat-menu\"", thread, StringComparison.Ordinal);
+
+        using var renamed = await PostFormAsync($"/chats/{_chats.ThreadId}", $"/chats/{_chats.ThreadId}/rename", new() { ["title"] = "Trip plan", ["returnUrl"] = $"/chats/{_chats.ThreadId}" });
+        Assert.Equal(HttpStatusCode.Redirect, renamed.StatusCode);
+        Assert.Equal($"/chats/{_chats.ThreadId}", renamed.Headers.Location?.OriginalString);
+        Assert.Contains("rename [Trip plan]", _chats.Calls);
+        Assert.Contains("<h1>Trip plan</h1>", await BodyAsync(await Client().GetAsync($"/chats/{_chats.ThreadId}", TestContext.Current.CancellationToken)), StringComparison.Ordinal);
+
+        using var export = await Client().GetAsync($"/chats/{_chats.ThreadId}/export", TestContext.Current.CancellationToken);
+        Assert.Equal("Trip-plan.md", export.Content.Headers.ContentDisposition?.FileName ?? export.Content.Headers.ContentDisposition?.FileNameStar);
+        var markdown = await BodyAsync(export);
+        Assert.StartsWith("# Trip plan", markdown, StringComparison.Ordinal);
+        Assert.Contains("## You", markdown, StringComparison.Ordinal);
+        Assert.Contains("Hello **there**", markdown, StringComparison.Ordinal);
+
+        // A return address that leaves the site, or points to the deleted chat, goes to the chat list.
+        using var elsewhere = await PostFormAsync($"/chats/{_chats.ThreadId}", $"/chats/{_chats.ThreadId}/delete", new() { ["returnUrl"] = $"/chats/{_chats.ThreadId}" });
+        Assert.Equal("/chats", elsewhere.Headers.Location?.OriginalString);
+        using var outside = await PostFormAsync($"/chats/{_chats.ThreadId}", $"/chats/{_chats.ThreadId}/rename", new() { ["title"] = "", ["returnUrl"] = "https://example.com/" });
+        Assert.Equal("/chats", outside.Headers.Location?.OriginalString);
+        Assert.Contains("delete", _chats.Calls);
+    }
+
+    [Fact]
     public async Task The_thread_page_renders_markdown_and_escapes_html_and_bad_links()
     {
         _chats.Messages.Add(Message("user", Text("Hello **bold** <script>alert(1)</script> [x](javascript:alert(1))")));

@@ -15,6 +15,7 @@
     <script src="/js/htmx.min.js" defer></script>
     <script src="/js/app.js" defer></script>
     <script src="/js/ui.js" defer></script>
+    <script src="/js/chat-menu.js" defer></script>
 </head>
 <body class="@(ViewData["Embed"] is true ? "embed" : "")">
     @if (ViewData["Embed"] is not true)
@@ -57,6 +58,23 @@
                 </div>
             </div>
             <partial name="_ConfirmDialog" />
+            <div popover id="chat-menu" class="account-menu chat-menu" role="menu" aria-label="Chat actions">
+                <button type="button" class="nav-link" role="menuitem" data-chat-rename><svg class="icon" aria-hidden="true"><use href="#i-pencil"/></svg><span>Rename</span></button>
+                <a class="nav-link" role="menuitem" data-chat-export download><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span>Export as Markdown</span></a>
+                <form asp-antiforgery="true" method="post" data-chat-delete data-confirm="The messages and files of this chat are deleted. This cannot be undone." data-confirm-title="Delete this chat?" data-confirm-label="Delete">
+                    <input type="hidden" name="returnUrl" />
+                    <button type="submit" class="nav-link" role="menuitem"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg><span>Delete</span></button>
+                </form>
+            </div>
+            <dialog id="rename-dialog" class="confirm" aria-labelledby="rename-title">
+                <h2 id="rename-title">Rename chat</h2>
+                <form asp-antiforgery="true" method="post" data-chat-rename-form>
+                    <input type="hidden" name="returnUrl" />
+                    <input type="text" name="title" maxlength="80" aria-label="Name" placeholder="Name" />
+                    <button type="button" class="button" data-rename-cancel>Cancel</button>
+                    <button type="submit" class="button primary">Save</button>
+                </form>
+            </dialog>
             <dialog id="palette" class="palette" aria-label="Go to">
                 <input type="search" data-palette-search placeholder="Go to..." aria-label="Go to" autocomplete="off" />
                 <ul data-palette-list></ul>

@@ -115,6 +115,24 @@ public sealed class ChatTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task A_thread_can_be_renamed_and_an_empty_name_removes_the_name()
+    {
+        var (client, _, _) = await TestAccounts.SignUpAsync(api);
+        var spaceId = await PersonalSpaceAsync(client);
+        var threadId = await CreateThreadAsync(client, spaceId);
+        var path = $"/api/spaces/{spaceId}/threads/{threadId}";
+
+        var renamed = await client.PatchJsonAsync(path, new { title = "  Trip plan " });
+        Assert.Equal(HttpStatusCode.OK, renamed.StatusCode);
+        Assert.Equal("Trip plan", (await renamed.Content.ReadTokenAsync()).Prop("title").Str());
+        Assert.Equal("Trip plan", (await client.GetTokenAsync(path)).Prop("title").Str());
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PatchJsonAsync(path, new { title = new string('x', 81) })).StatusCode);
+
+        var cleared = await (await client.PatchJsonAsync(path, new { title = " " })).Content.ReadTokenAsync();
+        Assert.Equal(JTokenType.Null, cleared.Prop("title").Type);
+    }
+
+    [Fact]
     public async Task A_thread_can_use_a_bot_of_the_space()
     {
         var (client, _, _) = await TestAccounts.SignUpAsync(api);

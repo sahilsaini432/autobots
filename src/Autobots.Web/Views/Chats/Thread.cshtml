@@ -1,11 +1,15 @@
 @model Autobots.Web.Models.ChatPage
 <section class="page-content chat">
-    <div class="chat-heading">
+    <div class="chat-heading" data-chat-id="@Model.ThreadId" data-chat-title="@Model.Title">
         @if (ViewData["Embed"] is not true)
         {
             <a href="/chats" class="button" aria-label="Back to chats">Chats</a>
         }
-        <h1>@Model.BotName</h1>
+        <h1>@(string.IsNullOrWhiteSpace(Model.Title) ? Model.BotName : Model.Title)</h1>
+        @if (ViewData["Embed"] is not true)
+        {
+            <button type="button" class="button ghost sm" data-chat-menu aria-label="Chat actions" aria-haspopup="menu"><svg class="icon" aria-hidden="true"><use href="#i-more"/></svg></button>
+        }
     </div>
     <div id="messages" class="messages" aria-live="polite" data-live-topic="@Model.Topic" data-live-url="/chats/@Model.ThreadId/messages">
         @await Html.PartialAsync("_Messages", Model.Messages)

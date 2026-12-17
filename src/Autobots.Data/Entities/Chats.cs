@@ -8,6 +8,8 @@ public sealed class ChatThread
     public Guid SpaceId { get; set; }
     public Guid? BotId { get; set; }
     public Guid AccountId { get; set; }
+    /// <summary>A name that the person chose. Null means the chat shows the start of its last message.</summary>
+    public string? Title { get; set; }
     public int NextMessageSeq { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 }
