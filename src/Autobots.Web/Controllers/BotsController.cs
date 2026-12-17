@@ -7,8 +7,17 @@ namespace Autobots.Web.Controllers;
 public sealed class BotsController(IApiClient api, IBotApiClient bots, IComputerApiClient computers) : Controller
 {
     [HttpGet("/bots/new")]
-    public async Task<IActionResult> New(CancellationToken cancellationToken) =>
-        await CurrentSpaceAsync(cancellationToken) is null ? SignIn() : Form(BotForm.Empty());
+    public async Task<IActionResult> New(string? template, CancellationToken cancellationToken)
+    {
+        if (await CurrentSpaceAsync(cancellationToken) is null)
+        {
+            return SignIn();
+        }
+
+        return BotTemplates.Find(template) is { } found
+            ? Form(new BotForm(null, found.Name, found.Description, found.Instructions, found.Color))
+            : Form(BotForm.Empty());
+    }
 
     [HttpPost("/bots")]
     public async Task<IActionResult> Create(string? name, string? description, string? instructions, string? color, CancellationToken cancellationToken)

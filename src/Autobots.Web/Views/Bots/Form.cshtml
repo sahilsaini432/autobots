@@ -6,6 +6,24 @@
     <div class="page-heading">
         <h1>@(isNew ? "Create a bot" : "Bot settings")</h1>
     </div>
+    @if (isNew && Model.Name.Length == 0 && Model.Instructions.Length == 0)
+    {
+        <div class="settings-block">
+            <h2>Start from a template</h2>
+            <ul class="settings-group">
+                @foreach (var template in Autobots.Web.Models.BotTemplates.All)
+                {
+                    <li class="settings-row">
+                        <span class="settings-row-text">
+                            <strong>@template.Name</strong>
+                            <span class="muted">@template.Summary</span>
+                        </span>
+                        <a class="button sm" href="/bots/new?template=@template.Id">Use</a>
+                    </li>
+                }
+            </ul>
+        </div>
+    }
     <form asp-antiforgery="true" method="post" action="@(isNew ? "/bots" : $"/bots/{Model.BotId}")" class="stack">
         @if (Model.Error is not null)
         {
