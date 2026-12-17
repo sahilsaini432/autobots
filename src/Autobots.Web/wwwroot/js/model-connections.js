@@ -1,40 +1,87 @@
-// Fills the model field of a form with the models that its connection offers. The list loads
-// when the field gets focus, once for each connection. Without a list the field stays free text.
+// Fills the model picker of a form with the models that its connection offers. The list loads
+// when the picker opens, once for each connection. The search text can always be the model.
 (() => {
   const loaded = new Map();
+  const modelPicker = "[data-picker][data-picker-source]";
 
   const connectionOf = (form) => {
-    if (form.dataset.source) return form.dataset.source;
-    const value = form.querySelector("[data-picker-value]")?.value ?? "";
+    const value = form.querySelector("[data-picker]:not([data-picker-source]) [data-picker-value]")?.value ?? "";
     return /^[0-9a-f-]{36}$/i.test(value) ? value : "";
   };
 
-  const load = async (form) => {
-    const id = connectionOf(form);
-    const datalist = form.querySelector("datalist");
-    if (!id || !datalist) return;
-    if (!loaded.has(id)) {
-      loaded.set(id, fetch(`/settings/models/connections/${id}/models`, { headers: { Accept: "application/json" }, credentials: "same-origin" })
-        .then((response) => (response.ok ? response.json() : { models: [] }))
-        .catch(() => ({ models: [] })));
-    }
-    const result = await loaded.get(id);
-    datalist.replaceChildren(...(result.models ?? []).map((model) => new Option(model)));
+  const sourceOf = (picker) => {
+    if (picker.dataset.pickerSource) return picker.dataset.pickerSource;
+    const id = connectionOf(picker.closest("[data-model-form]"));
+    return id ? `/settings/models/connections/${id}/models` : "";
   };
 
-  document.addEventListener("focusin", (event) => {
-    const field = event.target;
-    const form = field instanceof Element ? field.closest("[data-model-form]") : null;
-    if (form && field.matches("input[name=modelId], input[name=defaultModelId]")) load(form);
-  });
+  const fetchModels = (url) => {
+    if (!loaded.has(url)) {
+      loaded.set(url, fetch(url, { headers: { Accept: "application/json" }, credentials: "same-origin" })
+        .then((response) => (response.ok ? response.json() : { models: [], error: "Could not load the models." }))
+        .catch(() => ({ models: [], error: "Could not load the models." })));
+    }
+    return loaded.get(url);
+  };
+
+  const row = (model, current) => {
+    const option = document.createElement("li");
+    option.setAttribute("role", "option");
+    option.tabIndex = -1;
+    option.className = "picker-option";
+    option.dataset.value = model;
+    option.dataset.label = model;
+    option.dataset.search = model.toLowerCase();
+    option.setAttribute("aria-selected", String(model === current));
+    option.textContent = model;
+    return option;
+  };
+
+  const fill = (picker, models) => {
+    const current = picker.querySelector("[data-picker-value]").value;
+    const list = picker.querySelector("[role=listbox]");
+    for (const old of list.querySelectorAll("[role=option]:not([data-picker-custom])")) old.remove();
+    const all = current && !models.includes(current) ? [current, ...models] : models;
+    list.prepend(...all.map((model) => row(model, current)));
+  };
+
+  document.addEventListener("toggle", async (event) => {
+    const picker = event.target instanceof HTMLElement && event.newState === "open" ? event.target.closest(modelPicker) : null;
+    if (!picker?.closest("[data-model-form]")) return;
+    const status = picker.querySelector("[data-picker-status]");
+    const empty = picker.querySelector("[data-picker-empty]");
+    const show = (text) => {
+      status.textContent = text;
+      status.hidden = !text;
+    };
+    const url = sourceOf(picker);
+    if (!url) {
+      if (empty) empty.hidden = true;
+      show("Choose a provider first.");
+      return;
+    }
+    if (picker.dataset.loaded === url) return;
+    if (empty) empty.hidden = true;
+    show("Loading models…");
+    const result = await fetchModels(url);
+    fill(picker, result.models ?? []);
+    picker.dataset.loaded = url;
+    show(result.error ?? ((result.models ?? []).length === 0 ? "No models found. Type a model name." : ""));
+    // Apply the search text to the new rows.
+    picker.querySelector("[data-picker-search]")?.dispatchEvent(new Event("input", { bubbles: true }));
+  }, true);
 
   // A new connection brings its default model, and its own list.
   document.addEventListener("change", (event) => {
     const input = event.target;
     const form = input instanceof Element ? input.closest("[data-model-form]") : null;
-    if (!form || !input.matches("[data-picker-value]")) return;
-    const field = form.querySelector("input[name=modelId]");
-    if (field) field.value = JSON.parse(form.dataset.defaults ?? "{}")[input.value] ?? "";
-    form.querySelector("datalist")?.replaceChildren();
+    if (!form || !input.matches("[data-picker-value]") || input.closest(modelPicker)) return;
+    const picker = form.querySelector(modelPicker);
+    if (!picker) return;
+    const model = JSON.parse(form.dataset.defaults ?? "{}")[input.value] ?? "";
+    picker.querySelector("[data-picker-value]").value = model;
+    picker.querySelector("[data-picker-text]").textContent = model || "Choose a model";
+    delete picker.dataset.loaded;
+    fill(picker, []);
   });
 })();

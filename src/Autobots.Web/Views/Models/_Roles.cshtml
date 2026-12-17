@@ -18,10 +18,7 @@
                 <input type="hidden" name="scope" value="@Model.Scope" />
                 <input type="hidden" name="role" value="@id" />
                 @await Html.PartialAsync("Components/_Picker", new PickerModel(key, "connectionId", "Provider", current?.ConnectionId.ToString() ?? "", options, "None"))
-                <label class="field"><span class="field-label">Model</span>
-                    <input type="text" name="modelId" maxlength="200" list="@key-models" value="@current?.ModelId" autocomplete="off" />
-                    <datalist id="@key-models"></datalist>
-                </label>
+                @await Html.PartialAsync("Components/_Picker", new PickerModel($"{key}-model", "modelId", "Model", current?.ModelId, current?.ModelId is { } model ? [new(model, model)] : [], "Choose a model", Source: "", AllowCustom: true))
                 <button type="submit" class="button sm">Save</button>
             </form>
         </li>

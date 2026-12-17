@@ -167,7 +167,7 @@ public sealed class ModelsController(IApiClient api, IModelApiClient models) : C
         var connection = Guid.TryParse(connectionId, out var parsed) ? parsed : (Guid?)null;
         if (connection is not null && string.IsNullOrWhiteSpace(modelId))
         {
-            return await IndexAsync("Enter a model for this role.", cancellationToken);
+            return await IndexAsync("Choose a model for this role.", cancellationToken);
         }
 
         var result = connection is { } id && !string.IsNullOrWhiteSpace(modelId)

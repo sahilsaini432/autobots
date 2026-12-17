@@ -23,9 +23,20 @@ const place = (popover, anchor) => {
 const filter = (picker, query) => {
   const text = query.trim().toLowerCase();
   let shown = 0;
-  for (const option of options(picker)) {
+  const custom = picker.querySelector("[data-picker-custom]");
+  const listed = options(picker).filter((option) => option !== custom);
+  for (const option of listed) {
     option.hidden = text !== "" && !(option.dataset.search ?? "").includes(text);
     if (!option.hidden) shown++;
+  }
+  // A picker that allows its own value offers the search text when no option has it exactly.
+  if (custom) {
+    const value = query.trim();
+    custom.hidden = value === "" || listed.some((option) => option.dataset.value === value);
+    custom.dataset.value = value;
+    custom.dataset.label = value;
+    custom.querySelector("span").textContent = value;
+    if (!custom.hidden) shown++;
   }
   // A group heading stays only while one of its options shows.
   for (const group of picker.querySelectorAll("[data-picker-group]")) {

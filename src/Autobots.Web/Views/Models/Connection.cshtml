@@ -10,7 +10,7 @@
 {
     <p class="notice" role="alert">@Model.Error</p>
 }
-<form asp-antiforgery="true" method="post" action="/settings/models/connections/@connection.Id/update" class="settings-block" data-model-form data-source="@connection.Id">
+<form asp-antiforgery="true" method="post" action="/settings/models/connections/@connection.Id/update" class="settings-block" data-model-form>
     <ul class="settings-group">
         <li class="settings-row"><span class="settings-row-text">Provider</span><span class="muted">@Model.ProviderLabel</span></li>
         <li class="settings-row">
@@ -18,11 +18,10 @@
             <input id="connection-name" type="text" name="name" maxlength="80" value="@connection.Name" required />
         </li>
         <li class="settings-row">
-            <label for="connection-model">Default model</label>
-            <span>
-                <input id="connection-model" type="text" name="defaultModelId" maxlength="200" list="connection-models" value="@connection.DefaultModelId" autocomplete="off" />
-                <datalist id="connection-models"></datalist>
-            </span>
+            @await Html.PartialAsync("Components/_Picker", new Autobots.Web.Models.PickerModel(
+                "connection-model", "defaultModelId", "Default model", connection.DefaultModelId,
+                connection.DefaultModelId is { } model ? [new(model, model)] : [], "Choose a model",
+                Source: $"/settings/models/connections/{connection.Id}/models", AllowCustom: true))
         </li>
     </ul>
     <p><button type="submit" class="button primary">Save</button></p>
