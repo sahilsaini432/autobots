@@ -46,6 +46,7 @@ public sealed partial class BotPagesTests : IDisposable
         Assert.Contains("Start with a bot", body, StringComparison.Ordinal);
         Assert.Contains("Create your first bot", body, StringComparison.Ordinal);
         Assert.Contains("href=\"/bots/new\"", body, StringComparison.Ordinal);
+        Assert.Contains("Connect a model first", body, StringComparison.Ordinal);
     }
 
     [Fact]

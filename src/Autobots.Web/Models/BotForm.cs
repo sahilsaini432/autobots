@@ -10,4 +10,5 @@ public sealed record BotForm(Guid? BotId, string Name, string Description, strin
     public static BotForm From(BotInfo bot) => new(bot.Id, bot.Name, bot.Description, bot.Instructions, bot.Color);
 }
 
-public sealed record BotListPage(IReadOnlyList<BotInfo> Bots, string AccountName);
+/// <param name="NeedsModel">True when the account has no model connection yet, so the first step is to add one.</param>
+public sealed record BotListPage(IReadOnlyList<BotInfo> Bots, string AccountName, bool NeedsModel = false);

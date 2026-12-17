@@ -9,6 +9,10 @@
         <header class="message-meta">
             <span class="message-author">@(message.Role == "user" ? "You" : Model.BotName)</span>
             <time datetime="@message.CreatedAt.UtcDateTime.ToString("o")">@message.CreatedAt.UtcDateTime.ToString("u")</time>
+            @if (message.Blocks.Any(b => b.Type == "text"))
+            {
+                <button type="button" class="button ghost xs message-copy" data-copy aria-label="Copy message"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button>
+            }
         </header>
         @foreach (var block in message.Blocks)
         {

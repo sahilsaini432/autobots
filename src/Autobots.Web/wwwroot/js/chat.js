@@ -93,12 +93,47 @@
     }).catch(() => {});
     refresh();
   });
+  // A copy button on a message puts its text on the clipboard.
+  live.addEventListener("click", async (event) => {
+    const button = event.target.closest("[data-copy]");
+    if (!button) return;
+    const message = button.closest(".message");
+    const copy = Array.from(message.querySelectorAll(".markdown"), (m) => m.innerText.trim()).join("\n\n");
+    try {
+      await navigator.clipboard.writeText(copy);
+      button.setAttribute("aria-label", "Copied");
+    } catch {
+      button.setAttribute("aria-label", "Copy failed");
+    }
+  });
   const text = form.querySelector("textarea");
   const files = form.querySelector("input[type=file]");
   const error = document.getElementById("composer-error");
   const fileNote = document.getElementById("composer-files");
   let nonce = crypto.randomUUID();
   let sending = false;
+
+  // The draft stays in this browser, per chat, until the message is sent. The box grows with the text.
+  const draftKey = `draft:${form.getAttribute("action")}`;
+  const grow = () => {
+    text.style.height = "auto";
+    text.style.height = `${Math.min(text.scrollHeight, 192)}px`;
+  };
+  try {
+    text.value = localStorage.getItem(draftKey) ?? "";
+  } catch {
+    // Storage can be off. The draft is then not kept.
+  }
+  grow();
+  text.addEventListener("input", () => {
+    grow();
+    try {
+      if (text.value) localStorage.setItem(draftKey, text.value);
+      else localStorage.removeItem(draftKey);
+    } catch {
+      // Storage can be off.
+    }
+  });
 
   files.addEventListener("change", () => {
     fileNote.textContent = Array.from(files.files, (f) => f.name).join(", ");
@@ -120,6 +155,12 @@
       const response = await fetch(form.action, { method: "POST", body: data, credentials: "same-origin" });
       if (response.ok) {
         text.value = "";
+        grow();
+        try {
+          localStorage.removeItem(draftKey);
+        } catch {
+          // Storage can be off.
+        }
         files.value = "";
         fileNote.textContent = "";
         nonce = crypto.randomUUID();

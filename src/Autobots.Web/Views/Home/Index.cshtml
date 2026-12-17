@@ -14,6 +14,10 @@
         <div class="empty-state">
             <h2>Start with a bot</h2>
             <p class="muted">Create a bot, then open a chat to give it a task.</p>
+            @if (Model.NeedsModel)
+            {
+                <p class="muted">Bots need a model to reply. <a href="/settings/models">Connect a model first.</a></p>
+            }
             <a href="/bots/new" class="button primary">Create your first bot</a>
         </div>
     }
