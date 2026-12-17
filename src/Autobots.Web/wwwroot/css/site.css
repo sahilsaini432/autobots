@@ -500,3 +500,10 @@ dialog.confirm form { display: flex; justify-content: flex-end; gap: 0.5rem; mar
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
 }
+
+dialog.palette { width: min(32rem, calc(100vw - 2rem)); margin-top: 12vh; padding: 0.5rem; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--dialog); color: var(--foreground); }
+dialog.palette::backdrop { background: var(--overlay); }
+dialog.palette input { width: 100%; margin-bottom: 0.25rem; }
+dialog.palette ul { max-height: 50vh; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+dialog.palette a { display: block; padding: 0.5rem 0.6rem; border-radius: var(--radius-inset); color: inherit; text-decoration: none; }
+dialog.palette a:hover, dialog.palette a:focus, dialog.palette a.active { background: var(--sidebar-accent); outline: 0; }

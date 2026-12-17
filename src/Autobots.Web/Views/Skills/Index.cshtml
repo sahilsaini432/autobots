@@ -32,7 +32,7 @@
                             }
                         </span>
                     </span>
-                    <form asp-antiforgery="true" method="post" action="/skills/@skill.Id/delete" hx-boost="true" hx-confirm="Delete this skill?">
+                    <form asp-antiforgery="true" method="post" action="/skills/@skill.Id/delete" data-confirm="This cannot be undone." data-confirm-title="Delete this skill?" data-confirm-label="Delete">
                         <button type="submit" class="button">Delete</button>
                     </form>
                     @if (Model.Bots.Count > 0)

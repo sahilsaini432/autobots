@@ -1,20 +1,24 @@
 @model Autobots.Web.Models.RoutineListPage
-<section class="panel wide">
-    <div class="row">
-        <h1>Routines</h1>
-        <span class="spacer"></span>
-        <a href="/" class="button">Bots</a>
+<section class="page-content">
+    <div class="page-heading">
+        <div>
+            <h1>Routines</h1>
+            <p class="muted">Tasks that a bot runs on a schedule.</p>
+        </div>
     </div>
     @if (Model.Routines.Count == 0)
     {
-        <p class="muted">No routines yet.</p>
+        <div class="empty-state">
+            <h2>No routines yet</h2>
+            <p class="muted">Add one below. The bot runs the task at each time of the schedule.</p>
+        </div>
     }
     else
     {
-        <ul class="bot-list">
+        <ul class="settings-group">
             @foreach (var row in Model.Routines)
             {
-                <li>
+                <li class="settings-row">
                     <span class="bot-row">
                         <span class="bot-text">
                             <span class="bot-name">@row.Routine.Name</span>
@@ -28,8 +32,8 @@
                     <form asp-antiforgery="true" method="post" action="/routines/@row.Routine.Id/@(row.Routine.Paused ? "resume" : "pause")">
                         <button type="submit" class="button">@(row.Routine.Paused ? "Resume" : "Pause")</button>
                     </form>
-                    <form asp-antiforgery="true" method="post" action="/routines/@row.Routine.Id/delete" hx-boost="true" hx-confirm="Delete this routine?">
-                        <button type="submit" class="button">Delete</button>
+                    <form asp-antiforgery="true" method="post" action="/routines/@row.Routine.Id/delete" data-confirm="The bot stops running this task." data-confirm-title="Delete this routine?" data-confirm-label="Delete">
+                        <button type="submit" class="button destructive">Delete</button>
                     </form>
                 </li>
             }
@@ -38,7 +42,7 @@
 </section>
 @if (Model.Bots.Count > 0)
 {
-    <section class="panel">
+    <section class="page-content narrow">
         <h2>New routine</h2>
         <form asp-antiforgery="true" method="post" action="/routines" class="stack">
             @if (Model.Error is not null)

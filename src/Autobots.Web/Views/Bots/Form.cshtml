@@ -46,16 +46,18 @@
     </form>
     @if (!isNew)
     {
-        <p><a href="/bots/@Model.BotId/messaging">Messaging apps</a></p>
-        <p><a href="/bots/@Model.BotId/screen">Screen</a></p>
+        <ul class="settings-group">
+            <li class="settings-row"><a href="/bots/@Model.BotId/messaging">Messaging apps</a></li>
+            <li class="settings-row"><a href="/bots/@Model.BotId/screen">Screen</a></li>
+        </ul>
         @if (Model.HasComputer)
         {
-            <form asp-antiforgery="true" method="post" action="/bots/@Model.BotId/computer/delete" hx-boost="true" hx-confirm="Delete the computer of this bot? Its files stay.">
-                <button type="submit" class="button">Delete computer</button>
+            <form asp-antiforgery="true" method="post" action="/bots/@Model.BotId/computer/delete" data-confirm="This cannot be undone." data-confirm-title="Delete the computer of this bot? Its files stay." data-confirm-label="Delete">
+                <button type="submit" class="button destructive">Delete computer</button>
             </form>
         }
-        <form asp-antiforgery="true" method="post" action="/bots/@Model.BotId/archive" hx-boost="true" hx-confirm="Archive this bot?">
-            <button type="submit" class="button">Archive bot</button>
+        <form asp-antiforgery="true" method="post" action="/bots/@Model.BotId/archive" data-confirm="The bot leaves your list. Its chats stay." data-confirm-title="Archive this bot?" data-confirm-label="Archive">
+            <button type="submit" class="button destructive">Archive bot</button>
         </form>
     }
     <p class="muted"><a href="/">Back to bots</a></p>

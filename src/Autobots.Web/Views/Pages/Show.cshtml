@@ -19,7 +19,7 @@
                     <button type="submit" class="button">Stop sharing</button>
                 </form>
             }
-            <form asp-antiforgery="true" method="post" action="/pages/@Model.Id/delete" hx-boost="true" hx-confirm="Delete this page?">
+            <form asp-antiforgery="true" method="post" action="/pages/@Model.Id/delete" data-confirm="This cannot be undone." data-confirm-title="Delete this page?" data-confirm-label="Delete">
                 <button type="submit" class="button">Delete</button>
             </form>
         </div>

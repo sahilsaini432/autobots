@@ -154,3 +154,43 @@ if (theme instanceof HTMLSelectElement) {
     }
   });
 }
+
+// Command palette: Ctrl+K or Cmd+K opens a list of the links of the sidebar. Type to filter, Enter to go.
+const palette = document.getElementById("palette");
+if (palette instanceof HTMLDialogElement) {
+  const search = palette.querySelector("[data-palette-search]");
+  const list = palette.querySelector("[data-palette-list]");
+  const render = () => {
+    const needle = search.value.trim().toLowerCase();
+    list.replaceChildren();
+    const seen = new Set();
+    for (const link of document.querySelectorAll(".app-sidebar a[href], .account-menu a[href]")) {
+      const label = link.textContent.trim();
+      if (!label || seen.has(link.pathname) || !label.toLowerCase().includes(needle)) continue;
+      seen.add(link.pathname);
+      const item = document.createElement("li");
+      const anchor = document.createElement("a");
+      anchor.href = link.href;
+      anchor.textContent = label;
+      item.append(anchor);
+      list.append(item);
+    }
+    list.firstElementChild?.firstElementChild.classList.add("active");
+  };
+  document.addEventListener("keydown", (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+      event.preventDefault();
+      search.value = "";
+      render();
+      palette.showModal();
+      search.focus();
+    }
+  });
+  search.addEventListener("input", render);
+  search.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      list.querySelector("a")?.click();
+    }
+  });
+}
