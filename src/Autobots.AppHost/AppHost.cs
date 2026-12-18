@@ -50,7 +50,11 @@ if (publishing)
 }
 else
 {
-    var dockerfile = builder.AddDockerfile("computer", "../../infra/sandboxes/computer");
+    // Aspire also starts a container from the image, which exits at once. A fixed name keeps one such container per
+    // machine; a persistent lifetime lets the next run take it again instead of a clash on the name.
+    var dockerfile = builder.AddDockerfile("computer", "../../infra/sandboxes/computer")
+        .WithContainerName("autobots-computer")
+        .WithLifetime(ContainerLifetime.Persistent);
     if (!dockerfile.Resource.TryGetContainerImageName(out var reference))
     {
         throw new InvalidOperationException("The computer image name could not be resolved.");
