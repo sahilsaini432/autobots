@@ -83,6 +83,21 @@ document.addEventListener("toggle", (event) => {
   }
 }, true);
 
+// An open list has fixed coordinates, so it follows its control when the page scrolls or the window changes size.
+// It closes when the control leaves the screen.
+const follow = (event) => {
+  for (const popover of document.querySelectorAll(".picker-popover:popover-open")) {
+    if (event.target instanceof Node && popover.contains(event.target)) continue;
+    const anchor = document.querySelector(`[popovertarget="${popover.id}"]`);
+    if (!anchor) continue;
+    const rect = anchor.getBoundingClientRect();
+    if (rect.bottom < 0 || rect.top > window.innerHeight) popover.hidePopover();
+    else place(popover, anchor);
+  }
+};
+document.addEventListener("scroll", follow, { capture: true, passive: true });
+window.addEventListener("resize", follow);
+
 document.addEventListener("input", (event) => {
   const search = event.target;
   if (search instanceof HTMLInputElement && search.matches("[data-picker-search]")) {

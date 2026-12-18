@@ -421,7 +421,7 @@ input[type="checkbox"], input[type="radio"] { min-height: 0; width: 1.125rem; he
   .picker-popover:popover-open { opacity: 0; transform: translateY(-4px) scale(0.98); }
 }
 .picker-search { width: 100%; min-height: 2.75rem; padding: 0 0.75rem; border-radius: var(--radius-row); background: transparent; }
-.picker-list { margin: 0; padding: 0; list-style: none; overflow-y: auto; }
+.picker-list { margin: 0; padding: 0; list-style: none; overflow-y: auto; overscroll-behavior: contain; }
 .picker-group { padding: 0.5rem 0.75rem 0.25rem; font: var(--text-caption); color: var(--faint-foreground); }
 .picker-option {
   position: relative; display: flex; align-items: center; gap: 0.75rem;
