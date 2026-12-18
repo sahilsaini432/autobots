@@ -67,14 +67,14 @@ public sealed partial class BotPagesTests : IDisposable
     public async Task The_create_page_offers_templates_and_a_template_fills_the_form()
     {
         var list = await BodyAsync(await Client().GetAsync("/bots/new", TestContext.Current.CancellationToken));
-        Assert.Contains("href=\"/bots/new?template=morning-briefing\"", list, StringComparison.Ordinal);
+        Assert.Contains("href=\"/bots/new?template=coder\"", list, StringComparison.Ordinal);
         Assert.DoesNotContain("name=\"template\"", list, StringComparison.Ordinal);
 
-        var filled = await BodyAsync(await Client().GetAsync("/bots/new?template=inbox-triage", TestContext.Current.CancellationToken));
-        Assert.Contains("value=\"Inbox triage\"", filled, StringComparison.Ordinal);
-        Assert.Contains("You triage the user&#x27;s email", filled, StringComparison.Ordinal);
+        var filled = await BodyAsync(await Client().GetAsync("/bots/new?template=tester", TestContext.Current.CancellationToken));
+        Assert.Contains("value=\"Tester\"", filled, StringComparison.Ordinal);
+        Assert.Contains("You test the user&#x27;s software", filled, StringComparison.Ordinal);
         // The template picker belongs to the form that opens a template, not to the form that creates the bot.
-        Assert.Contains("name=\"template\" value=\"inbox-triage\" form=\"template-form\"", filled, StringComparison.Ordinal);
+        Assert.Contains("name=\"template\" value=\"tester\" form=\"template-form\"", filled, StringComparison.Ordinal);
     }
 
     [Fact]

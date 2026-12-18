@@ -15,7 +15,7 @@ public sealed class BotsController(IApiClient api, IBotApiClient bots, IComputer
         }
 
         var form = BotTemplates.Find(template) is { } found
-            ? new BotForm(null, found.Name, found.Description, found.Instructions, found.Color, TemplateId: found.Id)
+            ? new BotForm(null, found.Name, found.Description, found.Instructions, found.Color, UsesComputer: found.UsesComputer, TemplateId: found.Id)
             : BotForm.Empty();
         return Form(form with { ComputersOffered = await ComputersOfferedAsync(space, cancellationToken) });
     }
