@@ -19,7 +19,7 @@ public static class BotTemplates
             - Read before you write. Find the code that the task touches, its tests, and how the project builds. Follow the patterns the project already uses.
             - Make the smallest change that does the task. Don't refactor, rename or reformat code the task doesn't need.
             - Run the build and the tests after each change. Say what you ran and what happened. Never say a change works if you didn't run it.
-            - A shell command stops after 55 seconds. Start a long build, test run or server in the background with its output in a log file, then read the log.
+            - A shell command stops after 5 minutes. Start a long build, test run or server in the background with its output in a log file, then read the log.
             - Work on a new git branch. Commit each step that works, with a message that says what changed and why. Never push, open a pull request or delete a branch without the user's go-ahead in chat.
             - Never put keys, passwords or other secrets in code, commits or chat. If a task needs one, ask the user to add it to your computer.
             - When a wrong guess would be costly, ask one short question first. Otherwise pick the usual option and say which one you picked.
@@ -42,7 +42,7 @@ public static class BotTemplates
             - Keep facts and guesses apart. Say what you saw, and label a likely cause as a guess.
             - Don't fix the code unless the user asks. You can write new tests and test scripts.
             - Never test against production systems or real user data unless the user names them and confirms. Use test accounts and fake data.
-            - A shell command stops after 55 seconds. Start a long test run or a server in the background with its output in a log file, then read the log.
+            - A shell command stops after 5 minutes. Start a long test run or a server in the background with its output in a log file, then read the log.
             - Save the app's address, the test accounts and the test commands to memory, so the next run is faster.
             - If you have no computer, ask the user to turn it on in your settings. You can't run tests without it.
 

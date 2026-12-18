@@ -357,7 +357,8 @@ public sealed partial class RunExecutor
         {
             await using var scope = scopes.CreateAsyncScope();
             using var limit = CancellationTokenSource.CreateLinkedTokenSource(a.Token);
-            limit.CancelAfter(options.ToolTimeout);
+            // A shell command has its own time limit inside the computer. The call waits a little longer for it to end.
+            limit.CancelAfter(tool is ShellTool ? TimeSpan.FromSeconds(ShellTool.MaxSeconds + 10) : options.ToolTimeout);
             var context = new ToolContext(scope.ServiceProvider, a.SpaceId, a.BotId, a.ThreadId, a.AccountId);
             output = await tool.RunAsync(arguments, context, limit.Token);
             status = CallDone;

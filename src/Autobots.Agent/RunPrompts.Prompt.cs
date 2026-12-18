@@ -36,7 +36,7 @@ public static class RunPrompts
         "You can use sudo without a password to install what a task needs. Your home folder stays between chats. " +
         "A program that you install outside your home folder can go away when the computer is made again, so install a tool in your home folder when it must stay. " +
         "Your home folder is not on PATH, so run such a tool by its full path. Each command starts in a new shell in your home folder: cd and export do not carry over. " +
-        "A command stops after 55 seconds: start a long install in the background with its output in a log file, then read the log.";
+        "A command stops after 5 minutes at most: start a long install in the background with its output in a log file, then read the log.";
 
     /// <summary>Added when the run offers no computer tool.</summary>
     public const string NoComputer =

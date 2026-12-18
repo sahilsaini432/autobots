@@ -46,8 +46,8 @@ public abstract class ComputerTool(SandboxHost host) : IComputerTool
 /// <summary>Runs a shell command in the computer of the bot.</summary>
 public sealed class ShellTool(SandboxHost host) : ComputerTool(host)
 {
-    public const int DefaultSeconds = 30;
-    public const int MaxSeconds = 55;
+    public const int DefaultSeconds = 120;
+    public const int MaxSeconds = 300;
     public const int MaxOutputChars = 16000;
 
     public override ToolDefinition Definition => ShellDefinition.Value;

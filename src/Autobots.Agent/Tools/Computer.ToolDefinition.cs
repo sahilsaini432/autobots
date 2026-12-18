@@ -4,13 +4,13 @@ public static class ShellDefinition
 {
     public static readonly ToolDefinition Value = new(
         "shell",
-        "Run a shell command on your computer (Linux). Commands start in your home folder. Files there stay between chats. Output and errors come back as text.",
+        "Run a shell command on your computer (Linux). Commands start in your home folder. Files there stay between chats. Output and errors come back as text. A command stops after at most 5 minutes, so start longer work, such as a long build, a test run, a server or a coding agent CLI, as its own statement nohup <command> < /dev/null > <log> 2>&1 &, never after &&, and read the log to follow it.",
         """
         {
           "type": "object",
           "properties": {
             "command": { "type": "string", "description": "The command, run with sh -c." },
-            "timeout_seconds": { "type": "integer", "description": "Optional. The command stops after this time. Default 30, most 55." }
+            "timeout_seconds": { "type": "integer", "description": "Optional. The command stops after this time. Default 120, most 300." }
           },
           "required": ["command"]
         }
