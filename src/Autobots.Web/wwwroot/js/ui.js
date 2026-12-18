@@ -7,6 +7,8 @@ const visible = (picker) => options(picker).filter((option) => !option.hidden);
 // Pop a popover under (or above) the control that opened it. The popover sits in the top layer, so it needs fixed coordinates.
 const place = (popover, anchor) => {
   const rect = anchor.getBoundingClientRect();
+  // A picker list is at least as wide as its control, so the two line up.
+  if (popover.matches(".picker-popover")) popover.style.minWidth = `${Math.min(rect.width, window.innerWidth - 16)}px`;
   const width = popover.offsetWidth;
   const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
   const below = window.innerHeight - rect.bottom;
@@ -63,9 +65,8 @@ const choose = (picker, option) => {
   if (label) label.textContent = option.dataset.label ?? option.textContent.trim();
   picker.querySelector("[popover]")?.hidePopover();
   picker.querySelector("[data-picker-button]")?.focus();
-  // A picker inside a form with data-picker-submit saves at once, like a role row.
-  const form = picker.closest("form[data-picker-submit]");
-  if (form) form.requestSubmit();
+  // A picker whose value belongs to a form with data-picker-submit saves at once, like the template of a new bot.
+  if (input?.form?.matches("[data-picker-submit]")) input.form.requestSubmit();
 };
 
 document.addEventListener("toggle", (event) => {
@@ -129,12 +130,6 @@ document.addEventListener("change", (event) => {
   const form = input instanceof Element ? input.closest("[data-auth-form]") : null;
   if (!form || !input.matches("[data-picker-value]")) return;
   for (const section of form.querySelectorAll("[data-auth]")) section.hidden = section.dataset.auth !== input.value;
-});
-
-// The template select of the bot form opens the form with that template. Without scripts the Use button does it.
-document.addEventListener("change", (event) => {
-  const select = event.target;
-  if (select instanceof HTMLSelectElement && select.matches("[data-template-select]")) select.form?.requestSubmit();
 });
 
 // A form with data-confirm asks first in a dialog. The form submits on "Confirm".

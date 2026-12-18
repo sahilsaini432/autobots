@@ -68,12 +68,13 @@ public sealed partial class BotPagesTests : IDisposable
     {
         var list = await BodyAsync(await Client().GetAsync("/bots/new", TestContext.Current.CancellationToken));
         Assert.Contains("href=\"/bots/new?template=morning-briefing\"", list, StringComparison.Ordinal);
-        Assert.DoesNotContain("data-template-select", list, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"template\"", list, StringComparison.Ordinal);
 
         var filled = await BodyAsync(await Client().GetAsync("/bots/new?template=inbox-triage", TestContext.Current.CancellationToken));
         Assert.Contains("value=\"Inbox triage\"", filled, StringComparison.Ordinal);
         Assert.Contains("You triage the user&#x27;s email", filled, StringComparison.Ordinal);
-        Assert.Contains("<option value=\"inbox-triage\" selected", filled, StringComparison.Ordinal);
+        // The template picker belongs to the form that opens a template, not to the form that creates the bot.
+        Assert.Contains("name=\"template\" value=\"inbox-triage\" form=\"template-form\"", filled, StringComparison.Ordinal);
     }
 
     [Fact]

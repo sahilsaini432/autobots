@@ -10,7 +10,7 @@
     </div>
     @if (isNew)
     {
-        <form id="template-form" method="get" action="/bots/new"></form>
+        <form id="template-form" method="get" action="/bots/new" data-picker-submit></form>
     }
     <form asp-antiforgery="true" method="post" action="@(isNew ? "/bots" : $"/bots/{Model.BotId}")" class="stack">
         @if (Model.Error is not null)
@@ -29,16 +29,11 @@
                 </li>
                 @if (fromTemplate)
                 {
-                    <li class="settings-row select-row">
-                        <svg class="icon" aria-hidden="true"><use href="#i-filter"/></svg>
-                        <select name="template" form="template-form" aria-label="Template" data-template-select>
-                            @foreach (var template in templates)
-                            {
-                                <option value="@template.Id" selected="@(template.Id == Model.TemplateId)">@template.Name</option>
-                            }
-                        </select>
-                        <noscript><button type="submit" form="template-form" class="button sm">Use</button></noscript>
-                        <svg class="icon" aria-hidden="true"><use href="#i-chevrons-up-down"/></svg>
+                    <li class="settings-row field">
+                        @await Html.PartialAsync("Components/_Picker", new Autobots.Web.Models.PickerModel(
+                            "template", "template", "Template", Model.TemplateId,
+                            [.. templates.Select(t => new Autobots.Web.Models.PickerOption(t.Id, t.Name, t.Summary, Color: t.Color))],
+                            Form: "template-form"))
                     </li>
                 }
                 <li class="settings-divider" role="separator"></li>

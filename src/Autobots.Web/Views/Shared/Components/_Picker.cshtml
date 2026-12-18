@@ -5,7 +5,7 @@
 }
 <div class="field picker" data-picker data-picker-source="@Model.Source">
     <span class="field-label" id="@Model.Id-label">@Model.Label</span>
-    <input type="hidden" name="@Model.Name" value="@Model.Value" data-picker-value />
+    <input type="hidden" name="@Model.Name" value="@Model.Value" form="@Model.Form" data-picker-value />
     <button type="button" class="picker-button" id="@Model.Id" popovertarget="@Model.Id-list" aria-haspopup="listbox" aria-labelledby="@Model.Id-label @Model.Id" data-picker-button>
         <span data-picker-text>@(selected?.Label ?? Model.Placeholder)</span>
         <svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg>
@@ -28,7 +28,11 @@
                     }
                 }
                 <li role="option" tabindex="-1" class="picker-option" data-value="@option.Value" data-label="@option.Label" data-search="@((option.Label + " " + option.Hint).ToLowerInvariant())" aria-selected="@(option.Value == Model.Value ? "true" : "false")">
-                    <span>@option.Label @if (option.Hint.Length > 0) { <small>@option.Hint</small> }</span>
+                    @if (option.Color.Length > 0)
+                    {
+                        <span class="avatar sm c-@option.Color" aria-hidden="true">@option.Label[..1]</span>
+                    }
+                    <span class="picker-option-text">@option.Label @if (option.Hint.Length > 0) { <small>@option.Hint</small> }</span>
                 </li>
             }
             @if (Model.AllowCustom)
