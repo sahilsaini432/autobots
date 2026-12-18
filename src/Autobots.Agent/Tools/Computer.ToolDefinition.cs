@@ -22,12 +22,14 @@ public static class ReadFileDefinition
 {
     public static readonly ToolDefinition Value = new(
         "read_file",
-        "Read a text file on your computer. A relative path starts in your home folder.",
+        "Read a text file on your computer. A relative path starts in your home folder. A long file comes in ranges of lines: use offset and limit to read the next range.",
         """
         {
           "type": "object",
           "properties": {
-            "path": { "type": "string", "description": "The path of the file." }
+            "path": { "type": "string", "description": "The path of the file." },
+            "offset": { "type": "integer", "description": "Optional. The first line to read, from 1. Default 1." },
+            "limit": { "type": "integer", "description": "Optional. The most lines to read. Default 2000, most 2000." }
           },
           "required": ["path"]
         }

@@ -160,13 +160,37 @@ internal sealed class FakeSandbox : ISandboxProvider, IScreenProvider
                 _files[path] = command[6] == "1" ? bytes : [.. _files[path], .. bytes];
                 return new ExecResult(0, "", "");
             }
+        }
 
-            if (script.Contains("head -c", StringComparison.Ordinal))
+        // read_file: awk -v s=<first line> -v n=<most lines> -v m=<most bytes> <program> <path>
+        if (command[0] == "awk")
+        {
+            var path = command[^1];
+            if (!_files.TryGetValue(path, out var bytes))
             {
-                return _files.TryGetValue(path, out var bytes)
-                    ? new ExecResult(0, Encoding.UTF8.GetString(bytes) + "\n" + bytes.Length + "\n", "")
-                    : new ExecResult(1, "", $"head: cannot open '{path}' for reading: No such file or directory\n");
+                return new ExecResult(2, "", $"awk: cannot open \"{path}\" (No such file or directory)\n");
             }
+
+            var text = Encoding.UTF8.GetString(bytes);
+            var fileLines = text.Length == 0 ? [] : text.Split('\n');
+            if (fileLines.Length > 0 && fileLines[^1].Length == 0)
+            {
+                fileLines = fileLines[..^1];
+            }
+
+            var s = int.Parse(command[2][2..]);
+            var n = int.Parse(command[4][2..]);
+            var output = new StringBuilder();
+            var last = "";
+            for (var number = s; number < s + n && number <= fileLines.Length; number++)
+            {
+                output.Append(fileLines[number - 1]).Append('\n');
+                last = number.ToString();
+            }
+
+            // The last two lines are the number of the last line shown and the number of lines in the file.
+            output.Append(last).Append('\n').Append(fileLines.Length).Append('\n');
+            return new ExecResult(0, output.ToString(), "");
         }
 
         if (command[0] == "find")

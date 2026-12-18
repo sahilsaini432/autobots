@@ -108,8 +108,12 @@ public sealed class ReadFileTool(SandboxHost host) : ComputerTool(host)
 {
     public override ToolDefinition Definition => ReadFileDefinition.Value;
 
-    protected override async Task<ToolOutput> RunAsync(JObject arguments, OpenComputer computer, ToolContext context, CancellationToken cancellationToken) =>
-        await SandboxFiles.ReadAsync(computer.Provider, computer.Handle, Resolve(Required(arguments, "path")), cancellationToken);
+    protected override async Task<ToolOutput> RunAsync(JObject arguments, OpenComputer computer, ToolContext context, CancellationToken cancellationToken)
+    {
+        var offset = Math.Max(1, (int?)arguments["offset"] ?? 1);
+        var limit = Math.Clamp((int?)arguments["limit"] ?? SandboxFiles.MaxReadLines, 1, SandboxFiles.MaxReadLines);
+        return await SandboxFiles.ReadAsync(computer.Provider, computer.Handle, Resolve(Required(arguments, "path")), offset, limit, cancellationToken);
+    }
 }
 
 public sealed class WriteFileTool(SandboxHost host) : ComputerTool(host)

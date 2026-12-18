@@ -10,28 +10,39 @@ public sealed record SandboxFileEntry(string Name, bool IsDirectory, long Size);
 public static class SandboxFiles
 {
     public const int MaxReadBytes = 100_000;
+    public const int MaxReadLines = 2000;
     public const int MaxWriteBytes = 256_000;
     private const int ChunkBytes = 48_000;
 
-    /// <summary>Reads a text file. Returns the first <see cref="MaxReadBytes"/> bytes and says so if the file is longer.</summary>
-    public static async Task<string> ReadAsync(ISandboxProvider provider, string handle, string path, CancellationToken cancellationToken)
+    // Prints the lines s to s+n-1, at most m bytes, then the number of the last line shown and the number of lines in the file.
+    private const string Program =
+        "NR >= s && NR < s + n && b < m { l = substr($0, 1, m - b); b += length(l) + 1; print l; last = NR } END { print last; print NR }";
+
+    /// <summary>Reads a range of lines of a text file: the <paramref name="limit"/> lines that start at <paramref name="offset"/>. It tells the model how to read the next range.</summary>
+    public static async Task<string> ReadAsync(ISandboxProvider provider, string handle, string path, int offset, int limit, CancellationToken cancellationToken)
     {
-        var result = await provider.ExecAsync(handle, ["sh", "-c", "head -c \"$2\" -- \"$1\"; echo; wc -c < \"$1\" 2>/dev/null", "sh", path, (MaxReadBytes + 1).ToString()], null, cancellationToken);
+        var result = await provider.ExecAsync(handle, ["awk", "-v", $"s={offset}", "-v", $"n={limit}", "-v", $"m={MaxReadBytes}", Program, path], null, cancellationToken);
         if (result.ExitCode != 0)
         {
             throw new ToolInputException(Clean(result.Error, $"Cannot read {path}."));
         }
 
-        // The first part is the file. The last line is its size.
+        // The content comes first. The last two lines are the number of the last line shown and the number of lines in the file.
         var lines = result.Output.TrimEnd('\n').Split('\n');
-        var size = long.TryParse(lines[^1].Trim(), out var n) ? n : 0;
-        var content = string.Join('\n', lines[..^1]);
-        if (size > MaxReadBytes)
+        var total = int.TryParse(lines[^1], out var count) ? count : 0;
+        var shown = int.TryParse(lines[^2], out var shownCount) ? shownCount : 0;
+        var content = string.Join('\n', lines[..^2]);
+        if (shown == 0 && total > 0)
         {
-            return content[..Math.Min(content.Length, MaxReadBytes)] + $"\n[The file has {size} bytes. Only the first {MaxReadBytes} bytes are shown.]";
+            return $"[The file has {total} lines. Line {offset} is after the end.]";
         }
 
-        return content.TrimEnd('\n');
+        if (shown < total)
+        {
+            return content + $"\n[Lines {offset}-{shown} of {total}. To read more, call read_file with offset {shown + 1}.]";
+        }
+
+        return content;
     }
 
     /// <summary>Reads a file of any type. A file larger than <paramref name="maxBytes"/> is refused.</summary>

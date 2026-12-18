@@ -142,6 +142,23 @@ public sealed class ComputerTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task A_long_file_is_read_in_ranges_of_lines()
+    {
+        var chat = await NewChatAsync();
+        api.Model.Use(_ => FakeModel.Tokens()).UpdateScript = call => call.Index switch
+        {
+            0 => FakeModel.ToolCall("write_file", new() { ["path"] = "five.txt", ["content"] = "one\ntwo\nthree\nfour\nfive\n" }),
+            1 => FakeModel.ToolCall("read_file", new() { ["path"] = "five.txt", ["offset"] = 2, ["limit"] = 2 }, "call-2"),
+            _ => FakeModel.Text("Done."),
+        };
+
+        await SendAndWaitAsync(chat, "Write five.txt and read lines 2 to 3.");
+
+        var calls = await CallsAsync(chat);
+        Assert.Equal("two\nthree\n[Lines 2-3 of 5. To read more, call read_file with offset 4.]", calls[1].Prop("result").Str());
+    }
+
+    [Fact]
     public async Task A_later_chat_uses_the_same_computer_and_the_idle_stop_keeps_it_for_the_next_use()
     {
         var chat = await NewChatAsync();
