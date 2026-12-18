@@ -12,7 +12,7 @@ Duet.
 ## Features
 
 - Bots with their own instructions, model, memory and skills
-- A computer for each bot (Docker or Kubernetes), with a screen you can watch and control
+- A computer for each bot (Docker), with a screen you can watch and control
 - Tools with approvals, MCP servers and connected apps
 - Routines on a schedule
 - Pages: reports and dashboards with charts and diagrams, shared by link
@@ -48,8 +48,8 @@ connection in **Settings > Model connections**, then make a bot.
 
 ## Run on a server
 
-[docs/self-host.md](./docs/self-host.md) shows three ways: the AppHost on one machine, Docker Compose, and Kubernetes
-with a Helm chart. Each way includes the Aspire dashboard, and the guide has backup and restore steps.
+[docs/self-host.md](./docs/self-host.md) shows two ways: the AppHost on one machine and Docker Compose. Each way
+includes the Aspire dashboard, and the guide has backup and restore steps.
 
 ## CLI
 
@@ -105,7 +105,7 @@ rules of the code.
 - ASP.NET Core (minimal APIs, MVC, SignalR) and htmx
 - PostgreSQL and Entity Framework Core
 - Aspire for local runs, telemetry and deploys
-- Docker and Kubernetes for computers
+- Docker for computers
 
 ## Contributing
 

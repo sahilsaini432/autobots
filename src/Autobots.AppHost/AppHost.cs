@@ -4,10 +4,12 @@ using Autobots.AppHost;
 var builder = DistributedApplication.CreateBuilder(args);
 
 // dotnet run is the self-host on one machine: host processes, Docker computers and the sandbox view of the dashboard.
-// aspire publish writes a Docker Compose file or a Helm chart instead (Deploy:Target), with the Aspire dashboard.
+// aspire publish writes a Docker Compose file instead, with the Aspire dashboard.
 var publishing = builder.ExecutionContext.IsPublishMode;
-var deploy = publishing ? Deploy.AddTarget(builder) : null;
-var onKubernetes = deploy?.Target == DeployTarget.Kubernetes;
+if (publishing)
+{
+    Deploy.AddCompose(builder);
+}
 
 // One setting points the stack at another Postgres; otherwise a container keeps the data.
 var database = builder.Configuration["ConnectionStrings:autobots"] is not null
@@ -47,30 +49,24 @@ else
 // Secrets stay out of the published files: there they are parameters that the self-hoster sets.
 var screenProxySecret = Secret(builder, "screen-proxy-secret");
 
-// The supervisor runs the computers with Docker. On Kubernetes the pods are the computers, so there is no supervisor.
-IResourceBuilder<Aspire.Hosting.Dotnet.DotnetProjectResource>? supervisor = null;
-ReferenceExpression? supervisorUrl = null;
-ReferenceExpression? supervisorToken = null;
-if (!onKubernetes)
+// The supervisor runs the computers with Docker.
+var supervisorToken = Secret(builder, "supervisor-token");
+var supervisor = builder.AddDotnetProject("supervisor", "../Autobots.Supervisor/Autobots.Supervisor.csproj", NoLaunchProfile)
+    .WithEnvironment("SANDBOX_SUPERVISOR_TOKEN", supervisorToken)
+    .WithEnvironment("Sandbox__Image", computerImage)
+    .WithSandboxTelemetry(telemetry)
+    .WithKestrelUrl()
+    .WithHttpHealthCheck("/health", endpointName: "http");
+if (publishing)
 {
-    supervisorToken = Secret(builder, "supervisor-token");
-    supervisor = builder.AddDotnetProject("supervisor", "../Autobots.Supervisor/Autobots.Supervisor.csproj", NoLaunchProfile)
-        .WithEnvironment("SANDBOX_SUPERVISOR_TOKEN", supervisorToken)
-        .WithEnvironment("Sandbox__Image", computerImage)
-        .WithSandboxTelemetry(telemetry)
-        .WithKestrelUrl()
-        .WithHttpHealthCheck("/health", endpointName: "http");
-    if (publishing)
-    {
-        // Computers join the compose network, so api and web reach a screen by the computer name.
-        supervisor.WithDockerSocket().WithEnvironment("Sandbox__Network", Deploy.ComposeNetwork);
-    }
-
-    var endpoint = supervisor.GetEndpoint("http");
-    supervisorUrl = publishing
-        ? ReferenceExpression.Create($"{endpoint}")
-        : ReferenceExpression.Create($"http://localhost:{endpoint.Property(EndpointProperty.Port)}");
+    // Computers join the compose network, so api and web reach a screen by the computer name.
+    supervisor.WithDockerSocket().WithEnvironment("Sandbox__Network", Deploy.ComposeNetwork);
 }
+
+var supervisorEndpoint = supervisor.GetEndpoint("http");
+var supervisorUrl = publishing
+    ? ReferenceExpression.Create($"{supervisorEndpoint}")
+    : ReferenceExpression.Create($"http://localhost:{supervisorEndpoint.Property(EndpointProperty.Port)}");
 
 var api = builder.AddDotnetProject("api", "../Autobots.Api/Autobots.Api.csproj", NoLaunchProfile)
     .WithReference(database)
@@ -97,21 +93,11 @@ var web = builder.AddDotnetProject("web", "../Autobots.Web/Autobots.Web.csproj",
 
 foreach (var service in new[] { api, worker })
 {
-    if (onKubernetes)
-    {
-        service.WithEnvironment("Sandbox__Provider", "kubernetes")
-            .WithEnvironment("Sandbox__Kubernetes__Enabled", "true")
-            .WithEnvironment("Sandbox__Kubernetes__Image", computerImage)
-            .WithComputerRights(addAccount: service == api);
-    }
-    else
-    {
-        service.WithSandboxes(telemetry).WithSupervisor(supervisorUrl!, supervisorToken!);
-    }
+    service.WithSandboxes(telemetry).WithSupervisor(supervisorUrl, supervisorToken);
 
-    if (deploy is not null)
+    if (publishing)
     {
-        service.WithData(deploy);
+        service.WithData();
     }
     else
     {
@@ -140,19 +126,6 @@ else
     foreach (var service in new[] { api, worker })
     {
         service.WithEnvironment("Mcp__AllowStdio", "true").WithEnvironment("Mcp__OAuthRedirectBase", webUrl);
-    }
-
-    // Kubernetes computers are off until Sandbox:Kubernetes:Enabled is true (for example the Kubernetes of Docker Desktop).
-    // The pods use the computer image that the AppHost built; the cluster must see the local images.
-    if (string.Equals(builder.Configuration["Sandbox:Kubernetes:Enabled"], "true", StringComparison.OrdinalIgnoreCase))
-    {
-        var ns = builder.Configuration["Sandbox:Kubernetes:Namespace"] ?? "default";
-        foreach (var service in new[] { api, worker })
-        {
-            service.WithEnvironment("Sandbox__Kubernetes__Enabled", "true")
-                .WithEnvironment("Sandbox__Kubernetes__Namespace", ns)
-                .WithEnvironment("Sandbox__Kubernetes__Image", computerImage);
-        }
     }
 
     builder.AddSandboxes();

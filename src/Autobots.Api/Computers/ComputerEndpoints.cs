@@ -20,7 +20,6 @@ public static class ComputerExtensions
     private static readonly Dictionary<string, string> Names = new()
     {
         ["docker"] = "Docker",
-        ["kubernetes"] = "Kubernetes",
     };
 
     /// <summary>Maps the computer routes under <c>/api/spaces/{id}</c>. Members read the setting; admins change it and delete computers.</summary>

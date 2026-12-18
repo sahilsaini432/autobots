@@ -6,13 +6,13 @@ public sealed class Computer
 {
     public Guid Id { get; set; } = Ids.New();
     public Guid SpaceId { get; set; }
-    /// <summary><c>docker</c> or <c>kubernetes</c>.</summary>
+    /// <summary><c>docker</c>.</summary>
     public required string Kind { get; set; }
     /// <summary><c>team</c> (shared by the bots that point to it) or <c>private</c> (made for one bot).</summary>
     public string Scope { get; set; } = "private";
     /// <summary><c>created</c>, <c>running</c> or <c>stopped</c>.</summary>
     public string State { get; set; } = "created";
-    /// <summary>The handle of the provider: the container name or the pod name.</summary>
+    /// <summary>The handle of the provider: the container name.</summary>
     public string? ExternalId { get; set; }
     /// <summary>When a tool last used the computer. The idle stop reads it.</summary>
     public DateTimeOffset? LastUsedAt { get; set; }

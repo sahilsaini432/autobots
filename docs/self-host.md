@@ -1,13 +1,12 @@
 # Self-hosting Autobots
 
 Autobots is a .NET 10 stack: a web app, an API, a worker, a migrator, a supervisor for Docker computers, and Postgres.
-The Aspire AppHost in `src/Autobots.AppHost` describes the whole stack. Use it in one of three ways:
+The Aspire AppHost in `src/Autobots.AppHost` describes the whole stack. Use it in one of two ways:
 
 | Way | For | Computers |
 | --- | --- | --- |
 | [AppHost on one machine](#1-apphost-on-one-machine) | A home server or a test machine | Docker, with the sandbox view in the dashboard |
 | [Docker Compose](#2-docker-compose) | One Linux server | Docker, through the supervisor |
-| [Kubernetes](#3-kubernetes) | A cluster | Pods |
 
 Each way includes the Aspire dashboard for logs, traces and metrics.
 
@@ -112,61 +111,6 @@ docker compose up -d
 The migrator applies new migrations before the other services start. A migration always works with the previous
 release, so a short overlap is safe.
 
-## 3. Kubernetes
-
-### Build and push the images
-
-```sh
-infra/deploy/build-images.sh registry.example.com/autobots 1.0
-docker push registry.example.com/autobots/api:1.0   # and worker, web, migrator, computer
-```
-
-The cluster does not use the supervisor image.
-
-### Write the Helm chart
-
-```sh
-cd src/Autobots.AppHost
-Deploy__Target=kubernetes aspire publish -o ../../chart
-cd ../..
-```
-
-The publish asks for the parameter values (`postgres-password`, `screen-proxy-secret`, `public-host`). The chart does
-not keep them, so any value is good here; the values file below gives the real ones. To skip the questions, give them with
-`env`, for example `env Parameters__postgres-password=unused Deploy__Target=kubernetes aspire publish -o ../../chart`.
-
-Make a values file, for example `autobots-values.yaml`, and keep it private:
-
-```yaml
-parameters:
-  migrator: { migrator_image: registry.example.com/autobots/migrator:1.0 }
-  api: { api_image: registry.example.com/autobots/api:1.0 }
-  worker: { worker_image: registry.example.com/autobots/worker:1.0 }
-  web: { web_image: registry.example.com/autobots/web:1.0 }
-secrets:
-  postgres: { postgres_password: <password> }
-  migrator: { postgres_password: <password> }
-  api: { postgres_password: <password>, screen_proxy_secret: <secret> }
-  worker: { postgres_password: <password> }
-  web: { screen_proxy_secret: <secret> }
-config:
-  api: { computer_image: registry.example.com/autobots/computer:1.0, public_host: autobots.example.com }
-  worker: { computer_image: registry.example.com/autobots/computer:1.0, public_host: autobots.example.com }
-```
-
-### Install
-
-```sh
-helm upgrade --install autobots ./chart -n autobots --create-namespace -f autobots-values.yaml
-```
-
-- The data volume `autobots-data` needs a storage class with `ReadWriteMany` (for example NFS or a cloud file share),
-  because the API and the worker can run on different nodes.
-- The chart has a service account, a role and a role binding, `autobots-computers`. They let the API and the worker
-  make computer pods and their volumes in the namespace of the release.
-- The web service is `ClusterIP`. Give it an ingress with HTTPS for `autobots.example.com`, port 8080.
-- Open the dashboard with `kubectl -n autobots port-forward svc/kubernetes-dashboard-service 18888`.
-
 ## Backup and restore
 
 ### Docker Compose
@@ -190,17 +134,6 @@ To restore, on the same server or on a new one:
 
 The script stops the web app, the API and the worker, replaces the database and the files, and starts them again.
 Computers are not in the backup: a bot gets a new computer when it needs one.
-
-### Kubernetes
-
-```sh
-kubectl -n autobots exec statefulset/postgres-statefulset -- \
-  sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" pg_dump -h localhost -U postgres -Fc autobots' > autobots.dump
-```
-
-Back up the `autobots-data` volume with the snapshot tool of your storage. To restore, scale `web`, `api` and `worker`
-to zero, run `pg_restore --clean --if-exists --no-owner` in the Postgres pod with the dump on standard input, restore
-the volume, and scale them up again.
 
 ## After the first start
 

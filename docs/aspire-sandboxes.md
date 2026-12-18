@@ -32,7 +32,6 @@ Checked in a scratch AppHost that holds only the sandbox code: the resource upda
 - Dynamic resources have no dashboard commands (start, stop) and no health checks. Use them for view only.
 - Telemetry: see "Telemetry" below.
 - If Docker is not reachable the watcher logs a warning and stops. The rest of the stack runs.
-- The Kubernetes computer will need its own watcher. The resource shape stays the same.
 
 ## Telemetry
 

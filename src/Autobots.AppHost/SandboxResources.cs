@@ -21,7 +21,6 @@ public static class SandboxExtensions
         var sandboxes = new SandboxesResource("sandboxes");
         builder.Services.AddSingleton(sandboxes);
         builder.Services.AddHostedService<SandboxResourceWatcher>();
-        builder.Services.AddHostedService<KubernetesSandboxWatcher>();
         return builder.AddResource(sandboxes)
             .WithInitialState(new CustomResourceSnapshot
             {

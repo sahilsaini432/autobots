@@ -1,5 +1,4 @@
 using Autobots.Agent.Computers;
-using Autobots.Agent.Computers.Kubernetes;
 using Autobots.Agent.Integrations;
 using Autobots.Agent.Pages;
 using Autobots.Agent.Push;
@@ -68,9 +67,9 @@ public static class AgentExtensions
     }
 
     /// <summary>
-    /// Adds the shell and file tools of a bot computer. They stay off until the host turns on a provider: <c>docker</c> with
-    /// <c>Sandbox:SupervisorUrl</c>, or <c>kubernetes</c> with <c>Sandbox:Kubernetes:Enabled</c>. <c>Sandbox:Provider</c> names the
-    /// default provider. A host can also register its own <see cref="SandboxHost"/>.
+    /// Adds the shell and file tools of a bot computer. They stay off until the host turns on the <c>docker</c> provider with
+    /// <c>Sandbox:SupervisorUrl</c>. <c>Sandbox:Provider</c> names the default provider. A host can also register its own
+    /// <see cref="SandboxHost"/>.
     /// </summary>
     public static IServiceCollection AddComputers(this IServiceCollection services)
     {
@@ -111,11 +110,6 @@ public static class AgentExtensions
             providers.Add(docker);
         }
 
-        if (KubernetesFromConfiguration(configuration, defaultId) is { } kubernetes)
-        {
-            providers.Add(kubernetes);
-        }
-
         return new SandboxHost(providers, defaultId);
     }
 
@@ -138,29 +132,6 @@ public static class AgentExtensions
             SupervisorUrl = supervisorUrl,
             SupervisorToken = configuration["Sandbox:SupervisorToken"] ?? "",
         });
-    }
-
-    private static KubernetesSandboxProvider? KubernetesFromConfiguration(IConfiguration configuration, string? defaultId)
-    {
-        var options = configuration.GetSection("Sandbox:Kubernetes").Get<KubernetesSandboxOptions>() ?? new KubernetesSandboxOptions();
-        if (!options.Enabled && defaultId != KubernetesSandboxProvider.ProviderId)
-        {
-            return null;
-        }
-
-        options.OtlpEndpoint ??= configuration["SANDBOX_OTLP_ENDPOINT"];
-        options.OtlpProtocol ??= configuration["SANDBOX_OTLP_PROTOCOL"];
-        options.OtlpHeaders ??= configuration["SANDBOX_OTLP_HEADERS"];
-        // In a pod the provider uses the service account of the pod; on a host it uses the kubeconfig file.
-        var config = k8s.KubernetesClientConfiguration.IsInCluster()
-            ? k8s.KubernetesClientConfiguration.InClusterConfig()
-            : k8s.KubernetesClientConfiguration.BuildConfigFromConfigFile();
-        if (string.IsNullOrWhiteSpace(options.Namespace))
-        {
-            options.Namespace = string.IsNullOrWhiteSpace(config.Namespace) ? "default" : config.Namespace;
-        }
-
-        return new KubernetesSandboxProvider(new k8s.Kubernetes(config), options);
     }
 
     private static SearxngSearchProvider? SearxngFromConfiguration(IConfiguration configuration) =>

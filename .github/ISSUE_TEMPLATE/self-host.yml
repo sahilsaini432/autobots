@@ -18,7 +18,7 @@ body:
         - dotnet run --project src/Autobots.AppHost
         - infra/deploy/build-images.sh or the computer image
         - aspire publish
-        - docker compose up or helm install
+        - docker compose up
         - Migrator / Postgres
         - First sign-in
         - Other
