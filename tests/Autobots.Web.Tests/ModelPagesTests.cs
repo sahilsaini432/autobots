@@ -92,6 +92,32 @@ public sealed partial class ModelPagesTests
     }
 
     [Fact]
+    public async Task A_role_save_that_fails_shows_every_choice_again_and_saves_nothing()
+    {
+        var claude = new ModelConnectionInfo(Guid.NewGuid(), "Claude Pro/Max", "anthropic-subscription", null, null, true);
+        var local = new ModelConnectionInfo(Guid.NewGuid(), "Local", "ollama", "http://host/v1", null, false);
+        var fake = new FakeModels { Connections = [claude, local] };
+        using var factory = Factory(fake);
+
+        using var response = await PostFormAsync(Client(factory), "/settings/models", "/settings/models/roles", new()
+        {
+            ["scope"] = "account",
+            ["connectionIds[main]"] = claude.Id.ToString(),
+            ["modelIds[main]"] = "claude-opus-5-5",
+            ["connectionIds[approval]"] = local.Id.ToString(),
+            ["modelIds[approval]"] = "",
+        });
+
+        var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("Choose a model for each role that has a provider.", body, StringComparison.Ordinal);
+        Assert.Contains($"name=\"connectionIds[main]\" value=\"{claude.Id}\"", body, StringComparison.Ordinal);
+        Assert.Contains("name=\"modelIds[main]\" value=\"claude-opus-5-5\"", body, StringComparison.Ordinal);
+        Assert.Contains($"name=\"connectionIds[approval]\" value=\"{local.Id}\"", body, StringComparison.Ordinal);
+        Assert.Empty(fake.Calls);
+    }
+
+    [Fact]
     public async Task Subscription_sign_in_starts_through_the_model_api_without_exposing_credentials()
     {
         var loginId = Guid.NewGuid();

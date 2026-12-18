@@ -2,10 +2,12 @@
 // when the picker opens, once for each connection. The search text can always be the model.
 (() => {
   const loaded = new Map();
-  const modelPicker = "[data-picker][data-picker-source]";
+  // Razor writes a data- attribute even when its value is null, so every picker has data-picker-source.
+  // Only a picker with a source has a status line.
+  const modelPicker = "[data-picker]:has([data-picker-status])";
 
   const connectionOf = (form) => {
-    const value = form.querySelector("[data-picker]:not([data-picker-source]) [data-picker-value]")?.value ?? "";
+    const value = form.querySelector(`[data-picker]:not(${modelPicker}) [data-picker-value]`)?.value ?? "";
     return /^[0-9a-f-]{36}$/i.test(value) ? value : "";
   };
 
@@ -78,7 +80,7 @@
     if (!form || !input.matches("[data-picker-value]") || input.closest(modelPicker)) return;
     const picker = form.querySelector(modelPicker);
     if (!picker) return;
-    const model = JSON.parse(form.dataset.defaults ?? "{}")[input.value] ?? "";
+    const model = JSON.parse(form.closest("[data-defaults]")?.dataset.defaults ?? "{}")[input.value] ?? "";
     picker.querySelector("[data-picker-value]").value = model;
     picker.querySelector("[data-picker-text]").textContent = model || "Choose a model";
     delete picker.dataset.loaded;

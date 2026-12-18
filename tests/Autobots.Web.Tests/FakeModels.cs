@@ -52,8 +52,15 @@ internal sealed class FakeModels : IModelApiClient
 
     public Task<SpaceRolesInfo> SpaceRolesAsync(Guid spaceId, CancellationToken c) => Task.FromResult(new SpaceRolesInfo([], []));
 
-    public Task<ModelWriteResult> SetRoleAsync(Guid? spaceId, string role, Guid connectionId, string modelId, CancellationToken c) =>
-        Task.FromResult(new ModelWriteResult(true, null));
+    public Task<ModelWriteResult> SetRoleAsync(Guid? spaceId, string role, Guid connectionId, string modelId, CancellationToken c)
+    {
+        Calls.Add($"set {role} {connectionId} {modelId}");
+        return Task.FromResult(new ModelWriteResult(true, null));
+    }
 
-    public Task<ModelWriteResult> ClearRoleAsync(Guid? spaceId, string role, CancellationToken c) => Task.FromResult(new ModelWriteResult(true, null));
+    public Task<ModelWriteResult> ClearRoleAsync(Guid? spaceId, string role, CancellationToken c)
+    {
+        Calls.Add($"clear {role}");
+        return Task.FromResult(new ModelWriteResult(true, null));
+    }
 }

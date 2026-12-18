@@ -125,7 +125,9 @@ public sealed class ModelsController(IApiClient api, IModelApiClient models) : C
         }
 
         var result = await models.UpdateConnectionAsync(id, new ConnectionInput(name ?? "", current.Kind, current.BaseUrl, null, defaultModelId), cancellationToken);
-        return result.Succeeded ? Redirect($"/settings/models/connections/{id}") : await ConnectionAsync(id, null, result.Error, cancellationToken);
+        return result.Succeeded
+            ? Redirect($"/settings/models/connections/{id}")
+            : await ConnectionAsync(id, null, result.Error, cancellationToken, current with { Name = name ?? "", DefaultModelId = defaultModelId });
     }
 
     [HttpPost("/settings/models/connections/{id:guid}/delete")]
@@ -142,20 +144,23 @@ public sealed class ModelsController(IApiClient api, IModelApiClient models) : C
             : await ConnectionAsync(id, await models.TestConnectionAsync(id, cancellationToken), null, cancellationToken);
 
     /// <summary>
-    /// Sets or clears one role. An empty connection clears it. A connection of the form <c>new:{provider}</c> opens the page
-    /// that connects that provider. <paramref name="scope"/> is "account" or "space".
+    /// Saves every role of one block: <paramref name="connectionIds"/> and <paramref name="modelIds"/> are keyed by role. An empty
+    /// connection clears a role. A connection of the form <c>new:{provider}</c> opens the page that connects that provider.
+    /// <paramref name="scope"/> is "account" or "space". A failure shows the page again with what the person chose.
     /// </summary>
     [HttpPost("/settings/models/roles")]
-    public async Task<IActionResult> SetRole(string? scope, string? role, string? connectionId, string? modelId, CancellationToken cancellationToken)
+    public async Task<IActionResult> SetRoles(string? scope, Dictionary<string, string?>? connectionIds, Dictionary<string, string?>? modelIds, CancellationToken cancellationToken)
     {
         if (await api.GetMeAsync(cancellationToken) is null)
         {
             return Redirect("/sign-in");
         }
 
-        if (connectionId?.StartsWith(NewPrefix, StringComparison.Ordinal) == true)
+        connectionIds ??= [];
+        modelIds ??= [];
+        if (connectionIds.Values.FirstOrDefault(c => c?.StartsWith(NewPrefix, StringComparison.Ordinal) == true) is { } add)
         {
-            return Redirect($"/settings/models/new/{Uri.EscapeDataString(connectionId[NewPrefix.Length..])}");
+            return Redirect($"/settings/models/new/{Uri.EscapeDataString(add[NewPrefix.Length..])}");
         }
 
         var spaceId = scope == "space" ? await BotSpaces.CurrentAsync(api, Request, cancellationToken) : null;
@@ -164,19 +169,32 @@ public sealed class ModelsController(IApiClient api, IModelApiClient models) : C
             return Redirect("/settings/models");
         }
 
-        var connection = Guid.TryParse(connectionId, out var parsed) ? parsed : (Guid?)null;
-        if (connection is not null && string.IsNullOrWhiteSpace(modelId))
+        var chosen = ModelsPage.Roles
+            .Select(r => (Role: r.Id, Connection: Guid.TryParse(connectionIds.GetValueOrDefault(r.Id), out var id) ? id : (Guid?)null, Model: modelIds.GetValueOrDefault(r.Id)?.Trim() ?? ""))
+            .ToList();
+        var posted = chosen.Where(c => c.Connection is not null)
+            .Select(c => new RoleInfo(c.Role, c.Connection!.Value, "", c.Model, scope ?? "account")).ToList();
+        if (chosen.Any(c => c.Connection is not null && c.Model.Length == 0))
         {
-            return await IndexAsync("Choose a model for this role.", cancellationToken);
+            return await IndexAsync("Choose a model for each role that has a provider.", cancellationToken, scope, posted);
         }
 
-        var result = connection is { } id && !string.IsNullOrWhiteSpace(modelId)
-            ? await models.SetRoleAsync(spaceId, role ?? "", id, modelId.Trim(), cancellationToken)
-            : await models.ClearRoleAsync(spaceId, role ?? "", cancellationToken);
-        return result.Succeeded ? Redirect("/settings/models") : await IndexAsync(result.Error, cancellationToken);
+        foreach (var (role, connection, model) in chosen)
+        {
+            var result = connection is { } id
+                ? await models.SetRoleAsync(spaceId, role, id, model, cancellationToken)
+                : await models.ClearRoleAsync(spaceId, role, cancellationToken);
+            if (!result.Succeeded)
+            {
+                return await IndexAsync(result.Error, cancellationToken, scope, posted);
+            }
+        }
+
+        return Redirect("/settings/models");
     }
 
-    private async Task<IActionResult> IndexAsync(string? error, CancellationToken cancellationToken)
+    /// <param name="posted">The roles to show in place of the saved ones of <paramref name="scope"/>, after a failed save.</param>
+    private async Task<IActionResult> IndexAsync(string? error, CancellationToken cancellationToken, string? scope = null, IReadOnlyList<RoleInfo>? posted = null)
     {
         Prepare();
         var spaceId = await BotSpaces.CurrentAsync(api, Request, cancellationToken);
@@ -184,10 +202,10 @@ public sealed class ModelsController(IApiClient api, IModelApiClient models) : C
         return View("Index", new ModelsPage(
             await models.ProvidersAsync(cancellationToken),
             await models.ConnectionsAsync(cancellationToken),
-            await models.AccountRolesAsync(cancellationToken),
+            posted is not null && scope != "space" ? posted : await models.AccountRolesAsync(cancellationToken),
             space?.Id,
             space?.Name,
-            space is null ? [] : (await models.SpaceRolesAsync(space.Id, cancellationToken)).Overrides,
+            space is null ? [] : posted is not null && scope == "space" ? posted : (await models.SpaceRolesAsync(space.Id, cancellationToken)).Overrides,
             error));
     }
 
@@ -204,9 +222,10 @@ public sealed class ModelsController(IApiClient api, IModelApiClient models) : C
             provider, accountId, name ?? provider.Label, baseUrl ?? provider.DefaultBaseUrl, model ?? provider.RecommendedModel, error, session));
     }
 
-    private async Task<IActionResult> ConnectionAsync(Guid id, ModelTestResult? tested, string? error, CancellationToken cancellationToken)
+    /// <param name="edited">What the person entered, to show after a failed save.</param>
+    private async Task<IActionResult> ConnectionAsync(Guid id, ModelTestResult? tested, string? error, CancellationToken cancellationToken, ModelConnectionInfo? edited = null)
     {
-        if ((await models.ConnectionsAsync(cancellationToken)).FirstOrDefault(c => c.Id == id) is not { } connection)
+        if ((edited ?? (await models.ConnectionsAsync(cancellationToken)).FirstOrDefault(c => c.Id == id)) is not { } connection)
         {
             return NotFound();
         }
