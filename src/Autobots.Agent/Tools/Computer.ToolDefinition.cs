@@ -10,6 +10,7 @@ public static class ShellDefinition
           "type": "object",
           "properties": {
             "command": { "type": "string", "description": "The command, run with sh -c." },
+            "cwd": { "type": "string", "description": "Optional. The folder the command starts in. A relative path starts in your home folder." },
             "timeout_seconds": { "type": "integer", "description": "Optional. The command stops after this time. Default 120, most 300." }
           },
           "required": ["command"]

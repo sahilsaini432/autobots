@@ -109,6 +109,24 @@ public sealed class ComputerTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task A_shell_command_can_start_in_another_folder()
+    {
+        var chat = await NewChatAsync();
+        api.Model.Use(_ => FakeModel.Tokens()).UpdateScript = call => call.Index == 0
+            ? FakeModel.ToolCall("shell", new() { ["command"] = "echo hi", ["cwd"] = "~/projects/demo" })
+            : FakeModel.Text("Done.");
+
+        await SendAndWaitAsync(chat, "Run it.");
+
+        var call = (await CallsAsync(chat)).Single();
+        Assert.Equal("done", call.Prop("status").Str());
+        Assert.Contains("hi", call.Prop("result").Str(), StringComparison.Ordinal);
+        // The folder is the last item of the argv, so the test checks it there.
+        var command = api.Sandbox.Commands.Single(c => c[0] == "timeout");
+        Assert.Equal("projects/demo", command[^1]);
+    }
+
+    [Fact]
     public async Task A_missing_file_is_an_error_that_the_model_can_read()
     {
         var chat = await NewChatAsync();

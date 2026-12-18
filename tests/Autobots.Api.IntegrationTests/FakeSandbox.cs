@@ -139,10 +139,10 @@ internal sealed class FakeSandbox : ISandboxProvider, IScreenProvider
 
     private ExecResult Run(IReadOnlyList<string> command)
     {
-        // shell tool: timeout -k 2 <seconds> sh -c <log line><command>
+        // shell tool: timeout -k 2 <seconds> sh -c <log line><command> [sh <folder>]
         if (command[0] == "timeout")
         {
-            var script = Unlogged(command[^1]);
+            var script = Unlogged(command[6]);
             return script.StartsWith("uname", StringComparison.Ordinal) ? new ExecResult(0, "Linux fake 6.1.0 x86_64\n", "")
                 : script.StartsWith("echo ", StringComparison.Ordinal) ? new ExecResult(0, script[5..] + "\n", "")
                 : script == "fail" ? new ExecResult(3, "", "it failed\n")

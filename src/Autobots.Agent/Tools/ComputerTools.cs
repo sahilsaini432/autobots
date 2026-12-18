@@ -58,8 +58,12 @@ public sealed class ShellTool(SandboxHost host) : ComputerTool(host)
         var seconds = Math.Clamp((int?)arguments["timeout_seconds"] ?? DefaultSeconds, 1, MaxSeconds);
         // The traceparent lets a program in the computer join the trace of this call.
         var environment = Activity.Current is { } span ? new Dictionary<string, string> { ["TRACEPARENT"] = span.Id! } : null;
-        var result = await computer.Provider.ExecAsync(
-            computer.Handle, ["timeout", "-k", "2", seconds.ToString(), "sh", "-c", Logged(command)], environment, cancellationToken);
+        var cwd = (string?)arguments["cwd"];
+        // The folder goes in as $1, not in the script, so no quoting problem can occur.
+        string[] argv = string.IsNullOrWhiteSpace(cwd)
+            ? ["timeout", "-k", "2", seconds.ToString(), "sh", "-c", Logged(command)]
+            : ["timeout", "-k", "2", seconds.ToString(), "sh", "-c", "cd -- \"$1\" || exit 1; " + Logged(command), "sh", HomePath(cwd)];
+        var result = await computer.Provider.ExecAsync(computer.Handle, argv, environment, cancellationToken);
 
         var text = new StringBuilder();
         text.Append(Clip(result.Output));
@@ -94,6 +98,10 @@ public sealed class ShellTool(SandboxHost host) : ComputerTool(host)
         var quoted = "'" + shown.Replace("'", "'\\''") + "'";
         return $"printf '[autobots %s] %s\\n' \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\" {quoted} >> /proc/1/fd/1 2>/dev/null || true; {command}";
     }
+
+    /// <summary>The command starts in the home folder, so "~" is "." and "~/x" is "x". A relative path works as is.</summary>
+    private static string HomePath(string cwd) =>
+        cwd == "~" ? "." : cwd.StartsWith("~/", StringComparison.Ordinal) ? cwd[2..] : cwd;
 }
 
 public sealed class ReadFileTool(SandboxHost host) : ComputerTool(host)
