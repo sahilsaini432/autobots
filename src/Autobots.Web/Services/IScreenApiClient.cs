@@ -15,6 +15,9 @@ public interface IScreenApiClient
 
     Task<ScreenResult> TakeoverAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken);
 
+    /// <summary>Starts a shell on the computer. Only the holder of the control lease gets one.</summary>
+    Task<ScreenResult> TerminalAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken);
+
     Task<ScreenResult> ReleaseAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken);
 
     /// <summary>Renews the control lease of the account. A missed heartbeat renews nothing.</summary>

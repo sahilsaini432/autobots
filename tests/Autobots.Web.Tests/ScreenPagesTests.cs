@@ -78,6 +78,21 @@ public sealed partial class ScreenPagesTests : IDisposable
     }
 
     [Fact]
+    public async Task The_shell_tab_offers_open_shell_without_control_and_the_terminal_with_it()
+    {
+        _screens.Screen = new ScreenInfo(false, "/novnc/session/view/123.abc/embed.html?view_only=true&path=websockify");
+        var without = await BodyAsync(await Client().GetAsync($"/bots/{_botId}/screen?tab=shell", TestContext.Current.CancellationToken));
+        Assert.Contains("Open shell", without, StringComparison.Ordinal);
+        Assert.Contains($"/bots/{_botId}/screen/takeover?then=shell", without, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-terminal-url", without, StringComparison.Ordinal);
+
+        _screens.Screen = new ScreenInfo(true, "/novnc/session/control/123.abc/embed.html?view_only=false&path=websockify");
+        var with = await BodyAsync(await Client().GetAsync($"/bots/{_botId}/screen?tab=shell", TestContext.Current.CancellationToken));
+        Assert.Contains($"data-terminal-url=\"/bots/{_botId}/screen/terminal\"", with, StringComparison.Ordinal);
+        Assert.DoesNotContain("Open shell", with, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_missing_screen_shows_the_error_and_no_frame()
     {
         _screens.GetError = "This computer has no screen.";

@@ -38,6 +38,12 @@ internal sealed class FakeScreenApiClient : IScreenApiClient
         return ChangeAsync();
     }
 
+    public Task<ScreenResult> TerminalAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken)
+    {
+        Calls.Add($"terminal {botId}");
+        return ChangeAsync();
+    }
+
     public Task<ScreenResult> ReleaseAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken)
     {
         Calls.Add($"release {botId}");

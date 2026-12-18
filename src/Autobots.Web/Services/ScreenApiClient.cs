@@ -16,6 +16,9 @@ public sealed class ScreenApiClient(HttpClient http, IHttpContextAccessor access
     public Task<ScreenResult> TakeoverAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken) =>
         CallAsync(HttpMethod.Post, Path(spaceId, botId) + "/takeover", cancellationToken);
 
+    public Task<ScreenResult> TerminalAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken) =>
+        CallAsync(HttpMethod.Post, Path(spaceId, botId) + "/terminal", cancellationToken);
+
     public Task<ScreenResult> ReleaseAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken) =>
         CallAsync(HttpMethod.Post, Path(spaceId, botId) + "/release", cancellationToken);
 
