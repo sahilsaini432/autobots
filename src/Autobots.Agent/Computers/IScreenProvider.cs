@@ -41,4 +41,10 @@ public interface IScreenProvider
     /// A control request carries the control token of the control lease.
     /// </summary>
     Task<ScreenUrl> SetScreenModeAsync(string handle, string screenId, bool interactive, string? controlToken, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Starts a shell in the workspace for the holder of the control token and returns its gateway
+    /// URL. The shell ends when the control ends.
+    /// </summary>
+    Task<ScreenUrl> OpenTerminalAsync(string handle, string screenId, string controlToken, CancellationToken cancellationToken);
 }

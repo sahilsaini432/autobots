@@ -16,9 +16,17 @@ internal sealed class FakeScreenApiClient : IScreenApiClient
     /// <summary>The error a takeover or a release fails with.</summary>
     public string? ChangeError { get; set; }
 
-    public Task<ScreenResult> GetAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken)
+    /// <summary>True when the computer is off: a get that does not wake it succeeds with no screen.</summary>
+    public bool ComputerOff { get; set; }
+
+    public Task<ScreenResult> GetAsync(Guid spaceId, Guid botId, bool wake, CancellationToken cancellationToken)
     {
-        Calls.Add($"get {botId}");
+        Calls.Add($"get {botId} wake={wake}");
+        if (!wake && ComputerOff)
+        {
+            return Task.FromResult(new ScreenResult(true, null, null));
+        }
+
         return Task.FromResult(Screen is not null
             ? new ScreenResult(true, Screen, null)
             : new ScreenResult(false, null, GetError ?? "This screen is not available."));
@@ -27,6 +35,12 @@ internal sealed class FakeScreenApiClient : IScreenApiClient
     public Task<ScreenResult> TakeoverAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken)
     {
         Calls.Add($"takeover {botId}");
+        return ChangeAsync();
+    }
+
+    public Task<ScreenResult> TerminalAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken)
+    {
+        Calls.Add($"terminal {botId}");
         return ChangeAsync();
     }
 

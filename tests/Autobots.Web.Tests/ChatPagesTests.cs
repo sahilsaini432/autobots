@@ -95,6 +95,18 @@ public sealed partial class ChatPagesTests : IDisposable
     }
 
     [Fact]
+    public async Task The_thread_page_loads_the_screen_panel_and_the_embedded_page_does_not()
+    {
+        var botId = Guid.NewGuid();
+        _chats.BotId = botId;
+        var page = await BodyAsync(await Client().GetAsync($"/chats/{_chats.ThreadId}", TestContext.Current.CancellationToken));
+        Assert.Contains($"hx-get=\"/bots/{botId}/screen/panel\"", page, StringComparison.Ordinal);
+
+        var embedded = await BodyAsync(await Client().GetAsync($"/chats/{_chats.ThreadId}?embed=true", TestContext.Current.CancellationToken));
+        Assert.DoesNotContain("screen/panel", embedded, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task The_messages_fragment_shows_an_attachment_as_a_download_link_without_ids_as_text()
     {
         var fileId = Guid.NewGuid();

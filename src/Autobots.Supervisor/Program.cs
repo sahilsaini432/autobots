@@ -140,6 +140,10 @@ app.MapPost("/computers/{name}/screens/{screenId}/screenshot", async (string nam
 app.MapPost("/computers/{name}/screens/{screenId}/mode", async (string name, string screenId, ScreenModeRequest request, ScreenService screens, CancellationToken cancellationToken) =>
     Results.Json(await screens.ModeAsync(name, screenId, request, cancellationToken), SupervisorJsonContext.Default.ScreenModeResponse));
 
+// Starts a shell for the holder of the control token and returns its gateway URL.
+app.MapPost("/computers/{name}/screens/{screenId}/terminal", async (string name, string screenId, ScreenTerminalRequest request, ScreenService screens, CancellationToken cancellationToken) =>
+    Results.Json(await screens.TerminalAsync(name, screenId, request.ControlToken, cancellationToken), SupervisorJsonContext.Default.ScreenModeResponse));
+
 
 
 app.MapPost("/computers/{name}/screens/{screenId}/action", async (string name, string screenId, ScreenActionRequest action, ScreenService screens, CancellationToken cancellationToken) =>

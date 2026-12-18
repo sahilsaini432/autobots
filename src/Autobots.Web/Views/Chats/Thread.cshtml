@@ -11,6 +11,10 @@
             <button type="button" class="button ghost sm" data-chat-menu aria-label="Chat actions" aria-haspopup="menu"><svg class="icon" aria-hidden="true"><use href="#i-more"/></svg></button>
         }
     </div>
+    @if (ViewData["Embed"] is not true && Model.BotId is not null)
+    {
+        <aside class="chat-screen" hx-get="/bots/@Model.BotId/screen/panel" hx-trigger="load" aria-label="The computer of the bot"></aside>
+    }
     <div id="messages" class="messages" aria-live="polite" data-live-topic="@Model.Topic" data-live-url="/chats/@Model.ThreadId/messages">
         @await Html.PartialAsync("_Messages", Model.Messages)
     </div>

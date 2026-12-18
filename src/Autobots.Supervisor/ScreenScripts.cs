@@ -78,6 +78,7 @@ public static class ScreenScripts
         sb.Append($"if ! {{ [ -f {tokenFile} ] && [ \"$(cat {tokenFile})\" = {Quote(controlToken)} ] && [ -S {socket} ] && pgrep -f {pattern} >/dev/null 2>&1; }}; then\n");
         sb.Append(Revoke("control", display));
         sb.Append(StopVnc("control", display));
+        sb.Append(StopTerminal(display));
         sb.Append($"  rm -f {tokenFile}\n");
         sb.Append($"  mkdir -p {Targets} {Sockets}\n");
         // A person is typing here: shorter polling and batching show input sooner.
@@ -99,7 +100,7 @@ public static class ScreenScripts
     public static string ReleaseControl(int display, string? controlToken)
     {
         var tokenFile = $"/tmp/autobots/control-token-{display}";
-        var stop = Revoke("control", display) + StopVnc("control", display) + $"rm -f {tokenFile}\n";
+        var stop = Revoke("control", display) + StopVnc("control", display) + StopTerminal(display) + $"rm -f {tokenFile}\n";
         if (controlToken is null)
         {
             return "set -eu\n" + stop;
@@ -118,7 +119,59 @@ public static class ScreenScripts
         + Revoke("control", display)
         + StopVnc("view", display)
         + StopVnc("control", display)
+        + StopTerminal(display)
         + $"rm -f /tmp/autobots/control-token-{display}\n";
+
+    /// <summary>
+    /// Starts a shell server for the control token and maps the terminal token to it in the
+    /// gateway. It exits 75 when the control token is not the one that holds the display, so a
+    /// shell never outlives the lease. A server of the same lease is kept: each connection to it is
+    /// its own shell. A server of another lease is stopped first.
+    /// </summary>
+    public static string Terminal(int display, string controlToken, string terminalToken, string cwd, string program)
+    {
+        var state = $"/tmp/autobots/terminal-{display}";
+        var socket = $"{Sockets}/terminal-{display}-{ControlSocketKey(controlToken)}";
+        var tokenFile = $"/tmp/autobots/control-token-{display}";
+        var pattern = Quote(TerminalPattern(display, socket));
+        var line = $"{terminalToken}: unix_socket:{socket}";
+        var target = $"{Targets}/terminal-{display}";
+        var sb = new StringBuilder();
+        sb.Append("set -eu\n");
+        sb.Append($"[ -f {tokenFile} ] && [ \"$(cat {tokenFile})\" = {Quote(controlToken)} ] || exit {TerminalRefused}\n");
+        sb.Append($"mkdir -p {Targets} {Sockets} {state}\n");
+        sb.Append($"if ! {{ [ -S {socket} ] && pgrep -f {pattern} >/dev/null 2>&1; }}; then\n");
+        sb.Append(StopTerminal(display));
+        sb.Append($"  mkdir -p {Targets} {Sockets} {state}\n");
+        sb.Append($"  printf %s {Quote(program)} >{state}/server.py.next\n");
+        sb.Append($"  mv {state}/server.py.next {state}/server.py\n");
+        sb.Append($"  nohup python3 -I {state}/server.py {socket} {Quote(cwd)} 8>&- 9>&- 10>&- </dev/null >{state}/server.log 2>&1 &\n");
+        sb.Append($"  for i in $(seq 1 50); do [ -S {socket} ] && pgrep -f {pattern} >/dev/null 2>&1 && break; sleep 0.1; done\n");
+        sb.Append($"  [ -S {socket} ] && pgrep -f {pattern} >/dev/null 2>&1 || {{ echo 'shell server did not start' >&2; tail -c 2000 {state}/server.log >&2 || true; exit 1; }}\n");
+        sb.Append("fi\n");
+        // The gateway reads the file on every handshake, so the file is replaced and never edited in place.
+        sb.Append($"if ! {{ [ -f {target} ] && grep -qxF {Quote(line)} {target}; }}; then\n");
+        sb.Append($"  {{ cat {target} 2>/dev/null || true; printf '%s\\n' {Quote(line)}; }} >/tmp/autobots/terminal-target-next-{display}\n");
+        sb.Append($"  mv /tmp/autobots/terminal-target-next-{display} {target}\n");
+        sb.Append("fi\n");
+        sb.Append(Gateway());
+        return sb.ToString();
+    }
+
+    /// <summary>The exit code of <see cref="Terminal"/> when the control token does not hold the display.</summary>
+    public const int TerminalRefused = 75;
+
+    /// <summary>Stops the shell server of one display with its shells, and drops its token mappings.</summary>
+    public static string StopTerminal(int display) =>
+        Revoke("terminal", display)
+        + $"pkill -f {Quote(TerminalStopPattern(display))} 2>/dev/null || true\n"
+        + $"rm -rf {Sockets}/terminal-{display}-* /tmp/autobots/terminal-{display}\n";
+
+    private static string TerminalPattern(int display, string socket) =>
+        $"^([^ ]*/)?python[0-9.]* +-I +/tmp/autobots/terminal-{display}/server[.]py +{socket}( |$)";
+
+    private static string TerminalStopPattern(int display) =>
+        $"^([^ ]*/)?python[0-9.]* +-I +/tmp/autobots/terminal-{display}/server[.]py ";
 
     /// <summary>The folder of the gateway token files and of the VNC Unix sockets.</summary>
     public const string Targets = "/tmp/autobots/desktop-targets";

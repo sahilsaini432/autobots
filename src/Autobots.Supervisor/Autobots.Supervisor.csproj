@@ -8,4 +8,8 @@
     <PackageReference Include="Docker.DotNet" />
     <ProjectReference Include="..\Autobots.ServiceDefaults\Autobots.ServiceDefaults.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- The shell server the supervisor writes into a computer. -->
+    <EmbeddedResource Include="terminal-server.py" LogicalName="terminal-server.py" />
+  </ItemGroup>
 </Project>

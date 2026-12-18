@@ -145,6 +145,18 @@ public sealed class SupervisorSandboxProvider : ISandboxProvider, IScreenProvide
         return new ScreenUrl(mode.Url);
     }
 
+    public async Task<ScreenUrl> OpenTerminalAsync(string handle, string screenId, string controlToken, CancellationToken cancellationToken)
+    {
+        var response = await _http.PostAsJsonAsync($"/computers/{Uri.EscapeDataString(handle)}/screens/{Uri.EscapeDataString(screenId)}/terminal", new
+        {
+            controlToken,
+        }, JsonOptions, cancellationToken);
+        await EnsureSuccessAsync(response, cancellationToken);
+        var mode = await response.Content.ReadFromJsonAsync<ModeDto>(JsonOptions, cancellationToken)
+            ?? throw new InvalidOperationException("The supervisor sent no shell URL.");
+        return new ScreenUrl(mode.Url);
+    }
+
     public void Dispose() => _http.Dispose();
 
     /// <summary>A failed request carries the message of the supervisor, so the caller can show it.</summary>
