@@ -45,9 +45,11 @@ RUN set -eux; \
 FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
 COPY apt-security.sh /tmp/apt-security.sh
 RUN /tmp/apt-security.sh
-# Dev tools let bots clone repos and fetch artifacts; containers run uid 1000
-# with no privilege escalation, so nothing can be installed at runtime.
+# Dev tools let bots clone repos and fetch artifacts. Containers run uid 1000,
+# which has password-free sudo so a bot can install what else it needs.
 # Compilers stay in the builder stage; heavier toolchains are a separate call.
+# The Docker daemon starts only in a privileged container; otherwise the CLI
+# can still reach a daemon through DOCKER_HOST.
 # mesa-vulkan-drivers lets the browser render on a GPU render node when the
 # deployment passes one in (SANDBOX_COMPUTER_GPU); vulkaninfo tells whether that
 # GPU works. Without a node nothing loads them.
@@ -98,6 +100,11 @@ RUN apt-get update && apt-get upgrade -y --no-install-recommends && apt-get inst
     file \
     sqlite3 \
     nftables \
+    sudo \
+    docker.io \
+    docker-cli \
+    docker-buildx \
+    docker-compose \
   && rm -rf /var/lib/apt/lists/* \
   && pdftotext -v \
   && pdfinfo -v \
@@ -110,6 +117,12 @@ RUN apt-get update && apt-get upgrade -y --no-install-recommends && apt-get inst
   && sqlite3 --version \
   && groupadd --gid 1000 autobots \
   && useradd --uid 1000 --gid autobots --create-home --shell /bin/bash autobots \
+  && echo '#1000 ALL=(ALL:ALL) NOPASSWD: ALL' > /etc/sudoers.d/autobots \
+  && chmod 440 /etc/sudoers.d/autobots \
+  && visudo -c \
+  && docker --version \
+  && docker buildx version \
+  && docker compose version \
   && mkdir -p /etc/autobots/fluxbox /etc/chromium/policies/managed /etc/brave/policies/managed /etc/opt/chrome/policies/managed \
   && printf '%s\n' '#!/bin/sh' 'exec xsetroot -solid "#111113" "$@"' > /usr/bin/fbsetbg \
   && chmod +x /usr/bin/fbsetbg \
@@ -188,6 +201,35 @@ RUN set -eux; \
   tar -xzf "$archive" -C /usr/local/bin --strip-components=2 "gh_${GH_VERSION}_linux_${gh_arch}/bin/gh"; \
   rm -f "$archive"; \
   gh --version
+# Claude Code and the Copilot CLI ship as single native binaries, pinned and checked by sha256.
+# The image is read-only to uid 1000, so Claude Code's self-update is off; bump the version instead.
+ARG CLAUDE_CODE_VERSION=2.1.345
+RUN set -eux; \
+  case "$TARGETARCH" in \
+    amd64) claude_arch=x64; claude_sha256=ae700e8ead0ca546017716bb07d708b13647de63e0cb9218eed14f3ec59139d6 ;; \
+    arm64) claude_arch=arm64; claude_sha256=15c947b38f057fae24a172a02f236e5d08dab8377f2c7b152c41905f59975ac1 ;; \
+    *) echo "unsupported TARGETARCH: $TARGETARCH" >&2; exit 1 ;; \
+  esac; \
+  binary="$(mktemp)"; \
+  curl -fsSL --retry 5 "https://storage.googleapis.com/claude-code-dist-86c565f3-f756-42ad-8dfa-d59b1c096819/claude-code-releases/${CLAUDE_CODE_VERSION}/linux-${claude_arch}/claude" -o "$binary"; \
+  echo "$claude_sha256  $binary" | sha256sum -c -; \
+  install -m 755 "$binary" /usr/local/bin/claude; \
+  rm -f "$binary"; \
+  DISABLE_AUTOUPDATER=1 claude --version
+ENV DISABLE_AUTOUPDATER=1
+ARG COPILOT_VERSION=1.0.128
+RUN set -eux; \
+  case "$TARGETARCH" in \
+    amd64) copilot_arch=x64; copilot_sha256=9447e637f62009e9147de6708f147a90104d61bbc1fc8a1ace9de5bea32922db ;; \
+    arm64) copilot_arch=arm64; copilot_sha256=0577f2192cd971085c6dbedd503c8b31430168c939baaf55437489dcf3680789 ;; \
+    *) echo "unsupported TARGETARCH: $TARGETARCH" >&2; exit 1 ;; \
+  esac; \
+  archive="$(mktemp)"; \
+  curl -fsSL --retry 5 "https://github.com/github/copilot-cli/releases/download/v${COPILOT_VERSION}/copilot-linux-${copilot_arch}.tar.gz" -o "$archive"; \
+  echo "$copilot_sha256  $archive" | sha256sum -c -; \
+  tar -xzf "$archive" -C /usr/local/bin copilot; \
+  rm -f "$archive"; \
+  copilot --version
 # The page browser drives the visible Chromium through agent-browser, pinned and checked by sha256.
 COPY --chmod=755 install-agent-browser.sh /tmp/install-agent-browser.sh
 RUN /tmp/install-agent-browser.sh /usr/local/bin && rm /tmp/install-agent-browser.sh \
