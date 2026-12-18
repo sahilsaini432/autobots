@@ -128,6 +128,25 @@ public sealed class ScreenService(AutobotsDbContext db, SandboxHost host, Comput
     }
 
     /// <summary>
+    /// Starts a shell on the computer of a bot for the holder of the control lease and returns its
+    /// capability URL. The capability is a control capability, so the shell ends with the lease.
+    /// </summary>
+    public async Task<ScreenView> TerminalAsync(Guid spaceId, Guid botId, Guid accountId, CancellationToken cancellationToken)
+    {
+        var screen = await OpenScreenAsync(spaceId, botId, cancellationToken);
+        var lease = await db.ScreenControlLeases.AsNoTracking()
+            .FirstOrDefaultAsync(l => l.ComputerId == screen.ComputerId && l.AccountId == accountId, cancellationToken);
+        if (lease is null || lease.ExpiresAt <= DateTimeOffset.UtcNow)
+        {
+            throw new ForbiddenException("Take control first.");
+        }
+
+        var token = lease.Id.ToString("N");
+        var url = await screen.Screens.OpenTerminalAsync(screen.Handle, screen.ScreenId, token, cancellationToken);
+        return View(url.Url, botId, screen, token);
+    }
+
+    /// <summary>
     /// Renews the lease of the screen a person controls. A bot without a lease renews nothing:
     /// the heartbeat of a closed page is not an error.
     /// </summary>

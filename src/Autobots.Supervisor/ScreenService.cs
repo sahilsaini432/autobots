@@ -193,6 +193,54 @@ public sealed class ScreenService(ExecService exec, ComputerStore computers, Sup
         });
     }
 
+    /// <summary>
+    /// Starts a shell in the workspace of the computer for the holder of a control token and
+    /// returns its gateway URL, in the same shape as a screen URL. The shell ends with the control.
+    /// </summary>
+    public async Task<ScreenModeResponse> TerminalAsync(string computer, string screenId, string? controlToken, CancellationToken cancellationToken)
+    {
+        if (!TokenPattern.IsMatch(controlToken ?? ""))
+        {
+            throw new ScreenRequestException("A shell needs a control token.");
+        }
+
+        return await _lock.RunAsync(computer, async () =>
+        {
+            var screens = ScreensOf(computer);
+            var screen = screens.TryGetValue(screenId, out var found) ? found
+                : throw new KeyNotFoundException($"The computer {computer} has no screen {screenId}.");
+            Touch(screens, screen.ScreenId);
+            var endpoint = await computers.ScreenEndpointAsync(computer, cancellationToken);
+            var terminalToken = Guid.NewGuid().ToString("N");
+            var script = ScreenScripts.Terminal(DisplayOf(screen.Index), controlToken!, terminalToken, options.WorkspacePath, TerminalProgram.Value);
+            var result = await RunAsync(computer, script, EnsureTimeoutMs, cancellationToken);
+            if (result.ExitCode == ScreenScripts.TerminalRefused)
+            {
+                throw new ScreenRequestException("The control token does not hold this screen.");
+            }
+
+            if (result.ExitCode != 0)
+            {
+                throw new InvalidOperationException($"The shell did not start. {result.Stderr}".Trim());
+            }
+
+            return new ScreenModeResponse(ScreenUrl(endpoint, terminalToken));
+        });
+    }
+
+    private static class TerminalProgram
+    {
+        public static readonly string Value = Read();
+
+        private static string Read()
+        {
+            using var stream = typeof(TerminalProgram).Assembly.GetManifestResourceStream("terminal-server.py")
+                ?? throw new InvalidOperationException("The shell server program is missing.");
+            using var reader = new StreamReader(stream);
+            return reader.ReadToEnd();
+        }
+    }
+
     private static string ScreenUrl(string endpoint, string token) =>
         $"{endpoint}/embed.html?path=websockify?token={token}";
 

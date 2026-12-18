@@ -26,6 +26,8 @@ public static class ScreenExtensions
             await service.ViewAsync(id, botId, AccountId(user), wake, ct) is { } view ? Reply.Ok(view) : Results.NoContent());
         group.MapPost("/takeover", async (Guid id, Guid botId, ClaimsPrincipal user, ScreenService service, CancellationToken ct) =>
             Reply.Ok(await service.TakeoverAsync(id, botId, AccountId(user), ct)));
+        group.MapPost("/terminal", async (Guid id, Guid botId, ClaimsPrincipal user, ScreenService service, CancellationToken ct) =>
+            Reply.Ok(await service.TerminalAsync(id, botId, AccountId(user), ct)));
         group.MapPost("/release", async (Guid id, Guid botId, ClaimsPrincipal user, ScreenService service, CancellationToken ct) =>
             Reply.Ok(await service.ReleaseAsync(id, botId, AccountId(user), ct)));
         group.MapPost("/renew", async (Guid id, Guid botId, ClaimsPrincipal user, ScreenService service, CancellationToken ct) =>

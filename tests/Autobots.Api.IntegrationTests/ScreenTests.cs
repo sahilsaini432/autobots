@@ -115,6 +115,33 @@ public sealed class ScreenTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task A_shell_needs_the_lease_and_its_path_ends_with_it()
+    {
+        var (client, spaceId, botId) = await NewBotAsync();
+        var terminalUrl = $"/api/spaces/{spaceId}/bots/{botId}/screen/terminal";
+
+        var refused = await client.PostJsonAsync(terminalUrl, null);
+        Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
+
+        await client.PostJsonAsync($"/api/spaces/{spaceId}/bots/{botId}/screen/takeover", null);
+        var shell = await client.PostJsonAsync(terminalUrl, null);
+        Assert.Equal(HttpStatusCode.OK, shell.StatusCode);
+        var path = (await shell.Content.ReadTokenAsync()).Prop("url").Str()!.Split('?')[0];
+        Assert.Contains("/novnc/session/control/", path, StringComparison.Ordinal);
+
+        // The websockify path of the shell maps to the terminal token of the lease.
+        var internalClient = InternalClient();
+        var socketPath = path[..path.LastIndexOf('/')] + "/websockify";
+        var held = await internalClient.PostJsonAsync("/api/internal/screen-target", new { path = socketPath, query = (string?)null });
+        Assert.Equal(HttpStatusCode.OK, held.StatusCode);
+        Assert.StartsWith("http://127.0.0.1:6080/websockify?token=terminal-", (await held.Content.ReadTokenAsync()).Prop("url").Str(), StringComparison.Ordinal);
+
+        await client.PostJsonAsync($"/api/spaces/{spaceId}/bots/{botId}/screen/release", null);
+        var gone = await internalClient.PostJsonAsync("/api/internal/screen-target", new { path = socketPath, query = (string?)null });
+        Assert.Equal(HttpStatusCode.Forbidden, gone.StatusCode);
+    }
+
+    [Fact]
     public async Task A_url_request_that_does_not_wake_gives_204_and_starts_no_computer()
     {
         var (client, spaceId, botId) = await NewBotAsync();

@@ -122,6 +122,9 @@ internal sealed class FakeSandbox : ISandboxProvider, IScreenProvider
         return Task.CompletedTask;
     }
 
+    public Task<ScreenUrl> OpenTerminalAsync(string handle, string screenId, string controlToken, CancellationToken cancellationToken) =>
+        Task.FromResult(new ScreenUrl($"http://127.0.0.1:6080/embed.html?path=websockify?token=terminal-{controlToken}"));
+
     public Task<ScreenUrl> SetScreenModeAsync(string handle, string screenId, bool interactive, string? controlToken, CancellationToken cancellationToken)
     {
         lock (_lock)

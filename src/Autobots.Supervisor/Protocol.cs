@@ -56,6 +56,10 @@ public sealed record ScreenshotResponse(string Image, int Width, int Height);
 /// <param name="ControlToken">The token of the control lease. A give back stops the control only when the token matches.</param>
 public sealed record ScreenModeRequest(bool Interactive, string? ControlToken = null);
 
+/// <summary>The body of <c>POST /computers/{name}/screens/{screenId}/terminal</c>.</summary>
+/// <param name="ControlToken">The token of the control lease that holds the screen.</param>
+public sealed record ScreenTerminalRequest(string? ControlToken);
+
 /// <summary>The URL of a screen with its capability token: the view token or the control token.</summary>
 public sealed record ScreenModeResponse(string Url);
 
@@ -72,6 +76,7 @@ public sealed record ErrorResponse(string Error);
 [JsonSerializable(typeof(ScreenActionRequest))]
 [JsonSerializable(typeof(ScreenshotResponse))]
 [JsonSerializable(typeof(ScreenModeRequest))]
+[JsonSerializable(typeof(ScreenTerminalRequest))]
 [JsonSerializable(typeof(ScreenModeResponse))]
 [JsonSerializable(typeof(ErrorResponse))]
 [JsonSerializable(typeof(ScreenInfo[]))]

@@ -131,6 +131,32 @@ public class ScreenScriptsTests
     }
 
     [Fact]
+    public void Terminal_exits_75_unless_the_control_token_holds_the_display_and_maps_the_terminal_token()
+    {
+        var script = ScreenScripts.Terminal(2, "lease-1", "term-1", "/home/autobots/workspace", "print('x')\n");
+        var socket = $"/tmp/autobots/sockets/terminal-2-{ScreenScripts.ControlSocketKey("lease-1")}";
+
+        Assert.Contains("[ \"$(cat /tmp/autobots/control-token-2)\" = 'lease-1' ] || exit 75", script);
+        Assert.Contains($"python3 -I /tmp/autobots/terminal-2/server.py {socket} '/home/autobots/workspace'", script);
+        Assert.Contains($"term-1: unix_socket:{socket}", script);
+        // The program travels as text and the file is replaced, never edited in place.
+        Assert.Contains("printf %s 'print('\\''x'\\'')\n' >/tmp/autobots/terminal-2/server.py.next", script);
+    }
+
+    [Fact]
+    public void The_end_of_a_control_stops_its_shells()
+    {
+        var stop = ScreenScripts.StopTerminal(2);
+        Assert.Contains("pkill -f", stop);
+        Assert.Contains("mv /tmp/autobots/terminal-target-next-2 /tmp/autobots/desktop-targets/terminal-2", stop);
+
+        Assert.Contains(stop, ScreenScripts.ReleaseControl(2, "lease-1"));
+        Assert.Contains(stop, ScreenScripts.ReleaseControl(2, null));
+        Assert.Contains(stop, ScreenScripts.StopTransports(2));
+        Assert.Contains(stop, ScreenScripts.ControlTransport(2, "lease-2"));
+    }
+
+    [Fact]
     public void ControlSocketKey_is_a_stable_hash_of_the_token()
     {
         Assert.Equal(32, ScreenScripts.ControlSocketKey("lease-1").Length);
