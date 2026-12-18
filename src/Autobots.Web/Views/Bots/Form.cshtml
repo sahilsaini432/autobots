@@ -1,64 +1,102 @@
 @model Autobots.Web.Models.BotForm
 @{
     var isNew = Model.BotId is null;
+    var templates = Autobots.Web.Models.BotTemplates.All;
+    var fromTemplate = Model.TemplateId is not null;
 }
-<section class="page-content narrow">
+<section class="page-content narrow bot-form">
     <div class="page-heading">
         <h1>@(isNew ? "Create a bot" : "Bot settings")</h1>
     </div>
-    @if (isNew && Model.Name.Length == 0 && Model.Instructions.Length == 0)
+    @if (isNew)
     {
-        <div class="settings-block">
-            <h2>Start from a template</h2>
-            <ul class="settings-group">
-                @foreach (var template in Autobots.Web.Models.BotTemplates.All)
-                {
-                    <li class="settings-row">
-                        <span class="settings-row-text">
-                            <strong>@template.Name</strong>
-                            <span class="muted">@template.Summary</span>
-                        </span>
-                        <a class="button sm" href="/bots/new?template=@template.Id">Use</a>
-                    </li>
-                }
-            </ul>
-        </div>
+        <form id="template-form" method="get" action="/bots/new"></form>
     }
     <form asp-antiforgery="true" method="post" action="@(isNew ? "/bots" : $"/bots/{Model.BotId}")" class="stack">
         @if (Model.Error is not null)
         {
             <p class="notice" role="alert">@Model.Error</p>
         }
-        <label>Name
-            <input type="text" name="name" value="@Model.Name" maxlength="80" required autofocus />
-        </label>
-        <label>Description
-            <input type="text" name="description" value="@Model.Description" maxlength="500" />
-        </label>
-        <label>Instructions
-            <textarea name="instructions" rows="8" maxlength="20000">@Model.Instructions</textarea>
-        </label>
-        <label>Bot color
-            <select name="color">
-                @foreach (var color in Autobots.Web.Services.BotColors.All)
+        <ul class="settings-group">
+            @if (isNew)
+            {
+                <li class="settings-row">
+                    <span class="settings-row-text" id="start-from">Start from</span>
+                    <nav class="segmented" aria-labelledby="start-from">
+                        <a href="/bots/new" aria-current="@(fromTemplate ? "false" : "true")">Blank</a>
+                        <a href="/bots/new?template=@templates[0].Id" aria-current="@(fromTemplate ? "true" : "false")">Template</a>
+                    </nav>
+                </li>
+                @if (fromTemplate)
                 {
-                    <option value="@color" selected="@(color == Model.Color)">@(char.ToUpperInvariant(color[0]) + color[1..])</option>
+                    <li class="settings-row select-row">
+                        <svg class="icon" aria-hidden="true"><use href="#i-filter"/></svg>
+                        <select name="template" form="template-form" aria-label="Template" data-template-select>
+                            @foreach (var template in templates)
+                            {
+                                <option value="@template.Id" selected="@(template.Id == Model.TemplateId)">@template.Name</option>
+                            }
+                        </select>
+                        <noscript><button type="submit" form="template-form" class="button sm">Use</button></noscript>
+                        <svg class="icon" aria-hidden="true"><use href="#i-chevrons-up-down"/></svg>
+                    </li>
                 }
-            </select>
-        </label>
-        @if (Model.Tools is { Count: > 0 } tools)
-        {
-            <fieldset>
-                <legend>Tools</legend>
-                <input type="hidden" name="toolsShown" value="true" />
-                @foreach (var tool in tools.Where(t => t.Available))
-                {
-                    <label class="row">
-                        <input type="checkbox" name="askFirst" value="@tool.Name" checked="@tool.AskFirst" />
-                        <span>Ask me before the bot uses <strong>@tool.Name</strong></span>
+                <li class="settings-divider" role="separator"></li>
+            }
+            <li class="settings-row field">
+                <label>Name
+                    <input type="text" name="name" value="@Model.Name" maxlength="80" required autofocus />
+                </label>
+            </li>
+            <li class="settings-row field">
+                <label>Description
+                    <input type="text" name="description" value="@Model.Description" maxlength="500" />
+                </label>
+            </li>
+            <li class="settings-row field">
+                <label>Instructions
+                    <textarea name="instructions" rows="8" maxlength="20000">@Model.Instructions</textarea>
+                </label>
+            </li>
+            <li class="settings-row">
+                <span class="settings-row-text" id="bot-color">Color</span>
+                <div class="swatches" role="radiogroup" aria-labelledby="bot-color">
+                    @foreach (var color in Autobots.Web.Services.BotColors.All)
+                    {
+                        <label title="@(char.ToUpperInvariant(color[0]) + color[1..])">
+                            <input type="radio" name="color" value="@color" checked="@(color == Model.Color)" aria-label="@color" />
+                            <span class="avatar sm c-@color"></span>
+                        </label>
+                    }
+                </div>
+            </li>
+            @if (Model.ComputersOffered)
+            {
+                <li class="settings-row">
+                    <label class="settings-row-text" for="uses-computer">
+                        <strong>Computer</strong>
+                        <span class="settings-row-hint">Shell, files and a screen of its own</span>
                     </label>
-                }
-            </fieldset>
+                    <input type="checkbox" role="switch" class="switch" id="uses-computer" name="usesComputer" value="true" checked="@Model.UsesComputer" />
+                    <input type="hidden" name="usesComputer" value="false" />
+                </li>
+            }
+        </ul>
+        @if (Model.Tools?.Where(t => t.Available).ToList() is { Count: > 0 } tools)
+        {
+            <div class="settings-block">
+                <h2>Ask before use</h2>
+                <input type="hidden" name="toolsShown" value="true" />
+                <ul class="settings-group">
+                    @foreach (var tool in tools)
+                    {
+                        <li class="settings-row">
+                            <label class="settings-row-text" for="ask-@tool.Name">@tool.Name</label>
+                            <input type="checkbox" role="switch" class="switch" id="ask-@tool.Name" name="askFirst" value="@tool.Name" checked="@tool.AskFirst" />
+                        </li>
+                    }
+                </ul>
+            </div>
         }
         <button type="submit" class="button primary">@(isNew ? "Create bot" : "Save")</button>
     </form>
@@ -66,16 +104,19 @@
     {
         <ul class="settings-group">
             <li class="settings-row"><a href="/bots/@Model.BotId/messaging">Messaging apps</a></li>
-            <li class="settings-row"><a href="/bots/@Model.BotId/screen">Screen</a></li>
+            @if (Model.UsesComputer)
+            {
+                <li class="settings-row"><a href="/bots/@Model.BotId/screen">Screen</a></li>
+            }
         </ul>
-        @if (Model.HasComputer)
+        @if (Model.UsesComputer && Model.ComputersOffered)
         {
             <form asp-antiforgery="true" method="post" action="/bots/@Model.BotId/computer/delete" data-confirm="This cannot be undone." data-confirm-title="Delete the computer of this bot? Its files stay." data-confirm-label="Delete">
                 <button type="submit" class="button destructive">Delete computer</button>
             </form>
         }
-        <form asp-antiforgery="true" method="post" action="/bots/@Model.BotId/archive" data-confirm="The bot leaves your list. Its chats stay." data-confirm-title="Archive this bot?" data-confirm-label="Archive">
-            <button type="submit" class="button destructive">Archive bot</button>
+        <form asp-antiforgery="true" method="post" action="/bots/@Model.BotId/delete" data-confirm="This deletes the bot and everything related to it: chats, files, pages, memory, routines and its computer. This cannot be undone." data-confirm-title="Delete this bot?" data-confirm-label="Delete bot">
+            <button type="submit" class="button destructive">Delete bot</button>
         </form>
     }
     <p class="muted"><a href="/">Back to bots</a></p>

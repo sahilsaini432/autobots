@@ -59,6 +59,8 @@ public sealed class Bot
     public string? ModelId { get; set; }
     public string? ThinkingLevel { get; set; }
     public Guid? ComputerId { get; set; }
+    /// <summary>Whether the bot gets a computer. A bot without one has no computer tools.</summary>
+    public bool UsesComputer { get; set; } = true;
     public DateTimeOffset? ArchivedAt { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;

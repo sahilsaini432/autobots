@@ -9,27 +9,32 @@ public sealed class BotsController(IApiClient api, IBotApiClient bots, IComputer
     [HttpGet("/bots/new")]
     public async Task<IActionResult> New(string? template, CancellationToken cancellationToken)
     {
-        if (await CurrentSpaceAsync(cancellationToken) is null)
+        if (await CurrentSpaceAsync(cancellationToken) is not { } space)
         {
             return SignIn();
         }
 
-        return BotTemplates.Find(template) is { } found
-            ? Form(new BotForm(null, found.Name, found.Description, found.Instructions, found.Color))
-            : Form(BotForm.Empty());
+        var form = BotTemplates.Find(template) is { } found
+            ? new BotForm(null, found.Name, found.Description, found.Instructions, found.Color, TemplateId: found.Id)
+            : BotForm.Empty();
+        return Form(form with { ComputersOffered = await ComputersOfferedAsync(space, cancellationToken) });
     }
 
     [HttpPost("/bots")]
-    public async Task<IActionResult> Create(string? name, string? description, string? instructions, string? color, CancellationToken cancellationToken)
+    public async Task<IActionResult> Create(
+        string? name, string? description, string? instructions, string? color, bool? usesComputer, CancellationToken cancellationToken)
     {
         if (await CurrentSpaceAsync(cancellationToken) is not { } space)
         {
             return SignIn();
         }
 
-        var input = ToInput(name, description, instructions, color);
+        var input = ToInput(name, description, instructions, color, usesComputer);
         var result = await bots.CreateAsync(space, input, cancellationToken);
-        return result.Succeeded ? Redirect("/") : Form(new BotForm(null, input.Name, input.Description, input.Instructions, input.Color, result.Error));
+        return result.Succeeded
+            ? Redirect("/")
+            : Form(new BotForm(null, input.Name, input.Description, input.Instructions, input.Color, result.Error,
+                ComputersOffered: await ComputersOfferedAsync(space, cancellationToken), UsesComputer: input.UsesComputer == true));
     }
 
     [HttpGet("/bots/{id:guid}")]
@@ -45,21 +50,21 @@ public sealed class BotsController(IApiClient api, IBotApiClient bots, IComputer
             ? Form(BotForm.From(bot) with
             {
                 Tools = await bots.ListToolsAsync(space, id, cancellationToken),
-                HasComputer = (await computers.GetSettingsAsync(space, cancellationToken))?.Provider is not null,
+                ComputersOffered = await ComputersOfferedAsync(space, cancellationToken),
             })
             : NotFound();
     }
 
     [HttpPost("/bots/{id:guid}")]
     public async Task<IActionResult> Save(
-        Guid id, string? name, string? description, string? instructions, string? color, string[]? askFirst, bool toolsShown, CancellationToken cancellationToken)
+        Guid id, string? name, string? description, string? instructions, string? color, bool? usesComputer, string[]? askFirst, bool toolsShown, CancellationToken cancellationToken)
     {
         if (await CurrentSpaceAsync(cancellationToken) is not { } space)
         {
             return SignIn();
         }
 
-        var input = ToInput(name, description, instructions, color);
+        var input = ToInput(name, description, instructions, color, usesComputer);
         var result = await bots.UpdateAsync(space, id, input, cancellationToken);
         if (result.Missing)
         {
@@ -68,10 +73,11 @@ public sealed class BotsController(IApiClient api, IBotApiClient bots, IComputer
 
         if (!result.Succeeded)
         {
-            return Form(new BotForm(id, input.Name, input.Description, input.Instructions, input.Color, result.Error, await bots.ListToolsAsync(space, id, cancellationToken)));
+            return Form(new BotForm(id, input.Name, input.Description, input.Instructions, input.Color, result.Error,
+                await bots.ListToolsAsync(space, id, cancellationToken), await ComputersOfferedAsync(space, cancellationToken), input.UsesComputer == true));
         }
 
-        // The form lists each tool with a box "Ask me first". A tool without a mark runs without a question.
+        // The form lists each tool with a switch "Ask me first". A tool with the switch off runs without a question.
         if (toolsShown)
         {
             foreach (var tool in await bots.ListToolsAsync(space, id, cancellationToken))
@@ -87,15 +93,16 @@ public sealed class BotsController(IApiClient api, IBotApiClient bots, IComputer
         return Redirect("/");
     }
 
-    [HttpPost("/bots/{id:guid}/archive")]
-    public async Task<IActionResult> Archive(Guid id, CancellationToken cancellationToken)
+    /// <summary>Deletes the bot with its chats, files, pages, memory, routines and its own computer.</summary>
+    [HttpPost("/bots/{id:guid}/delete")]
+    public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {
         if (await CurrentSpaceAsync(cancellationToken) is not { } space)
         {
             return SignIn();
         }
 
-        var result = await bots.ArchiveAsync(space, id, cancellationToken);
+        var result = await bots.DeleteAsync(space, id, cancellationToken);
         return result.Missing ? NotFound() : Redirect("/");
     }
 
@@ -115,7 +122,7 @@ public sealed class BotsController(IApiClient api, IBotApiClient bots, IComputer
         }
 
         var bot = (await bots.GetAsync(space, id, cancellationToken)).Bot;
-        return bot is null ? NotFound() : Form(BotForm.From(bot) with { Error = result.Error, HasComputer = true });
+        return bot is null ? NotFound() : Form(BotForm.From(bot) with { Error = result.Error, ComputersOffered = true });
     }
 
     /// <summary>Returns the space that the browser chose, or the first space of the account.</summary>
@@ -129,10 +136,13 @@ public sealed class BotsController(IApiClient api, IBotApiClient bots, IComputer
         return View("Form", form);
     }
 
+    private async Task<bool> ComputersOfferedAsync(Guid space, CancellationToken cancellationToken) =>
+        (await computers.GetSettingsAsync(space, cancellationToken))?.Provider is not null;
+
     private RedirectResult SignIn() => Redirect("/sign-in");
 
-    private static BotInput ToInput(string? name, string? description, string? instructions, string? color) =>
-        new((name ?? "").Trim(), (description ?? "").Trim(), (instructions ?? "").Trim(), BotColors.All.Contains(color ?? "") ? color! : BotColors.All[0]);
+    private static BotInput ToInput(string? name, string? description, string? instructions, string? color, bool? usesComputer) =>
+        new((name ?? "").Trim(), (description ?? "").Trim(), (instructions ?? "").Trim(), BotColors.All.Contains(color ?? "") ? color! : BotColors.All[0], usesComputer);
 }
 
 internal static class BotSpaces

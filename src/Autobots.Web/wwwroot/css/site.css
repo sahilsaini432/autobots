@@ -534,6 +534,41 @@ dialog.palette a:hover, dialog.palette a:focus, dialog.palette a.active { backgr
 .chat-menu { width: 13rem; }
 .chat-menu [hidden] { display: none; }
 .chat-menu .nav-link { color: var(--foreground); }
-.chat-menu form[data-chat-delete] .nav-link { color: var(--destructive, #ef4444); }
+.chat-menu form[data-chat-delete] .nav-link,
+.chat-menu form[data-bot-delete] .nav-link { color: var(--destructive, #ef4444); }
 dialog.confirm form input[type="text"] { flex: 1; }
 .chat-heading { align-items: center; }
+
+/* Bot form: one card of rows, as in the settings pages. */
+.bot-form { max-width: 28rem; }
+.settings-row.field { display: grid; justify-content: stretch; align-items: stretch; gap: 0.25rem; padding-block: 0.65rem; }
+.settings-row.field > label { width: 100%; }
+.settings-row.field :is(input, textarea) { width: 100%; }
+.settings-divider { height: 0.5rem; border-block: 1px solid var(--border); background: var(--background); }
+.settings-group > .settings-divider + .settings-row { border-top: 0; }
+.settings-row > label.settings-row-text { color: var(--foreground); cursor: pointer; }
+
+.segmented { display: inline-flex; padding: 2px; border-radius: var(--radius-inset); background: var(--secondary); }
+.segmented a { display: grid; place-items: center; min-width: 4.5rem; min-height: var(--control); padding: 0 0.75rem; border-radius: calc(var(--radius-inset) - 2px); color: var(--muted-foreground); text-decoration: none; }
+.segmented a[aria-current="true"] { background: var(--background); color: var(--foreground); box-shadow: 0 1px 3px #0004; }
+
+.select-row { position: relative; gap: 0.5rem; justify-content: flex-start; }
+.select-row .icon { color: var(--muted-foreground); }
+.select-row select { flex: 1; min-width: 0; min-height: var(--row-height); margin-block: -0.5rem; padding: 0; border: 0; background: transparent; color: var(--foreground); appearance: none; cursor: pointer; }
+.select-row select:focus-visible { box-shadow: none; }
+.select-row:has(select:focus-visible) { box-shadow: inset var(--ring-shadow); }
+.select-row select option { background: var(--card); }
+
+.swatches { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.35rem; }
+.swatches label { position: relative; display: block; cursor: pointer; }
+.swatches input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
+.swatches .avatar { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px transparent; }
+.swatches input:checked + .avatar { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--foreground); }
+.swatches input:focus-visible + .avatar { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ring); }
+
+input.switch { appearance: none; flex: none; position: relative; width: 2.5rem; min-height: 0; height: 1.5rem; padding: 0; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--foreground) 28%, transparent); cursor: pointer; transition: background 0.15s; }
+input.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 1.25rem; height: 1.25rem; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px #0005; transition: transform 0.15s; }
+input.switch:checked { background: var(--success); }
+input.switch:checked::after { transform: translateX(1rem); }
+input.switch:focus-visible { box-shadow: var(--ring-shadow); }
+@media (pointer: coarse) { input.switch { min-height: 0; } }

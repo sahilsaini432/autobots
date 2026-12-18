@@ -25,7 +25,7 @@ internal sealed class FakeBotApiClient : IBotApiClient
             return Task.FromResult(new BotResult(false, CreateError));
         }
 
-        var bot = new BotInfo(Guid.NewGuid(), input.Name, input.Description, input.Instructions, input.Color);
+        var bot = new BotInfo(Guid.NewGuid(), input.Name, input.Description, input.Instructions, input.Color, input.UsesComputer == true);
         Bots.Add(bot);
         return Task.FromResult(new BotResult(true, null, bot));
     }
@@ -39,13 +39,13 @@ internal sealed class FakeBotApiClient : IBotApiClient
             return Task.FromResult(Missing());
         }
 
-        Bots[index] = new BotInfo(botId, input.Name, input.Description, input.Instructions, input.Color);
+        Bots[index] = new BotInfo(botId, input.Name, input.Description, input.Instructions, input.Color, input.UsesComputer ?? Bots[index].UsesComputer);
         return Task.FromResult(new BotResult(true, null, Bots[index]));
     }
 
-    public Task<BotResult> ArchiveAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken)
+    public Task<BotResult> DeleteAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken)
     {
-        Calls.Add($"archive {botId}");
+        Calls.Add($"delete {botId}");
         return Task.FromResult(Bots.RemoveAll(b => b.Id == botId) > 0 ? new BotResult(true, null) : Missing());
     }
 

@@ -1,4 +1,5 @@
 // The menu of a chat: right-click a chat, or use the button in the chat header. It renames, exports and deletes.
+// Right-click a bot to chat with it or delete it.
 const menu = document.getElementById("chat-menu");
 const renameDialog = document.getElementById("rename-dialog");
 if (menu && renameDialog) {
@@ -13,6 +14,10 @@ if (menu && renameDialog) {
     menu.querySelector("[data-chat-new]").hidden = !botId;
     menu.querySelector("[data-chat-new] [name=botId]").value = botId;
     for (const item of menu.querySelectorAll("[data-chat-rename], [data-chat-export], [data-chat-delete]")) item.hidden = !hasChat;
+    // An element with a bot and no chat is the bot itself. It gets "Delete bot".
+    const removeBot = menu.querySelector("[data-bot-delete]");
+    removeBot.hidden = hasChat || !botId;
+    if (!removeBot.hidden) removeBot.action = `/bots/${botId}/delete`;
     if (hasChat) {
       menu.querySelector("[data-chat-export]").href = `/chats/${current.id}/export`;
       const remove = menu.querySelector("[data-chat-delete]");

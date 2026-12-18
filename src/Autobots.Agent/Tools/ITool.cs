@@ -33,6 +33,9 @@ public interface ITool
 /// <summary>The arguments of a call are not valid. The text goes to the model, so it can correct the call.</summary>
 public sealed class ToolInputException(string message) : Exception(message);
 
+/// <summary>Marks a tool that needs a computer. A bot without a computer does not get these tools.</summary>
+public interface IComputerTool : ITool;
+
 /// <summary>Gives tools that depend on the bot, for example the tools of its integrations.</summary>
 public interface IBotToolSource
 {
@@ -45,10 +48,13 @@ public sealed class ToolRegistry(IEnumerable<ITool> tools, IEnumerable<IBotToolS
     private readonly List<ITool> _tools = [.. tools];
     private readonly List<IBotToolSource> _sources = [.. sources];
 
-    /// <summary>The tools that the model can use for one bot: the tools of the process and the tools of its integrations.</summary>
-    public async Task<IReadOnlyList<ITool>> ForBotAsync(Guid botId, CancellationToken cancellationToken)
+    /// <summary>
+    /// The tools that the model can use for one bot: the tools of the process and the tools of its integrations.
+    /// A bot without a computer gets no computer tools.
+    /// </summary>
+    public async Task<IReadOnlyList<ITool>> ForBotAsync(Guid botId, bool usesComputer, CancellationToken cancellationToken)
     {
-        List<ITool> all = [.. Available];
+        List<ITool> all = [.. Available.Where(t => usesComputer || t is not IComputerTool)];
         foreach (var source in _sources)
         {
             all.AddRange(await source.ToolsAsync(botId, cancellationToken));

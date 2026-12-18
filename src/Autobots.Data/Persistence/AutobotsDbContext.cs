@@ -102,6 +102,7 @@ public sealed class AutobotsDbContext(DbContextOptions<AutobotsDbContext> option
             e.HasOne<ModelConnection>().WithMany().HasForeignKey(b => b.ModelConnectionId).OnDelete(DeleteBehavior.SetNull);
             e.HasOne<Computer>().WithMany().HasForeignKey(b => b.ComputerId).OnDelete(DeleteBehavior.SetNull);
             e.HasIndex(b => new { b.SpaceId, b.Name });
+            e.Property(b => b.UsesComputer).HasDefaultValue(true).HasSentinel(true);
         });
 
         builder.Entity<BotSecret>(e =>

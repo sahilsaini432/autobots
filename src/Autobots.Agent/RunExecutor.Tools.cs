@@ -41,7 +41,9 @@ public sealed partial class RunExecutor
         await using (var scope = scopes.CreateAsyncScope())
         {
             // The registry is a singleton. The tools of the integrations depend on the bot, so they are read for each attempt.
-            a.Tools = await scope.ServiceProvider.GetRequiredService<ToolRegistry>().ForBotAsync(a.BotId, a.Token);
+            var db = scope.ServiceProvider.GetRequiredService<AutobotsDbContext>();
+            var usesComputer = await db.Bots.Where(b => b.Id == a.BotId).Select(b => b.UsesComputer).FirstOrDefaultAsync(a.Token);
+            a.Tools = await scope.ServiceProvider.GetRequiredService<ToolRegistry>().ForBotAsync(a.BotId, usesComputer, a.Token);
         }
 
         a.ComputerUse = await OpenComputerUseAsync(a);

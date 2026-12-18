@@ -11,7 +11,7 @@ public sealed class BotApiClient(HttpClient http, IHttpContextAccessor accessor)
     /// <summary>The bot as the API sends it. The model fields are not shown in the form, but an update must send them back.</summary>
     private sealed record BotDto(
         Guid Id, string Name, string? Description, string? Instructions, string? Color,
-        Guid? ModelConnectionId = null, string? ModelId = null, string? ThinkingLevel = null, Guid? ComputerId = null);
+        Guid? ModelConnectionId = null, string? ModelId = null, string? ThinkingLevel = null, Guid? ComputerId = null, bool UsesComputer = false);
 
     public async Task<IReadOnlyList<BotInfo>> ListAsync(Guid spaceId, CancellationToken cancellationToken)
     {
@@ -59,12 +59,13 @@ public sealed class BotApiClient(HttpClient http, IHttpContextAccessor accessor)
             bot?.ModelId,
             bot?.ThinkingLevel,
             bot?.ComputerId,
+            input.UsesComputer,
         };
         using var response = await SendAsync(HttpMethod.Put, Path(spaceId, botId), body, cancellationToken);
         return await ToResultAsync(response, cancellationToken);
     }
 
-    public async Task<BotResult> ArchiveAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken)
+    public async Task<BotResult> DeleteAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken)
     {
         using var response = await SendAsync(HttpMethod.Delete, Path(spaceId, botId), null, cancellationToken);
         return await ToResultAsync(response, cancellationToken);
@@ -91,7 +92,7 @@ public sealed class BotApiClient(HttpClient http, IHttpContextAccessor accessor)
 
     private static string Path(Guid spaceId, Guid? botId = null) => $"/api/spaces/{spaceId}/bots" + (botId is { } id ? $"/{id}" : "");
 
-    private static BotInfo ToInfo(BotDto b) => new(b.Id, b.Name, b.Description ?? "", b.Instructions ?? "", b.Color ?? "");
+    private static BotInfo ToInfo(BotDto b) => new(b.Id, b.Name, b.Description ?? "", b.Instructions ?? "", b.Color ?? "", b.UsesComputer);
 
     private Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, object? body, CancellationToken cancellationToken)
     {

@@ -7,7 +7,7 @@ using Newtonsoft.Json.Linq;
 namespace Autobots.Agent.Tools;
 
 /// <summary>Base of the tools that use the computer of a bot. They are off when the host has no provider.</summary>
-public abstract class ComputerTool(SandboxHost host) : ITool
+public abstract class ComputerTool(SandboxHost host) : IComputerTool
 {
     public abstract ToolDefinition Definition { get; }
 

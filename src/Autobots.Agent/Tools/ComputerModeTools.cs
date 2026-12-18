@@ -7,7 +7,7 @@ namespace Autobots.Agent.Tools;
 /// Lets the main model hand the screen work to the computer-use model. The run executor runs the
 /// nested loop on the computer-use model; this tool never runs through the normal tool path.
 /// </summary>
-public sealed class EnterComputerModeTool(SandboxHost host) : ITool
+public sealed class EnterComputerModeTool(SandboxHost host) : IComputerTool
 {
     public const string ToolName = "enter_computer_mode";
 

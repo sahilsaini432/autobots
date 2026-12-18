@@ -405,6 +405,12 @@ namespace Autobots.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
+                    b.Property<bool>("UsesComputer")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("uses_computer");
+
                     b.HasKey("Id")
                         .HasName("pk_bots");
 

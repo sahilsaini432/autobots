@@ -1,10 +1,12 @@
 namespace Autobots.Web.Services;
 
 /// <param name="Color">An avatar color name from <see cref="BotColors"/>. It can be empty.</param>
-public sealed record BotInfo(Guid Id, string Name, string Description, string Instructions, string Color);
+/// <param name="UsesComputer">True when the bot gets a computer of its own on its first computer tool call.</param>
+public sealed record BotInfo(Guid Id, string Name, string Description, string Instructions, string Color, bool UsesComputer = false);
 
 /// <summary>The settings that the bot form edits. The API replaces all settings of a bot on save.</summary>
-public sealed record BotInput(string Name, string Description, string Instructions, string Color);
+/// <param name="UsesComputer">Null keeps the current choice of the bot. A new bot has no computer then.</param>
+public sealed record BotInput(string Name, string Description, string Instructions, string Color, bool? UsesComputer = null);
 
 /// <summary>The outcome of a bot call. <see cref="Missing"/> is true when the bot or the access is gone.</summary>
 public sealed record BotResult(bool Succeeded, string? Error, BotInfo? Bot = null, bool Missing = false);
@@ -29,7 +31,7 @@ public interface IBotApiClient
 
     Task<BotResult> UpdateAsync(Guid spaceId, Guid botId, BotInput input, CancellationToken cancellationToken);
 
-    Task<BotResult> ArchiveAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken);
+    Task<BotResult> DeleteAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken);
 
     /// <summary>Returns the tools of a bot. Returns an empty list when the API cannot answer.</summary>
     Task<IReadOnlyList<ToolInfo>> ListToolsAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken);

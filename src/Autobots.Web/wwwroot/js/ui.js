@@ -131,6 +131,12 @@ document.addEventListener("change", (event) => {
   for (const section of form.querySelectorAll("[data-auth]")) section.hidden = section.dataset.auth !== input.value;
 });
 
+// The template select of the bot form opens the form with that template. Without scripts the Use button does it.
+document.addEventListener("change", (event) => {
+  const select = event.target;
+  if (select instanceof HTMLSelectElement && select.matches("[data-template-select]")) select.form?.requestSubmit();
+});
+
 // A form with data-confirm asks first in a dialog. The form submits on "Confirm".
 document.addEventListener("submit", (event) => {
   const form = event.target;

@@ -17,7 +17,7 @@ public sealed class ScreenTests(ApiFixture api)
         api.Sandbox.Reset();
         var (client, _, _) = await TestAccounts.SignUpAsync(api);
         var spaceId = (await client.GetTokenAsync("/api/spaces")).Items().First().Prop("id").Str()!;
-        var bot = await client.PostJsonAsync($"/api/spaces/{spaceId}/bots", new { name = "Screen Bot", instructions = "Be brief.", color = "blue" });
+        var bot = await client.PostJsonAsync($"/api/spaces/{spaceId}/bots", new { name = "Screen Bot", instructions = "Be brief.", color = "blue", usesComputer = true });
         var botId = (await bot.Content.ReadTokenAsync()).Prop("id").Str()!;
         return (client, spaceId, botId);
     }

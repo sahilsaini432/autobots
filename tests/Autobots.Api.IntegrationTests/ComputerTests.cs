@@ -20,7 +20,7 @@ public sealed class ComputerTests(ApiFixture api)
         api.Sandbox.Reset();
         var (client, _, _) = await TestAccounts.SignUpAsync(api);
         var spaceId = (await client.GetTokenAsync("/api/spaces")).Items().First().Prop("id").Str()!;
-        var bot = await client.PostJsonAsync($"/api/spaces/{spaceId}/bots", new { name = botName, instructions = "Be brief.", color = "blue" });
+        var bot = await client.PostJsonAsync($"/api/spaces/{spaceId}/bots", new { name = botName, instructions = "Be brief.", color = "blue", usesComputer = true });
         var botId = (await bot.Content.ReadTokenAsync()).Prop("id").Str()!;
         var thread = await client.PostJsonAsync($"/api/spaces/{spaceId}/threads", new { botId });
         return new Chat(client, spaceId, botId, Guid.Parse((await thread.Content.ReadTokenAsync()).Prop("id").Str()!));
@@ -163,6 +163,23 @@ public sealed class ComputerTests(ApiFixture api)
         api.Services.GetRequiredService<SandboxHost>(),
         new ComputerOptions { IdleTimeout = TimeSpan.FromMinutes(15) },
         NullLogger<ComputerIdleStopper>.Instance);
+
+    [Fact]
+    public async Task A_bot_without_a_computer_gets_no_computer_tools_and_cannot_open_one()
+    {
+        var chat = await NewChatAsync();
+        await chat.Client.PutJsonAsync($"/api/spaces/{chat.SpaceId}/bots/{chat.BotId}", new { name = "Helper Bot", usesComputer = false });
+        var botId = Guid.Parse(chat.BotId);
+        await using var scope = api.Services.CreateAsyncScope();
+
+        var registry = scope.ServiceProvider.GetRequiredService<ToolRegistry>();
+        Assert.Contains(await registry.ForBotAsync(botId, true, default), t => t is ShellTool);
+        Assert.DoesNotContain(await registry.ForBotAsync(botId, false, default), t => t is IComputerTool);
+
+        var refusal = await Assert.ThrowsAsync<ToolInputException>(() => scope.ServiceProvider.GetRequiredService<ComputerService>().OpenAsync(botId, default));
+        Assert.Equal("This bot has no computer.", refusal.Message);
+        Assert.Empty(api.Sandbox.Ensured);
+    }
 
     [Fact]
     public async Task The_tools_are_off_when_the_host_has_no_provider()

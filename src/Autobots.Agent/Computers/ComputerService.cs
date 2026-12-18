@@ -28,6 +28,11 @@ public sealed class ComputerService(AutobotsDbContext db, SandboxHost host)
         }
 
         var bot = await db.Bots.AsNoTracking().FirstAsync(b => b.Id == botId, cancellationToken);
+        if (!bot.UsesComputer)
+        {
+            throw new ToolInputException("This bot has no computer.");
+        }
+
         var wanted = await ProviderForSpaceAsync(bot.SpaceId, cancellationToken);
         var computer = bot.ComputerId is { } id ? await db.Computers.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id, cancellationToken) : null;
 

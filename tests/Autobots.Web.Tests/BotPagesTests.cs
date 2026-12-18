@@ -67,22 +67,25 @@ public sealed partial class BotPagesTests : IDisposable
     public async Task The_create_page_offers_templates_and_a_template_fills_the_form()
     {
         var list = await BodyAsync(await Client().GetAsync("/bots/new", TestContext.Current.CancellationToken));
-        Assert.Contains("href=\"/bots/new?template=inbox-triage\"", list, StringComparison.Ordinal);
+        Assert.Contains("href=\"/bots/new?template=morning-briefing\"", list, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-template-select", list, StringComparison.Ordinal);
 
         var filled = await BodyAsync(await Client().GetAsync("/bots/new?template=inbox-triage", TestContext.Current.CancellationToken));
         Assert.Contains("value=\"Inbox triage\"", filled, StringComparison.Ordinal);
         Assert.Contains("You triage the user&#x27;s email", filled, StringComparison.Ordinal);
-        Assert.DoesNotContain("Start from a template", filled, StringComparison.Ordinal);
+        Assert.Contains("<option value=\"inbox-triage\" selected", filled, StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task Creating_a_bot_calls_the_api_and_returns_home()
     {
-        using var response = await PostFormAsync("/bots/new", "/bots", new() { ["name"] = " Helper ", ["color"] = "teal" });
+        using var response = await PostFormAsync("/bots/new", "/bots", new() { ["name"] = " Helper ", ["color"] = "teal", ["usesComputer"] = "true" });
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Equal("/", response.Headers.Location?.OriginalString);
-        Assert.Equal("teal", Assert.Single(_bots.Bots).Color);
+        var created = Assert.Single(_bots.Bots);
+        Assert.Equal("teal", created.Color);
+        Assert.True(created.UsesComputer);
         Assert.Equal($"create {_api.Spaces[0].Id} Helper", Assert.Single(_bots.Calls));
     }
 
@@ -131,13 +134,13 @@ public sealed partial class BotPagesTests : IDisposable
     }
 
     [Fact]
-    public async Task Archiving_removes_the_bot_and_an_unknown_bot_is_not_found()
+    public async Task Deleting_removes_the_bot_and_an_unknown_bot_is_not_found()
     {
         var bot = new BotInfo(Guid.NewGuid(), "Helper", "", "", "");
         _bots.Bots.Add(bot);
 
-        using var archived = await PostFormAsync($"/bots/{bot.Id}", $"/bots/{bot.Id}/archive", []);
-        Assert.Equal(HttpStatusCode.Redirect, archived.StatusCode);
+        using var deleted = await PostFormAsync($"/bots/{bot.Id}", $"/bots/{bot.Id}/delete", []);
+        Assert.Equal(HttpStatusCode.Redirect, deleted.StatusCode);
         Assert.Empty(_bots.Bots);
 
         using var missing = await Client().GetAsync($"/bots/{Guid.NewGuid()}", TestContext.Current.CancellationToken);

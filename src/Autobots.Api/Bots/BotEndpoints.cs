@@ -25,11 +25,12 @@ public static class BotExtensions
             Reply.Ok(await service.GetAsync(id, botId, ct)));
         bots.MapPut("/{botId:guid}", async (Guid id, Guid botId, Body<BotRequest> request, BotService service, CancellationToken ct) =>
             Reply.Ok(await service.UpdateAsync(id, botId, request, ct)));
+        // A delete removes the chats of every member, so only an admin may do it.
         bots.MapDelete("/{botId:guid}", async (Guid id, Guid botId, BotService service, CancellationToken ct) =>
         {
-            await service.ArchiveAsync(id, botId, ct);
+            await service.DeleteAsync(id, botId, ct);
             return Results.NoContent();
-        });
+        }).RequireAuthorization(SpacePolicies.Admin);
         return app;
     }
 

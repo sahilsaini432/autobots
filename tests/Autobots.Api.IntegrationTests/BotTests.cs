@@ -51,18 +51,39 @@ public sealed class BotTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task An_archived_bot_leaves_the_list_and_cannot_be_read()
+    public async Task A_deleted_bot_and_its_chats_are_gone()
     {
         var (client, _, _) = await TestAccounts.SignUpAsync(api);
         var spaceId = await PersonalSpaceAsync(client);
         var botId = (await CreateAsync(client, spaceId, "Helper")).Prop("id").Str();
+        var thread = await client.PostJsonAsync($"/api/spaces/{spaceId}/threads", new { botId });
+        var threadId = (await thread.Content.ReadTokenAsync()).Prop("id").Str();
 
-        var archived = await client.DeleteAsync($"/api/spaces/{spaceId}/bots/{botId}");
-        Assert.Equal(HttpStatusCode.NoContent, archived.StatusCode);
+        var deleted = await client.DeleteAsync($"/api/spaces/{spaceId}/bots/{botId}");
+        Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
 
-        var list = await client.GetTokenAsync($"/api/spaces/{spaceId}/bots");
-        Assert.Empty(list.Items());
+        Assert.Empty((await client.GetTokenAsync($"/api/spaces/{spaceId}/bots")).Items());
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/spaces/{spaceId}/bots/{botId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/spaces/{spaceId}/threads/{threadId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.DeleteAsync($"/api/spaces/{spaceId}/bots/{botId}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_new_bot_has_no_computer_unless_asked_and_an_update_without_the_field_keeps_the_choice()
+    {
+        var (client, _, _) = await TestAccounts.SignUpAsync(api);
+        var spaceId = await PersonalSpaceAsync(client);
+        var path = $"/api/spaces/{spaceId}/bots";
+
+        var plain = await CreateAsync(client, spaceId, "Plain");
+        Assert.False(plain.Prop("usesComputer").Value<bool>());
+
+        var response = await client.PostJsonAsync(path, new { name = "With computer", usesComputer = true });
+        var bot = await response.Content.ReadTokenAsync();
+        Assert.True(bot.Prop("usesComputer").Value<bool>());
+
+        var renamed = await (await client.PutJsonAsync($"{path}/{bot.Prop("id").Str()}", new { name = "Renamed" })).Content.ReadTokenAsync();
+        Assert.True(renamed.Prop("usesComputer").Value<bool>());
     }
 
     [Fact]
