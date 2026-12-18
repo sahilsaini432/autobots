@@ -136,6 +136,8 @@
 }
 
 * { box-sizing: border-box; }
+/* A display rule of a class would show an element that the page hid. */
+[hidden] { display: none !important; }
 
 body {
   margin: 0;
@@ -215,7 +217,6 @@ input, select {
 .button.primary { background: var(--primary); color: var(--primary-foreground); }
 .button.primary:hover { background: var(--primary-hover); }
 .button:disabled { background: var(--primary-disabled); color: var(--muted-foreground); cursor: not-allowed; }
-.button[hidden] { display: none; }
 .button.ghost { background: transparent; }
 .button.ghost:hover { background: var(--accent); }
 .button.destructive { background: transparent; color: var(--destructive); }
@@ -239,7 +240,6 @@ a.button { display: inline-flex; align-items: center; text-decoration: none; }
 .rows { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
 .rows li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .row { display: flex; align-items: end; gap: 0.75rem; }
-.row[hidden] { display: none; }
 .secret { display: block; margin-top: 0.5rem; word-break: break-all; user-select: all; }
 
 @media (min-width: 40rem) {
@@ -396,7 +396,6 @@ input[type="checkbox"], input[type="radio"] { min-height: 0; width: 1.125rem; he
 
 .catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 0.5rem; margin: 0.75rem 0 0; padding: 0; list-style: none; }
 .catalog-tile { display: flex; align-items: center; gap: 0.75rem; padding: 0.65rem 0.75rem; border: 1px solid var(--border); border-radius: var(--radius-row); background: var(--card); }
-.catalog-tile[hidden] { display: none; }
 .catalog-tile form { margin: 0 0 0 auto; }
 .tile-mark { flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: var(--radius-mark); background: var(--accent); font-weight: 600; }
 .add-menu { position: relative; }
@@ -553,7 +552,6 @@ dialog.palette a:hover, dialog.palette a:focus, dialog.palette a.active { backgr
 @media (hover: none) { .message-copy { opacity: 1; } }
 
 .chat-menu { width: 13rem; }
-.chat-menu [hidden] { display: none; }
 .chat-menu .nav-link { color: var(--foreground); }
 .chat-menu form[data-chat-delete] .nav-link,
 .chat-menu form[data-bot-delete] .nav-link { color: var(--destructive, #ef4444); }
