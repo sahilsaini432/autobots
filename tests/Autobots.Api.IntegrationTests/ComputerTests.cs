@@ -63,7 +63,7 @@ public sealed class ComputerTests(ApiFixture api)
         var specs = api.Sandbox.Ensured;
         Assert.Equal(4, specs.Count);
         Assert.Single(specs.Select(s => s.ComputerId).Distinct());
-        Assert.Matches("^sandbox-helper-bot-[0-9a-f]{8}$", specs[0].Name);
+        Assert.Matches("^autobots-helper-bot(-[0-9]+)?$", specs[0].Name);
         Assert.Equal("private", specs[0].Scope);
         Assert.Equal(Guid.Parse(chat.BotId), specs[0].BotId);
         await using var scope = api.Services.CreateAsyncScope();
@@ -163,6 +163,23 @@ public sealed class ComputerTests(ApiFixture api)
         api.Services.GetRequiredService<SandboxHost>(),
         new ComputerOptions { IdleTimeout = TimeSpan.FromMinutes(15) },
         NullLogger<ComputerIdleStopper>.Instance);
+
+    [Fact]
+    public async Task Two_bots_with_the_same_name_get_computers_with_different_names()
+    {
+        var first = await NewChatAsync("Twin Bot");
+        var second = await NewChatAsync("Twin Bot");
+
+        foreach (var chat in new[] { first, second })
+        {
+            api.Model.Use(_ => FakeModel.Tokens()).UpdateScript = call => call.Index == 0
+                ? FakeModel.ToolCall("shell", new() { ["command"] = "echo hi" })
+                : FakeModel.Text("Ok.");
+            await SendAndWaitAsync(chat, "Run it.");
+        }
+
+        Assert.Equal(["autobots-twin-bot", "autobots-twin-bot-2"], api.Sandbox.Ensured.Select(s => s.Name).Order());
+    }
 
     [Fact]
     public async Task A_bot_without_a_computer_gets_no_computer_tools_and_cannot_open_one()

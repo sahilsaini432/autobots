@@ -610,6 +610,10 @@ namespace Autobots.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_computers");
 
+                    b.HasIndex("ExternalId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_computers_external_id");
+
                     b.HasIndex("SpaceId")
                         .HasDatabaseName("ix_computers_space_id");
 

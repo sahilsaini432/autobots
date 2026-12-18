@@ -223,7 +223,12 @@ public sealed class AutobotsDbContext(DbContextOptions<AutobotsDbContext> option
             e.HasIndex(r => r.NextRunAt);
         });
 
-        builder.Entity<Computer>().HasOne<Space>().WithMany().HasForeignKey(c => c.SpaceId).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<Computer>(e =>
+        {
+            e.HasOne<Space>().WithMany().HasForeignKey(c => c.SpaceId).OnDelete(DeleteBehavior.Cascade);
+            // The container name is the handle, so two computers cannot have the same one.
+            e.HasIndex(c => c.ExternalId).IsUnique();
+        });
 
         builder.Entity<Screen>().HasOne<Computer>().WithMany().HasForeignKey(s => s.ComputerId).OnDelete(DeleteBehavior.Cascade);
 

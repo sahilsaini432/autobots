@@ -29,7 +29,7 @@ The dashboard opens. `sandboxes` is a resource group. The `supervisor`, `api` an
 | Step | Action | Expected |
 |------|--------|----------|
 | 1 | Ask the bot to run a shell command, such as `echo hello`. | the bot runs the command on its computer |
-| 2 | Open the dashboard Resources tab, group `sandboxes`. | a resource named `sandbox-...` appears and is Running |
+| 2 | Open the dashboard Resources tab, group `sandboxes`. | a resource named `autobots-...` appears and is Running |
 
 **Verify:** the container made for the bot shows with its state and the `autobots.*` properties.
 
@@ -39,7 +39,7 @@ The dashboard opens. `sandboxes` is a resource group. The `supervisor`, `api` an
 
 | Step | Action | Expected |
 |------|--------|----------|
-| 1 | Open the `sandbox-...` resource, Console log. | the shell tool line for the command appears |
+| 1 | Open the `autobots-...` resource, Console log. | the shell tool line for the command appears |
 
 **Verify:** the shell tool writes one line per command to the container stdout, and the dashboard
 streams it.
@@ -61,7 +61,7 @@ carries the traceparent.
 
 | Step | Action | Expected |
 |------|--------|----------|
-| 1 | Open the `sandbox-...` resource, Metrics (or the dashboard metrics view). | `container.cpu.utilization` and `container.memory.usage` show values |
+| 1 | Open the `autobots-...` resource, Metrics (or the dashboard metrics view). | `container.cpu.utilization` and `container.memory.usage` show values |
 
 **Verify:** `SandboxMetrics` reads the Docker stats of the running container and sends them with the
 container name as the service name.
@@ -80,7 +80,7 @@ container name as the service name.
 ## Checklist (acceptance criteria from issue)
 
 - [ ] The watcher shows every computer with the label `autobots.sandbox=true` under `sandboxes`.
-- [ ] The resource name is `sandbox-<bot-slug>-<id>` (or `sandbox-team-<id>`) with bot properties.
+- [ ] The resource name is `autobots-<bot-slug>` (or `autobots-team`) with bot properties.
 - [ ] The AppHost gives the OTLP settings and the provider puts them in each container.
 - [ ] Console logs show the commands the bot ran.
 - [ ] Traces show the api run span and the computer exec span in one trace.

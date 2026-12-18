@@ -64,7 +64,7 @@ gateway URL. The web app forwards the page and the WebSocket, and the browser ne
 
 ## Home folder and limits
 
-- The container name is `sandbox-<bot-slug>-<id>`, or `sandbox-team-<id>`. The name is stable, so a second call finds the same computer.
+- The container name is `autobots-<bot-slug>`, or `autobots-team`. A name that another computer already uses gets a number, for example `autobots-helper-2`. The name is saved in `computers.external_id` before the container starts, and it stays the same, so a second call finds the same computer.
 - Labels: `autobots.sandbox`, `autobots.bot-id` (private computers), `autobots.space-id`, `autobots.provider`, `autobots.computer-id`, `autobots.scope`.
 - The home folder is the volume `autobots-ws-<computer id>`, mounted at `/home/autobots`, the home of the image. A deleted container keeps its home folder.
 - Limits: 1 GiB memory, 1 CPU and 512 processes. A command runs as the computer's own user, and the container has no mount of the host.

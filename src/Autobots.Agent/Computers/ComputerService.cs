@@ -3,6 +3,7 @@ using Autobots.Agent.Tools;
 using Autobots.Data.Entities;
 using Autobots.Data.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace Autobots.Agent.Computers;
 
@@ -52,12 +53,13 @@ public sealed class ComputerService(AutobotsDbContext db, SandboxHost host)
         var provider = host.Find(computer.Kind)
             ?? throw new ToolInputException($"This computer needs the {computer.Kind} provider, which is off on this server.");
         var computerId = computer.Id;
+        var name = computer.ExternalId ?? await ClaimNameAsync(computer, bot, cancellationToken);
 
         // The idle stop reads this time. It is written before the start, so the stop cannot take a computer that is just in use.
         await db.Computers.Where(c => c.Id == computerId)
             .ExecuteUpdateAsync(s => s.SetProperty(c => c.LastUsedAt, DateTimeOffset.UtcNow).SetProperty(c => c.State, "running"), cancellationToken);
         var handle = await provider.EnsureRunningAsync(
-            new SandboxSpec(computer.Id, computer.SpaceId, computer.Scope == "private" ? bot.Id : null, computer.ExternalId ?? NameOf(computer, bot), computer.Scope),
+            new SandboxSpec(computer.Id, computer.SpaceId, computer.Scope == "private" ? bot.Id : null, name, computer.Scope),
             cancellationToken);
         if (computer.ExternalId != handle)
         {
@@ -128,9 +130,33 @@ public sealed class ComputerService(AutobotsDbContext db, SandboxHost host)
         return await db.Bots.Where(b => b.Id == bot.Id).Select(b => b.ComputerId!.Value).FirstAsync(cancellationToken);
     }
 
-    /// <summary>A name that shows the bot in the Aspire dashboard: <c>sandbox-&lt;bot-slug&gt;-&lt;id&gt;</c>.</summary>
+    /// <summary>The container name that shows the bot: <c>autobots-&lt;bot-slug&gt;</c>, or <c>autobots-team</c>.</summary>
     public static string NameOf(Computer computer, Bot bot) =>
-        $"sandbox-{(computer.Scope == "team" ? "team" : Slug(bot.Name))}-{computer.Id.ToString("N")[..8]}";
+        $"autobots-{(computer.Scope == "team" ? "team" : Slug(bot.Name))}";
+
+    /// <summary>
+    /// Saves the container name of a computer before its container starts. A name in use by another computer gets
+    /// a number: <c>autobots-helper-2</c>. Two calls at the same time end with the same name, because only one update takes effect.
+    /// </summary>
+    private async Task<string> ClaimNameAsync(Computer computer, Bot bot, CancellationToken cancellationToken)
+    {
+        var baseName = NameOf(computer, bot);
+        for (var number = 1; ; number++)
+        {
+            var name = number == 1 ? baseName : $"{baseName}-{number}";
+            try
+            {
+                var claimed = await db.Computers.Where(c => c.Id == computer.Id && c.ExternalId == null)
+                    .ExecuteUpdateAsync(s => s.SetProperty(c => c.ExternalId, name), cancellationToken);
+                return claimed == 1
+                    ? name
+                    : await db.Computers.Where(c => c.Id == computer.Id).Select(c => c.ExternalId!).FirstAsync(cancellationToken);
+            }
+            catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.UniqueViolation)
+            {
+            }
+        }
+    }
 
     public static string Slug(string name)
     {

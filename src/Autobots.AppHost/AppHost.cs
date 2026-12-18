@@ -12,11 +12,24 @@ if (publishing)
 }
 
 // One setting points the stack at another Postgres; otherwise a container keeps the data.
-var database = builder.Configuration["ConnectionStrings:autobots"] is not null
-    ? builder.AddConnectionString("autobots")
-    : publishing
-        ? builder.AddPostgres("postgres").WithDataVolume("autobots-postgres").AddDatabase("autobots")
-        : builder.AddPostgres("postgres").WithDataVolume().WithPgWeb().AddDatabase("autobots");
+// The container names and the volume name are fixed and the containers outlive the AppHost, so every checkout
+// and worktree on this machine shares one database and one set of settings.
+IResourceBuilder<IResourceWithConnectionString> database;
+if (builder.Configuration["ConnectionStrings:autobots"] is not null)
+{
+    database = builder.AddConnectionString("autobots");
+}
+else
+{
+    var postgres = builder.AddPostgres("postgres").WithDataVolume("autobots-postgres");
+    if (!publishing)
+    {
+        postgres.WithContainerName("autobots-postgres").WithLifetime(ContainerLifetime.Persistent)
+            .WithPgWeb(pgweb => pgweb.WithContainerName("autobots-pgweb").WithLifetime(ContainerLifetime.Persistent));
+    }
+
+    database = postgres.AddDatabase("autobots");
+}
 
 // Applies the schema, then exits. api and worker start only after it finishes.
 var migrator = builder.AddDotnetProject("migrator", "../Autobots.Data.Migrator/Autobots.Data.Migrator.csproj")
