@@ -347,13 +347,27 @@ body.embed main { padding-top: 0; }
 .sidebar-scroll { flex: 1; display: grid; align-content: start; gap: 1rem; overflow-y: auto; padding-bottom: 0.5rem; scrollbar-width: thin; }
 .sidebar-group { display: grid; gap: 0.125rem; }
 .sidebar-label { margin: 0; padding: 0 0.5rem 0.25rem; font: var(--text-caption); color: var(--faint-foreground); }
-.nav-form { margin: 0; }
 .nav-link { display: flex; align-items: center; gap: 0.6rem; width: 100%; min-height: var(--control-lg); padding: 0 0.5rem; border: 0; border-radius: var(--radius-inset); background: transparent; color: var(--muted-foreground); font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
 .nav-link:hover, .nav-link.active { background: var(--sidebar-accent); color: var(--foreground); }
 .nav-link > span:not(.avatar) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nav-link.chat-link { min-height: var(--control); padding-left: 2.25rem; font-size: 13px; }
 .nav-link.bot-link { font-weight: 500; color: var(--foreground); }
-.nav-action { color: var(--foreground); }
+/* A bot opens like a folder: its chats hang under it on a tree line. The plus button on its row starts a chat with it. */
+.bot-entry { position: relative; }
+.bot-tree > summary { list-style: none; gap: 0.35rem; padding-right: 2.25rem; }
+.bot-tree > summary::-webkit-details-marker { display: none; }
+.bot-chevron { width: 0.75rem; height: 0.75rem; color: var(--faint-foreground); transition: transform 120ms ease-out; }
+.bot-tree[open] > summary .bot-chevron { transform: rotate(90deg); }
+.bot-tree > summary .avatar { margin-right: 0.25rem; }
+.bot-new-chat { position: absolute; top: 0; right: 0.375rem; display: grid; place-items: center; height: var(--control-lg); margin: 0; }
+.bot-add { display: grid; place-items: center; width: var(--control-xs); height: var(--control-xs); padding: 0; border: 0; border-radius: var(--radius-mark); background: transparent; color: var(--muted-foreground); cursor: pointer; }
+.bot-add:hover { background: var(--accent); color: var(--foreground); }
+.bot-entry:has(.bot-add:hover) > .bot-tree > summary { background: var(--sidebar-accent); }
+.bot-chats { display: grid; gap: 0.125rem; margin: 0.125rem 0 0.25rem 2.3rem; padding-left: 0.75rem; }
+.bot-chats > .nav-link.chat-link { position: relative; padding-left: 0.5rem; }
+.bot-chats > .chat-link::before { content: ""; position: absolute; left: -0.75rem; top: 0; width: 0.6rem; height: 50%; border-left: 1px solid var(--sidebar-border); border-bottom: 1px solid var(--sidebar-border); border-bottom-left-radius: 6px; }
+.bot-chats > .chat-link:not(:last-child)::after { content: ""; position: absolute; left: -0.75rem; top: 0; bottom: -0.125rem; border-left: 1px solid var(--sidebar-border); }
+.bot-chats-empty { margin: 0; padding: 0.35rem 0.5rem; font-size: 13px; color: var(--faint-foreground); }
 .avatar.sm { width: 1.5rem; height: 1.5rem; font-size: 0.75rem; }
 .sidebar-foot { position: relative; padding-top: 0.5rem; border-top: 1px solid var(--sidebar-border); }
 .account-button { justify-content: space-between; }

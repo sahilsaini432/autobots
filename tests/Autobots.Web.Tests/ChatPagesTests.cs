@@ -43,6 +43,27 @@ public sealed partial class ChatPagesTests : IDisposable
     private static BlockInfo Text(string text) => new("text", text, null, "", 0);
 
     [Fact]
+    public async Task The_sidebar_opens_the_bot_of_the_chat_and_the_bots_that_the_person_opened()
+    {
+        var helper = new BotInfo(Guid.NewGuid(), "Helper", "", "", "blue");
+        var coder = new BotInfo(Guid.NewGuid(), "Coder", "", "", "green");
+        var tester = new BotInfo(Guid.NewGuid(), "Tester", "", "", "violet");
+        _bots.Bots.AddRange([helper, coder, tester]);
+        _chats.BotId = helper.Id;
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/chats/{_chats.ThreadId}");
+        request.Headers.Add("Cookie", $"sidebar-open={coder.Id}.not-an-id");
+
+        var page = await BodyAsync(await Client().SendAsync(request, TestContext.Current.CancellationToken));
+
+        static bool Open(string page, Guid bot) => Regex.IsMatch(page, $"data-bot-id=\"{bot}\">\\s*<details class=\"bot-tree\" open=");
+        Assert.True(Open(page, helper.Id));
+        Assert.True(Open(page, coder.Id));
+        Assert.False(Open(page, tester.Id));
+        Assert.Contains($"name=\"botId\" value=\"{tester.Id}\"", page, StringComparison.Ordinal);
+        Assert.Contains("data-bot-settings", page, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task The_chat_menu_renames_deletes_and_exports_a_chat()
     {
         _chats.Messages.Add(Message("user", Text("Hello **there**")));

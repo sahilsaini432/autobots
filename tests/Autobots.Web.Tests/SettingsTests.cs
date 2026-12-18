@@ -89,7 +89,7 @@ public sealed partial class SettingsTests : IDisposable
         using var response = await Client().GetAsync("/settings", TestContext.Current.CancellationToken);
 
         var page = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-        Assert.Contains($"href=\"/bots/{bot.Id}\"", page, StringComparison.Ordinal);
+        Assert.Contains($"class=\"bot-entry\" data-bot-id=\"{bot.Id}\"", page, StringComparison.Ordinal);
         Assert.Contains($"href=\"/chats/{_chats.ThreadId}\"", page, StringComparison.Ordinal);
     }
 

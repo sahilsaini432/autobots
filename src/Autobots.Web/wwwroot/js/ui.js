@@ -98,6 +98,15 @@ const follow = (event) => {
 document.addEventListener("scroll", follow, { capture: true, passive: true });
 window.addEventListener("resize", follow);
 
+// The sidebar keeps the bots that show their chats in a cookie. The server reads it, so the next page opens the same bots.
+document.addEventListener("toggle", (event) => {
+  const tree = event.target;
+  const group = tree instanceof HTMLDetailsElement ? tree.closest("[data-bot-tree]") : null;
+  if (!group) return;
+  const open = [...group.querySelectorAll("details[open]")].map((details) => details.closest("[data-bot-id]")?.dataset.botId).filter(Boolean);
+  document.cookie = `${group.dataset.botTree}=${open.join(".")}; path=/; max-age=31536000; samesite=lax`;
+}, true);
+
 document.addEventListener("input", (event) => {
   const search = event.target;
   if (search instanceof HTMLInputElement && search.matches("[data-picker-search]")) {
