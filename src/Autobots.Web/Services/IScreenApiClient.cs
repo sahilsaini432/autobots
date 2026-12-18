@@ -10,7 +10,8 @@ public sealed record ScreenResult(bool Succeeded, ScreenInfo? Screen, string? Er
 public interface IScreenApiClient
 {
     /// <summary>The URL of the screen: the control URL when the account holds the lease, else the view URL.</summary>
-    Task<ScreenResult> GetAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken);
+    /// <param name="wake">False never starts a stopped computer: the result then succeeds with no screen.</param>
+    Task<ScreenResult> GetAsync(Guid spaceId, Guid botId, bool wake, CancellationToken cancellationToken);
 
     Task<ScreenResult> TakeoverAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken);
 

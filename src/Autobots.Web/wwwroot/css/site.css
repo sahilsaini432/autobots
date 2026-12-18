@@ -451,6 +451,21 @@ dialog.confirm form { display: flex; justify-content: flex-end; gap: 0.5rem; mar
 .chat .message.user { max-width: 84%; margin-left: auto; padding: 0.7rem 0.9rem; border-radius: 0.85rem; background: var(--card); }
 .chat .composer { position: relative; border-top: 1px solid var(--border); }
 .chat .composer textarea { min-height: 3.5rem; max-height: 12rem; border-color: var(--input); }
+.chat-screen:empty { display: none; }
+.chat-screen { display: grid; gap: 0.4rem; padding-top: 0.75rem; }
+.chat-screen .screen-frame { max-height: 14rem; }
+@media (min-width: 80rem) {
+  .chat:has(.chat-screen:not(:empty)) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 26rem;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    column-gap: 1.5rem;
+    max-width: 66rem;
+  }
+  .chat:has(.chat-screen:not(:empty)) > .chat-screen { grid-column: 2; grid-row: 1 / -1; align-content: start; }
+  .chat:has(.chat-screen:not(:empty)) > :not(.chat-screen) { grid-column: 1; }
+  .chat-screen .screen-frame { max-height: none; }
+}
 
 /* Model settings */
 .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }

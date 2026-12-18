@@ -63,6 +63,21 @@ public sealed partial class ScreenPagesTests : IDisposable
     }
 
     [Fact]
+    public async Task The_panel_shows_the_frame_when_the_computer_runs_and_the_off_text_when_it_does_not()
+    {
+        _screens.Screen = new ScreenInfo(false, "/novnc/session/view/123.abc/embed.html?view_only=true&path=websockify");
+        var running = await BodyAsync(await Client().GetAsync($"/bots/{_botId}/screen/panel", TestContext.Current.CancellationToken));
+        Assert.Contains("<iframe", running, StringComparison.Ordinal);
+        Assert.Contains($"/bots/{_botId}/screen\"", running, StringComparison.Ordinal);
+
+        _screens.ComputerOff = true;
+        var off = await BodyAsync(await Client().GetAsync($"/bots/{_botId}/screen/panel", TestContext.Current.CancellationToken));
+        Assert.Contains("The computer is off.", off, StringComparison.Ordinal);
+        Assert.DoesNotContain("<iframe", off, StringComparison.Ordinal);
+        Assert.DoesNotContain(_screens.Calls, c => c.StartsWith("get", StringComparison.Ordinal) && c.EndsWith("wake=True", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task A_missing_screen_shows_the_error_and_no_frame()
     {
         _screens.GetError = "This computer has no screen.";

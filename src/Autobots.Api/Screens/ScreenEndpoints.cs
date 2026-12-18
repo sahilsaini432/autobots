@@ -22,8 +22,8 @@ public static class ScreenExtensions
         var group = app.MapGroup("/api/spaces/{id:guid}/bots/{botId:guid}/screen")
             .RequireAuthorization(SpacePolicies.Member)
             .AddEndpointFilter(ClientErrors);
-        group.MapGet("/url", async (Guid id, Guid botId, ClaimsPrincipal user, ScreenService service, CancellationToken ct) =>
-            Reply.Ok(await service.ViewAsync(id, botId, AccountId(user), ct)));
+        group.MapGet("/url", async (Guid id, Guid botId, ClaimsPrincipal user, ScreenService service, CancellationToken ct, bool wake = true) =>
+            await service.ViewAsync(id, botId, AccountId(user), wake, ct) is { } view ? Reply.Ok(view) : Results.NoContent());
         group.MapPost("/takeover", async (Guid id, Guid botId, ClaimsPrincipal user, ScreenService service, CancellationToken ct) =>
             Reply.Ok(await service.TakeoverAsync(id, botId, AccountId(user), ct)));
         group.MapPost("/release", async (Guid id, Guid botId, ClaimsPrincipal user, ScreenService service, CancellationToken ct) =>

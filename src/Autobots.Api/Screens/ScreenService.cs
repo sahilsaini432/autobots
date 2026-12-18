@@ -34,8 +34,13 @@ public sealed class ScreenService(AutobotsDbContext db, SandboxHost host, Comput
     /// page reload keeps the control, and the view URL otherwise. The screen starts when it is not
     /// running. A view request never touches a control that runs, so a second viewer does not end it.
     /// </summary>
-    public async Task<ScreenView> ViewAsync(Guid spaceId, Guid botId, Guid accountId, CancellationToken cancellationToken)
+    public async Task<ScreenView?> ViewAsync(Guid spaceId, Guid botId, Guid accountId, bool wake, CancellationToken cancellationToken)
     {
+        if (!wake && !await IsRunningAsync(spaceId, botId, cancellationToken))
+        {
+            return null;
+        }
+
         var screen = await OpenScreenAsync(spaceId, botId, cancellationToken);
         var lease = await db.ScreenControlLeases.AsNoTracking()
             .FirstOrDefaultAsync(l => l.ComputerId == screen.ComputerId && l.AccountId == accountId, cancellationToken);
@@ -241,6 +246,12 @@ public sealed class ScreenService(AutobotsDbContext db, SandboxHost host, Comput
 
         return $"{authority}{rest}{search}";
     }
+
+    /// <summary>True when the bot has a computer in the running state. It never starts a computer.</summary>
+    private async Task<bool> IsRunningAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken) =>
+        host.HasScreens && await db.Bots.AsNoTracking()
+            .Where(b => b.Id == botId && b.SpaceId == spaceId && b.ComputerId != null)
+            .AnyAsync(b => db.Computers.Any(c => c.Id == b.ComputerId && c.State == "running"), cancellationToken);
 
     private ScreenView View(string url, Guid botId, OpenScreen screen, string? controlLeaseId) =>
         new(ScreenCapability.Seal(url, _secret, controlLeaseId is null ? "view" : "control",

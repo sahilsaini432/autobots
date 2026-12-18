@@ -115,6 +115,19 @@ public sealed class ScreenTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task A_url_request_that_does_not_wake_gives_204_and_starts_no_computer()
+    {
+        var (client, spaceId, botId) = await NewBotAsync();
+
+        var response = await client.GetAsync($"/api/spaces/{spaceId}/bots/{botId}/screen/url?wake=false");
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Empty(api.Sandbox.Modes);
+
+        // The default still starts the computer and gives the URL.
+        Assert.Contains("/novnc/session/view/", (await client.GetTokenAsync($"/api/spaces/{spaceId}/bots/{botId}/screen/url")).Prop("url").Str(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task The_internal_check_refuses_a_control_path_when_the_lease_expired()
     {
         var (alice, spaceId, botId) = await NewBotAsync();

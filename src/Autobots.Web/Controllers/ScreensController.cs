@@ -16,10 +16,28 @@ public sealed class ScreensController(IApiClient api, IScreenApiClient screens) 
 
         ViewData["SignedIn"] = true;
         ViewData["Title"] = "Screen";
-        var result = await screens.GetAsync(space, id, cancellationToken);
+        var result = await screens.GetAsync(space, id, true, cancellationToken);
         return result.Screen is { } screen
             ? View("Screen", new ScreenPage(id, screen.Url, screen.Interactive, error))
             : View("Screen", new ScreenPage(id, null, false, result.Error ?? error ?? "The screen is not available."));
+    }
+
+    /// <summary>The screen panel of the chat page. It never starts a stopped computer.</summary>
+    [HttpGet("/bots/{id:guid}/screen/panel")]
+    public async Task<IActionResult> Panel(Guid id, CancellationToken cancellationToken)
+    {
+        if (await BotSpaces.CurrentAsync(api, Request, cancellationToken) is not { } space)
+        {
+            return NotFound();
+        }
+
+        var result = await screens.GetAsync(space, id, false, cancellationToken);
+        if (!result.Succeeded)
+        {
+            return NoContent();
+        }
+
+        return PartialView("_Panel", new ScreenPage(id, result.Screen?.Url, false, null));
     }
 
     [HttpPost("/bots/{id:guid}/screen/takeover")]

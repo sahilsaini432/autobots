@@ -10,8 +10,8 @@ public sealed class ScreenApiClient(HttpClient http, IHttpContextAccessor access
 {
     private sealed record ScreenDto(string Url, bool Interactive);
 
-    public Task<ScreenResult> GetAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken) =>
-        CallAsync(HttpMethod.Get, Path(spaceId, botId), cancellationToken);
+    public Task<ScreenResult> GetAsync(Guid spaceId, Guid botId, bool wake, CancellationToken cancellationToken) =>
+        CallAsync(HttpMethod.Get, Path(spaceId, botId) + (wake ? "/url" : "/url?wake=false"), cancellationToken);
 
     public Task<ScreenResult> TakeoverAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken) =>
         CallAsync(HttpMethod.Post, Path(spaceId, botId) + "/takeover", cancellationToken);
@@ -38,6 +38,11 @@ public sealed class ScreenApiClient(HttpClient http, IHttpContextAccessor access
         try
         {
             using var response = await SendAsync(method, path, cancellationToken);
+            if (response.StatusCode == HttpStatusCode.NoContent)
+            {
+                return new ScreenResult(true, null, null);
+            }
+
             if (response.IsSuccessStatusCode)
             {
                 var screen = await response.Content.ReadJsonAsync<ScreenDto>(cancellationToken);
