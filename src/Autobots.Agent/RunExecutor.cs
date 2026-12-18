@@ -265,7 +265,10 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
         a.Turn = new Turn();
         await using var scope = scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AutobotsDbContext>();
-        var instructions = await db.Bots.Where(b => b.Id == a.BotId).Select(b => b.Instructions).FirstOrDefaultAsync(a.Token) ?? "";
+        var bot = await db.Bots.Where(b => b.Id == a.BotId).Select(b => new { b.Name, b.Description, b.Instructions }).FirstOrDefaultAsync(a.Token);
+        var name = bot?.Name ?? "";
+        var description = bot?.Description ?? "";
+        var instructions = bot?.Instructions ?? "";
         var messages = await db.Messages.Where(m => m.ThreadId == a.ThreadId).OrderBy(m => m.Seq).ToListAsync(a.Token);
 
         var partial = messages.LastOrDefault(m => m.RunId == a.RunId && m.Role == "bot" && IsPartial(m));
@@ -285,11 +288,13 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
             });
         }
 
+        var computer = a.Tools.Any(t => t is IComputerTool);
+        var intro = string.Join("\n\n",
+            RunPrompts.Platform,
+            RunPrompts.Identity(name, description, instructions),
+            computer ? RunPrompts.Computer : RunPrompts.NoComputer);
         var chat = new List<ChatMessage>();
-        if (!string.IsNullOrWhiteSpace(instructions))
-        {
-            chat.Add(new ChatMessage(ChatRole.System, instructions));
-        }
+        chat.Add(new ChatMessage(ChatRole.System, intro));
 
         var facts = await MemoryFacts.NewestAsync(db, a.SpaceId, a.BotId, a.Token);
         if (facts.Count > 0)

@@ -127,9 +127,10 @@ public sealed class RunTests(ApiFixture api)
         await using var after = Scope();
         Assert.False(await Db(after).RunJobs.AnyAsync(j => Db(after).Runs.Any(r => r.Id == j.RunId && r.ThreadId == chat.ThreadId)));
 
-        // The model got the bot instructions and the user message.
+        // The model got the bot identity and the user message.
         var sent = api.Model.Calls.Single().Messages;
-        Assert.Equal("Be brief.", sent[0].Text);
+        Assert.Contains("Helper", sent[0].Text);
+        Assert.Contains("Be brief.", sent[0].Text);
         Assert.Equal("Say hello", sent[1].Text);
     }
 
