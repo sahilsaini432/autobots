@@ -9,7 +9,17 @@ public sealed record ToolDefinition(string Name, string Description, string Para
 /// <summary>Where a tool call runs. <see cref="Services"/> is a scope that lives as long as the call.</summary>
 public sealed record ToolContext(IServiceProvider Services, Guid SpaceId, Guid BotId, Guid ThreadId, Guid AccountId);
 
-/// <summary>A tool that a bot can call. The tool returns text that goes back to the model.</summary>
+/// <summary>
+/// What a tool returns: text for the model, and with it images like a screenshot.
+/// An image stays in the call block of the run, so the model reads it as image content beside the text.
+/// </summary>
+/// <param name="Images">The images of the result, or null. A screenshot is PNG bytes.</param>
+public sealed record ToolOutput(string Text, IReadOnlyList<byte[]>? Images = null)
+{
+    public static implicit operator ToolOutput(string text) => new(text);
+}
+
+/// <summary>A tool that a bot can call. The tool returns text that goes back to the model, and images with it.</summary>
 public interface ITool
 {
     ToolDefinition Definition { get; }
@@ -17,16 +27,41 @@ public interface ITool
     /// <summary>False when the tool needs a setup that is missing. The model does not see such a tool.</summary>
     bool IsAvailable { get; }
 
-    Task<string> RunAsync(JObject arguments, ToolContext context, CancellationToken cancellationToken);
+    Task<ToolOutput> RunAsync(JObject arguments, ToolContext context, CancellationToken cancellationToken);
 }
 
 /// <summary>The arguments of a call are not valid. The text goes to the model, so it can correct the call.</summary>
 public sealed class ToolInputException(string message) : Exception(message);
 
+/// <summary>Marks a tool that needs a computer. A bot without a computer does not get these tools.</summary>
+public interface IComputerTool : ITool;
+
+/// <summary>Gives tools that depend on the bot, for example the tools of its integrations.</summary>
+public interface IBotToolSource
+{
+    Task<IReadOnlyList<ITool>> ToolsAsync(Guid botId, CancellationToken cancellationToken);
+}
+
 /// <summary>All tools of the process.</summary>
-public sealed class ToolRegistry(IEnumerable<ITool> tools)
+public sealed class ToolRegistry(IEnumerable<ITool> tools, IEnumerable<IBotToolSource> sources)
 {
     private readonly List<ITool> _tools = [.. tools];
+    private readonly List<IBotToolSource> _sources = [.. sources];
+
+    /// <summary>
+    /// The tools that the model can use for one bot: the tools of the process and the tools of its integrations.
+    /// A bot without a computer gets no computer tools.
+    /// </summary>
+    public async Task<IReadOnlyList<ITool>> ForBotAsync(Guid botId, bool usesComputer, CancellationToken cancellationToken)
+    {
+        List<ITool> all = [.. Available.Where(t => usesComputer || t is not IComputerTool)];
+        foreach (var source in _sources)
+        {
+            all.AddRange(await source.ToolsAsync(botId, cancellationToken));
+        }
+
+        return all;
+    }
 
     /// <summary>The tools that the model can use.</summary>
     public IReadOnlyList<ITool> Available => [.. _tools.Where(t => t.IsAvailable)];

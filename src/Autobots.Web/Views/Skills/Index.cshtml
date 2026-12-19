@@ -1,0 +1,73 @@
+@model Autobots.Web.Models.SkillsPage
+<section class="panel wide">
+    <div class="row">
+        <h1>Skills</h1>
+        <span class="spacer"></span>
+        <a href="/" class="button">Bots</a>
+    </div>
+    @if (Model.Error is not null)
+    {
+        <p class="notice" role="alert">@Model.Error</p>
+    }
+    @if (Model.Skills.Count == 0)
+    {
+        <p class="muted">No skills yet.</p>
+    }
+    else
+    {
+        <ul class="bot-list stacked">
+            @foreach (var skill in Model.Skills)
+            {
+                <li>
+                    <span class="bot-row">
+                        <span class="bot-text">
+                            <span class="bot-name">@skill.Name</span>
+                            @if (skill.Description.Length > 0)
+                            {
+                                <span class="muted">@skill.Description</span>
+                            }
+                            @if (skill.Files.Count > 0)
+                            {
+                                <span class="muted">Files: @string.Join(", ", skill.Files)</span>
+                            }
+                        </span>
+                    </span>
+                    <form asp-antiforgery="true" method="post" action="/skills/@skill.Id/delete" data-confirm="This cannot be undone." data-confirm-title="Delete this skill?" data-confirm-label="Delete">
+                        <button type="submit" class="button">Delete</button>
+                    </form>
+                    @if (Model.Bots.Count > 0)
+                    {
+                        <form asp-antiforgery="true" method="post" action="/skills/@skill.Id/bots" class="row">
+                            @foreach (var bot in Model.Bots)
+                            {
+                                <label class="row">
+                                    <input type="checkbox" name="botIds" value="@bot.Id" checked="@skill.BotIds.Contains(bot.Id)" />
+                                    <span>@bot.Name</span>
+                                </label>
+                            }
+                            <button type="submit" class="button">Save bots</button>
+                        </form>
+                    }
+                </li>
+            }
+        </ul>
+    }
+</section>
+<section class="panel">
+    <h2>New skill</h2>
+    <form asp-antiforgery="true" method="post" action="/skills" enctype="multipart/form-data" class="stack">
+        <label>Name
+            <input type="text" name="name" value="@Model.Draft?.Name" maxlength="80" required />
+        </label>
+        <label>When to use it
+            <input type="text" name="description" value="@Model.Draft?.Description" maxlength="500" placeholder="For example: when I ask for an expense report" />
+        </label>
+        <label>Steps
+            <textarea name="instructions" rows="8" maxlength="20000" required>@Model.Draft?.Instructions</textarea>
+        </label>
+        <label>Files (optional, text)
+            <input type="file" name="files" multiple />
+        </label>
+        <button type="submit" class="button primary">Add skill</button>
+    </form>
+</section>

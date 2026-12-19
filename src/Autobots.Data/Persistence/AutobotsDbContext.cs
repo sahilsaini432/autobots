@@ -10,6 +10,7 @@ public sealed class AutobotsDbContext(DbContextOptions<AutobotsDbContext> option
     public DbSet<Space> Spaces => Set<Space>();
     public DbSet<SpaceMember> SpaceMembers => Set<SpaceMember>();
     public DbSet<ModelConnection> ModelConnections => Set<ModelConnection>();
+    public DbSet<ModelSignIn> ModelSignIns => Set<ModelSignIn>();
     public DbSet<ModelRoleAssignment> ModelRoleAssignments => Set<ModelRoleAssignment>();
     public DbSet<Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey> DataProtectionKeys => Set<Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey>();
     public DbSet<Bot> Bots => Set<Bot>();
@@ -30,11 +31,16 @@ public sealed class AutobotsDbContext(DbContextOptions<AutobotsDbContext> option
     public DbSet<Routine> Routines => Set<Routine>();
     public DbSet<Computer> Computers => Set<Computer>();
     public DbSet<Screen> Screens => Set<Screen>();
+    public DbSet<ScreenControlLease> ScreenControlLeases => Set<ScreenControlLease>();
     public DbSet<BackupJob> BackupJobs => Set<BackupJob>();
     public DbSet<Experiment> Experiments => Set<Experiment>();
+    public DbSet<PushSubscription> PushSubscriptions => Set<PushSubscription>();
+    public DbSet<NotificationSetting> NotificationSettings => Set<NotificationSetting>();
+    public DbSet<VapidKey> VapidKeys => Set<VapidKey>();
     public DbSet<RunJob> RunJobs => Set<RunJob>();
     public DbSet<Lease> Leases => Set<Lease>();
     public DbSet<ApiKey> ApiKeys => Set<ApiKey>();
+    public DbSet<DeviceLogin> DeviceLogins => Set<DeviceLogin>();
     public DbSet<MessagingConnection> MessagingConnections => Set<MessagingConnection>();
     public DbSet<MessagingConversation> MessagingConversations => Set<MessagingConversation>();
 
@@ -73,6 +79,13 @@ public sealed class AutobotsDbContext(DbContextOptions<AutobotsDbContext> option
             e.HasOne<Account>().WithMany().HasForeignKey(c => c.AccountId).OnDelete(DeleteBehavior.Cascade);
         });
 
+        builder.Entity<ModelSignIn>(e =>
+        {
+            e.HasOne<Account>().WithMany().HasForeignKey(s => s.AccountId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<ModelConnection>().WithMany().HasForeignKey(s => s.ConnectionId).OnDelete(DeleteBehavior.SetNull);
+            e.HasIndex(s => s.ExpiresAt);
+        });
+
         builder.Entity<ModelRoleAssignment>(e =>
         {
             e.HasOne<Account>().WithMany().HasForeignKey(a => a.AccountId).OnDelete(DeleteBehavior.Cascade);
@@ -89,6 +102,7 @@ public sealed class AutobotsDbContext(DbContextOptions<AutobotsDbContext> option
             e.HasOne<ModelConnection>().WithMany().HasForeignKey(b => b.ModelConnectionId).OnDelete(DeleteBehavior.SetNull);
             e.HasOne<Computer>().WithMany().HasForeignKey(b => b.ComputerId).OnDelete(DeleteBehavior.SetNull);
             e.HasIndex(b => new { b.SpaceId, b.Name });
+            e.Property(b => b.UsesComputer).HasDefaultValue(true).HasSentinel(true);
         });
 
         builder.Entity<BotSecret>(e =>
@@ -136,6 +150,8 @@ public sealed class AutobotsDbContext(DbContextOptions<AutobotsDbContext> option
         {
             e.HasOne<Space>().WithMany().HasForeignKey(p => p.SpaceId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Bot>().WithMany().HasForeignKey(p => p.BotId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne<Account>().WithMany().HasForeignKey(p => p.AccountId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<ChatThread>().WithMany().HasForeignKey(p => p.ThreadId).OnDelete(DeleteBehavior.SetNull);
             e.HasIndex(p => p.ShareToken).IsUnique();
         });
 
@@ -207,11 +223,49 @@ public sealed class AutobotsDbContext(DbContextOptions<AutobotsDbContext> option
             e.HasIndex(r => r.NextRunAt);
         });
 
-        builder.Entity<Computer>().HasOne<Space>().WithMany().HasForeignKey(c => c.SpaceId).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<Computer>(e =>
+        {
+            e.HasOne<Space>().WithMany().HasForeignKey(c => c.SpaceId).OnDelete(DeleteBehavior.Cascade);
+            // The container name is the handle, so two computers cannot have the same one.
+            e.HasIndex(c => c.ExternalId).IsUnique();
+        });
 
         builder.Entity<Screen>().HasOne<Computer>().WithMany().HasForeignKey(s => s.ComputerId).OnDelete(DeleteBehavior.Cascade);
 
+        builder.Entity<ScreenControlLease>(e =>
+        {
+            e.HasOne<Computer>().WithMany().HasForeignKey(l => l.ComputerId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Account>().WithMany().HasForeignKey(l => l.AccountId).OnDelete(DeleteBehavior.Cascade);
+            // One holder per computer.
+            e.HasIndex(l => l.ComputerId).IsUnique();
+            e.HasIndex(l => l.ExpiresAt);
+        });
+
         builder.Entity<BackupJob>().HasOne<Space>().WithMany().HasForeignKey(j => j.SpaceId).OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<DeviceLogin>(e =>
+        {
+            e.HasOne<Account>().WithMany().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => x.DeviceCodeHash).IsUnique();
+            e.HasIndex(x => x.UserCode).IsUnique();
+            e.HasIndex(x => x.ExpiresAt);
+        });
+
+        builder.Entity<PushSubscription>(e =>
+        {
+            e.HasOne<Account>().WithMany().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => x.Endpoint).IsUnique();
+            e.HasIndex(x => x.AccountId);
+        });
+
+        builder.Entity<NotificationSetting>(e =>
+        {
+            e.HasKey(x => new { x.AccountId, x.SpaceId });
+            e.HasOne<Account>().WithMany().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Space>().WithMany().HasForeignKey(x => x.SpaceId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<VapidKey>(e => e.Property(x => x.Id).ValueGeneratedNever());
 
         builder.Entity<Experiment>(e =>
         {

@@ -26,6 +26,7 @@ public sealed partial class RoutinePagesTests : IDisposable
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
             builder.ConfigureTestServices(services =>
             {
+                services.AddShellFakes();
                 services.AddScoped<IApiClient>(_ => _api);
                 services.AddScoped<IBotApiClient>(_ => _bots);
                 services.AddScoped<IRoutineApiClient>(_ => _routines);

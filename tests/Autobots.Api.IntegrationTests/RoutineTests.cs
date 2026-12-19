@@ -21,6 +21,8 @@ public sealed class RoutineTests(ApiFixture api)
 
     private async Task<Setup> NewSetupAsync()
     {
+        // The model is shared by all api tests. A plain reply keeps the script of an earlier test out of the routine run.
+        api.Model.Use(_ => FakeModel.Tokens("It is noon."));
         var (client, _, _) = await TestAccounts.SignUpAsync(api);
         var spaceId = (await client.GetTokenAsync("/api/spaces")).Items().First().Prop("id").Str()!;
         var bot = await client.PostJsonAsync($"/api/spaces/{spaceId}/bots", new { name = "Helper", instructions = "Be brief.", color = "blue" });

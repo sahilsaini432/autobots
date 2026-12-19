@@ -405,6 +405,12 @@ namespace Autobots.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
+                    b.Property<bool>("UsesComputer")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("uses_computer");
+
                     b.HasKey("Id")
                         .HasName("pk_bots");
 
@@ -540,6 +546,10 @@ namespace Autobots.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("space_id");
 
+                    b.Property<string>("Title")
+                        .HasColumnType("text")
+                        .HasColumnName("title");
+
                     b.HasKey("Id")
                         .HasName("pk_threads");
 
@@ -575,6 +585,15 @@ namespace Autobots.Data.Migrations
                         .HasColumnType("text")
                         .HasColumnName("kind");
 
+                    b.Property<DateTimeOffset?>("LastUsedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_used_at");
+
+                    b.Property<string>("Scope")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("scope");
+
                     b.Property<Guid>("SpaceId")
                         .HasColumnType("uuid")
                         .HasColumnName("space_id");
@@ -591,10 +610,72 @@ namespace Autobots.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_computers");
 
+                    b.HasIndex("ExternalId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_computers_external_id");
+
                     b.HasIndex("SpaceId")
                         .HasDatabaseName("ix_computers_space_id");
 
                     b.ToTable("computers", (string)null);
+                });
+
+            modelBuilder.Entity("Autobots.Data.Entities.DeviceLogin", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("DeviceCodeHash")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("device_code_hash");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<string>("ProtectedKey")
+                        .HasColumnType("text")
+                        .HasColumnName("protected_key");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("state");
+
+                    b.Property<string>("UserCode")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("user_code");
+
+                    b.HasKey("Id")
+                        .HasName("pk_device_logins");
+
+                    b.HasIndex("AccountId")
+                        .HasDatabaseName("ix_device_logins_account_id");
+
+                    b.HasIndex("DeviceCodeHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_device_logins_device_code_hash");
+
+                    b.HasIndex("ExpiresAt")
+                        .HasDatabaseName("ix_device_logins_expires_at");
+
+                    b.HasIndex("UserCode")
+                        .IsUnique()
+                        .HasDatabaseName("ix_device_logins_user_code");
+
+                    b.ToTable("device_logins", (string)null);
                 });
 
             modelBuilder.Entity("Autobots.Data.Entities.Experiment", b =>
@@ -981,12 +1062,122 @@ namespace Autobots.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Autobots.Data.Entities.ModelSignIn", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<Guid?>("ConnectionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("connection_id");
+
+                    b.Property<string>("DefaultModelId")
+                        .HasColumnType("text")
+                        .HasColumnName("default_model_id");
+
+                    b.Property<string>("EncryptedState")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("encrypted_state");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<DateTimeOffset?>("LeaseExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("lease_expires_at");
+
+                    b.Property<Guid?>("LeaseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("lease_id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("provider");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.Property<string>("UserCode")
+                        .HasColumnType("text")
+                        .HasColumnName("user_code");
+
+                    b.Property<string>("VerificationUri")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("verification_uri");
+
+                    b.HasKey("Id")
+                        .HasName("pk_model_sign_ins");
+
+                    b.HasIndex("AccountId")
+                        .HasDatabaseName("ix_model_sign_ins_account_id");
+
+                    b.HasIndex("ConnectionId")
+                        .HasDatabaseName("ix_model_sign_ins_connection_id");
+
+                    b.HasIndex("ExpiresAt")
+                        .HasDatabaseName("ix_model_sign_ins_expires_at");
+
+                    b.ToTable("model_sign_ins", (string)null);
+                });
+
+            modelBuilder.Entity("Autobots.Data.Entities.NotificationSetting", b =>
+                {
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<Guid>("SpaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("space_id");
+
+                    b.Property<bool>("Approvals")
+                        .HasColumnType("boolean")
+                        .HasColumnName("approvals");
+
+                    b.Property<bool>("Replies")
+                        .HasColumnType("boolean")
+                        .HasColumnName("replies");
+
+                    b.Property<bool>("Routines")
+                        .HasColumnType("boolean")
+                        .HasColumnName("routines");
+
+                    b.HasKey("AccountId", "SpaceId")
+                        .HasName("pk_notification_settings");
+
+                    b.HasIndex("SpaceId")
+                        .HasDatabaseName("ix_notification_settings_space_id");
+
+                    b.ToTable("notification_settings", (string)null);
+                });
+
             modelBuilder.Entity("Autobots.Data.Entities.Page", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<Guid?>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
 
                     b.Property<Guid?>("BotId")
                         .HasColumnType("uuid")
@@ -1008,6 +1199,10 @@ namespace Autobots.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("space_id");
 
+                    b.Property<Guid?>("ThreadId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("thread_id");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasColumnType("text")
@@ -1020,6 +1215,9 @@ namespace Autobots.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_pages");
 
+                    b.HasIndex("AccountId")
+                        .HasDatabaseName("ix_pages_account_id");
+
                     b.HasIndex("BotId")
                         .HasDatabaseName("ix_pages_bot_id");
 
@@ -1029,6 +1227,9 @@ namespace Autobots.Data.Migrations
 
                     b.HasIndex("SpaceId")
                         .HasDatabaseName("ix_pages_space_id");
+
+                    b.HasIndex("ThreadId")
+                        .HasDatabaseName("ix_pages_thread_id");
 
                     b.ToTable("pages", (string)null);
                 });
@@ -1065,6 +1266,49 @@ namespace Autobots.Data.Migrations
                         .HasDatabaseName("ix_page_versions_page_id_version");
 
                     b.ToTable("page_versions", (string)null);
+                });
+
+            modelBuilder.Entity("Autobots.Data.Entities.PushSubscription", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<string>("Auth")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("auth");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Endpoint")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("endpoint");
+
+                    b.Property<string>("P256dh")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("p256dh");
+
+                    b.HasKey("Id")
+                        .HasName("pk_push_subscriptions");
+
+                    b.HasIndex("AccountId")
+                        .HasDatabaseName("ix_push_subscriptions_account_id");
+
+                    b.HasIndex("Endpoint")
+                        .IsUnique()
+                        .HasDatabaseName("ix_push_subscriptions_endpoint");
+
+                    b.ToTable("push_subscriptions", (string)null);
                 });
 
             modelBuilder.Entity("Autobots.Data.Entities.Routine", b =>
@@ -1312,6 +1556,45 @@ namespace Autobots.Data.Migrations
                     b.ToTable("screens", (string)null);
                 });
 
+            modelBuilder.Entity("Autobots.Data.Entities.ScreenControlLease", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<Guid>("ComputerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("computer_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_screen_control_leases");
+
+                    b.HasIndex("AccountId")
+                        .HasDatabaseName("ix_screen_control_leases_account_id");
+
+                    b.HasIndex("ComputerId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_screen_control_leases_computer_id");
+
+                    b.HasIndex("ExpiresAt")
+                        .HasDatabaseName("ix_screen_control_leases_expires_at");
+
+                    b.ToTable("screen_control_leases", (string)null);
+                });
+
             modelBuilder.Entity("Autobots.Data.Entities.Skill", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1322,6 +1605,11 @@ namespace Autobots.Data.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("description");
 
                     b.Property<string>("Files")
                         .IsRequired()
@@ -1357,6 +1645,10 @@ namespace Autobots.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<string>("ComputerProvider")
+                        .HasColumnType("text")
+                        .HasColumnName("computer_provider");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -1407,6 +1699,32 @@ namespace Autobots.Data.Migrations
                         .HasDatabaseName("ix_space_members_account_id");
 
                     b.ToTable("space_members", (string)null);
+                });
+
+            modelBuilder.Entity("Autobots.Data.Entities.VapidKey", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("ProtectedPrivateKey")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("protected_private_key");
+
+                    b.Property<string>("PublicKey")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("public_key");
+
+                    b.HasKey("Id")
+                        .HasName("pk_vapid_keys");
+
+                    b.ToTable("vapid_keys", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey", b =>
@@ -1698,6 +2016,15 @@ namespace Autobots.Data.Migrations
                         .HasConstraintName("fk_computers_spaces_space_id");
                 });
 
+            modelBuilder.Entity("Autobots.Data.Entities.DeviceLogin", b =>
+                {
+                    b.HasOne("Autobots.Data.Entities.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_device_logins_accounts_account_id");
+                });
+
             modelBuilder.Entity("Autobots.Data.Entities.Integration", b =>
                 {
                     b.HasOne("Autobots.Data.Entities.Space", null)
@@ -1812,8 +2139,47 @@ namespace Autobots.Data.Migrations
                         .HasConstraintName("fk_model_role_assignments_spaces_space_id");
                 });
 
+            modelBuilder.Entity("Autobots.Data.Entities.ModelSignIn", b =>
+                {
+                    b.HasOne("Autobots.Data.Entities.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_model_sign_ins_accounts_account_id");
+
+                    b.HasOne("Autobots.Data.Entities.ModelConnection", null)
+                        .WithMany()
+                        .HasForeignKey("ConnectionId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_model_sign_ins_model_connections_connection_id");
+                });
+
+            modelBuilder.Entity("Autobots.Data.Entities.NotificationSetting", b =>
+                {
+                    b.HasOne("Autobots.Data.Entities.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_notification_settings_accounts_account_id");
+
+                    b.HasOne("Autobots.Data.Entities.Space", null)
+                        .WithMany()
+                        .HasForeignKey("SpaceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_notification_settings_spaces_space_id");
+                });
+
             modelBuilder.Entity("Autobots.Data.Entities.Page", b =>
                 {
+                    b.HasOne("Autobots.Data.Entities.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_pages_accounts_account_id");
+
                     b.HasOne("Autobots.Data.Entities.Bot", null)
                         .WithMany()
                         .HasForeignKey("BotId")
@@ -1826,6 +2192,12 @@ namespace Autobots.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_pages_spaces_space_id");
+
+                    b.HasOne("Autobots.Data.Entities.ChatThread", null)
+                        .WithMany()
+                        .HasForeignKey("ThreadId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_pages_threads_thread_id");
                 });
 
             modelBuilder.Entity("Autobots.Data.Entities.PageVersion", b =>
@@ -1836,6 +2208,16 @@ namespace Autobots.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_page_versions_pages_page_id");
+                });
+
+            modelBuilder.Entity("Autobots.Data.Entities.PushSubscription", b =>
+                {
+                    b.HasOne("Autobots.Data.Entities.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_push_subscriptions_accounts_account_id");
                 });
 
             modelBuilder.Entity("Autobots.Data.Entities.Routine", b =>
@@ -1916,6 +2298,23 @@ namespace Autobots.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_screens_computers_computer_id");
+                });
+
+            modelBuilder.Entity("Autobots.Data.Entities.ScreenControlLease", b =>
+                {
+                    b.HasOne("Autobots.Data.Entities.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_screen_control_leases_accounts_account_id");
+
+                    b.HasOne("Autobots.Data.Entities.Computer", null)
+                        .WithMany()
+                        .HasForeignKey("ComputerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_screen_control_leases_computers_computer_id");
                 });
 
             modelBuilder.Entity("Autobots.Data.Entities.Skill", b =>

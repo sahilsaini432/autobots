@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Autobots.Web.Controllers;
 
-public sealed class HomeController(IApiClient api, IBotApiClient bots) : Controller
+public sealed class HomeController(IApiClient api, IBotApiClient bots, IModelApiClient models) : Controller
 {
     public const string SpaceCookie = "autobots_space";
 
@@ -19,7 +19,8 @@ public sealed class HomeController(IApiClient api, IBotApiClient bots) : Control
         ViewData["SignedIn"] = true;
         var space = await BotSpaces.CurrentAsync(api, Request, cancellationToken);
         var list = space is { } id ? await bots.ListAsync(id, cancellationToken) : [];
-        return View(new BotListPage(list, string.IsNullOrWhiteSpace(account.Name) ? account.Email ?? "" : account.Name));
+        var needsModel = list.Count == 0 && (await models.ConnectionsAsync(cancellationToken)).Count == 0;
+        return View(new BotListPage(list, string.IsNullOrWhiteSpace(account.Name) ? account.Email ?? "" : account.Name, needsModel));
     }
 
     [HttpGet("/offline")]

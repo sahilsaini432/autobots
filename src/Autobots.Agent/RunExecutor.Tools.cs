@@ -36,25 +36,77 @@ public sealed partial class RunExecutor
         Parked,
     }
 
-    private ChatOptions? ToolOptions(Attempt a)
+    private async Task<ChatOptions?> ToolOptionsAsync(Attempt a)
     {
-        using (var scope = scopes.CreateScope())
+        await using (var scope = scopes.CreateAsyncScope())
         {
-            // The registry is a singleton, so it stays valid after the scope ends.
-            a.Registry = scope.ServiceProvider.GetRequiredService<ToolRegistry>();
+            // The registry is a singleton. The tools of the integrations depend on the bot, so they are read for each attempt.
+            var db = scope.ServiceProvider.GetRequiredService<AutobotsDbContext>();
+            var usesComputer = await db.Bots.Where(b => b.Id == a.BotId).Select(b => b.UsesComputer).FirstOrDefaultAsync(a.Token);
+            a.Tools = await scope.ServiceProvider.GetRequiredService<ToolRegistry>().ForBotAsync(a.BotId, usesComputer, a.Token);
         }
 
-        var tools = a.Registry.Available;
-        if (tools.Count == 0)
+        a.ComputerUse = await OpenComputerUseAsync(a);
+        a.ComputerModeTools = [.. a.Tools.OfType<ScreenTool>(), new LeaveComputerModeTool()];
+
+        var enter = a.Tools.OfType<EnterComputerModeTool>().FirstOrDefault();
+        if (enter is not null && a.ComputerUse is not null)
+        {
+            // A screen specialist does the screen work: the main model enters computer mode instead of driving the screen itself.
+            a.Tools = [.. a.Tools.Where(t => t is not ScreenTool and not EnterComputerModeTool), enter];
+        }
+        else if (enter is not null)
+        {
+            // Without a screen specialist the main model drives the screen with the screen tools.
+            a.Tools = [.. a.Tools.Where(t => t is not EnterComputerModeTool)];
+        }
+
+        if (a.Tools.Count == 0)
         {
             return null;
         }
 
         return new ChatOptions
         {
-            Tools = [.. tools.Select(t => AIFunctionFactory.CreateDeclaration(
+            Tools = [.. a.Tools.Select(t => AIFunctionFactory.CreateDeclaration(
                 t.Definition.Name, t.Definition.Description, JsonElement.Parse(t.Definition.ParametersSchema)))],
         };
+    }
+
+    /// <summary>
+    /// Resolves the computer-use model of this run. Returns null when the role has no model, when the
+    /// model is the main model, or when the pinned connection is gone: then the main model drives the screen itself.
+    /// </summary>
+    private async Task<ModelClient?> OpenComputerUseAsync(Attempt a)
+    {
+        var pin = PinOf(a.Checkpoint, ModelRoles.ComputerUse);
+        ModelClient? made;
+        try
+        {
+            made = await clients.CreateAsync(a.SpaceId, a.AccountId, ModelRoles.ComputerUse, pin, a.Token);
+        }
+        catch (PermanentRunException)
+        {
+            return null;
+        }
+
+        if (made is null)
+        {
+            return null;
+        }
+
+        if (pin is null)
+        {
+            await SavePinAsync(a, ModelRoles.ComputerUse, made.Pin);
+        }
+
+        if (PinOf(a.Checkpoint, ModelRoles.Main) is { } mainPin && made.Pin == mainPin)
+        {
+            made.Dispose();
+            return null;
+        }
+
+        return made;
     }
 
     // ----- models -----
@@ -120,7 +172,25 @@ public sealed partial class RunExecutor
             var id = (string)block["callId"]!;
             var arguments = JsonSerializer.Deserialize<Dictionary<string, object?>>(block["arguments"]?.ToString() ?? "{}");
             contents.Add(new FunctionCallContent(id, (string)block["name"]!, arguments));
-            results.Add(new FunctionResultContent(id, (string?)block["result"] ?? ""));
+            var result = (string?)block["result"] ?? "";
+            if (block["images"] is JArray { Count: > 0 } images)
+            {
+                // A tool result can carry images, like a screenshot. The model reads them beside the text.
+                List<AIContent> resultContents = [new TextContent(result)];
+                foreach (var image in images.OfType<JValue>().Select(v => (string?)v))
+                {
+                    if (!string.IsNullOrEmpty(image))
+                    {
+                        resultContents.Add(new DataContent(Convert.FromBase64String(image), "image/png"));
+                    }
+                }
+
+                results.Add(new FunctionResultContent(id, resultContents));
+            }
+            else
+            {
+                results.Add(new FunctionResultContent(id, result));
+            }
         }
 
         if (contents.Count > 0)
@@ -167,7 +237,7 @@ public sealed partial class RunExecutor
             var callId = (string)call["callId"]!;
             var name = (string)call["name"]!;
             var arguments = (JObject)call["arguments"]!;
-            if (a.Registry.Find(name) is not { } tool)
+            if (a.Tools.FirstOrDefault(t => t.Definition.Name == name) is not { } tool)
             {
                 await SetCallAsync(a, messageId, callId, c => Finish(c, CallError, "This tool is not available."));
                 continue;
@@ -241,10 +311,16 @@ public sealed partial class RunExecutor
         return await db.BotToolSettings.AnyAsync(t => t.BotId == a.BotId && t.ToolName == toolName && t.AskFirst, a.Token);
     }
 
-    private static void Finish(JObject call, string status, string result)
+    private static void Finish(JObject call, string status, ToolOutput output)
     {
         call["status"] = status;
+        var result = output.Text;
         call["result"] = result.Length <= MaxResultChars ? result : result[..MaxResultChars];
+        if (output.Images is { Count: > 0 })
+        {
+            // The images stay in the block, so the model reads them in every later turn of this thread.
+            call["images"] = new JArray(output.Images.Select(image => Convert.ToBase64String(image)));
+        }
     }
 
     /// <summary>Changes one call block of a message in a guarded write, then tells the clients to read again.</summary>
@@ -268,32 +344,158 @@ public sealed partial class RunExecutor
 
     private async Task RunToolAsync(Attempt a, ITool tool, Guid messageId, string callId, JObject arguments)
     {
+        if (tool is EnterComputerModeTool)
+        {
+            // Computer mode is a nested loop on the computer-use model, not one tool call.
+            await RunComputerModeAsync(a, messageId, callId, arguments);
+            return;
+        }
+
         string status;
-        string result;
+        ToolOutput output;
+        try
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            using var limit = CancellationTokenSource.CreateLinkedTokenSource(a.Token);
+            // A shell command has its own time limit inside the computer. The call waits a little longer for it to end.
+            limit.CancelAfter(tool is ShellTool ? TimeSpan.FromSeconds(ShellTool.MaxSeconds + 10) : options.ToolTimeout);
+            var context = new ToolContext(scope.ServiceProvider, a.SpaceId, a.BotId, a.ThreadId, a.AccountId);
+            output = await tool.RunAsync(arguments, context, limit.Token);
+            status = CallDone;
+        }
+        catch (ToolInputException e)
+        {
+            (status, output) = (CallError, e.Message);
+        }
+        catch (OperationCanceledException) when (!a.Token.IsCancellationRequested)
+        {
+            (status, output) = (CallError, "The tool took too long.");
+        }
+        catch (Exception e) when (e is not (OperationCanceledException or OutOfMemoryException))
+        {
+            LogToolFailed(logger, a.RunId, tool.Definition.Name, e);
+            (status, output) = (CallError, "The tool failed.");
+        }
+
+        await SetCallAsync(a, messageId, callId, c => Finish(c, status, output));
+    }
+
+    // ----- computer mode -----
+
+    /// <summary>
+    /// Runs the nested computer-mode loop: the computer-use model works on the screen with the screen
+    /// tools until it calls <c>leave_computer_mode</c> or reaches the round limit. The calls skip the
+    /// approval flow: only screen tools run here, and they act on the bot's own screen. The summary
+    /// of the loop becomes the result of the <c>enter_computer_mode</c> call of the main model.
+    /// </summary>
+    private async Task RunComputerModeAsync(Attempt a, Guid messageId, string callId, JObject arguments)
+    {
+        var goal = ((string?)arguments["goal"])?.Trim();
+        if (string.IsNullOrEmpty(goal))
+        {
+            await SetCallAsync(a, messageId, callId, c => Finish(c, CallError, "The argument goal is needed."));
+            return;
+        }
+
+        var computerUse = a.ComputerUse;
+        if (computerUse is null)
+        {
+            await SetCallAsync(a, messageId, callId, c => Finish(c, CallError, "No computer-use model is set. Choose one in the model settings."));
+            return;
+        }
+
+        List<ChatMessage> chat =
+        [
+            new(ChatRole.System, ComputerModePrompts.System),
+            new(ChatRole.User, ComputerModePrompts.Goal(goal)),
+        ];
+        var tools = a.ComputerModeTools;
+        var declarations = tools.Select(t => AIFunctionFactory.CreateDeclaration(
+            t.Definition.Name, t.Definition.Description, JsonElement.Parse(t.Definition.ParametersSchema))).ToList();
+
+        for (var round = 1; round <= options.MaxToolRounds; round++)
+        {
+            a.Token.ThrowIfCancellationRequested();
+            var response = await computerUse.Client.GetResponseAsync(chat, new ChatOptions { Tools = [.. declarations] }, a.Token);
+            var calls = response.Messages.SelectMany(m => m.Contents.OfType<FunctionCallContent>()).ToList();
+            if (calls.Count == 0)
+            {
+                // The model answered without a call. Its words are the summary.
+                var answer = string.Concat(response.Messages.SelectMany(m => m.Contents.OfType<TextContent>()).Select(c => c.Text));
+                await SetCallAsync(a, messageId, callId, c => Finish(c, CallDone, answer));
+                return;
+            }
+
+            chat.Add(new ChatMessage(ChatRole.Assistant, response.Messages.SelectMany(m => m.Contents).ToList()));
+            var results = new List<AIContent>();
+            foreach (var call in calls)
+            {
+                if (call.Name == LeaveComputerModeTool.ToolName)
+                {
+                    var summary = SummaryOf(call);
+                    await SetCallAsync(a, messageId, callId, c => Finish(c, CallDone, summary));
+                    return;
+                }
+
+                if (tools.FirstOrDefault(t => t.Definition.Name == call.Name) is not { } tool)
+                {
+                    results.Add(new FunctionResultContent(call.CallId, "This tool is not available."));
+                    continue;
+                }
+
+                var callArguments = call.Arguments is null ? new JObject() : JObject.Parse(JsonSerializer.Serialize(call.Arguments));
+                var (text, image) = await RunNestedToolAsync(a, tool, callArguments);
+                List<AIContent> contents = [new TextContent(text)];
+                if (image is not null)
+                {
+                    contents.Add(new DataContent(image, "image/png"));
+                }
+
+                results.Add(new FunctionResultContent(call.CallId, contents));
+            }
+
+            chat.Add(new ChatMessage(ChatRole.Tool, results));
+        }
+
+        await SetCallAsync(a, messageId, callId, c => Finish(c, CallDone, "The screen work ended after many rounds without a summary."));
+    }
+
+    private static string SummaryOf(FunctionCallContent call)
+    {
+        if (call.Arguments is not null && call.Arguments.TryGetValue("summary", out var summary) && summary is { } value)
+        {
+            var text = value.ToString() ?? "";
+            return text.Length > 0 ? text : "The screen work is done.";
+        }
+
+        return "The screen work is done.";
+    }
+
+    /// <summary>Runs one tool call of the nested loop. The call does not write a call block: the loop keeps its own chat.</summary>
+    private async Task<(string Text, byte[]? Image)> RunNestedToolAsync(Attempt a, ITool tool, JObject arguments)
+    {
         try
         {
             await using var scope = scopes.CreateAsyncScope();
             using var limit = CancellationTokenSource.CreateLinkedTokenSource(a.Token);
             limit.CancelAfter(options.ToolTimeout);
             var context = new ToolContext(scope.ServiceProvider, a.SpaceId, a.BotId, a.ThreadId, a.AccountId);
-            result = await tool.RunAsync(arguments, context, limit.Token);
-            status = CallDone;
+            var output = await tool.RunAsync(arguments, context, limit.Token);
+            return (output.Text, output.Images is { Count: > 0 } ? output.Images[0] : null);
         }
         catch (ToolInputException e)
         {
-            (status, result) = (CallError, e.Message);
+            return (e.Message, null);
         }
         catch (OperationCanceledException) when (!a.Token.IsCancellationRequested)
         {
-            (status, result) = (CallError, "The tool took too long.");
+            return ("The tool took too long.", null);
         }
         catch (Exception e) when (e is not (OperationCanceledException or OutOfMemoryException))
         {
             LogToolFailed(logger, a.RunId, tool.Definition.Name, e);
-            (status, result) = (CallError, "The tool failed.");
+            return ("The tool failed.", null);
         }
-
-        await SetCallAsync(a, messageId, callId, c => Finish(c, status, result));
     }
 
     // ----- approvals -----

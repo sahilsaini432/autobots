@@ -8,11 +8,14 @@ using Npgsql;
 
 namespace Autobots.Api.Chats;
 
-public sealed record ThreadDto(string Id, string? BotId, string Preview, DateTimeOffset CreatedAt, DateTimeOffset LastMessageAt);
+public sealed record ThreadDto(string Id, string? BotId, string Preview, DateTimeOffset CreatedAt, DateTimeOffset LastMessageAt, string? Title = null);
 
 public sealed record MessageDto(string Id, string ThreadId, int Seq, string Role, JArray Blocks, string? BotId, string? AuthorAccountId, DateTimeOffset CreatedAt);
 
 public sealed record ThreadRequest(Guid? BotId);
+
+/// <param name="Title">The new name. An empty text removes the name.</param>
+public sealed record ThreadRenameRequest(string? Title);
 
 /// <param name="ClientNonce">A key that the client picks. A resend with the same key adds no second message.</param>
 public sealed record MessageRequest(string? Text, List<Guid>? AttachmentIds, string? ClientNonce);
@@ -24,6 +27,7 @@ internal sealed class ChatService(AutobotsDbContext db, ISignalPublisher signals
     public const int MaxAttachments = 10;
     public const int MaxNonce = 100;
     public const int PreviewLength = 80;
+    public const int MaxTitle = 80;
 
     public async Task<List<ThreadDto>> ListAsync(Guid spaceId, Guid accountId, CancellationToken ct)
     {
@@ -58,6 +62,21 @@ internal sealed class ChatService(AutobotsDbContext db, ISignalPublisher signals
         return ToDto(thread, null);
     }
 
+    public async Task<ThreadDto> RenameAsync(Guid spaceId, Guid accountId, Guid threadId, ThreadRenameRequest request, CancellationToken ct)
+    {
+        var title = request.Title?.ReplaceLineEndings(" ").Trim();
+        if (title is { Length: > MaxTitle })
+        {
+            throw new InvalidRequestException($"A name has at most {MaxTitle} characters.");
+        }
+
+        var thread = await FindAsync(spaceId, accountId, threadId, ct);
+        thread.Title = string.IsNullOrEmpty(title) ? null : title;
+        await db.SaveChangesAsync(ct);
+        await signals.PublishAsync(ChatTopics.Threads(spaceId, accountId), ct);
+        return await GetAsync(spaceId, accountId, threadId, ct);
+    }
+
     public async Task DeleteAsync(Guid spaceId, Guid accountId, Guid threadId, CancellationToken ct)
     {
         var thread = await FindAsync(spaceId, accountId, threadId, ct);
@@ -67,7 +86,7 @@ internal sealed class ChatService(AutobotsDbContext db, ISignalPublisher signals
                           select a.StorageKey).ToListAsync(ct);
         db.Threads.Remove(thread);
         await db.SaveChangesAsync(ct);
-        files.DeleteQuietly(keys);
+        await files.DeleteQuietlyAsync(keys);
         await signals.PublishAsync(ChatTopics.Thread(threadId), ct);
         await signals.PublishAsync(ChatTopics.Threads(spaceId, accountId), ct);
     }
@@ -204,7 +223,7 @@ internal sealed class ChatService(AutobotsDbContext db, ISignalPublisher signals
         ?? throw new NotFoundException("This chat does not exist.");
 
     private static ThreadDto ToDto(ChatThread t, Message? last) =>
-        new(t.Id.ToString(), t.BotId?.ToString(), last is null ? "" : Preview(last), t.CreatedAt, last?.CreatedAt ?? t.CreatedAt);
+        new(t.Id.ToString(), t.BotId?.ToString(), last is null ? "" : Preview(last), t.CreatedAt, last?.CreatedAt ?? t.CreatedAt, t.Title);
 
     private static string Preview(Message message)
     {

@@ -6,11 +6,16 @@ public sealed class Computer
 {
     public Guid Id { get; set; } = Ids.New();
     public Guid SpaceId { get; set; }
-    /// <summary><c>docker</c> or <c>kubernetes</c>.</summary>
+    /// <summary><c>docker</c>.</summary>
     public required string Kind { get; set; }
+    /// <summary><c>team</c> (shared by the bots that point to it) or <c>private</c> (made for one bot).</summary>
+    public string Scope { get; set; } = "private";
+    /// <summary><c>created</c>, <c>running</c> or <c>stopped</c>.</summary>
     public string State { get; set; } = "created";
-    /// <summary>Container id or pod name.</summary>
+    /// <summary>The handle of the provider: the container name.</summary>
     public string? ExternalId { get; set; }
+    /// <summary>When a tool last used the computer. The idle stop reads it.</summary>
+    public DateTimeOffset? LastUsedAt { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
 }
@@ -22,6 +27,22 @@ public sealed class Screen
     public int Width { get; set; }
     public int Height { get; set; }
     public int Generation { get; set; }
+    public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+}
+
+/// <summary>
+/// Lets one account control the screen of a computer at a time. The id of the row is the control
+/// token: the supervisor and the screen capability carry it, and the gateway maps it to the
+/// control socket of the screen. A screen page renews the lease while the person watches.
+/// </summary>
+public sealed class ScreenControlLease
+{
+    public Guid Id { get; set; } = Ids.New();
+    public Guid ComputerId { get; set; }
+    /// <summary>The account that holds the screen. The id of the row is the control token.</summary>
+    public Guid AccountId { get; set; }
+    /// <summary>The lease ends at this time; a heartbeat from the screen page renews it.</summary>
+    public DateTimeOffset ExpiresAt { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 }
 

@@ -18,6 +18,23 @@ public sealed class ModelConnection
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 }
 
+public sealed class ModelSignIn
+{
+    public Guid Id { get; set; } = Ids.New();
+    public Guid AccountId { get; set; }
+    public required string Provider { get; set; }
+    public required string Name { get; set; }
+    public string? DefaultModelId { get; set; }
+    public required string EncryptedState { get; set; }
+    public required string VerificationUri { get; set; }
+    public string? UserCode { get; set; }
+    public DateTimeOffset ExpiresAt { get; set; }
+    public string Status { get; set; } = "pending";
+    public Guid? ConnectionId { get; set; }
+    public Guid? LeaseId { get; set; }
+    public DateTimeOffset? LeaseExpiresAt { get; set; }
+}
+
 /// <summary>The model for one role. A row with <see cref="SpaceId"/> overrides the row with <see cref="AccountId"/>.</summary>
 public sealed class ModelRoleAssignment
 {
@@ -42,6 +59,8 @@ public sealed class Bot
     public string? ModelId { get; set; }
     public string? ThinkingLevel { get; set; }
     public Guid? ComputerId { get; set; }
+    /// <summary>Whether the bot gets a computer. A bot without one has no computer tools.</summary>
+    public bool UsesComputer { get; set; } = true;
     public DateTimeOffset? ArchivedAt { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
@@ -61,7 +80,10 @@ public sealed class Skill
     public Guid Id { get; set; } = Ids.New();
     public Guid SpaceId { get; set; }
     public required string Name { get; set; }
+    /// <summary>When the skill helps. The model reads it to decide when to load the skill.</summary>
+    public string Description { get; set; } = "";
     public string Instructions { get; set; } = "";
+    /// <summary>Text files of the skill, as objects with <c>path</c> and <c>content</c>.</summary>
     public JArray Files { get; set; } = new();
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 }
@@ -113,8 +135,13 @@ public sealed class Page
     public Guid Id { get; set; } = Ids.New();
     public Guid SpaceId { get; set; }
     public Guid? BotId { get; set; }
+    /// <summary>The person of the chat that made the page. Only this account sees the page; others need the share link.</summary>
+    public Guid? AccountId { get; set; }
+    /// <summary>The chat that made the page. The page view shows this chat below the page.</summary>
+    public Guid? ThreadId { get; set; }
     public required string Title { get; set; }
     public int CurrentVersion { get; set; }
+    /// <summary>Set while the page is shared: anyone with the link <c>/p/&lt;token&gt;</c> can read it.</summary>
     public string? ShareToken { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;

@@ -9,8 +9,14 @@ public static class DatabaseOptions
     /// <summary>Identity reads its store schema version from the app services. Version 3 adds the passkey table.</summary>
     public static void ConfigureIdentityStore(StoreOptions stores) => stores.SchemaVersion = IdentitySchemaVersions.Version3;
 
+    public static IServiceCollection AddIdentityStoreOptions(this IServiceCollection services)
+    {
+        services.Configure<IdentityOptions>(options => ConfigureIdentityStore(options.Stores));
+        return services;
+    }
+
     private static readonly ServiceProvider IdentityServices = new ServiceCollection()
-        .Configure<IdentityOptions>(options => ConfigureIdentityStore(options.Stores))
+        .AddIdentityStoreOptions()
         .BuildServiceProvider();
 
     /// <summary>The one place that sets Npgsql and snake_case names for the context.</summary>

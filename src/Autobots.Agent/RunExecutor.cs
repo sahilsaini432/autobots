@@ -1,6 +1,10 @@
+using System.Data.Common;
 using System.Diagnostics;
+using System.Security.Cryptography;
 using System.Text;
 using Newtonsoft.Json.Linq;
+using Autobots.Agent.Computers;
+using Autobots.Agent.Push;
 using Autobots.Agent.Tools;
 using Autobots.Data.Entities;
 using Autobots.Data.Persistence;
@@ -62,6 +66,9 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
             fence = value;
         }
 
+        // The run span joins the trace of the request that started the run, so one trace shows the api and the computer.
+        using var span = AgentTelemetry.Source.StartActivity("run");
+        span?.SetTag("run.id", runId.ToString("D"));
         using var attempt = new Attempt(runId, fence, handover);
         var outcome = await DriveAsync(attempt);
         attempt.Cancel(AttemptReason.Finished);
@@ -85,12 +92,13 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
 
             a.HeartbeatTask = HeartbeatAsync(a);
             using var main = await OpenMainAsync(a);
-            var toolOptions = ToolOptions(a);
+            var toolOptions = await ToolOptionsAsync(a);
             while (true)
             {
                 a.Token.ThrowIfCancellationRequested();
                 if (await ResolveCallsAsync(a) == CallsState.Parked)
                 {
+                    await NotifyAsync(a, approval: true);
                     return RunOutcome.Waiting;
                 }
 
@@ -109,6 +117,7 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
 
                 if (await TryCompleteAsync(a, context.LastUserSeq))
                 {
+                    await NotifyAsync(a, approval: false);
                     return RunOutcome.Completed;
                 }
             }
@@ -257,7 +266,10 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
         a.Turn = new Turn();
         await using var scope = scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AutobotsDbContext>();
-        var instructions = await db.Bots.Where(b => b.Id == a.BotId).Select(b => b.Instructions).FirstOrDefaultAsync(a.Token) ?? "";
+        var bot = await db.Bots.Where(b => b.Id == a.BotId).Select(b => new { b.Name, b.Description, b.Instructions }).FirstOrDefaultAsync(a.Token);
+        var name = bot?.Name ?? "";
+        var description = bot?.Description ?? "";
+        var instructions = bot?.Instructions ?? "";
         var messages = await db.Messages.Where(m => m.ThreadId == a.ThreadId).OrderBy(m => m.Seq).ToListAsync(a.Token);
 
         var partial = messages.LastOrDefault(m => m.RunId == a.RunId && m.Role == "bot" && IsPartial(m));
@@ -277,10 +289,30 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
             });
         }
 
-        var chat = new List<ChatMessage>();
-        if (!string.IsNullOrWhiteSpace(instructions))
+        var computer = a.Tools.Any(t => t is IComputerTool);
+        var parts = new List<string>
         {
-            chat.Add(new ChatMessage(ChatRole.System, instructions));
+            RunPrompts.Platform,
+            RunPrompts.Identity(name, description, instructions),
+            computer ? RunPrompts.Computer : RunPrompts.NoComputer,
+        };
+        if (computer)
+        {
+            var names = await BotSecrets.NamesAsync(db, a.BotId, a.Token);
+            if (names.Count > 0)
+            {
+                parts.Add(RunPrompts.Secrets(names));
+            }
+        }
+
+        var intro = string.Join("\n\n", parts);
+        var chat = new List<ChatMessage>();
+        chat.Add(new ChatMessage(ChatRole.System, intro));
+
+        var facts = await MemoryFacts.NewestAsync(db, a.SpaceId, a.BotId, a.Token);
+        if (facts.Count > 0)
+        {
+            chat.Add(new ChatMessage(ChatRole.System, MemoryPrompts.Recall(facts)));
         }
 
         foreach (var message in messages)
@@ -364,6 +396,34 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
             }
         }, allowStopped);
         turn.Dirty = false;
+    }
+
+    /// <summary>
+    /// Sends a push after the commit that ended the run or parked it for an approval. A failed push does not change the run.
+    /// </summary>
+    private async Task NotifyAsync(Attempt a, bool approval)
+    {
+        try
+        {
+            using var scope = scopes.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<AutobotsDbContext>();
+            var sender = scope.ServiceProvider.GetRequiredService<PushSender>();
+            if (approval)
+            {
+                if (await RunNotifications.ApprovalAsync(db, a.ThreadId, a.RunId, CancellationToken.None) is { } note)
+                {
+                    await sender.SendAsync(a.AccountId, a.SpaceId, PushKind.Approval, note, CancellationToken.None);
+                }
+            }
+            else if (await RunNotifications.ReplyAsync(db, a.ThreadId, a.RunId, CancellationToken.None) is { } reply)
+            {
+                await sender.SendAsync(a.AccountId, a.SpaceId, reply.Kind, reply.Note, CancellationToken.None);
+            }
+        }
+        catch (Exception e) when (e is DbException or InvalidOperationException or CryptographicException)
+        {
+            LogPushFailed(logger, a.RunId, e);
+        }
     }
 
     /// <summary>
@@ -609,6 +669,9 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
         return string.Join("\n", parts.Where(p => p.Length > 0));
     }
 
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The push for run {RunId} failed.")]
+    private static partial void LogPushFailed(ILogger logger, Guid runId, Exception e);
+
     [LoggerMessage(Level = LogLevel.Warning, Message = "Run {RunId} lost its lease.")]
     private static partial void LogLost(ILogger logger, Guid runId, Exception e);
 
@@ -665,7 +728,16 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
         public Task HeartbeatTask { get; set; } = Task.CompletedTask;
         public Turn Turn { get; set; } = new();
         public JObject Checkpoint { get; set; } = new();
-        public ToolRegistry Registry { get; set; } = null!;
+        public IReadOnlyList<ITool> Tools { get; set; } = [];
+
+        /// <summary>
+        /// The computer-use model of this run, or null when the role has no model or the model is
+        /// the main model. The attempt disposes the client.
+        /// </summary>
+        public ModelClient? ComputerUse { get; set; }
+
+        /// <summary>The tools of the nested computer-mode loop: the screen tools and the end of the mode.</summary>
+        public IReadOnlyList<ITool> ComputerModeTools { get; set; } = [];
 
         /// <summary>The calls that the approval model already judged in this attempt.</summary>
         public HashSet<string> Judged { get; } = [];
@@ -695,6 +767,7 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
         {
             _cts.Dispose();
             Stop.Dispose();
+            ComputerUse?.Dispose();
         }
     }
 }

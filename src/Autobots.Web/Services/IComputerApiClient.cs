@@ -1,0 +1,20 @@
+namespace Autobots.Web.Services;
+
+public sealed record ComputerProviderInfo(string Id, string Name);
+
+/// <summary>The computer setting of a space. <see cref="Provider"/> is null when the server has no computers.</summary>
+public sealed record ComputerSettingsInfo(string? Provider, IReadOnlyList<ComputerProviderInfo> Providers);
+
+public sealed record ComputerResult(bool Succeeded, string? Error);
+
+/// <summary>The web reaches the computer API only through this interface, so tests can use a fake.</summary>
+public interface IComputerApiClient
+{
+    /// <summary>Returns the computer setting of a space, or null when the API cannot answer.</summary>
+    Task<ComputerSettingsInfo?> GetSettingsAsync(Guid spaceId, CancellationToken cancellationToken);
+
+    Task<ComputerResult> SetProviderAsync(Guid spaceId, string provider, CancellationToken cancellationToken);
+
+    /// <summary>Deletes the computer of a bot. The files in its home folder stay.</summary>
+    Task<ComputerResult> DeleteAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken);
+}

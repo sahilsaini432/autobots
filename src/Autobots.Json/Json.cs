@@ -22,7 +22,8 @@ public static class Json
 
     private static JsonSerializerSettings CreateSettings() => new()
     {
-        ContractResolver = new CamelCasePropertyNamesContractResolver(),
+        // The names of dictionary keys are data (a header, an environment variable), so they keep their case.
+        ContractResolver = new DefaultContractResolver { NamingStrategy = new CamelCaseNamingStrategy { ProcessDictionaryKeys = false } },
         DateParseHandling = DateParseHandling.None,
     };
 }

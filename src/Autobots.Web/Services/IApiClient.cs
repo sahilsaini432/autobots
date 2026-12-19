@@ -1,6 +1,7 @@
 namespace Autobots.Web.Services;
 
-public sealed record AccountInfo(Guid Id, string? Email, string Name);
+/// <param name="IsAdmin">The account is an admin of the install.</param>
+public sealed record AccountInfo(Guid Id, string? Email, string Name, bool IsAdmin = false);
 
 /// <param name="Kind">"personal" or "team".</param>
 /// <param name="Role">"owner", "admin" or "member".</param>

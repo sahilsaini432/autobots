@@ -1,0 +1,7 @@
+@model Autobots.Web.ViewComponents.SettingsNavModel
+<nav class="settings-nav" aria-label="Settings">
+    @foreach (var item in Model.Sections)
+    {
+        <a href="@item.Href" aria-current="@(item.Id == Model.Current ? "page" : null)"><svg class="icon" aria-hidden="true"><use href="#i-@item.Icon"/></svg>@item.Label</a>
+    }
+</nav>

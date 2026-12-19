@@ -1,25 +1,32 @@
 @model Autobots.Web.Models.BotListPage
 @{
-    ViewData["Title"] = "Home";
+    ViewData["Title"] = "Bots";
 }
-<section class="panel wide">
-    <div class="row">
-        <h1>@Model.AccountName</h1>
-        <span class="spacer"></span>
-        <a href="/chats" class="button">Chats</a>
-        <a href="/routines" class="button">Routines</a>
-        <a href="/bots/new" class="button primary">New bot</a>
+<section class="page-content">
+    <div class="page-heading">
+        <div>
+            <h1>Your bots</h1>
+        </div>
+        <a href="/bots/new" class="button primary">Create bot</a>
     </div>
     @if (Model.Bots.Count == 0)
     {
-        <p class="muted">No bots yet.</p>
+        <div class="empty-state">
+            <h2>Start with a bot</h2>
+            <p class="muted">Create a bot, then open a chat to give it a task.</p>
+            @if (Model.NeedsModel)
+            {
+                <p class="muted">Bots need a model to reply. <a href="/settings/models">Connect a model first.</a></p>
+            }
+            <a href="/bots/new" class="button primary">Create your first bot</a>
+        </div>
     }
     else
     {
         <ul class="bot-list">
             @foreach (var bot in Model.Bots)
             {
-                <li>
+                <li data-bot-id="@bot.Id">
                     <a href="/bots/@bot.Id" class="bot-row">
                         <span class="avatar c-@(string.IsNullOrEmpty(bot.Color) ? "slate" : bot.Color)" aria-hidden="true">@char.ToUpperInvariant(bot.Name[0])</span>
                         <span class="bot-text">

@@ -7,4 +7,7 @@ public sealed record SettingsPage(
     IReadOnlyList<ApiKeyItem> ApiKeys,
     IReadOnlyList<PasskeyItem> Passkeys,
     NewApiKey? NewKey = null,
-    string? Error = null);
+    string? Error = null,
+    ComputerSettingsInfo? Computers = null,
+    NotificationSettingsInfo? Notifications = null,
+    bool IsAdmin = false);

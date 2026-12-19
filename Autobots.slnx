@@ -4,17 +4,20 @@
     <Project Path="src/Autobots.Api/Autobots.Api.csproj" />
     <Project Path="src/Autobots.AppHost/Autobots.AppHost.csproj" />
     <Project Path="src/Autobots.Auth/Autobots.Auth.csproj" />
+    <Project Path="src/Autobots.Cli/Autobots.Cli.csproj" />
     <Project Path="src/Autobots.Data.Migrator/Autobots.Data.Migrator.csproj" />
     <Project Path="src/Autobots.Data/Autobots.Data.csproj" />
     <Project Path="src/Autobots.Json/Autobots.Json.csproj" />
     <Project Path="src/Autobots.Messaging/Autobots.Messaging.csproj" />
     <Project Path="src/Autobots.Models/Autobots.Models.csproj" />
     <Project Path="src/Autobots.ServiceDefaults/Autobots.ServiceDefaults.csproj" />
+    <Project Path="src/Autobots.Supervisor/Autobots.Supervisor.csproj" />
     <Project Path="src/Autobots.Web/Autobots.Web.csproj" />
     <Project Path="src/Autobots.Worker/Autobots.Worker.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Autobots.Api.IntegrationTests/Autobots.Api.IntegrationTests.csproj" />
+    <Project Path="tests/Autobots.Supervisor.Tests/Autobots.Supervisor.Tests.csproj" />
     <Project Path="tests/Autobots.Data.Tests/Autobots.Data.Tests.csproj" />
     <Project Path="tests/Autobots.Models.Tests/Autobots.Models.Tests.csproj" />
     <Project Path="tests/Autobots.Web.Tests/Autobots.Web.Tests.csproj" />

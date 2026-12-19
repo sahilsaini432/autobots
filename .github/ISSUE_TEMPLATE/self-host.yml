@@ -15,12 +15,12 @@ body:
     attributes:
       label: Which step fails?
       options:
-        - Docker Compose / Postgres
-        - pnpm install
-        - pnpm db:generate or db:migrate
-        - pnpm sandbox:build
-        - pnpm dev (API, worker, web, or supervisor)
-        - Health check / first login
+        - dotnet run --project src/Autobots.AppHost
+        - infra/deploy/build-images.sh or the computer image
+        - aspire publish
+        - docker compose up
+        - Migrator / Postgres
+        - First sign-in
         - Other
     validations:
       required: true
@@ -29,7 +29,7 @@ body:
     id: command
     attributes:
       label: Command you ran
-      placeholder: pnpm sandbox:build
+      placeholder: infra/deploy/build-images.sh
     validations:
       required: true
 
@@ -46,7 +46,7 @@ body:
     id: diagnostics
     attributes:
       label: Diagnostics report
-      description: If the stack starts, paste the output of `docker compose -f docker-compose.images.yml exec api node dist/cli/diagnostics.js`. It contains no secrets.
+      description: If the stack starts, paste the errors that the Aspire dashboard shows for the failed service. Redact secrets.
       render: markdown
 
   - type: input

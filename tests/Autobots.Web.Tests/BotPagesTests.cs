@@ -16,6 +16,7 @@ public sealed partial class BotPagesTests : IDisposable
     };
 
     private readonly FakeBotApiClient _bots = new();
+    private readonly FakeComputerApiClient _computers = new();
     private readonly WebApplicationFactory<Program> _factory;
 
     public BotPagesTests()
@@ -23,7 +24,9 @@ public sealed partial class BotPagesTests : IDisposable
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
             builder.ConfigureTestServices(services =>
             {
+                services.AddShellFakes();
                 services.AddScoped<IApiClient>(_ => _api);
+                services.AddScoped<IComputerApiClient>(_ => _computers);
                 services.AddScoped<IBotApiClient>(_ => _bots);
             }));
     }
@@ -41,8 +44,10 @@ public sealed partial class BotPagesTests : IDisposable
         using var response = await Client().GetAsync("/", TestContext.Current.CancellationToken);
 
         var body = await BodyAsync(response);
-        Assert.Contains("No bots yet.", body, StringComparison.Ordinal);
+        Assert.Contains("Start with a bot", body, StringComparison.Ordinal);
+        Assert.Contains("Create your first bot", body, StringComparison.Ordinal);
         Assert.Contains("href=\"/bots/new\"", body, StringComparison.Ordinal);
+        Assert.Contains("Connect a model first", body, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -60,13 +65,29 @@ public sealed partial class BotPagesTests : IDisposable
     }
 
     [Fact]
+    public async Task The_create_page_offers_templates_and_a_template_fills_the_form()
+    {
+        var list = await BodyAsync(await Client().GetAsync("/bots/new", TestContext.Current.CancellationToken));
+        Assert.Contains("href=\"/bots/new?template=coder\"", list, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"template\"", list, StringComparison.Ordinal);
+
+        var filled = await BodyAsync(await Client().GetAsync("/bots/new?template=tester", TestContext.Current.CancellationToken));
+        Assert.Contains("value=\"Tester\"", filled, StringComparison.Ordinal);
+        Assert.Contains("You test the user&#x27;s software", filled, StringComparison.Ordinal);
+        // The template picker belongs to the form that opens a template, not to the form that creates the bot.
+        Assert.Contains("name=\"template\" value=\"tester\" form=\"template-form\"", filled, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Creating_a_bot_calls_the_api_and_returns_home()
     {
-        using var response = await PostFormAsync("/bots/new", "/bots", new() { ["name"] = " Helper ", ["color"] = "teal" });
+        using var response = await PostFormAsync("/bots/new", "/bots", new() { ["name"] = " Helper ", ["color"] = "teal", ["usesComputer"] = "true" });
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Equal("/", response.Headers.Location?.OriginalString);
-        Assert.Equal("teal", Assert.Single(_bots.Bots).Color);
+        var created = Assert.Single(_bots.Bots);
+        Assert.Equal("teal", created.Color);
+        Assert.True(created.UsesComputer);
         Assert.Equal($"create {_api.Spaces[0].Id} Helper", Assert.Single(_bots.Calls));
     }
 
@@ -115,17 +136,45 @@ public sealed partial class BotPagesTests : IDisposable
     }
 
     [Fact]
-    public async Task Archiving_removes_the_bot_and_an_unknown_bot_is_not_found()
+    public async Task Deleting_removes_the_bot_and_an_unknown_bot_is_not_found()
     {
         var bot = new BotInfo(Guid.NewGuid(), "Helper", "", "", "");
         _bots.Bots.Add(bot);
 
-        using var archived = await PostFormAsync($"/bots/{bot.Id}", $"/bots/{bot.Id}/archive", []);
-        Assert.Equal(HttpStatusCode.Redirect, archived.StatusCode);
+        using var deleted = await PostFormAsync($"/bots/{bot.Id}", $"/bots/{bot.Id}/delete", []);
+        Assert.Equal(HttpStatusCode.Redirect, deleted.StatusCode);
         Assert.Empty(_bots.Bots);
 
         using var missing = await Client().GetAsync($"/bots/{Guid.NewGuid()}", TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+    }
+
+    [Fact]
+    public async Task Bot_settings_list_secret_names_and_never_their_values()
+    {
+        _computers.Settings = new ComputerSettingsInfo("docker", [new("docker", "Docker")]);
+        var bot = new BotInfo(Guid.NewGuid(), "Helper", "", "", "blue", UsesComputer: true);
+        _bots.Bots.Add(bot);
+        _bots.Secrets.Add(new SecretInfo("GITHUB_TOKEN", DateTimeOffset.UnixEpoch));
+
+        using var response = await Client().GetAsync($"/bots/{bot.Id}", TestContext.Current.CancellationToken);
+
+        var body = await BodyAsync(response);
+        Assert.Contains("GITHUB_TOKEN", body, StringComparison.Ordinal);
+        Assert.Contains("Add secret", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Adding_a_secret_sends_it_to_the_api_and_returns_to_the_settings()
+    {
+        var bot = new BotInfo(Guid.NewGuid(), "Helper", "", "", "blue");
+        _bots.Bots.Add(bot);
+
+        using var response = await PostFormAsync($"/bots/{bot.Id}", $"/bots/{bot.Id}/secrets", new() { ["name"] = "GITHUB_TOKEN", ["value"] = "ghp_example_value" });
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal($"/bots/{bot.Id}", response.Headers.Location?.OriginalString);
+        Assert.Contains(("GITHUB_TOKEN", "ghp_example_value"), _bots.SetSecrets);
     }
 
     [Fact]

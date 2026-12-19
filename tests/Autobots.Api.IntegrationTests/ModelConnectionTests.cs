@@ -4,6 +4,11 @@ using Autobots.Serialization;
 using Newtonsoft.Json.Linq;
 using Autobots.Data.Persistence;
 using Autobots.Models;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -137,5 +142,25 @@ public sealed class ModelConnectionTests(ApiFixture api)
         Assert.Equal("b", approval!.ModelId);
         Assert.Equal("openai-compatible", approval.Kind);
         Assert.Null(none);
+    }
+
+    [Fact]
+    public async Task A_catalog_row_keeps_its_own_address_and_a_connection_lists_the_models_of_its_server()
+    {
+        var (client, _, _) = await TestAccounts.SignUpAsync(api);
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        await using var app = builder.Build();
+        app.MapGet("/v1/models", () => Results.Json(new { data = new[] { new { id = "m-one" }, new { id = "m-two" } } }));
+        await app.StartAsync();
+        var server = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
+
+        var local = await AddAsync(client, "Local", "ollama", $"{server}/v1");
+        var listed = await client.GetTokenAsync($"/api/model-connections/{local}/models");
+        Assert.Equal(["m-one", "m-two"], listed.Prop("models").Items().Select(m => m.Str()));
+
+        var hosted = await AddAsync(client, "Router", "openrouter", "http://ignored.example/v1");
+        var row = (await client.GetTokenAsync("/api/model-connections")).Items().Single(c => c.Prop("id").Str() == hosted);
+        Assert.False(row.Has("baseUrl") && row.Prop("baseUrl").Str() is not null);
     }
 }

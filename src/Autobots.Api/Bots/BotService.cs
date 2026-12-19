@@ -1,6 +1,10 @@
+using Autobots.Agent.Computers;
+using Autobots.Agent.Pages;
+using Autobots.Api.Chats;
 using Autobots.Auth;
 using Autobots.Data.Entities;
 using Autobots.Data.Persistence;
+using Autobots.Data.Storage;
 using Microsoft.EntityFrameworkCore;
 
 namespace Autobots.Api.Bots;
@@ -15,10 +19,14 @@ public sealed record BotDto(
     string? ModelId,
     string? ThinkingLevel,
     string? ComputerId,
+    bool UsesComputer,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt);
 
-/// <summary>The full settings of a bot. A save replaces all fields, so a null value clears the choice.</summary>
+/// <summary>
+/// The full settings of a bot. A save replaces all fields, so a null value clears the choice.
+/// <c>UsesComputer</c> is the exception: a new bot has no computer when it is null, and an update keeps the value.
+/// </summary>
 public sealed record BotRequest(
     string? Name,
     string? Description,
@@ -27,9 +35,10 @@ public sealed record BotRequest(
     Guid? ModelConnectionId,
     string? ModelId,
     string? ThinkingLevel,
-    Guid? ComputerId);
+    Guid? ComputerId,
+    bool? UsesComputer = null);
 
-internal sealed class BotService(AutobotsDbContext db)
+internal sealed class BotService(AutobotsDbContext db, ComputerService computers, IObjectStore store, AttachmentStore files, ISignalPublisher signals)
 {
     public const int MaxName = 80;
     public const int MaxDescription = 500;
@@ -51,7 +60,7 @@ internal sealed class BotService(AutobotsDbContext db)
 
     public async Task<BotDto> CreateAsync(Guid spaceId, BotRequest request, CancellationToken ct)
     {
-        var bot = new Bot { SpaceId = spaceId, Name = ValidName(request.Name) };
+        var bot = new Bot { SpaceId = spaceId, Name = ValidName(request.Name), UsesComputer = request.UsesComputer ?? false };
         await ApplyAsync(bot, request, ct);
         db.Bots.Add(bot);
         await db.SaveChangesAsync(ct);
@@ -62,19 +71,41 @@ internal sealed class BotService(AutobotsDbContext db)
     {
         var bot = await FindAsync(spaceId, botId, ct);
         bot.Name = ValidName(request.Name);
+        bot.UsesComputer = request.UsesComputer ?? bot.UsesComputer;
         await ApplyAsync(bot, request, ct);
         bot.UpdatedAt = DateTimeOffset.UtcNow;
         await db.SaveChangesAsync(ct);
         return ToDto(bot);
     }
 
-    /// <summary>Archiving twice is safe: the second call finds no active bot and answers 404.</summary>
-    public async Task ArchiveAsync(Guid spaceId, Guid botId, CancellationToken ct)
+    /// <summary>
+    /// Deletes a bot with its chats, files, pages, memory, routines and its own computer. A team computer stays.
+    /// The computer goes first: when it fails, the bot stays and the person can try again. Archived bots can be deleted too.
+    /// </summary>
+    public async Task DeleteAsync(Guid spaceId, Guid botId, CancellationToken ct)
     {
-        var bot = await FindAsync(spaceId, botId, ct);
-        bot.ArchivedAt = DateTimeOffset.UtcNow;
-        bot.UpdatedAt = bot.ArchivedAt.Value;
+        var bot = await db.Bots.FirstOrDefaultAsync(b => b.Id == botId && b.SpaceId == spaceId, ct)
+            ?? throw new NotFoundException("This bot does not exist.");
+        await computers.DeleteAsync(botId, ct);
+
+        var keys = await (from a in db.Attachments
+                          join m in db.Messages on a.MessageId equals m.Id
+                          join t in db.Threads on m.ThreadId equals t.Id
+                          where t.BotId == botId
+                          select a.StorageKey).ToListAsync(ct);
+        var accounts = await db.Threads.Where(t => t.BotId == botId).Select(t => t.AccountId).Distinct().ToListAsync(ct);
+        foreach (var pageId in await db.Pages.Where(p => p.BotId == botId).Select(p => p.Id).ToListAsync(ct))
+        {
+            await PageStore.DeleteAsync(db, store, pageId, ct);
+        }
+
+        db.Bots.Remove(bot);
         await db.SaveChangesAsync(ct);
+        await files.DeleteQuietlyAsync(keys);
+        foreach (var accountId in accounts)
+        {
+            await signals.PublishAsync(ChatTopics.Threads(spaceId, accountId), ct);
+        }
     }
 
     private async Task<Bot> FindAsync(Guid spaceId, Guid botId, CancellationToken ct) =>
@@ -131,5 +162,5 @@ internal sealed class BotService(AutobotsDbContext db)
 
     private static BotDto ToDto(Bot b) => new(
         b.Id.ToString(), b.Name, b.Description, b.Instructions, b.Color,
-        b.ModelConnectionId?.ToString(), b.ModelId, b.ThinkingLevel, b.ComputerId?.ToString(), b.CreatedAt, b.UpdatedAt);
+        b.ModelConnectionId?.ToString(), b.ModelId, b.ThinkingLevel, b.ComputerId?.ToString(), b.UsesComputer, b.CreatedAt, b.UpdatedAt);
 }

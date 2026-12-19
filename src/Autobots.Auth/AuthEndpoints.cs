@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
 
 namespace Autobots.Auth;
 
@@ -29,7 +30,7 @@ internal static class AuthEndpoints
         app.MapGet("/api/me", Me).RequireAuthorization();
     }
 
-    private static async Task<IResult> SignUp(Body<SignUpRequest> request, UserManager<Account> users, SpaceService spaces, IEmailSender email, CancellationToken cancellationToken)
+    private static async Task<IResult> SignUp(Body<SignUpRequest> request, UserManager<Account> users, SpaceService spaces, IEmailSender email, AutobotsDbContext db, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(request.Value.Email) || string.IsNullOrEmpty(request.Value.Password))
         {
@@ -42,6 +43,9 @@ internal static class AuthEndpoints
         var result = await users.CreateAsync(account, request.Value.Password);
         if (result.Succeeded)
         {
+            // The first account of an install becomes its admin.
+            await FirstAdmin.ClaimAsync(db, cancellationToken);
+            account.IsAdmin = await db.Users.Where(a => a.Id == account.Id).Select(a => a.IsAdmin).FirstAsync(cancellationToken);
             await email.SendAsync(account.Email, EmailCopyKeys.Welcome, cancellationToken);
             return Reply.Created("/api/me", new MeResponse(account.Id, account.Email, account.Name, account.IsAdmin, account.TimeZone));
         }

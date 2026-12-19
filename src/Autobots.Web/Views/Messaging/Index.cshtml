@@ -25,7 +25,7 @@
         </form>
         @if (connection is not null)
         {
-            <form asp-antiforgery="true" method="post" action="/bots/@Model.BotId/messaging/@app.Id/disconnect" hx-boost="true" hx-confirm="Disconnect this bot?">
+            <form asp-antiforgery="true" method="post" action="/bots/@Model.BotId/messaging/@app.Id/disconnect" data-confirm="The bot stops using this app." data-confirm-title="Disconnect this bot?" data-confirm-label="Disconnect">
                 <button type="submit" class="button">Disconnect</button>
             </form>
         }

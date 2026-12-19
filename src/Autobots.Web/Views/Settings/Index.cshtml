@@ -1,42 +1,59 @@
 @model Autobots.Web.Models.SettingsPage
 @{
-    ViewData["Title"] = "Settings";
+    Layout = "_SettingsLayout";
+    ViewData["SettingsSection"] = "general";
 }
-<section class="panel wide stack">
-    <h1>Settings</h1>
+<div class="settings-block">
+    <h2>Appearance</h2>
+    <ul class="settings-group">
+        <li class="settings-row">
+            <label for="theme">Theme</label>
+            <select id="theme" data-theme-select>
+                <option value="system">System</option>
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+            </select>
+        </li>
+    </ul>
+</div>
 
-    <h2>Models</h2>
-    <p><a href="/settings/models" class="button">Model connections</a></p>
-
-    <h2>Passkeys</h2>
-    @if (Model.Passkeys.Count == 0)
-    {
-        <p class="muted">No passkeys yet.</p>
-    }
-    else
-    {
-        <ul class="rows">
-            @foreach (var passkey in Model.Passkeys)
-            {
-                <li>
-                    <span>@passkey.Name <span class="muted">@passkey.CreatedAt.ToString("yyyy-MM-dd")</span></span>
-                    <form asp-antiforgery="true" method="post" action="/settings/passkeys/remove">
-                        <input type="hidden" name="id" value="@passkey.Id" />
-                        <button type="submit" class="button">Remove</button>
-                    </form>
-                </li>
-            }
+@if (Model.IsAdmin)
+{
+    <div class="settings-block">
+        <h2>Administration</h2>
+        <ul class="settings-group">
+            <li class="settings-row"><a href="/admin" class="nav-link">Admin</a></li>
         </ul>
-    }
-    <form asp-antiforgery="true" method="post" action="/passkeys/register" id="passkey-register" class="row" hidden>
-        <label>Name
-            <input type="text" name="name" maxlength="100" value="This device" />
-        </label>
-        <button type="submit" class="button primary">Add passkey</button>
-    </form>
-    <p id="passkey-unsupported" class="muted" hidden>This browser cannot make passkeys.</p>
-    <p id="passkey-error" class="notice" role="alert" hidden></p>
+    </div>
+}
 
+<div class="settings-block">
+    <h2>Passkeys</h2>
+    <ul class="settings-group">
+        @foreach (var passkey in Model.Passkeys)
+        {
+            <li class="settings-row">
+                <span class="settings-row-text">@passkey.Name <span class="settings-row-hint">@passkey.CreatedAt.ToString("yyyy-MM-dd")</span></span>
+                <form asp-antiforgery="true" method="post" action="/settings/passkeys/remove" data-confirm="This device can no longer sign in with this passkey." data-confirm-title="Remove passkey?" data-confirm-label="Remove">
+                    <input type="hidden" name="id" value="@passkey.Id" />
+                    <button type="submit" class="button destructive sm">Remove</button>
+                </form>
+            </li>
+        }
+        <li class="settings-row" id="passkey-register-row">
+            <form asp-antiforgery="true" method="post" action="/passkeys/register" id="passkey-register" class="row" hidden>
+                <label class="field"><span class="field-label">Name</span>
+                    <input type="text" name="name" maxlength="100" value="This device" />
+                </label>
+                <button type="submit" class="button primary">Add passkey</button>
+            </form>
+            <span id="passkey-unsupported" class="settings-row-hint" hidden>This browser cannot make passkeys.</span>
+        </li>
+    </ul>
+    <p id="passkey-error" class="notice" role="alert" hidden></p>
+</div>
+
+<div class="settings-block">
     <h2>API keys</h2>
     @if (Model.Error is not null)
     {
@@ -49,42 +66,37 @@
             <code class="secret">@Model.NewKey.Secret</code>
         </div>
     }
-    @if (Model.ApiKeys.Count == 0)
-    {
-        <p class="muted">No API keys yet.</p>
-    }
-    else
-    {
-        <ul class="rows">
-            @foreach (var key in Model.ApiKeys)
-            {
-                <li>
-                    <span>
-                        @key.Name <code>@key.Prefix...</code>
-                        @if (key.RevokedAt is not null)
-                        {
-                            <span class="muted">Revoked</span>
-                        }
-                        else if (key.LastUsedAt is not null)
-                        {
-                            <span class="muted">Used @key.LastUsedAt.Value.ToString("yyyy-MM-dd")</span>
-                        }
-                    </span>
-                    @if (key.RevokedAt is null)
+    <ul class="settings-group">
+        @foreach (var key in Model.ApiKeys)
+        {
+            <li class="settings-row">
+                <span class="settings-row-text">
+                    <span>@key.Name <code>@key.Prefix...</code></span>
+                    @if (key.RevokedAt is not null)
                     {
-                        <form asp-antiforgery="true" method="post" action="/settings/api-keys/@key.Id/revoke">
-                            <button type="submit" class="button">Revoke</button>
-                        </form>
+                        <span class="settings-row-hint">Revoked</span>
                     }
-                </li>
-            }
-        </ul>
-    }
-    <form asp-antiforgery="true" method="post" action="/settings/api-keys" class="row">
-        <label>Name
-            <input type="text" name="name" maxlength="100" required />
-        </label>
-        <button type="submit" class="button primary">Create key</button>
-    </form>
-</section>
+                    else if (key.LastUsedAt is not null)
+                    {
+                        <span class="settings-row-hint">Used @key.LastUsedAt.Value.ToString("yyyy-MM-dd")</span>
+                    }
+                </span>
+                @if (key.RevokedAt is null)
+                {
+                    <form asp-antiforgery="true" method="post" action="/settings/api-keys/@key.Id/revoke" data-confirm="Anything that uses this key stops working." data-confirm-title="Revoke API key?" data-confirm-label="Revoke">
+                        <button type="submit" class="button destructive sm">Revoke</button>
+                    </form>
+                }
+            </li>
+        }
+        <li class="settings-row">
+            <form asp-antiforgery="true" method="post" action="/settings/api-keys" class="row">
+                <label class="field"><span class="field-label">Name</span>
+                    <input type="text" name="name" maxlength="100" required />
+                </label>
+                <button type="submit" class="button primary">Create key</button>
+            </form>
+        </li>
+    </ul>
+</div>
 <script src="/js/passkeys.js" defer></script>

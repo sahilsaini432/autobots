@@ -1,36 +1,20 @@
 .deepsec/
+# Folders of the removed TypeScript tooling that old checkouts still have.
 node_modules
+.turbo
 __pycache__/
 *.py[cod]
-.turbo
-dist
-build
 coverage
-.playwright-report
-.playwright-cli
 test-results
-playwright-report
-*.tsbuildinfo
 .env
 .env.local
 .env.*.local
 data
-apps/**/data
 .tmp
 .DS_Store
-apps/web/dist
-apps/mobile/.expo
-apps/mobile/dist
-apps/mobile/android
-apps/mobile/ios
-packages/db/src/generated
-infra/sandboxes/supervisor/dist
 *.log
-.vercel
 .cache
 artifacts
-!apps/mobile/lib/artifacts
-!packages/contracts/src/artifacts
 backups
 test-report
 verify-report
@@ -38,17 +22,6 @@ verify-report
 .last-deployed-revision
 design/
 PRODUCT_PLAN.md
-
-# Lingui compiled catalogs — the Vite plugin and Metro compile .po at build time
-packages/i18n/locales/**/*.mjs
-packages/i18n/locales/**/*.js
-# Every string in the source, extracted before each production build
-packages/i18n/locales/messages.pot
-apps/web/scripts/msgids.json
-
-# Downloaded embedded computer screen SDK files
-apps/web/public/computer-screen/*.js
-apps/web/public/computer-screen/sdk/
 
 # Local notes and agent files
 *.local.md
@@ -61,6 +34,8 @@ bin/
 obj/
 *.user
 .vs/
-.vs/
+TestResults/
 
 .claude/
+# Local package folder
+packages/

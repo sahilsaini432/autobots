@@ -17,13 +17,23 @@ public static class ModelExtensions
     public static IServiceCollection AddModels(this IServiceCollection services)
     {
         services.AddDataProtection().SetApplicationName("Autobots").PersistKeysToDbContext<Data.Persistence.AutobotsDbContext>();
+        services.AddMemoryCache();
         services.AddHttpClient(ConnectionTester.HttpClientName);
+        services.AddHttpClient(SubscriptionOAuth.HttpClientName)
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
         services.AddSingleton<IModelProvider, OpenAiCompatibleProvider>();
         services.AddSingleton<IModelProvider, AnthropicProvider>();
+        services.AddSingleton<IModelProvider, ClaudeSubscriptionProvider>();
+        services.AddSingleton<IModelProvider, CopilotSubscriptionProvider>();
         services.AddSingleton<ModelProviders>();
         services.AddSingleton<SecretProtector>();
         services.AddScoped<ConnectionTester>();
         services.AddScoped<ModelConnectionService>();
+        services.AddScoped<SubscriptionOAuth>();
+        services.AddScoped<SubscriptionCredentials>();
+        services.AddScoped<ModelSignInService>();
+        services.AddSingleton<ModelSignInWorker>();
+        services.AddHostedService(sp => sp.GetRequiredService<ModelSignInWorker>());
         return services;
     }
 
@@ -36,6 +46,12 @@ public static class ModelExtensions
         app.MapGet("/api/model-providers", (ModelProviders providers) => Reply.Ok(providers.List())).RequireAuthorization();
 
         var connections = app.MapGroup("/api/model-connections").RequireAuthorization().AddEndpointFilter(ClientErrors);
+        connections.MapPost("/oauth/start", async (Body<ModelSignInRequest> request, ClaimsPrincipal user, ModelSignInService s, CancellationToken ct) =>
+            Reply.Ok(await s.StartAsync(AccountId(user), request, ct)));
+        connections.MapGet("/oauth/{loginId:guid}", async (Guid loginId, ClaimsPrincipal user, ModelSignInService s, CancellationToken ct) =>
+            Reply.Ok(await s.GetAsync(AccountId(user), loginId, ct)));
+        connections.MapPost("/oauth/{loginId:guid}/complete", async (Guid loginId, Body<ModelSignInComplete> request, ClaimsPrincipal user, ModelSignInService s, CancellationToken ct) =>
+            Reply.Ok(await s.CompleteAsync(AccountId(user), loginId, request, ct)));
         connections.MapGet("/", async (ClaimsPrincipal user, ModelConnectionService s, CancellationToken ct) =>
             Reply.Ok(await s.ListAsync(AccountId(user), ct)));
         connections.MapPost("/", async (Body<ConnectionRequest> request, ClaimsPrincipal user, ModelConnectionService s, CancellationToken ct) =>
@@ -50,6 +66,8 @@ public static class ModelExtensions
             await s.DeleteAsync(AccountId(user), id, ct);
             return Results.NoContent();
         });
+        connections.MapGet("/{id:guid}/models", async (Guid id, ClaimsPrincipal user, ModelConnectionService s, CancellationToken ct) =>
+            Reply.Ok(await s.ListModelsAsync(AccountId(user), id, ct)));
         connections.MapPost("/{id:guid}/test", async (Guid id, Body<TestRequest>? request, ClaimsPrincipal user, ModelConnectionService s, CancellationToken ct) =>
             Reply.Ok(await s.TestAsync(AccountId(user), id, request?.Value.ModelId, ct)));
 

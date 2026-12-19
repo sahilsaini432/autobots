@@ -24,6 +24,7 @@ public sealed partial class ChatPagesTests : IDisposable
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
             builder.ConfigureTestServices(services =>
             {
+                services.AddShellFakes();
                 services.AddScoped<IApiClient>(_ => _api);
                 services.AddScoped<IBotApiClient>(_ => _bots);
                 services.AddScoped<IChatApiClient>(_ => _chats);
@@ -42,6 +43,65 @@ public sealed partial class ChatPagesTests : IDisposable
     private static BlockInfo Text(string text) => new("text", text, null, "", 0);
 
     [Fact]
+    public async Task The_sidebar_opens_the_bot_of_the_chat_and_the_bots_that_the_person_opened()
+    {
+        var helper = new BotInfo(Guid.NewGuid(), "Helper", "", "", "blue");
+        var coder = new BotInfo(Guid.NewGuid(), "Coder", "", "", "green");
+        var tester = new BotInfo(Guid.NewGuid(), "Tester", "", "", "violet");
+        _bots.Bots.AddRange([helper, coder, tester]);
+        _chats.BotId = helper.Id;
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/chats/{_chats.ThreadId}");
+        request.Headers.Add("Cookie", $"sidebar-open={coder.Id}.not-an-id");
+
+        var page = await BodyAsync(await Client().SendAsync(request, TestContext.Current.CancellationToken));
+
+        static bool Open(string page, Guid bot) => Regex.IsMatch(page, $"data-bot-id=\"{bot}\">\\s*<details class=\"bot-tree\" open=");
+        Assert.True(Open(page, helper.Id));
+        Assert.True(Open(page, coder.Id));
+        Assert.False(Open(page, tester.Id));
+        Assert.Contains($"name=\"botId\" value=\"{tester.Id}\"", page, StringComparison.Ordinal);
+        Assert.Contains("data-bot-settings", page, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_chat_menu_renames_deletes_and_exports_a_chat()
+    {
+        _chats.Messages.Add(Message("user", Text("Hello **there**")));
+        _chats.Messages.Add(Message("bot", Text("Hi.")));
+        var thread = await BodyAsync(await Client().GetAsync($"/chats/{_chats.ThreadId}", TestContext.Current.CancellationToken));
+        Assert.Contains($"data-chat-id=\"{_chats.ThreadId}\"", thread, StringComparison.Ordinal);
+        Assert.Contains("id=\"chat-menu\"", thread, StringComparison.Ordinal);
+        Assert.Contains("data-chat-new", thread, StringComparison.Ordinal);
+        var botId = Guid.NewGuid();
+        _bots.Bots.Add(new BotInfo(botId, "Helper", "", "", "blue"));
+        _chats.BotId = botId;
+        Assert.Contains($"data-bot-id=\"{botId}\"", await BodyAsync(await Client().GetAsync($"/chats/{_chats.ThreadId}", TestContext.Current.CancellationToken)), StringComparison.Ordinal);
+        using var started = await PostFormAsync($"/chats/{_chats.ThreadId}", "/chats", new() { ["botId"] = botId.ToString() });
+        Assert.Equal(HttpStatusCode.Redirect, started.StatusCode);
+        Assert.Contains($"create {botId}", _chats.Calls);
+
+        using var renamed = await PostFormAsync($"/chats/{_chats.ThreadId}", $"/chats/{_chats.ThreadId}/rename", new() { ["title"] = "Trip plan", ["returnUrl"] = $"/chats/{_chats.ThreadId}" });
+        Assert.Equal(HttpStatusCode.Redirect, renamed.StatusCode);
+        Assert.Equal($"/chats/{_chats.ThreadId}", renamed.Headers.Location?.OriginalString);
+        Assert.Contains("rename [Trip plan]", _chats.Calls);
+        Assert.Contains("<h1>Trip plan</h1>", await BodyAsync(await Client().GetAsync($"/chats/{_chats.ThreadId}", TestContext.Current.CancellationToken)), StringComparison.Ordinal);
+
+        using var export = await Client().GetAsync($"/chats/{_chats.ThreadId}/export", TestContext.Current.CancellationToken);
+        Assert.Equal("Trip-plan.md", export.Content.Headers.ContentDisposition?.FileName ?? export.Content.Headers.ContentDisposition?.FileNameStar);
+        var markdown = await BodyAsync(export);
+        Assert.StartsWith("# Trip plan", markdown, StringComparison.Ordinal);
+        Assert.Contains("## You", markdown, StringComparison.Ordinal);
+        Assert.Contains("Hello **there**", markdown, StringComparison.Ordinal);
+
+        // A return address that leaves the site, or points to the deleted chat, goes to the chat list.
+        using var elsewhere = await PostFormAsync($"/chats/{_chats.ThreadId}", $"/chats/{_chats.ThreadId}/delete", new() { ["returnUrl"] = $"/chats/{_chats.ThreadId}" });
+        Assert.Equal("/chats", elsewhere.Headers.Location?.OriginalString);
+        using var outside = await PostFormAsync($"/chats/{_chats.ThreadId}", $"/chats/{_chats.ThreadId}/rename", new() { ["title"] = "", ["returnUrl"] = "https://example.com/" });
+        Assert.Equal("/chats", outside.Headers.Location?.OriginalString);
+        Assert.Contains("delete", _chats.Calls);
+    }
+
+    [Fact]
     public async Task The_thread_page_renders_markdown_and_escapes_html_and_bad_links()
     {
         _chats.Messages.Add(Message("user", Text("Hello **bold** <script>alert(1)</script> [x](javascript:alert(1))")));
@@ -53,6 +113,18 @@ public sealed partial class ChatPagesTests : IDisposable
         Assert.DoesNotContain("javascript:", body, StringComparison.Ordinal);
         Assert.Contains($"data-live-topic=\"thread:{_chats.ThreadId:D}\"", body, StringComparison.Ordinal);
         Assert.Contains("/js/signalr.min.js", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_thread_page_loads_the_screen_panel_and_the_embedded_page_does_not()
+    {
+        var botId = Guid.NewGuid();
+        _chats.BotId = botId;
+        var page = await BodyAsync(await Client().GetAsync($"/chats/{_chats.ThreadId}", TestContext.Current.CancellationToken));
+        Assert.Contains($"hx-get=\"/bots/{botId}/screen/panel\"", page, StringComparison.Ordinal);
+
+        var embedded = await BodyAsync(await Client().GetAsync($"/chats/{_chats.ThreadId}?embed=true", TestContext.Current.CancellationToken));
+        Assert.DoesNotContain("screen/panel", embedded, StringComparison.Ordinal);
     }
 
     [Fact]

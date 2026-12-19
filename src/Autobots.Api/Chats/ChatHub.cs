@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Autobots.Data.Persistence;
+using Autobots.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
@@ -13,7 +14,7 @@ namespace Autobots.Api.Chats;
 [Authorize]
 public sealed class ChatHub(AutobotsDbContext db) : Hub
 {
-    /// <summary>Joins a topic. A client may join only the topics of its own threads and its own thread list.</summary>
+    /// <summary>Joins a topic belonging to the current account.</summary>
     public async Task Subscribe(string topic)
     {
         if (!Guid.TryParse(Context.User?.FindFirstValue(ClaimTypes.NameIdentifier), out var accountId)
@@ -41,6 +42,13 @@ public sealed class ChatHub(AutobotsDbContext db) : Hub
             && topic == ChatTopics.Threads(spaceId, topicAccount) && topicAccount == accountId)
         {
             return await db.SpaceMembers.AnyAsync(m => m.SpaceId == spaceId && m.AccountId == accountId, ct);
+        }
+
+        if (parts is ["model-sign-in", var owner, var login]
+            && Guid.TryParse(owner, out var topicOwner) && Guid.TryParse(login, out var loginId)
+            && topicOwner == accountId && topic == ModelSignInService.Topic(topicOwner, loginId))
+        {
+            return await db.ModelSignIns.AnyAsync(s => s.Id == loginId && s.AccountId == accountId, ct);
         }
 
         return false;

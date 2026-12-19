@@ -1,4 +1,6 @@
 using Autobots.Agent;
+using Autobots.Agent.Computers;
+using Autobots.Agent.Integrations;
 using Autobots.Agent.Tools;
 using Autobots.Data.Persistence;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -24,6 +26,9 @@ public sealed class ApiFixture : IAsyncLifetime
     /// <summary>The model of every api instance. A test sets <see cref="FakeModel.Script"/> to say what the model answers.</summary>
     public FakeModel Model { get; } = new();
 
+    /// <summary>The computer of every api instance. It runs in memory.</summary>
+    internal FakeSandbox Sandbox { get; } = new();
+
     /// <summary>Short timings, so a stopped run is noticed in milliseconds and a partial reply is written at each token.</summary>
     public static RunOptions FastRuns() => new() { FlushInterval = TimeSpan.Zero, HeartbeatInterval = TimeSpan.FromMilliseconds(200) };
 
@@ -32,6 +37,14 @@ public sealed class ApiFixture : IAsyncLifetime
         {
             services.AddSingleton<IChatClientFactory>(Model);
             services.AddSingleton(FastRuns());
+            services.AddSingleton(new SandboxHost(Sandbox));
+            services.AddSingleton(new McpOptions
+            {
+                AllowStdio = true,
+                OAuthRedirectBase = "http://web.test",
+                ConnectTimeout = TimeSpan.FromSeconds(20),
+                OAuthTimeout = TimeSpan.FromSeconds(30),
+            });
             // The test pages run on this machine, so the fetch tool may reach loopback.
             services.AddSingleton(new WebToolOptions { AllowPrivateNetworks = true });
         }));
@@ -63,6 +76,8 @@ public sealed class ApiFixture : IAsyncLifetime
         Environment.SetEnvironmentVariable("ConnectionStrings__autobots", connectionString);
         _dataDir = Directory.CreateTempSubdirectory("autobots-test-").FullName;
         Environment.SetEnvironmentVariable("DATA_DIR", _dataDir);
+        // The screen endpoints seal and open the capability tokens with this secret.
+        Environment.SetEnvironmentVariable("SCREEN_PROXY_SECRET", "test-screen-secret");
         _factory = NewInstance();
     }
 

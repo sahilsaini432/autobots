@@ -15,8 +15,10 @@ internal sealed class FakeChatApiClient : IChatApiClient
 
     public string? SendError { get; set; }
 
+    public string? Title { get; set; }
+
     public Task<IReadOnlyList<ThreadInfo>> ListThreadsAsync(Guid spaceId, CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<ThreadInfo>>([new ThreadInfo(ThreadId, BotId, "Last words", DateTimeOffset.UtcNow)]);
+        Task.FromResult<IReadOnlyList<ThreadInfo>>([new ThreadInfo(ThreadId, BotId, "Last words", DateTimeOffset.UtcNow, Title)]);
 
     public Task<ChatResult> CreateThreadAsync(Guid spaceId, Guid? botId, CancellationToken cancellationToken)
     {
@@ -27,7 +29,7 @@ internal sealed class FakeChatApiClient : IChatApiClient
 
     public Task<ChatResult> GetThreadAsync(Guid spaceId, Guid threadId, CancellationToken cancellationToken) =>
         Task.FromResult(threadId == ThreadId
-            ? new ChatResult(true, null, new ThreadInfo(ThreadId, BotId, "", DateTimeOffset.UtcNow))
+            ? new ChatResult(true, null, new ThreadInfo(ThreadId, BotId, "", DateTimeOffset.UtcNow, Title))
             : new ChatResult(false, "This chat is not available.", Missing: true));
 
     public Task<IReadOnlyList<MessageInfo>?> ListMessagesAsync(Guid spaceId, Guid threadId, CancellationToken cancellationToken) =>
@@ -54,6 +56,19 @@ internal sealed class FakeChatApiClient : IChatApiClient
 
         Calls.Add($"send [{text}] nonce={nonce} files={string.Join(",", names)}");
         return SendError is null ? new ChatResult(true, null) : new ChatResult(false, SendError);
+    }
+
+    public Task<ChatResult> RenameThreadAsync(Guid spaceId, Guid threadId, string title, CancellationToken cancellationToken)
+    {
+        Calls.Add($"rename [{title}]");
+        Title = string.IsNullOrWhiteSpace(title) ? null : title;
+        return Task.FromResult(threadId == ThreadId ? new ChatResult(true, null) : new ChatResult(false, "This chat is not available.", Missing: true));
+    }
+
+    public Task<bool> DeleteThreadAsync(Guid spaceId, Guid threadId, CancellationToken cancellationToken)
+    {
+        Calls.Add("delete");
+        return Task.FromResult(threadId == ThreadId);
     }
 
     public Task<bool> DecideApprovalAsync(Guid spaceId, Guid approvalId, bool approve, CancellationToken cancellationToken)

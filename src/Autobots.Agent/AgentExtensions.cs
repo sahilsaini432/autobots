@@ -1,4 +1,9 @@
+using Autobots.Agent.Computers;
+using Autobots.Agent.Integrations;
+using Autobots.Agent.Pages;
+using Autobots.Agent.Push;
 using Autobots.Agent.Tools;
+using Autobots.Data.Storage;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -30,11 +35,56 @@ public static class AgentExtensions
     public static IServiceCollection AddTools(this IServiceCollection services)
     {
         services.TryAddSingleton<WebToolOptions>();
+        services.TryAddSingleton(sp => sp.GetRequiredService<IConfiguration>().GetSection("Push").Get<PushOptions>() ?? new PushOptions());
+        services.TryAddSingleton<PushSender>();
         services.AddSingleton<ITool, WebFetchTool>();
         services.AddSingleton<ITool>(sp => new WebSearchTool(sp.GetService<IWebSearchProvider>() ?? SearxngFromConfiguration(sp.GetRequiredService<IConfiguration>())));
-        services.AddSingleton<ITool, MemoryReadTool>();
+        services.AddSingleton<ITool, MemorySearchTool>();
         services.AddSingleton<ITool, MemoryWriteTool>();
+        services.AddSingleton<ITool, MemoryForgetTool>();
+        services.AddSingleton<IBotToolSource, SkillToolSource>();
+        services.AddObjectStore();
+        services.AddSingleton<ITool, PageCreateTool>();
+        services.AddSingleton<ITool, PageUpdateTool>();
+        services.AddSingleton<ITool, PageReadTool>();
+        services.AddSingleton<ITool, PagePictureTool>();
+        services.AddComputers();
+        services.AddIntegrations();
         services.TryAddSingleton<ToolRegistry>();
+        return services;
+    }
+
+    /// <summary>Adds the MCP client: the connections to servers and the tools that an attached integration gives to a bot.</summary>
+    public static IServiceCollection AddIntegrations(this IServiceCollection services)
+    {
+        services.TryAddSingleton(sp => sp.GetRequiredService<IConfiguration>().GetSection("Mcp").Get<McpOptions>() ?? new McpOptions());
+        services.TryAddSingleton<McpConnections>();
+        services.AddSingleton<IBotToolSource, McpToolSource>();
+        services.TryAddSingleton<WebToolOptions>();
+        services.TryAddSingleton<ApiSources>();
+        services.AddSingleton<IBotToolSource, ApiToolSource>();
+        return services;
+    }
+
+    /// <summary>
+    /// Adds the shell and file tools of a bot computer. They stay off until the host turns on the <c>docker</c> provider with
+    /// <c>Sandbox:SupervisorUrl</c>. <c>Sandbox:Provider</c> names the default provider. A host can also register its own
+    /// <see cref="SandboxHost"/>.
+    /// </summary>
+    public static IServiceCollection AddComputers(this IServiceCollection services)
+    {
+        services.TryAddSingleton<ComputerOptions>();
+        services.TryAddSingleton(sp => HostFromConfiguration(sp.GetRequiredService<IConfiguration>()));
+        services.TryAddScoped<ComputerService>();
+        services.AddSingleton<ITool, ShellTool>();
+        services.AddSingleton<ITool, ReadFileTool>();
+        services.AddSingleton<ITool, WriteFileTool>();
+        services.AddSingleton<ITool, ListFilesTool>();
+        services.AddSingleton<ITool, ScreenshotTool>();
+        services.AddSingleton<ITool, ClickTool>();
+        services.AddSingleton<ITool, TypeTool>();
+        services.AddSingleton<ITool, ScrollTool>();
+        services.AddSingleton<ITool, EnterComputerModeTool>();
         return services;
     }
 
@@ -44,7 +94,44 @@ public static class AgentExtensions
         services.AddSingleton<RunSweeper>();
         services.AddHostedService(sp => sp.GetRequiredService<RunSweeper>());
         services.AddHostedService<RunWakeListener>();
+        services.AddSingleton<ComputerIdleStopper>();
+        services.AddHostedService(sp => sp.GetRequiredService<ComputerIdleStopper>());
+        services.AddSingleton<ScreenLeaseExpirer>();
+        services.AddHostedService(sp => sp.GetRequiredService<ScreenLeaseExpirer>());
         return services;
+    }
+
+    private static SandboxHost HostFromConfiguration(IConfiguration configuration)
+    {
+        var defaultId = configuration["Sandbox:Provider"]?.Trim().ToLowerInvariant();
+        List<ISandboxProvider> providers = [];
+        if (SupervisorFromConfiguration(configuration, defaultId) is { } docker)
+        {
+            providers.Add(docker);
+        }
+
+        return new SandboxHost(providers, defaultId);
+    }
+
+    private static SupervisorSandboxProvider? SupervisorFromConfiguration(IConfiguration configuration, string? defaultId)
+    {
+        var url = configuration["Sandbox:SupervisorUrl"];
+        if (defaultId != SupervisorSandboxProvider.ProviderId && string.IsNullOrWhiteSpace(url))
+        {
+            return null;
+        }
+
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var supervisorUrl))
+        {
+            throw new InvalidOperationException(
+                "Sandbox:Provider is docker, but Sandbox:SupervisorUrl is not set. The computers live behind the supervisor.");
+        }
+
+        return new SupervisorSandboxProvider(new SupervisorSandboxOptions
+        {
+            SupervisorUrl = supervisorUrl,
+            SupervisorToken = configuration["Sandbox:SupervisorToken"] ?? "",
+        });
     }
 
     private static SearxngSearchProvider? SearxngFromConfiguration(IConfiguration configuration) =>

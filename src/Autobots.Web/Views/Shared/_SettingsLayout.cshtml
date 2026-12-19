@@ -1,0 +1,17 @@
+@{
+    Layout = "_Layout";
+    var id = ViewData["SettingsSection"] as string ?? "general";
+    var entry = Autobots.Web.Models.SettingsSections.Find(id);
+    ViewData["Title"] = entry?.Label ?? "Settings";
+}
+<div class="settings-shell">
+    @await Component.InvokeAsync("SettingsNav", new { current = id })
+    <div class="settings-body">
+        <h1>@entry?.Label</h1>
+        @if (entry?.Description is { Length: > 0 } description)
+        {
+            <p class="settings-description muted">@description</p>
+        }
+        @RenderBody()
+    </div>
+</div>

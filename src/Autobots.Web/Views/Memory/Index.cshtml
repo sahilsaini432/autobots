@@ -1,0 +1,40 @@
+@model Autobots.Web.Models.MemoryPage
+@{
+    Layout = "_SettingsLayout";
+    ViewData["SettingsSection"] = "memory";
+}
+@if (Model.Error is not null)
+{
+    <p class="notice" role="alert">@Model.Error</p>
+}
+@foreach (var group in Model.Groups)
+{
+    <div class="settings-block">
+        <h2>@group.Title</h2>
+        <ul class="settings-group">
+            @if (group.Facts.Count == 0)
+            {
+                <li class="settings-row"><span class="settings-row-hint">Nothing saved yet.</span></li>
+            }
+            @foreach (var fact in group.Facts)
+            {
+                <li class="settings-row">
+                    <span class="settings-row-text">@fact.Content <span class="settings-row-hint">@fact.CreatedAt.ToString("yyyy-MM-dd")</span></span>
+                    <form asp-antiforgery="true" method="post" action="/settings/memory/@fact.Id/delete" data-confirm="The bots forget this fact." data-confirm-title="Delete fact?" data-confirm-label="Delete">
+                        <button type="submit" class="button destructive sm">Delete</button>
+                    </form>
+                </li>
+            }
+        </ul>
+    </div>
+}
+<form asp-antiforgery="true" method="post" action="/settings/memory" class="settings-block stack">
+    <h2>Add a fact</h2>
+    <label class="field"><span class="field-label">Fact</span>
+        <textarea name="content" rows="2" maxlength="1000" required></textarea>
+    </label>
+    @await Html.PartialAsync("Components/_Picker", new Autobots.Web.Models.PickerModel(
+        "memory-bot", "botId", "Who knows it", "",
+        [new("", "All bots"), .. Model.Bots.Select(b => new Autobots.Web.Models.PickerOption(b.Id.ToString(), b.Name))]))
+    <p><button type="submit" class="button primary">Save fact</button></p>
+</form>

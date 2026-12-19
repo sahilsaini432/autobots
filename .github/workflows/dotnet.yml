@@ -1,8 +1,8 @@
 name: .NET
 
+# The repository is .NET only, so every pull request runs the build, the format check and the tests.
 on:
   pull_request:
-    branches: [cs-port]
 
 permissions:
   contents: read

@@ -40,6 +40,8 @@ public static class ChatExtensions
         });
         group.MapGet("/threads/{threadId:guid}", async (Guid id, Guid threadId, ClaimsPrincipal user, ChatService service, CancellationToken ct) =>
             Reply.Ok(await service.GetAsync(id, AccountId(user), threadId, ct)));
+        group.MapPatch("/threads/{threadId:guid}", async (Guid id, Guid threadId, Body<ThreadRenameRequest> request, ClaimsPrincipal user, ChatService service, CancellationToken ct) =>
+            Reply.Ok(await service.RenameAsync(id, AccountId(user), threadId, request.Value, ct)));
         group.MapDelete("/threads/{threadId:guid}", async (Guid id, Guid threadId, ClaimsPrincipal user, ChatService service, CancellationToken ct) =>
         {
             await service.DeleteAsync(id, AccountId(user), threadId, ct);

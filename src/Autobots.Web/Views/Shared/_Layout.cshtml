@@ -10,29 +10,101 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icons/icon-192.png" type="image/png" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
     <link rel="stylesheet" href="/css/site.css" />
     <script src="/js/htmx.min.js" defer></script>
     <script src="/js/app.js" defer></script>
+    <script src="/js/ui.js" defer></script>
+    <script src="/js/chat-menu.js" defer></script>
 </head>
-<body>
-    <header class="bar">
-        <a href="/" class="brand">Autobots</a>
+<body class="@(ViewData["Embed"] is true ? "embed" : "")">
+    @if (ViewData["Embed"] is not true)
+    {
         @if (ViewData["SignedIn"] is true)
         {
-            @await Component.InvokeAsync("SpaceSwitcher")
+            <partial name="_Icons" />
+            <div class="app-shell">
+                <aside class="app-sidebar" id="app-sidebar" aria-label="Primary navigation">
+                    <div class="sidebar-head">
+                        <a href="/" class="brand"><span class="brand-mark" aria-hidden="true">A</span><span>Autobots</span></a>
+                        <button type="button" class="button ghost sm menu-button" data-drawer-toggle aria-label="Close menu"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+                    </div>
+                    <div class="sidebar-scroll">
+                        @await Component.InvokeAsync("Sidebar")
+                    </div>
+                    <div class="sidebar-foot">
+                        <button type="button" class="nav-link account-button" popovertarget="account-menu" aria-haspopup="menu"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg><span>Account</span></button>
+                        <div popover id="account-menu" class="account-menu" role="menu">
+                            <a class="nav-link" role="menuitem" href="/settings"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg><span>Settings</span></a>
+                            <a class="nav-link" role="menuitem" href="/integrations"><svg class="icon" aria-hidden="true"><use href="#i-plug"/></svg><span>Integrations</span></a>
+                            <a class="nav-link" role="menuitem" href="/skills"><svg class="icon" aria-hidden="true"><use href="#i-sparkles"/></svg><span>Skills</span></a>
+                            <form asp-antiforgery="true" method="post" action="/sign-out">
+                                <button type="submit" class="nav-link" role="menuitem"><svg class="icon" aria-hidden="true"><use href="#i-log-out"/></svg><span>Sign out</span></button>
+                            </form>
+                        </div>
+                    </div>
+                </aside>
+                <div class="drawer-backdrop" data-drawer-toggle></div>
+                <div class="app-main">
+                    <header class="workspace-bar">
+                        <button type="button" class="button ghost sm menu-button" data-drawer-toggle aria-label="Open menu" aria-controls="app-sidebar"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
+                        @await Component.InvokeAsync("SpaceSwitcher")
+                        <span class="spacer"></span>
+                        <button type="button" id="install-button" class="button sm" hidden>Install</button>
+                    </header>
+                    <main>
+                        @RenderBody()
+                    </main>
+                </div>
+            </div>
+            <partial name="_ConfirmDialog" />
+            <div popover id="chat-menu" class="account-menu chat-menu" role="menu" aria-label="Chat actions">
+                <form asp-antiforgery="true" method="post" action="/chats" data-chat-new hidden>
+                    <input type="hidden" name="botId" />
+                    <button type="submit" class="nav-link" role="menuitem"><svg class="icon" aria-hidden="true"><use href="#i-message"/></svg><span>Chat with bot</span></button>
+                </form>
+                <a class="nav-link" role="menuitem" data-bot-settings hidden><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg><span>Bot settings</span></a>
+                <button type="button" class="nav-link" role="menuitem" data-chat-rename><svg class="icon" aria-hidden="true"><use href="#i-pencil"/></svg><span>Rename</span></button>
+                <a class="nav-link" role="menuitem" data-chat-export download><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span>Export as Markdown</span></a>
+                <form asp-antiforgery="true" method="post" data-chat-delete data-confirm="The messages and files of this chat are deleted. This cannot be undone." data-confirm-title="Delete this chat?" data-confirm-label="Delete">
+                    <input type="hidden" name="returnUrl" />
+                    <button type="submit" class="nav-link" role="menuitem"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg><span>Delete</span></button>
+                </form>
+                <form asp-antiforgery="true" method="post" data-bot-delete data-confirm="This deletes the bot and everything related to it: chats, files, pages, memory, routines and its computer. This cannot be undone." data-confirm-title="Delete this bot?" data-confirm-label="Delete bot" hidden>
+                    <button type="submit" class="nav-link" role="menuitem"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg><span>Delete bot</span></button>
+                </form>
+            </div>
+            <dialog id="rename-dialog" class="confirm" aria-labelledby="rename-title">
+                <h2 id="rename-title">Rename chat</h2>
+                <form asp-antiforgery="true" method="post" data-chat-rename-form>
+                    <input type="hidden" name="returnUrl" />
+                    <input type="text" name="title" maxlength="80" aria-label="Name" placeholder="Name" />
+                    <button type="button" class="button" data-rename-cancel>Cancel</button>
+                    <button type="submit" class="button primary">Save</button>
+                </form>
+            </dialog>
+            <dialog id="palette" class="palette" aria-label="Go to">
+                <input type="search" data-palette-search placeholder="Go to..." aria-label="Go to" autocomplete="off" />
+                <ul data-palette-list></ul>
+            </dialog>
         }
-        <span class="spacer"></span>
-        <button type="button" id="install-button" class="button" hidden>Install</button>
-        @if (ViewData["SignedIn"] is true)
+        else
         {
-            <a href="/settings" class="button">Settings</a>
-            <form asp-antiforgery="true" method="post" action="/sign-out">
-                <button type="submit" class="button">Sign out</button>
-            </form>
+            <header class="bar">
+                <a href="/" class="brand">Autobots</a>
+                <span class="spacer"></span>
+                <button type="button" id="install-button" class="button" hidden>Install</button>
+            </header>
+            <main>
+                @RenderBody()
+            </main>
         }
-    </header>
-    <main>
-        @RenderBody()
-    </main>
+    }
+    else
+    {
+        <main>
+            @RenderBody()
+        </main>
+    }
 </body>
 </html>

@@ -1,6 +1,11 @@
 namespace Autobots.Web.Services;
 
-public sealed record ThreadInfo(Guid Id, Guid? BotId, string Preview, DateTimeOffset LastMessageAt);
+/// <param name="Title">The name that the person gave the chat, or null.</param>
+public sealed record ThreadInfo(Guid Id, Guid? BotId, string Preview, DateTimeOffset LastMessageAt, string? Title = null)
+{
+    /// <summary>What the lists show: the name, or else the start of the last message.</summary>
+    public string Label => string.IsNullOrWhiteSpace(Title) ? Preview : Title;
+}
 
 /// <param name="Type">"text", "attachment" or "tool_call".</param>
 /// <param name="CallName">For a tool call: the name of the tool.</param>
@@ -56,6 +61,12 @@ public interface IChatApiClient
 
     /// <summary>Approves or denies a tool call. Returns false when the approval is not available or has a decision already.</summary>
     Task<bool> DecideApprovalAsync(Guid spaceId, Guid approvalId, bool approve, CancellationToken cancellationToken);
+
+    /// <summary>Gives a chat a name. An empty name removes it.</summary>
+    Task<ChatResult> RenameThreadAsync(Guid spaceId, Guid threadId, string title, CancellationToken cancellationToken);
+
+    /// <summary>Deletes a chat with its messages and files. Returns false when the chat is not available.</summary>
+    Task<bool> DeleteThreadAsync(Guid spaceId, Guid threadId, CancellationToken cancellationToken);
 
     Task<AttachmentFile?> OpenAttachmentAsync(Guid spaceId, Guid attachmentId, CancellationToken cancellationToken);
 }

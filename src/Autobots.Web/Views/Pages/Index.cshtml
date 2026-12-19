@@ -1,0 +1,28 @@
+@model Autobots.Web.Models.PageListPage
+<section class="panel wide">
+    <div class="row">
+        <h1>Pages</h1>
+        <span class="spacer"></span>
+        <a href="/" class="button">Bots</a>
+    </div>
+    @if (Model.Pages.Count == 0)
+    {
+        <p class="muted">No pages yet. Ask a bot to make one.</p>
+    }
+    else
+    {
+        <ul class="bot-list">
+            @foreach (var item in Model.Pages)
+            {
+                <li>
+                    <a href="/pages/@item.Id" class="bot-row">
+                        <span class="bot-text">
+                            <span class="bot-name">@item.Title</span>
+                            <span class="muted">@item.UpdatedAt.ToString("yyyy-MM-dd")@(item.Shared ? " · Shared" : "")</span>
+                        </span>
+                    </a>
+                </li>
+            }
+        </ul>
+    }
+</section>

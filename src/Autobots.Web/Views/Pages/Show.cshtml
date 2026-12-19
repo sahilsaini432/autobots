@@ -1,0 +1,47 @@
+@model Autobots.Web.Models.PageView
+<section class="panel wide page-view">
+    @if (!Model.Public)
+    {
+        <div class="row">
+            <a href="/pages" class="button">Pages</a>
+            <span class="spacer"></span>
+            @if (Model.ShareUrl is null)
+            {
+                <form asp-antiforgery="true" method="post" action="/pages/@Model.Id/share">
+                    <input type="hidden" name="shared" value="true" />
+                    <button type="submit" class="button">Share with a link</button>
+                </form>
+            }
+            else
+            {
+                <form asp-antiforgery="true" method="post" action="/pages/@Model.Id/share">
+                    <input type="hidden" name="shared" value="false" />
+                    <button type="submit" class="button">Stop sharing</button>
+                </form>
+            }
+            <form asp-antiforgery="true" method="post" action="/pages/@Model.Id/delete" data-confirm="This cannot be undone." data-confirm-title="Delete this page?" data-confirm-label="Delete">
+                <button type="submit" class="button">Delete</button>
+            </form>
+        </div>
+        @if (Model.Error is not null)
+        {
+            <p class="notice" role="alert">@Model.Error</p>
+        }
+        @if (Model.ShareUrl is { } shareUrl)
+        {
+            <p class="row"><span class="muted">Anyone with this link can read the page:</span> <code class="secret">@shareUrl</code></p>
+        }
+    }
+    <div id="page" @(Model.Topic is { } topic ? Html.Raw($"data-live-topic=\"{topic}\" data-live-url=\"/pages/{Model.Id}/content\"") : Html.Raw(""))>
+        @await Html.PartialAsync("_Content", Model)
+    </div>
+</section>
+@if (Model.ThreadId is { } threadId)
+{
+    <section class="panel wide page-chat">
+        <iframe src="/chats/@threadId?embed=true" title="Chat" class="page-chat-frame"></iframe>
+    </section>
+    <script src="/js/signalr.min.js" defer></script>
+    <script src="/js/chat.js" defer></script>
+}
+<script src="/js/pages.js" defer></script>

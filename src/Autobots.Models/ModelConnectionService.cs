@@ -2,6 +2,7 @@ using Autobots.Auth;
 using Autobots.Data.Entities;
 using Autobots.Data.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace Autobots.Models;
 
@@ -13,6 +14,8 @@ public sealed record ConnectionRequest(string? Name, string? Kind, string? BaseU
 /// <summary><paramref name="Source"/> is <c>space</c> or <c>account</c>: where the choice comes from.</summary>
 public sealed record RoleDto(string Role, string ConnectionId, string ConnectionName, string ModelId, string Source);
 
+public sealed record ModelListDto(IReadOnlyList<string> Models, string? Error);
+
 public sealed record RoleRequest(Guid? ConnectionId, string? ModelId);
 
 public sealed record SpaceRoles(IReadOnlyList<RoleDto> Overrides, IReadOnlyList<RoleDto> Effective);
@@ -20,7 +23,7 @@ public sealed record SpaceRoles(IReadOnlyList<RoleDto> Overrides, IReadOnlyList<
 /// <summary>A resolved role with the plain key. Only server code that calls a model may hold it.</summary>
 public sealed record ResolvedModel(string Kind, ModelEndpoint Endpoint, string ModelId, Guid ConnectionId = default);
 
-public sealed class ModelConnectionService(AutobotsDbContext db, SecretProtector secrets, ModelProviders providers, ConnectionTester tester)
+public sealed class ModelConnectionService(AutobotsDbContext db, SecretProtector secrets, ModelProviders providers, ConnectionTester tester, SubscriptionCredentials subscriptions, IMemoryCache cache, IHttpClientFactory httpFactory)
 {
     public const int MaxName = 80;
 
@@ -59,8 +62,37 @@ public sealed class ModelConnectionService(AutobotsDbContext db, SecretProtector
     public async Task<ConnectionTestResult> TestAsync(Guid accountId, Guid id, string? modelId, CancellationToken ct)
     {
         var connection = await FindAsync(accountId, id, ct);
-        var resolved = ToResolved(connection, modelId ?? connection.DefaultModelId);
+        var resolved = await ToResolvedAsync(connection, modelId ?? connection.DefaultModelId, ct);
         return await tester.TestAsync(connection.Kind, resolved.Endpoint, resolved.ModelId, ct);
+    }
+
+    /// <summary>Lists the models that the provider offers. The answer is kept for a short time. A failure gives an empty list and a reason, so the UI can offer a free text field.</summary>
+    public async Task<ModelListDto> ListModelsAsync(Guid accountId, Guid id, CancellationToken ct)
+    {
+        var connection = await FindAsync(accountId, id, ct);
+        var resolved = await ToResolvedAsync(connection, null, ct);
+        var key = $"models:{id}:{resolved.Endpoint.BaseUrl}:{connection.EncryptedApiKey?.GetHashCode(StringComparison.Ordinal)}";
+        if (cache.TryGetValue(key, out IReadOnlyList<string>? cached) && cached is not null)
+        {
+            return new(cached, null);
+        }
+
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(TimeSpan.FromSeconds(15));
+        try
+        {
+            var models = await providers.Find(connection.Kind)!.ListModelsAsync(resolved.Endpoint, httpFactory.CreateClient(ConnectionTester.HttpClientName), timeout.Token);
+            cache.Set(key, models, TimeSpan.FromMinutes(5));
+            return new(models, null);
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            return new([], "The server did not answer in time.");
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            return new([], ConnectionTester.Describe(e, resolved.Endpoint));
+        }
     }
 
     public async Task<List<RoleDto>> AccountRolesAsync(Guid accountId, CancellationToken ct)
@@ -105,14 +137,14 @@ public sealed class ModelConnectionService(AutobotsDbContext db, SecretProtector
         }
 
         var connection = await db.ModelConnections.FirstAsync(c => c.Id == assignment.ModelConnectionId, ct);
-        return ToResolved(connection, assignment.ModelId);
+        return await ToResolvedAsync(connection, assignment.ModelId, ct);
     }
 
     /// <summary>Finds a model that a run pinned in its checkpoint. Returns null when the connection is gone.</summary>
     public async Task<ResolvedModel?> ResolvePinnedAsync(Guid connectionId, string modelId, CancellationToken ct)
     {
         var connection = await db.ModelConnections.FirstOrDefaultAsync(c => c.Id == connectionId, ct);
-        return connection is null ? null : ToResolved(connection, modelId);
+        return connection is null ? null : await ToResolvedAsync(connection, modelId, ct);
     }
 
     private async Task SetRoleAsync(Guid? ownerAccountId, Guid? ownerSpaceId, Guid accountId, string role, RoleRequest request, CancellationToken ct)
@@ -173,9 +205,15 @@ public sealed class ModelConnectionService(AutobotsDbContext db, SecretProtector
         }
 
         var kind = isNew ? request.Kind?.Trim() : connection.Kind;
-        if (providers.Find(kind) is not { } provider)
+        if (providers.Describe(kind) is not { } provider || providers.Find(kind) is null)
         {
             throw new InvalidRequestException("Choose a supported provider.");
+        }
+
+        if (kind is SubscriptionOAuth.Claude or SubscriptionOAuth.Copilot
+            && (isNew || !string.IsNullOrEmpty(request.ApiKey) || !string.IsNullOrWhiteSpace(request.BaseUrl)))
+        {
+            throw new InvalidRequestException("Sign in to connect this provider.");
         }
 
         var baseUrl = request.BaseUrl?.Trim();
@@ -184,9 +222,20 @@ public sealed class ModelConnectionService(AutobotsDbContext db, SecretProtector
             baseUrl = null;
         }
 
-        if (baseUrl is null ? provider.Info.BaseUrlRequired : !IsHttpUrl(baseUrl))
+        // A provider with its own address ignores the one in the request.
+        if (!provider.BaseUrlRequired && provider.DefaultBaseUrl is not null)
+        {
+            baseUrl = null;
+        }
+
+        if (baseUrl is null ? provider.BaseUrlRequired : !IsHttpUrl(baseUrl))
         {
             throw new InvalidRequestException("Enter a web address that starts with http:// or https://.");
+        }
+
+        if (baseUrl?.Contains('{', StringComparison.Ordinal) == true)
+        {
+            throw new InvalidRequestException("Replace the part of the web address in braces with your own value.");
         }
 
         connection.Name = name;
@@ -202,12 +251,17 @@ public sealed class ModelConnectionService(AutobotsDbContext db, SecretProtector
     private static bool IsHttpUrl(string value) =>
         Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https";
 
-    private ResolvedModel ToResolved(ModelConnection c, string? modelId) =>
-        new(c.Kind, new ModelEndpoint(c.BaseUrl, c.EncryptedApiKey is null ? null : secrets.Unprotect(c.EncryptedApiKey)), modelId ?? "", c.Id);
+    private async Task<ResolvedModel> ToResolvedAsync(ModelConnection c, string? modelId, CancellationToken ct)
+    {
+        var endpoint = c.Kind is SubscriptionOAuth.Claude or SubscriptionOAuth.Copilot
+            ? await subscriptions.ResolveAsync(c, ct)
+            : new ModelEndpoint(c.BaseUrl ?? providers.Describe(c.Kind)?.DefaultBaseUrl, c.EncryptedApiKey is null ? null : secrets.Unprotect(c.EncryptedApiKey));
+        return new(c.Kind, endpoint, modelId ?? "", c.Id);
+    }
 
     private static string ValidRole(string role) =>
         ModelRoles.All.Contains(role) ? role : throw new InvalidRequestException("The role must be main, approval or computer-use.");
 
-    private static ConnectionDto ToDto(ModelConnection c) =>
+    internal static ConnectionDto ToDto(ModelConnection c) =>
         new(c.Id.ToString(), c.Name, c.Kind, c.BaseUrl, c.DefaultModelId, c.EncryptedApiKey is not null);
 }

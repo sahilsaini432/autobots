@@ -1,85 +1,48 @@
 @model Autobots.Web.Models.ModelsPage
 @{
-    ViewData["Title"] = "Model connections";
-    string ProviderLabel(string kind) => Model.Providers.FirstOrDefault(p => p.Id == kind)?.Label ?? kind;
+    Layout = "_SettingsLayout";
+    ViewData["SettingsSection"] = "models";
 }
-<section class="panel wide stack">
-    <h1>Model connections</h1>
-    @if (Model.Error is not null)
-    {
-        <p class="notice" role="alert">@Model.Error</p>
-    }
+@if (Model.Error is not null)
+{
+    <p class="notice" role="alert">@Model.Error</p>
+}
 
-    <h2>Connections</h2>
-    @if (Model.Connections.Count == 0)
-    {
-        <p class="muted">No connections yet.</p>
-    }
-    else
-    {
-        <ul class="rows">
-            @foreach (var connection in Model.Connections)
-            {
-                <li>
-                    <span>
-                        @connection.Name <span class="muted">@ProviderLabel(connection.Kind)@(connection.BaseUrl is null ? "" : " " + connection.BaseUrl)</span>
-                        @if (Model.TestedId == connection.Id && Model.Tested is { } tested)
-                        {
-                            <span class="notice" role="@(tested.Ok ? "status" : "alert")">@tested.Message</span>
-                        }
-                    </span>
-                    <span class="row">
-                        <form asp-antiforgery="true" method="post" action="/settings/models/connections/@connection.Id/test">
-                            <button type="submit" class="button">Test connection</button>
-                        </form>
-                        <form asp-antiforgery="true" method="post" action="/settings/models/connections/@connection.Id/delete" hx-boost="true" hx-confirm="Delete this connection?">
-                            <button type="submit" class="button">Delete</button>
-                        </form>
-                    </span>
-                </li>
-            }
-        </ul>
-    }
-
-    <form asp-antiforgery="true" method="post" action="/settings/models/connections" class="stack">
-        <h3>Add a connection</h3>
-        <label>Name
-            <input type="text" name="name" maxlength="80" required />
-        </label>
-        <label>Provider
-            <select name="kind">
-                @foreach (var provider in Model.Providers)
-                {
-                    <option value="@provider.Id">@provider.Label</option>
-                }
-            </select>
-        </label>
-        <label>Address
-            <input type="url" name="baseUrl" list="address-presets" placeholder="https://..." />
-            <datalist id="address-presets">
-                @foreach (var preset in Model.Providers.SelectMany(p => p.Presets))
-                {
-                    <option value="@preset.BaseUrl">@preset.Label</option>
-                }
-            </datalist>
-        </label>
-        <label>API key
-            <input type="password" name="apiKey" autocomplete="off" />
-        </label>
-        <label>Model to test and use by default
-            <input type="text" name="defaultModelId" maxlength="200" />
-        </label>
-        <button type="submit" class="button primary">Add connection</button>
-    </form>
-
-    <h2>Models for your account</h2>
+<div class="settings-block">
+    <h2>Models for your bots</h2>
     @await Html.PartialAsync("_Roles", (Model.AccountRoles, Model, "account"))
+</div>
 
-    @if (Model.SpaceId is not null)
-    {
-        <h2>Models for @Model.SpaceName</h2>
-        <p class="muted">A choice here replaces your account choice in this space.</p>
+<div class="settings-block">
+    <h2>Providers</h2>
+    <ul class="settings-group">
+        @foreach (var connection in Model.Connections)
+        {
+            <li class="settings-row">
+                <a class="settings-row-text nav-link" href="/settings/models/connections/@connection.Id">
+                    <span>@connection.Name</span>
+                    <span class="settings-row-hint">@Model.ProviderLabel(connection.Kind)@(connection.DefaultModelId is null ? "" : " · " + connection.DefaultModelId)</span>
+                </a>
+                <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+            </li>
+        }
+        <li class="settings-row">
+            <form method="get" action="/settings/models/new" data-picker-submit>
+                @await Html.PartialAsync("Components/_Picker", new Autobots.Web.Models.PickerModel(
+                    "add-provider", "provider", "Add provider", null,
+                    [.. Model.Providers.Select(p => new Autobots.Web.Models.PickerOption(p.Id, p.Label, "", p.Popular is null ? "All providers" : "Popular"))],
+                    "Choose a provider"))
+            </form>
+        </li>
+    </ul>
+</div>
+
+@if (Model.SpaceId is not null)
+{
+    <div class="settings-block">
+        <h2>@Model.SpaceName</h2>
+        <p class="muted">These choices replace the models above in this space.</p>
         @await Html.PartialAsync("_Roles", (Model.SpaceOverrides, Model, "space"))
-    }
-    <p class="muted"><a href="/settings">Back to settings</a></p>
-</section>
+    </div>
+}
+<script src="/js/model-connections.js" defer></script>

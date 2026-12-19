@@ -1,5 +1,6 @@
 using Autobots.Auth.ApiKeys;
 using Autobots.Auth.Passkeys;
+using Autobots.Auth.Admin;
 using Autobots.Auth.Spaces;
 using Autobots.Data.Entities;
 using Autobots.Data.Persistence;
@@ -59,14 +60,16 @@ public static class AuthExtensions
             options.AddPolicy(SpacePolicies.Member, p => p.RequireAuthenticatedUser().AddRequirements(new SpaceRoleRequirement(SpaceRoles.Member)));
             options.AddPolicy(SpacePolicies.Admin, p => p.RequireAuthenticatedUser().AddRequirements(new SpaceRoleRequirement(SpaceRoles.Admin)));
             options.AddPolicy(SpacePolicies.Owner, p => p.RequireAuthenticatedUser().AddRequirements(new SpaceRoleRequirement(SpaceRoles.Owner)));
+            options.AddPolicy(AdminPolicies.Install, p => p.RequireAuthenticatedUser().AddRequirements(new InstallAdminRequirement()));
         });
         services.AddScoped<IAuthorizationHandler, SpaceRoleHandler>();
+        services.AddScoped<IAuthorizationHandler, InstallAdminHandler>();
         services.AddScoped<SpaceService>();
         services.AddScoped<ApiKeyService>();
+        services.AddIdentityStoreOptions();
         services.AddIdentityCore<Account>(options =>
             {
                 options.User.RequireUniqueEmail = true;
-                DatabaseOptions.ConfigureIdentityStore(options.Stores);
                 options.Password.RequiredLength = 8;
                 options.Password.RequireNonAlphanumeric = false;
                 options.Password.RequireUppercase = false;

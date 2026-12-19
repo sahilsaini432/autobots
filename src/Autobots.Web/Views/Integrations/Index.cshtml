@@ -1,0 +1,70 @@
+@model Autobots.Web.Models.IntegrationListPage
+<section class="page-content">
+    <div class="page-heading">
+        <h1>Integrations</h1>
+        <div class="add-menu">
+            <button type="button" class="button primary" popovertarget="add-integration" aria-haspopup="menu"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Add</button>
+            <div popover id="add-integration" class="account-menu" role="menu">
+                <a class="nav-link" role="menuitem" href="/integrations/new"><svg class="icon" aria-hidden="true"><use href="#i-plug"/></svg><span>MCP server</span></a>
+                <a class="nav-link" role="menuitem" href="/integrations/new?type=openapi"><svg class="icon" aria-hidden="true"><use href="#i-plug"/></svg><span>OpenAPI source</span></a>
+                <a class="nav-link" role="menuitem" href="/integrations/new?type=graphql"><svg class="icon" aria-hidden="true"><use href="#i-plug"/></svg><span>GraphQL source</span></a>
+                @if (Model.DomainSearch)
+                {
+                    <a class="nav-link" role="menuitem" href="/integrations/search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span>Search by domain</span></a>
+                }
+                <a class="nav-link" role="menuitem" href="/integrations/import"><svg class="icon" aria-hidden="true"><use href="#i-plug"/></svg><span>From GitHub</span></a>
+                <a class="nav-link" role="menuitem" href="#browse"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span>Browse MCP servers</span></a>
+            </div>
+        </div>
+    </div>
+    @if (Model.Error is not null)
+    {
+        <p class="notice" role="alert">@Model.Error</p>
+    }
+    @if (Model.Notice is not null)
+    {
+        <p class="notice">@Model.Notice</p>
+    }
+    @if (Model.Integrations.Count > 0)
+    {
+        <div class="settings-block">
+            <h2>Connected</h2>
+            <ul class="settings-group">
+                @foreach (var row in Model.Integrations)
+                {
+                    var integration = row.Integration;
+                    <li class="settings-row">
+                        <a class="settings-row-text nav-link" href="/integrations/@integration.Id">
+                            <span>@integration.Name</span>
+                            <span class="settings-row-hint">@(integration.Transport == "stdio" ? "Local program" : integration.Url)@(integration.Authorized ? " · Access allowed" : "")</span>
+                        </a>
+                        <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+                    </li>
+                }
+            </ul>
+        </div>
+    }
+    @if (Model.Catalog.Count > 0)
+    {
+        <div class="settings-block integration-catalog" id="browse" data-integration-catalog>
+            <h2>Browse</h2>
+            <label class="field" for="catalog-search"><span class="field-label">Find an integration</span>
+                <input id="catalog-search" type="search" autocomplete="off" aria-controls="catalog-integrations" data-catalog-search />
+            </label>
+            <p class="settings-row-hint" data-catalog-status role="status" aria-live="polite"></p>
+            <ul class="catalog-grid" id="catalog-integrations">
+                @foreach (var item in Model.Catalog)
+                {
+                    <li class="catalog-tile" data-search="@(item.Name + " " + item.Description)">
+                        <span class="tile-mark" aria-hidden="true">@char.ToUpperInvariant(item.Name[0])</span>
+                        <span class="settings-row-text"><strong>@item.Name</strong><span class="settings-row-hint">@item.Description</span></span>
+                        <form asp-antiforgery="true" method="post" action="/integrations">
+                            <input type="hidden" name="catalogId" value="@item.Id" />
+                            <button type="submit" class="button sm">Add</button>
+                        </form>
+                    </li>
+                }
+            </ul>
+        </div>
+    }
+</section>

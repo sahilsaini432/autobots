@@ -229,17 +229,7 @@ Finish only when one observation of a single SHA proves all of:
    comments alike — and no new one appeared.
 4. At least one full wait happened after your last push or reply.
 
-For a UI change, once the screenshot gallery for that SHA is published, put the
-screenshot that shows the change in the PR description.
-`pr-screenshots [PR] [FILTER]`, next to `pr-digest`, prints the run's
-checkpoints as `<source>\t<Markdown image>`; filter by the spec or checkpoint
-name you wrote, pick the frame, and edit the description
-(`gh api -X PATCH repos/{owner}/{repo}/pulls/<n> -F body=@<file>`). If the
-Playwright workflow did not run for that SHA, there is no gallery; say so in
-the description instead of waiting for one. The gallery never holds up a merge:
-if its "publish Playwright report" run failed or was cancelled, rerun it once
-(`gh run rerun <run-id>`), do not hold a merge for it, and add the screenshot to
-the description when it lands.
+For a UI change, put a screenshot that shows the change in the PR description.
 
 Screens you captured yourself (a native simulator, emulator, or a local browser)
 that show the change go in the description too. Leave out any that show private

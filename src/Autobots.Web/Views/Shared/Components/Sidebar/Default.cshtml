@@ -1,0 +1,52 @@
+@model Autobots.Web.ViewComponents.SidebarModel
+@{
+    var path = Context.Request.Path.Value ?? "";
+    string Active(string prefix) => path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+    string ChatActive(Guid id) => path.StartsWith($"/chats/{id}", StringComparison.OrdinalIgnoreCase) ? "active" : "";
+}
+<div class="sidebar-group">
+    <a class="nav-link @Active("/chats")" href="/chats"><svg class="icon" aria-hidden="true"><use href="#i-message"/></svg><span>All chats</span></a>
+    <a class="nav-link @Active("/pages")" href="/pages"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><span>Pages</span></a>
+    <a class="nav-link @Active("/routines")" href="/routines"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><span>Routines</span></a>
+</div>
+<div class="sidebar-group" data-bot-tree="@Autobots.Web.ViewComponents.SidebarViewComponent.OpenCookie">
+    <p class="sidebar-label">Bots</p>
+    @foreach (var entry in Model.Bots)
+    {
+        var bot = entry.Bot;
+        <div class="bot-entry" data-bot-id="@bot.Id">
+            <details class="bot-tree" open="@entry.Open">
+                <summary class="nav-link bot-link @Active($"/bots/{bot.Id}")">
+                    <svg class="icon bot-chevron" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+                    <span class="avatar sm c-@(string.IsNullOrEmpty(bot.Color) ? "slate" : bot.Color)" aria-hidden="true">@char.ToUpperInvariant(bot.Name[0])</span>
+                    <span>@bot.Name</span>
+                </summary>
+                <div class="bot-chats">
+                    @foreach (var chat in entry.Chats)
+                    {
+                        <a class="nav-link chat-link @ChatActive(chat.Id)" href="/chats/@chat.Id" data-chat-id="@chat.Id" data-chat-title="@chat.Title" data-bot-id="@chat.BotId"><span>@(chat.Label.Length > 0 ? chat.Label : "New chat")</span></a>
+                    }
+                    @if (entry.Chats.Count == 0)
+                    {
+                        <p class="bot-chats-empty">No chats yet</p>
+                    }
+                </div>
+            </details>
+            <form asp-antiforgery="true" method="post" action="/chats" class="bot-new-chat">
+                <input type="hidden" name="botId" value="@bot.Id" />
+                <button type="submit" class="bot-add" aria-label="New chat with @bot.Name" title="New chat"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button>
+            </form>
+        </div>
+    }
+    <a class="nav-link @(path == "/bots/new" ? "active" : "")" href="/bots/new"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>Create bot</span></a>
+</div>
+@if (Model.Chats.Count > 0)
+{
+    <div class="sidebar-group">
+        <p class="sidebar-label">Other chats</p>
+        @foreach (var chat in Model.Chats)
+        {
+            <a class="nav-link chat-link @ChatActive(chat.Id)" href="/chats/@chat.Id" data-chat-id="@chat.Id" data-chat-title="@chat.Title" data-bot-id="@chat.BotId"><span>@(chat.Label.Length > 0 ? chat.Label : "New chat")</span></a>
+        }
+    </div>
+}

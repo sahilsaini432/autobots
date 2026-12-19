@@ -255,7 +255,7 @@ public sealed class ToolTests(ApiFixture api)
 
         var offered = api.Model.Calls[0].Options!.Tools!.Select(t => t.Name).ToList();
         Assert.Contains("web_fetch", offered);
-        Assert.Contains("memory_read", offered);
+        Assert.Contains("memory_search", offered);
         Assert.Contains("memory_write", offered);
         Assert.DoesNotContain("web_search", offered);
     }
@@ -268,7 +268,7 @@ public sealed class ToolTests(ApiFixture api)
 
         var result = await tool.RunAsync(new JObject { ["url"] = $"{pages.Url}/page" }, null!, CancellationToken.None);
 
-        Assert.Contains("private network", result, StringComparison.Ordinal);
+        Assert.Contains("private network", result.Text, StringComparison.Ordinal);
         Assert.Equal(0, pages.Hits);
         Assert.False(WebFetchTool.IsPublic(IPAddress.Parse("10.1.2.3")));
         Assert.False(WebFetchTool.IsPublic(IPAddress.Parse("169.254.169.254")));
@@ -298,7 +298,7 @@ public sealed class ToolTests(ApiFixture api)
         api.Model.Use(_ => FakeModel.Tokens()).UpdateScript = call => call.Index switch
         {
             0 => FakeModel.ToolCall("memory_write", new() { ["fact"] = "The user likes tea." }),
-            1 => FakeModel.ToolCall("memory_read", new(), "call-2"),
+            1 => FakeModel.ToolCall("memory_search", new() { ["query"] = "tea" }, "call-2"),
             _ => FakeModel.Text($"Memory: {ResultOf(call)}"),
         };
 

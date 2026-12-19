@@ -9,7 +9,7 @@ namespace Autobots.Web.Services;
 /// <summary>Calls the chat API with the cookie session of the current browser request.</summary>
 public sealed class ChatApiClient(HttpClient http, IHttpContextAccessor accessor) : IChatApiClient
 {
-    private sealed record ThreadDto(Guid Id, Guid? BotId, string? Preview, DateTimeOffset LastMessageAt);
+    private sealed record ThreadDto(Guid Id, Guid? BotId, string? Preview, DateTimeOffset LastMessageAt, string? Title);
 
     private sealed record BlockDto(
         string Type, string? Text, Guid? Id, string? FileName, long SizeBytes,
@@ -116,6 +116,18 @@ public sealed class ChatApiClient(HttpClient http, IHttpContextAccessor accessor
         return response.IsSuccessStatusCode;
     }
 
+    public async Task<ChatResult> RenameThreadAsync(Guid spaceId, Guid threadId, string title, CancellationToken cancellationToken)
+    {
+        using var response = await SendAsync(HttpMethod.Patch, Path(spaceId, $"threads/{threadId}"), HttpJson.Content(new { title }), cancellationToken);
+        return await ToResultAsync(response, cancellationToken);
+    }
+
+    public async Task<bool> DeleteThreadAsync(Guid spaceId, Guid threadId, CancellationToken cancellationToken)
+    {
+        using var response = await SendAsync(HttpMethod.Delete, Path(spaceId, $"threads/{threadId}"), null, cancellationToken);
+        return response.IsSuccessStatusCode;
+    }
+
     public async Task<AttachmentFile?> OpenAttachmentAsync(Guid spaceId, Guid attachmentId, CancellationToken cancellationToken)
     {
         var response = await SendAsync(HttpMethod.Get, Path(spaceId, $"attachments/{attachmentId}"), null, cancellationToken);
@@ -140,7 +152,7 @@ public sealed class ChatApiClient(HttpClient http, IHttpContextAccessor accessor
     private static string ArgumentText(JObject? arguments) =>
         arguments is null ? "" : string.Join(", ", arguments.Properties().Select(p => p.Value.ToString(Formatting.None).Trim('"')));
 
-    private static ThreadInfo ToInfo(ThreadDto t) => new(t.Id, t.BotId, t.Preview ?? "", t.LastMessageAt);
+    private static ThreadInfo ToInfo(ThreadDto t) => new(t.Id, t.BotId, t.Preview ?? "", t.LastMessageAt, t.Title);
 
     private Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, HttpContent? body, CancellationToken cancellationToken)
     {

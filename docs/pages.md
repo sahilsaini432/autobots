@@ -1,63 +1,53 @@
-# Pages
+# Pages and file storage
 
-A bot can build a page for anything that reads better as a page than as a chat message, such as a
-dashboard, a status board or a report. Ask for one in chat:
+## Object store
 
-- "Make me a page that tracks our open deals."
-- "Turn this research into a page I can share with the team."
+Files that the app keeps go through `IObjectStore` (`src/Autobots.Data/Storage`). A key is a path such as
+`pages/<id>/pictures/chart.webp`. `DiskObjectStore` keeps the files under `DATA_DIR`; a key cannot leave that folder,
+and a write goes to a temporary file first, so a reader never sees half a file. An S3 provider can implement the same
+interface later.
 
-The page appears as a card in the chat. Open it to see it full screen, with the chat below so you
-can ask for changes. The bot edits the same page rather than making a new one, so a
-[routine](./routines.md) can keep it up to date.
+| Prefix | What |
+| --- | --- |
+| `attachments/<space>/<id>` | Chat files. The layout is the same as before the object store, so files that exist stay readable. |
+| `pages/<page>/pictures/<name>.webp` | Page pictures. They are removed with the page. |
 
-Pages can show pictures: images the bot generated, files from the chat or its computer, and
-images from the web. The bot fetches a web image only from a site it could already fetch from in
-that chat, so ask it to open a new site first. Each picture is redrawn as a still WebP up to 1600
-pixels wide or tall and kept with the page's files, like a chat file: under `DATA_DIR`, or in
-[object storage](./self-host-storage.md) when one is configured. It is shown wherever the page
-is, including shared links, review and PDF, and is removed with the page. A page holds up to 24
-pictures.
+## Pages
 
-Ticks and notes you add on a page stay there for you, on every device. Each person a page is
-shared with keeps their own, and the bot can read yours when you ask about them. On a page opened
-from a link, they last until it reloads.
+A bot makes a page for anything that reads better as a page than as a chat message. A page belongs to the person of
+the chat that made it, and it keeps its versions in `page_versions`.
 
-## Find your pages
+| Tool | Notes |
+| --- | --- |
+| `page_create` | Makes a page with a title and Markdown content (at most 200,000 characters). |
+| `page_update` | Saves a new version of a page of the chat. The link and the pictures stay. |
+| `page_read` | Returns the title, the version, the picture names and the Markdown. |
+| `page_picture` | Adds a picture from a public web address or a file on the bot computer. It is stored as a still WebP of at most 1600 px. A page holds at most 24 pictures; the same name replaces one. |
 
-On web and desktop, select the bot or group name at the top of the chat to open its panel.
+The content is Markdown with raw HTML off. Two fenced blocks are special:
 
-- In a bot chat, **Pages** appears once the bot has built a page. If the preview doesn't show all
-  the pages, select its **Pages** heading to see the full list.
-- In a group chat, look for **Pages** in **Group settings**.
+- `chart`: JSON `{"type":"bar"|"line"|"pie","title":"...","labels":[...],"series":[{"name":"...","values":[...]}]}`.
+  The browser draws it as SVG (`wwwroot/js/pages.js`).
+- `mermaid`: a Mermaid diagram. The browser loads Mermaid from `wwwroot/lib/mermaid` only when a page has a diagram.
 
-On mobile, tap the bot or group name at the top of the chat. Select **Pages** in **Profile**
-for a bot chat or in **Group settings** for a group chat.
+A picture is `![text](picture:<name>)`.
 
-Use the menu beside a page to rename, pin or delete it.
+## Web app
 
-## Share a page
+- The chat shows a page card for each `page_create` and `page_update` call. The card opens the page.
+- `/pages/<id>` shows the page full screen with its chat below. The page reads its content again when the chat
+  changes (the content-free signal of the chat), so an update shows at once.
+- **Share with a link** makes the public link `/p/<token>`. **Stop sharing** turns it off. A new share makes a new
+  link.
+- `/pages` lists the pages of the account.
 
-Pages are private at first. To share one, choose **Share**, set it to **Anyone with the link** and
-**Copy link**. Anyone with the link can view the page without signing in. Set it back to
-**Only you** to turn the link off.
+## API
 
-On web and desktop, **Download PDF** saves a copy through your browser's print dialog.
+- `GET /api/spaces/{id}/pages`, `GET /api/spaces/{id}/pages/{pageId}`, `DELETE /api/spaces/{id}/pages/{pageId}`
+- `POST /api/spaces/{id}/pages/{pageId}/share` with `{ "shared": true | false }`
+- `GET /api/spaces/{id}/pages/{pageId}/pictures/{name}`
+- Without sign-in: `GET /api/public/pages/{token}` and `GET /api/public/pages/{token}/pictures/{name}`
 
-### Share with specific people
+## Not ported
 
-Choose **Specific people** and enter each person's verified Autobots account email. Send the
-review link, or have them open **Pages shared with you** from their account menu. They can
-read the page from the revision you shared onward and join its review. Remove a person from
-**Share** to revoke their access. Switching away from **Specific people** removes those grants. If someone verifies their
-account after you add their address, add it again to give them access. If their account was deleted,
-adding their new verified account starts access at the current revision.
-
-### Review a page
-
-Open **Comments**, choose a section and post your comment. Each comment stays attached to the
-revision you read. Open its revision to see the original section. The page owner or the person
-who posted the comment can resolve or reopen it.
-
-Use **Ask bot to revise** on an open comment on the latest revision to request a draft. The
-bot receives the page and that comment. The page owner can preview and publish the draft as
-a new revision. Posting a comment alone leaves the bot idle.
+S3, PDF download, sharing with specific people, comments and review, page ticks and notes, rename and pin.

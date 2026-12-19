@@ -1,31 +1,23 @@
 .git
 .github
-.vercel
-.turbo
 .cache
 .DS_Store
 .env
 .env.*
-node_modules
-**/node_modules
-**/dist
-**/build
-**/out
-**/.expo
+**/bin
+**/obj
 coverage
 data
 artifacts
 backups
 design
 PRODUCT_PLAN.md
-playwright-report
 test-results
 verify-report
 *.log
 
 # Credentials, dumps and agent scratch never belong in an image. CI builds from a clean checkout;
-# these keep an untracked file out of a fallback build on a host checkout. infra/compose/
-# check-image.sh fails the publish if one still gets in.
+# these keep an untracked file out of a fallback build on a host checkout.
 **/.env
 **/.env.*
 !**/.env.example
@@ -44,6 +36,5 @@ verify-report
 .claude
 .deepsec
 .tmp
-.playwright-cli
 .deploy.lock
 .last-deployed-revision

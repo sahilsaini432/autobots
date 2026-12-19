@@ -1,0 +1,10 @@
+@model Autobots.Web.Models.ScreenPage
+@if (Model.Url is not null)
+{
+    <iframe class="screen-frame" src="@Model.Url" title="The screen of the bot" loading="lazy"></iframe>
+}
+else
+{
+    <p class="muted">The computer is off.</p>
+}
+<a href="/bots/@Model.BotId/screen">Open</a>

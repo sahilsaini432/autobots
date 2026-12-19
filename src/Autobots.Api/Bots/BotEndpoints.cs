@@ -6,7 +6,7 @@ namespace Autobots.Api.Bots;
 
 public static class BotExtensions
 {
-    public static IServiceCollection AddBots(this IServiceCollection services) => services.AddScoped<BotService>();
+    public static IServiceCollection AddBots(this IServiceCollection services) => services.AddScoped<BotService>().AddScoped<BotSecretService>();
 
     /// <summary>Maps the bot routes under <c>/api/spaces/{id}/bots</c>. Only members of the space may use them.</summary>
     public static IEndpointRouteBuilder MapBots(this IEndpointRouteBuilder app)
@@ -25,11 +25,21 @@ public static class BotExtensions
             Reply.Ok(await service.GetAsync(id, botId, ct)));
         bots.MapPut("/{botId:guid}", async (Guid id, Guid botId, Body<BotRequest> request, BotService service, CancellationToken ct) =>
             Reply.Ok(await service.UpdateAsync(id, botId, request, ct)));
-        bots.MapDelete("/{botId:guid}", async (Guid id, Guid botId, BotService service, CancellationToken ct) =>
+        bots.MapGet("/{botId:guid}/secrets", async (Guid id, Guid botId, BotSecretService service, CancellationToken ct) =>
+            Reply.Ok(await service.ListAsync(id, botId, ct)));
+        bots.MapPut("/{botId:guid}/secrets/{name}", async (Guid id, Guid botId, string name, Body<BotSecretRequest> request, BotSecretService service, CancellationToken ct) =>
+            Reply.Ok(await service.SetAsync(id, botId, name, request, ct)));
+        bots.MapDelete("/{botId:guid}/secrets/{name}", async (Guid id, Guid botId, string name, BotSecretService service, CancellationToken ct) =>
         {
-            await service.ArchiveAsync(id, botId, ct);
+            await service.DeleteAsync(id, botId, name, ct);
             return Results.NoContent();
         });
+        // A delete removes the chats of every member, so only an admin may do it.
+        bots.MapDelete("/{botId:guid}", async (Guid id, Guid botId, BotService service, CancellationToken ct) =>
+        {
+            await service.DeleteAsync(id, botId, ct);
+            return Results.NoContent();
+        }).RequireAuthorization(SpacePolicies.Admin);
         return app;
     }
 
