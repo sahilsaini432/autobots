@@ -90,6 +90,31 @@ public sealed class BotApiClient(HttpClient http, IHttpContextAccessor accessor)
         return response.IsSuccessStatusCode;
     }
 
+    public async Task<IReadOnlyList<SecretInfo>> ListSecretsAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var response = await SendAsync(HttpMethod.Get, Path(spaceId, botId) + "/secrets", null, cancellationToken);
+            return (response.IsSuccessStatusCode ? await response.Content.ReadJsonAsync<List<SecretInfo>>(cancellationToken) : null) ?? [];
+        }
+        catch (Exception e) when (e is HttpRequestException or JsonException)
+        {
+            return [];
+        }
+    }
+
+    public async Task<string?> SetSecretAsync(Guid spaceId, Guid botId, string name, string value, CancellationToken cancellationToken)
+    {
+        using var response = await SendAsync(HttpMethod.Put, Path(spaceId, botId) + $"/secrets/{Uri.EscapeDataString(name)}", new { value }, cancellationToken);
+        return response.IsSuccessStatusCode ? null : await ReadErrorAsync(response, cancellationToken);
+    }
+
+    public async Task<bool> DeleteSecretAsync(Guid spaceId, Guid botId, string name, CancellationToken cancellationToken)
+    {
+        using var response = await SendAsync(HttpMethod.Delete, Path(spaceId, botId) + $"/secrets/{Uri.EscapeDataString(name)}", null, cancellationToken);
+        return response.IsSuccessStatusCode;
+    }
+
     private static string Path(Guid spaceId, Guid? botId = null) => $"/api/spaces/{spaceId}/bots" + (botId is { } id ? $"/{id}" : "");
 
     private static BotInfo ToInfo(BotDto b) => new(b.Id, b.Name, b.Description ?? "", b.Instructions ?? "", b.Color ?? "", b.UsesComputer);

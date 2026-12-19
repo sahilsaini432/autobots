@@ -95,6 +95,33 @@
         }
         <button type="submit" class="button primary">@(isNew ? "Create bot" : "Save")</button>
     </form>
+    @if (!isNew && Model.UsesComputer && Model.ComputersOffered)
+    {
+        <div class="settings-block">
+            <h2>Secrets</h2>
+            <p class="settings-row-hint">Shell commands of this bot get each secret as an environment variable. Values stay hidden.</p>
+            <ul class="settings-group">
+                @foreach (var secret in Model.Secrets ?? [])
+                {
+                    <li class="settings-row">
+                        <code class="settings-row-text">@secret.Name</code>
+                        <form asp-antiforgery="true" method="post" action="/bots/@Model.BotId/secrets/@Uri.EscapeDataString(secret.Name)/delete">
+                            <button type="submit" class="button">Remove</button>
+                        </form>
+                    </li>
+                }
+            </ul>
+            <form asp-antiforgery="true" method="post" action="/bots/@Model.BotId/secrets" class="stack">
+                <label>Name
+                    <input type="text" name="name" maxlength="64" placeholder="GITHUB_TOKEN" autocomplete="off" required />
+                </label>
+                <label>Value
+                    <input type="password" name="value" maxlength="8192" autocomplete="off" required />
+                </label>
+                <button type="submit" class="button">Add secret</button>
+            </form>
+        </div>
+    }
     @if (!isNew)
     {
         <ul class="settings-group">

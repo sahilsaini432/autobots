@@ -66,5 +66,31 @@ internal sealed class FakeBotApiClient : IBotApiClient
         return Task.FromResult(true);
     }
 
+    public List<SecretInfo> Secrets { get; } = [];
+
+    public List<(string Name, string Value)> SetSecrets { get; } = [];
+
+    public Task<IReadOnlyList<SecretInfo>> ListSecretsAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<SecretInfo>>(Secrets.ToList());
+
+    public Task<string?> SetSecretAsync(Guid spaceId, Guid botId, string name, string value, CancellationToken cancellationToken)
+    {
+        SetSecrets.Add((name, value));
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return Task.FromResult<string?>("The value is empty.");
+        }
+
+        Secrets.RemoveAll(s => s.Name == name);
+        Secrets.Add(new SecretInfo(name, DateTimeOffset.UtcNow));
+        return Task.FromResult<string?>(null);
+    }
+
+    public Task<bool> DeleteSecretAsync(Guid spaceId, Guid botId, string name, CancellationToken cancellationToken)
+    {
+        Calls.Add($"delete-secret {name}");
+        return Task.FromResult(Secrets.RemoveAll(s => s.Name == name) > 0);
+    }
+
     private static BotResult Missing() => new(false, "This bot is not available.", Missing: true);
 }

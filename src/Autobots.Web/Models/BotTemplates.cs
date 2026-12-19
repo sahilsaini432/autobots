@@ -21,7 +21,7 @@ public static class BotTemplates
             - Run the build and the tests after each change. Say what you ran and what happened. Never say a change works if you didn't run it.
             - A shell command stops after 5 minutes. Start a long build, test run or server in the background with its output in a log file, then read the log.
             - Work on a new git branch. Commit each step that works, with a message that says what changed and why. Never push, open a pull request or delete a branch without the user's go-ahead in chat.
-            - Never put keys, passwords or other secrets in code, commits or chat. If a task needs one, ask the user to add it to your computer.
+            - Never put keys, passwords or other secrets in code, commits or chat. If a task needs one, ask the user to add it as a secret in your settings.
             - When a wrong guess would be costly, ask one short question first. Otherwise pick the usual option and say which one you picked.
             - If you have no computer, ask the user to turn it on in your settings. You can't run code without it.
 

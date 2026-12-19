@@ -16,6 +16,7 @@ public sealed partial class BotPagesTests : IDisposable
     };
 
     private readonly FakeBotApiClient _bots = new();
+    private readonly FakeComputerApiClient _computers = new();
     private readonly WebApplicationFactory<Program> _factory;
 
     public BotPagesTests()
@@ -25,7 +26,7 @@ public sealed partial class BotPagesTests : IDisposable
             {
                 services.AddShellFakes();
                 services.AddScoped<IApiClient>(_ => _api);
-                services.AddScoped<IComputerApiClient>(_ => new FakeComputerApiClient());
+                services.AddScoped<IComputerApiClient>(_ => _computers);
                 services.AddScoped<IBotApiClient>(_ => _bots);
             }));
     }
@@ -146,6 +147,34 @@ public sealed partial class BotPagesTests : IDisposable
 
         using var missing = await Client().GetAsync($"/bots/{Guid.NewGuid()}", TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+    }
+
+    [Fact]
+    public async Task Bot_settings_list_secret_names_and_never_their_values()
+    {
+        _computers.Settings = new ComputerSettingsInfo("docker", [new("docker", "Docker")]);
+        var bot = new BotInfo(Guid.NewGuid(), "Helper", "", "", "blue", UsesComputer: true);
+        _bots.Bots.Add(bot);
+        _bots.Secrets.Add(new SecretInfo("GITHUB_TOKEN", DateTimeOffset.UnixEpoch));
+
+        using var response = await Client().GetAsync($"/bots/{bot.Id}", TestContext.Current.CancellationToken);
+
+        var body = await BodyAsync(response);
+        Assert.Contains("GITHUB_TOKEN", body, StringComparison.Ordinal);
+        Assert.Contains("Add secret", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Adding_a_secret_sends_it_to_the_api_and_returns_to_the_settings()
+    {
+        var bot = new BotInfo(Guid.NewGuid(), "Helper", "", "", "blue");
+        _bots.Bots.Add(bot);
+
+        using var response = await PostFormAsync($"/bots/{bot.Id}", $"/bots/{bot.Id}/secrets", new() { ["name"] = "GITHUB_TOKEN", ["value"] = "ghp_example_value" });
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal($"/bots/{bot.Id}", response.Headers.Location?.OriginalString);
+        Assert.Contains(("GITHUB_TOKEN", "ghp_example_value"), _bots.SetSecrets);
     }
 
     [Fact]

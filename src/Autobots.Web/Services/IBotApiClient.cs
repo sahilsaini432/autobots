@@ -14,6 +14,9 @@ public sealed record BotResult(bool Succeeded, string? Error, BotInfo? Bot = nul
 /// <summary>A tool that a bot can use. <see cref="Available"/> is false when the tool is off until the host sets it up.</summary>
 public sealed record ToolInfo(string Name, string Description, bool Available, bool AskFirst);
 
+/// <summary>A secret of a bot. The value never leaves the API, so only the name is shown.</summary>
+public sealed record SecretInfo(string Name, DateTimeOffset CreatedAt);
+
 public static class BotColors
 {
     public static readonly IReadOnlyList<string> All = ["slate", "red", "orange", "green", "teal", "blue", "violet", "pink"];
@@ -37,4 +40,12 @@ public interface IBotApiClient
     Task<IReadOnlyList<ToolInfo>> ListToolsAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken);
 
     Task<bool> SetAskFirstAsync(Guid spaceId, Guid botId, string tool, bool askFirst, CancellationToken cancellationToken);
+
+    /// <summary>Returns the secret names of a bot. Returns an empty list when the API cannot answer.</summary>
+    Task<IReadOnlyList<SecretInfo>> ListSecretsAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken);
+
+    /// <summary>Adds or replaces a secret. Returns null on success, else the error text for the person.</summary>
+    Task<string?> SetSecretAsync(Guid spaceId, Guid botId, string name, string value, CancellationToken cancellationToken);
+
+    Task<bool> DeleteSecretAsync(Guid spaceId, Guid botId, string name, CancellationToken cancellationToken);
 }

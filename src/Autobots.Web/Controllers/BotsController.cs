@@ -51,6 +51,7 @@ public sealed class BotsController(IApiClient api, IBotApiClient bots, IComputer
             {
                 Tools = await bots.ListToolsAsync(space, id, cancellationToken),
                 ComputersOffered = await ComputersOfferedAsync(space, cancellationToken),
+                Secrets = bot.UsesComputer ? await bots.ListSecretsAsync(space, id, cancellationToken) : null,
             })
             : NotFound();
     }
@@ -123,6 +124,45 @@ public sealed class BotsController(IApiClient api, IBotApiClient bots, IComputer
 
         var bot = (await bots.GetAsync(space, id, cancellationToken)).Bot;
         return bot is null ? NotFound() : Form(BotForm.From(bot) with { Error = result.Error, ComputersOffered = true });
+    }
+
+    /// <summary>Adds or replaces a secret of the bot. The value never goes into a redirect URL.</summary>
+    [HttpPost("/bots/{id:guid}/secrets")]
+    public async Task<IActionResult> AddSecret(Guid id, string? name, string? value, CancellationToken cancellationToken)
+    {
+        if (await CurrentSpaceAsync(cancellationToken) is not { } space)
+        {
+            return SignIn();
+        }
+
+        var error = await bots.SetSecretAsync(space, id, (name ?? "").Trim(), value ?? "", cancellationToken);
+        if (error is null)
+        {
+            return Redirect($"/bots/{id}");
+        }
+
+        var result = await bots.GetAsync(space, id, cancellationToken);
+        return result.Bot is { } bot
+            ? Form(BotForm.From(bot) with
+            {
+                Error = error,
+                Tools = await bots.ListToolsAsync(space, id, cancellationToken),
+                ComputersOffered = await ComputersOfferedAsync(space, cancellationToken),
+                Secrets = await bots.ListSecretsAsync(space, id, cancellationToken),
+            })
+            : NotFound();
+    }
+
+    [HttpPost("/bots/{id:guid}/secrets/{name}/delete")]
+    public async Task<IActionResult> DeleteSecret(Guid id, string name, CancellationToken cancellationToken)
+    {
+        if (await CurrentSpaceAsync(cancellationToken) is not { } space)
+        {
+            return SignIn();
+        }
+
+        await bots.DeleteSecretAsync(space, id, name, cancellationToken);
+        return Redirect($"/bots/{id}");
     }
 
     /// <summary>Returns the space that the browser chose, or the first space of the account.</summary>
