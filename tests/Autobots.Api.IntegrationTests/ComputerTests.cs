@@ -109,6 +109,33 @@ public sealed class ComputerTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task A_bot_secret_reaches_the_shell_as_a_variable_and_its_value_is_hidden()
+    {
+        var chat = await NewChatAsync();
+        var put = await chat.Client.PutJsonAsync($"/api/spaces/{chat.SpaceId}/bots/{chat.BotId}/secrets/GITHUB_TOKEN", new { value = "ghp_example_value" });
+        Assert.Equal(System.Net.HttpStatusCode.OK, put.StatusCode);
+
+        api.Model.Use(_ => FakeModel.Tokens()).UpdateScript = call => call.Index switch
+        {
+            0 => FakeModel.ToolCall("shell", new() { ["command"] = "echo ghp_example_value" }),
+            _ => FakeModel.Text("Done."),
+        };
+
+        await SendAndWaitAsync(chat, "Run it.");
+
+        // The secret reaches the command as an environment variable, but never in the result text.
+        Assert.Equal("ghp_example_value", api.Sandbox.LastEnvironment["GITHUB_TOKEN"]);
+        var result = (await CallsAsync(chat)).Single().Prop("result").Str()!;
+        Assert.Contains("[redacted]", result, StringComparison.Ordinal);
+        Assert.DoesNotContain("ghp_example_value", result, StringComparison.Ordinal);
+
+        // The first system message names the variable, but not its value.
+        var intro = api.Model.Calls[0].Messages[0].Text;
+        Assert.Contains("GITHUB_TOKEN", intro, StringComparison.Ordinal);
+        Assert.DoesNotContain("ghp_example_value", intro, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_shell_command_can_start_in_another_folder()
     {
         var chat = await NewChatAsync();

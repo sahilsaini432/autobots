@@ -41,4 +41,8 @@ public static class RunPrompts
     /// <summary>Added when the run offers no computer tool.</summary>
     public const string NoComputer =
         "You have no computer in this chat. You cannot run commands or open files. Do not say that you ran a command.";
+
+    /// <summary>Added after the computer text when the bot has secrets. It names the variables, never the values.</summary>
+    public static string Secrets(IEnumerable<string> names) =>
+        $"Your shell commands get these secrets as environment variables: {string.Join(", ", names)}. Use them in commands, for example \"$NAME\". Do not print, log or save their values, and do not put them in files or messages.";
 }

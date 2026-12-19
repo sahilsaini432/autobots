@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using Newtonsoft.Json.Linq;
+using Autobots.Agent.Computers;
 using Autobots.Agent.Push;
 using Autobots.Agent.Tools;
 using Autobots.Data.Entities;
@@ -289,10 +290,22 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
         }
 
         var computer = a.Tools.Any(t => t is IComputerTool);
-        var intro = string.Join("\n\n",
+        var parts = new List<string>
+        {
             RunPrompts.Platform,
             RunPrompts.Identity(name, description, instructions),
-            computer ? RunPrompts.Computer : RunPrompts.NoComputer);
+            computer ? RunPrompts.Computer : RunPrompts.NoComputer,
+        };
+        if (computer)
+        {
+            var names = await BotSecrets.NamesAsync(db, a.BotId, a.Token);
+            if (names.Count > 0)
+            {
+                parts.Add(RunPrompts.Secrets(names));
+            }
+        }
+
+        var intro = string.Join("\n\n", parts);
         var chat = new List<ChatMessage>();
         chat.Add(new ChatMessage(ChatRole.System, intro));
 

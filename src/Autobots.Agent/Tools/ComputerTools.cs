@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Text;
 using Autobots.Agent.Computers;
+using Autobots.Data.Persistence;
+using Autobots.Models;
 using Microsoft.Extensions.DependencyInjection;
 using Newtonsoft.Json.Linq;
 
@@ -56,8 +58,18 @@ public sealed class ShellTool(SandboxHost host) : ComputerTool(host)
     {
         var command = Required(arguments, "command");
         var seconds = Math.Clamp((int?)arguments["timeout_seconds"] ?? DefaultSeconds, 1, MaxSeconds);
+        var db = context.Services.GetRequiredService<AutobotsDbContext>();
+        var protector = context.Services.GetRequiredService<SecretProtector>();
+        var secrets = await BotSecrets.ValuesAsync(db, protector, context.BotId, cancellationToken);
+        // The secrets go to the command as environment variables, and their values stay out of the output.
+        var environment = secrets.Count > 0 ? new Dictionary<string, string>(secrets) : null;
         // The traceparent lets a program in the computer join the trace of this call.
-        var environment = Activity.Current is { } span ? new Dictionary<string, string> { ["TRACEPARENT"] = span.Id! } : null;
+        if (Activity.Current is { } span)
+        {
+            environment ??= [];
+            environment["TRACEPARENT"] = span.Id!;
+        }
+
         var cwd = (string?)arguments["cwd"];
         // The folder goes in as $1, not in the script, so no quoting problem can occur.
         string[] argv = string.IsNullOrWhiteSpace(cwd)
@@ -66,10 +78,11 @@ public sealed class ShellTool(SandboxHost host) : ComputerTool(host)
         var result = await computer.Provider.ExecAsync(computer.Handle, argv, environment, cancellationToken);
 
         var text = new StringBuilder();
-        text.Append(Clip(result.Output));
+        // Redact before Clip, so a cut cannot split a secret value into a piece that stays shown.
+        text.Append(Clip(BotSecrets.Redact(result.Output, secrets.Values)));
         if (result.Error.Length > 0)
         {
-            text.Append(text.Length > 0 ? "\n[stderr]\n" : "[stderr]\n").Append(Clip(result.Error));
+            text.Append(text.Length > 0 ? "\n[stderr]\n" : "[stderr]\n").Append(Clip(BotSecrets.Redact(result.Error, secrets.Values)));
         }
 
         // timeout exits with 124 when the command ran too long, and 137 when it had to kill it.
