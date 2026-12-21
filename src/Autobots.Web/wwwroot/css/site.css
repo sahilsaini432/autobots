@@ -417,6 +417,8 @@ body.embed main { padding-top: 0; }
 /* The box scrolls a wide table, so the table itself keeps the full width. */
 .table-scroll { overflow-x: auto; }
 .admin-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+/* A form row puts its buttons on the line of its fields, not in the middle of the labels. */
+form.row { align-items: end; }
 /* A search field takes the free width of its form. */
 form.row > label:has(> input[type="search"]) { flex: 1; min-width: 0; }
 form.row > label > input[type="search"] { width: 100%; }
