@@ -130,16 +130,20 @@
             {
                 <li class="settings-row"><a href="/bots/@Model.BotId/screen" class="nav-link">Screen</a></li>
             }
+            @if (Model.UsesComputer && Model.ComputersOffered)
+            {
+                <li class="settings-row">
+                    <form asp-antiforgery="true" method="post" action="/bots/@Model.BotId/computer/delete" data-confirm="This cannot be undone." data-confirm-title="Delete the computer of this bot? Its files stay." data-confirm-label="Delete">
+                        <button type="submit" class="nav-link destructive">Delete computer</button>
+                    </form>
+                </li>
+            }
+            <li class="settings-row">
+                <form asp-antiforgery="true" method="post" action="/bots/@Model.BotId/delete" data-confirm="This deletes the bot and everything related to it: chats, files, pages, memory, routines and its computer. This cannot be undone." data-confirm-title="Delete this bot?" data-confirm-label="Delete bot">
+                    <button type="submit" class="nav-link destructive">Delete bot</button>
+                </form>
+            </li>
         </ul>
-        @if (Model.UsesComputer && Model.ComputersOffered)
-        {
-            <form asp-antiforgery="true" method="post" action="/bots/@Model.BotId/computer/delete" data-confirm="This cannot be undone." data-confirm-title="Delete the computer of this bot? Its files stay." data-confirm-label="Delete">
-                <button type="submit" class="button destructive">Delete computer</button>
-            </form>
-        }
-        <form asp-antiforgery="true" method="post" action="/bots/@Model.BotId/delete" data-confirm="This deletes the bot and everything related to it: chats, files, pages, memory, routines and its computer. This cannot be undone." data-confirm-title="Delete this bot?" data-confirm-label="Delete bot">
-            <button type="submit" class="button destructive">Delete bot</button>
-        </form>
     }
     <p><a href="/" class="button ghost sm"><svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg><span>Back to bots</span></a></p>
 </section>

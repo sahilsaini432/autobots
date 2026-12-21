@@ -414,7 +414,12 @@ a.page-card:hover, .catalog-tile:hover { border-color: var(--chip-border); }
 body.embed main { padding-top: 0; }
 
 /* Admin */
-.admin-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; display: block; overflow-x: auto; }
+/* The box scrolls a wide table, so the table itself keeps the full width. */
+.table-scroll { overflow-x: auto; }
+.admin-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+/* A search field takes the free width of its form. */
+form.row > label:has(> input[type="search"]) { flex: 1; min-width: 0; }
+form.row > label > input[type="search"] { width: 100%; }
 .admin-table th, .admin-table td { padding: 0.375rem 0.5rem; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; white-space: nowrap; }
 .admin-table th { color: var(--muted-foreground); font-weight: 600; }
 
@@ -480,7 +485,13 @@ body.embed main { padding-top: 0; }
 .settings-row-text { display: grid; min-width: 0; overflow-wrap: anywhere; }
 .settings-row-hint { font: var(--text-small); color: var(--muted-foreground); }
 .settings-row > .button, .settings-row > form, .settings-row > select { flex: none; }
-.settings-row > a.nav-link { padding: 0; min-height: 0; color: var(--foreground); }
+/* A link or action row fills the whole row, so hover paints the full row. */
+.settings-row:has(> a.nav-link, > form > .nav-link) { padding: 0; }
+.settings-row > form:has(> .nav-link) { flex: 1; }
+.settings-row > a.nav-link, .settings-row > form > .nav-link { min-height: var(--row-height); padding: 0.5rem 1rem; border-radius: 0; color: var(--foreground); }
+.settings-row > a.nav-link:hover, .settings-row > form > .nav-link:hover { background: color-mix(in srgb, var(--primary) 14%, transparent); }
+.settings-row .nav-link.destructive { color: var(--destructive); }
+.settings-row .nav-link.destructive:hover { background: color-mix(in srgb, var(--destructive) 14%, transparent); }
 .settings-form { display: grid; gap: 0.75rem; padding: 1rem; border-top: 1px solid var(--border); }
 .settings-form > .row { align-items: end; }
 input[type="checkbox"], input[type="radio"] { min-height: 0; width: 1.125rem; height: 1.125rem; accent-color: var(--primary); }
@@ -488,6 +499,10 @@ input[type="checkbox"], input[type="radio"] { min-height: 0; width: 1.125rem; he
 .field-label { font: var(--text-small); color: var(--muted-foreground); }
 
 .settings-row > form.row { flex-wrap: wrap; justify-content: flex-end; align-items: end; }
+/* A form alone in its row fills the row, and its text field takes the free width. */
+.settings-row:not(:has(> .settings-row-text)) > form.row { flex: 1; flex-wrap: nowrap; }
+.settings-row:not(:has(> .settings-row-text)) > form.row > .field { flex: 1; min-width: 0; }
+.settings-row:not(:has(> .settings-row-text)) > form.row > .field input { width: 100%; }
 .settings-row .picker { min-width: 12rem; }
 .settings-row input[type="text"], .settings-row input[type="url"] { min-width: 10rem; }
 
