@@ -484,26 +484,39 @@ dialog.confirm form { display: flex; justify-content: flex-end; gap: 0.5rem; mar
 .chat-heading { display: flex; align-items: center; gap: 0.85rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
 .chat-heading h1 { margin: 0; font-size: 1.05rem; }
 .chat-heading .muted { font-size: 0.8125rem; }
-.chat .messages { flex: 1; align-content: start; overflow-y: auto; gap: 1.25rem; padding: 1.25rem 0; }
+.chat .messages { flex: 1; align-content: start; overflow-y: auto; scrollbar-width: none; gap: 1.25rem; padding: 1.25rem 0; }
+.chat .messages::-webkit-scrollbar { display: none; }
 .chat .message { max-width: 92%; padding: 0; border: 0; background: transparent; }
 .chat .message.user { max-width: 84%; margin-left: auto; padding: 0.7rem 0.9rem; border-radius: 0.85rem; background: var(--card); }
 .chat .composer { position: relative; border-top: 1px solid var(--border); }
 .chat .composer textarea { min-height: 3.5rem; max-height: 12rem; border-color: var(--input); }
-.chat-screen:empty { display: none; }
-.chat-screen { display: grid; gap: 0.4rem; padding-top: 0.75rem; }
-.chat-screen .screen-frame { max-height: 14rem; }
-@media (min-width: 80rem) {
-  .chat:has(.chat-screen:not(:empty)) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 26rem;
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    column-gap: 1.5rem;
-    max-width: 66rem;
-  }
-  .chat:has(.chat-screen:not(:empty)) > .chat-screen { grid-column: 2; grid-row: 1 / -1; align-content: start; }
-  .chat:has(.chat-screen:not(:empty)) > :not(.chat-screen) { grid-column: 1; }
-  .chat-screen .screen-frame { max-height: none; }
-}
+
+/* Chat work area: the chat, the terminal and the screen */
+.app-main > main:has(.chat-workspace) { padding: 0; }
+.chat-workspace { --split-x: 50%; --split-y: 50%; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); height: calc(100dvh - 3.25rem - 1px); }
+.chat-workspace > .chat { height: auto; min-height: 0; max-width: none; padding: 1rem clamp(1rem, 3vw, 2rem) 0; }
+.chat-workspace > .chat > * { width: 100%; max-width: 54rem; margin-inline: auto; }
+.chat-workspace > .split, .chat-tools, .chat-tools > * { display: none; }
+.chat-workspace:is([data-terminal="on"], [data-screen="on"]) { grid-template-columns: var(--split-x) auto minmax(0, 1fr); }
+.chat-workspace:is([data-terminal="on"], [data-screen="on"]) > .split { display: block; }
+.chat-workspace:is([data-terminal="on"], [data-screen="on"]) > .chat-tools { display: grid; grid-template-rows: minmax(0, 1fr); min-width: 0; min-height: 0; }
+.chat-workspace[data-terminal="on"] .terminal-pane, .chat-workspace[data-screen="on"] .screen-pane { display: grid; }
+.chat-workspace[data-terminal="on"][data-screen="on"] > .chat-tools { grid-template-rows: var(--split-y) auto minmax(0, 1fr); }
+.chat-workspace[data-terminal="on"][data-screen="on"] .chat-tools > .split { display: block; }
+.split { position: relative; background: var(--border); touch-action: none; }
+.split[data-split="x"] { width: 1px; cursor: col-resize; }
+.split[data-split="y"] { height: 1px; cursor: row-resize; }
+.split::after { content: ""; position: absolute; z-index: 1; }
+.split[data-split="x"]::after { inset: 0 -4px; }
+.split[data-split="y"]::after { inset: -4px 0; }
+.split:hover, .split:focus-visible, .chat-workspace.dragging .split { background: var(--muted-foreground); outline: none; }
+.tool-pane { min-width: 0; min-height: 0; overflow: hidden; padding: 0.5rem; }
+.terminal-pane { background: #0e0e10; }
+.terminal-pane .shell { height: 100%; padding: 0; }
+.screen-pane { grid-template-rows: minmax(0, 1fr) auto; gap: 0.4rem; }
+.screen-pane .screen-frame { height: 100%; aspect-ratio: auto; }
+.chat-workspace.dragging { user-select: none; }
+.chat-workspace.dragging iframe { pointer-events: none; }
 
 /* Model settings */
 .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
@@ -531,6 +544,8 @@ dialog.confirm form { display: flex; justify-content: flex-end; gap: 0.5rem; mar
   .settings-nav a { flex: none; white-space: nowrap; }
   .app-main > main { padding: 1.5rem 1rem calc(1.5rem + env(safe-area-inset-bottom)); }
   .chat { height: calc(100dvh - 10.5rem); }
+  .chat-tool-toggle, .chat-workspace > .split, .chat-tools { display: none !important; }
+  .chat-workspace { grid-template-columns: minmax(0, 1fr) !important; }
 }
 
 @media (max-width: 35rem) {
