@@ -42,6 +42,7 @@
               startHeartbeat();
               // The panel shows the control holder, so it must follow a new takeover.
               if (area.dataset.screen === "on") htmx.trigger(screenPane, "chat:screen");
+              release();
             },
           });
           requestAnimationFrame(() => shell?.focus());

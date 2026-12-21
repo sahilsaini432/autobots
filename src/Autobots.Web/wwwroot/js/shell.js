@@ -67,12 +67,12 @@ window.openShell = (host, { onStart } = {}) => {
       term.write(`\r\n[${error.message}]\r\n`);
       return;
     }
-    if (closed) return;
-
+    // The server took control even when the terminal closed during the request, so the page must know.
     if (!started) {
       started = true;
       onStart?.();
     }
+    if (closed) return;
 
     socket = new WebSocket(address, ["binary"]);
     socket.binaryType = "arraybuffer";
