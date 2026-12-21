@@ -1,10 +1,8 @@
-// The shell tab of the screen page: an xterm.js terminal on the websocket of the screen gateway.
+// An xterm.js terminal on the websocket of the screen gateway. openShell(host) starts one in host
+// and returns { close, focus }.
 // Frames to the shell: [kind: u8][length: u32 big endian][payload]. Kind 0 is input, kind 1 is a
 // resize with cols and rows as u16. Output comes back as raw bytes.
-(() => {
-  const host = document.getElementById("shell");
-  if (!host) return;
-
+window.openShell = (host, { onStart } = {}) => {
   const token = document.querySelector("input[name=__RequestVerificationToken]")?.value ?? "";
   const maxRetries = 3;
   const stableMs = 10000;
@@ -16,9 +14,16 @@
   term.open(host);
   fit.fit();
 
+  const observer = new ResizeObserver(() => {
+    if (host.clientWidth !== 0) fit.fit();
+  });
+  observer.observe(host);
+
   let socket = null;
   let retries = 0;
   let openedAt = 0;
+  let closed = false;
+  let started = false;
 
   const frame = (kind, payload) => {
     const out = new Uint8Array(5 + payload.length);
@@ -62,6 +67,12 @@
       term.write(`\r\n[${error.message}]\r\n`);
       return;
     }
+    if (closed) return;
+
+    if (!started) {
+      started = true;
+      onStart?.();
+    }
 
     socket = new WebSocket(address, ["binary"]);
     socket.binaryType = "arraybuffer";
@@ -72,6 +83,7 @@
     };
     socket.onmessage = (event) => term.write(new Uint8Array(event.data));
     socket.onclose = () => {
+      if (closed) return;
       if (Date.now() - openedAt >= stableMs && openedAt > 0) retries = 0;
       openedAt = 0;
       if (retries < maxRetries) {
@@ -88,6 +100,15 @@
     if (socket?.readyState === WebSocket.OPEN) socket.send(frame(0, encoder.encode(text)));
   });
   term.onResize(sendSize);
-  window.addEventListener("resize", () => fit.fit());
+
+  const close = () => {
+    closed = true;
+    observer.disconnect();
+    if (socket) socket.close();
+    term.dispose();
+  };
+  const focus = () => term.focus();
+
   connect();
-})();
+  return { close, focus };
+};
