@@ -1,35 +1,57 @@
 @model Autobots.Web.Models.ChatPage
-<section class="page-content chat">
-    <div class="chat-heading" data-chat-id="@Model.ThreadId" data-chat-title="@Model.Title" data-bot-id="@Model.BotId">
-        @if (ViewData["Embed"] is not true)
-        {
-            <a href="/chats" class="button" aria-label="Back to chats">Chats</a>
-        }
-        <h1>@(string.IsNullOrWhiteSpace(Model.Title) ? Model.BotName : Model.Title)</h1>
-        @if (ViewData["Embed"] is not true)
-        {
-            <button type="button" class="button ghost sm" data-chat-menu aria-label="Chat actions" aria-haspopup="menu"><svg class="icon" aria-hidden="true"><use href="#i-more"/></svg></button>
-        }
-    </div>
-    @if (ViewData["Embed"] is not true && Model.BotId is not null)
-    {
-        <aside class="chat-screen" hx-get="/bots/@Model.BotId/screen/panel" hx-trigger="load" aria-label="The computer of the bot"></aside>
-    }
-    <div id="messages" class="messages" aria-live="polite" data-live-topic="@Model.Topic" data-live-url="/chats/@Model.ThreadId/messages">
-        @await Html.PartialAsync("_Messages", Model.Messages)
-    </div>
-    <form id="composer" asp-antiforgery="true" method="post" action="/chats/@Model.ThreadId/messages" enctype="multipart/form-data" class="composer">
-        <p id="composer-error" class="notice" role="alert" hidden></p>
-        <textarea name="text" rows="2" maxlength="20000" placeholder="Message" aria-label="Message" autofocus></textarea>
-        <div class="row">
-            <label class="button file-button">Attach
-                <input type="file" name="files" multiple hidden />
-            </label>
-            <span id="composer-files" class="muted"></span>
-            <span class="spacer"></span>
-            <button type="submit" class="button primary">Send</button>
+@{ var tools = ViewData["Embed"] is not true && Model.BotId is not null; }
+<div class="chat-workspace" data-bot-id="@Model.BotId" data-terminal="off" data-screen="off">
+    <section class="page-content chat">
+        <div class="chat-heading" data-chat-id="@Model.ThreadId" data-chat-title="@Model.Title" data-bot-id="@Model.BotId">
+            @if (ViewData["Embed"] is not true)
+            {
+                <a href="/chats" class="button" aria-label="Back to chats">Chats</a>
+            }
+            <h1>@(string.IsNullOrWhiteSpace(Model.Title) ? Model.BotName : Model.Title)</h1>
+            @if (tools)
+            {
+                <span class="spacer"></span>
+                <button type="button" class="button ghost sm chat-tool-toggle" data-tool-toggle="terminal" aria-pressed="false" title="Terminal (Ctrl+`)"><svg class="icon" aria-hidden="true"><use href="#i-terminal"/></svg><span>Terminal</span></button>
+                <button type="button" class="button ghost sm chat-tool-toggle" data-tool-toggle="screen" aria-pressed="false" title="Screen (Ctrl+Shift+`)"><svg class="icon" aria-hidden="true"><use href="#i-monitor"/></svg><span>Screen</span></button>
+            }
+            @if (ViewData["Embed"] is not true)
+            {
+                <button type="button" class="button ghost sm" data-chat-menu aria-label="Chat actions" aria-haspopup="menu"><svg class="icon" aria-hidden="true"><use href="#i-more"/></svg></button>
+            }
         </div>
-    </form>
-</section>
+        <div id="messages" class="messages" aria-live="polite" data-live-topic="@Model.Topic" data-live-url="/chats/@Model.ThreadId/messages">
+            @await Html.PartialAsync("_Messages", Model.Messages)
+        </div>
+        <form id="composer" asp-antiforgery="true" method="post" action="/chats/@Model.ThreadId/messages" enctype="multipart/form-data" class="composer">
+            <p id="composer-error" class="notice" role="alert" hidden></p>
+            <textarea name="text" rows="2" maxlength="20000" placeholder="Message" aria-label="Message" autofocus></textarea>
+            <div class="row">
+                <label class="button file-button">Attach
+                    <input type="file" name="files" multiple hidden />
+                </label>
+                <span id="composer-files" class="muted"></span>
+                <span class="spacer"></span>
+                <button type="submit" class="button primary">Send</button>
+            </div>
+        </form>
+    </section>
+    @if (tools)
+    {
+        <div class="split" data-split="x" role="separator" aria-orientation="vertical" aria-label="Resize the chat and the tools" aria-valuemin="20" aria-valuemax="80" aria-valuenow="50" tabindex="0"></div>
+        <div class="chat-tools">
+            <div class="tool-pane terminal-pane"><div class="shell" data-terminal-url="/bots/@Model.BotId/screen/terminal"></div></div>
+            <div class="split" data-split="y" role="separator" aria-orientation="horizontal" aria-label="Resize the terminal and the screen" aria-valuemin="20" aria-valuemax="80" aria-valuenow="50" tabindex="0"></div>
+            <div class="tool-pane screen-pane" hx-get="/bots/@Model.BotId/screen/panel" hx-trigger="chat:screen" aria-label="The computer of the bot"></div>
+        </div>
+    }
+</div>
 <script src="/js/signalr.min.js" defer></script>
 <script src="/js/chat.js" defer></script>
+@if (tools)
+{
+    <link rel="stylesheet" href="/lib/xterm/xterm.css" />
+    <script src="/lib/xterm/xterm.js" defer></script>
+    <script src="/lib/xterm/addon-fit.js" defer></script>
+    <script src="/js/shell.js" defer></script>
+    <script src="/js/chat-tools.js" defer></script>
+}

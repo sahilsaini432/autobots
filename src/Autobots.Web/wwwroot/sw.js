@@ -1,6 +1,6 @@
 // Service worker: keeps the app shell and the recent chats offline, and shows push notifications.
 // Change CACHE when a shell file changes.
-const CACHE = "autobots-shell-v2";
+const CACHE = "autobots-shell-v3";
 // The pages that a person can read offline: the chat list and the most recent chats. Sign-out deletes this cache.
 const PAGES = "autobots-pages-v1";
 const MAX_CHATS = 20;
