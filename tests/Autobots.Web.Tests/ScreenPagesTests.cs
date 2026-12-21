@@ -130,6 +130,41 @@ public sealed partial class ScreenPagesTests : IDisposable
     }
 
     [Fact]
+    public async Task The_terminal_takes_control_before_it_opens_the_shell()
+    {
+        _screens.Screen = new ScreenInfo(true, "/novnc/session/control/123.abc/embed.html");
+        using var response = await PostFormAsync($"/bots/{_botId}/screen/terminal");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await BodyAsync(response);
+        Assert.Contains("control/123.abc", body, StringComparison.Ordinal);
+        var changes = _screens.Calls.Where(c => c.StartsWith("takeover", StringComparison.Ordinal) || c.StartsWith("terminal", StringComparison.Ordinal));
+        Assert.Equal([$"takeover {_botId}", $"terminal {_botId}"], changes);
+    }
+
+    [Fact]
+    public async Task A_terminal_that_cannot_take_control_answers_409_with_the_error()
+    {
+        _screens.Screen = new ScreenInfo(true, "/novnc/session/control/123.abc/embed.html");
+        _screens.ChangeError = "Another person is controlling this screen.";
+        using var response = await PostFormAsync($"/bots/{_botId}/screen/terminal");
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Contains("Another person is controlling this screen.", await BodyAsync(response), StringComparison.Ordinal);
+        Assert.DoesNotContain(_screens.Calls, c => c.StartsWith("terminal", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Give_back_releases_control_and_answers_204()
+    {
+        _screens.Screen = new ScreenInfo(true, "/novnc/session/control/123.abc/embed.html");
+        using var response = await PostFormAsync($"/bots/{_botId}/screen/give-back");
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Contains($"release {_botId}", _screens.Calls, StringComparer.Ordinal);
+    }
+
+    [Fact]
     public async Task The_page_sends_a_signed_out_visitor_to_sign_in()
     {
         _api.Me = null;

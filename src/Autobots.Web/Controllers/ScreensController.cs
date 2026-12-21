@@ -61,13 +61,34 @@ public sealed class ScreensController(IApiClient api, IScreenApiClient screens) 
         return NoContent();
     }
 
-    /// <summary>Starts a shell and returns its gateway URL for the terminal of the page.</summary>
+    /// <summary>Gives control back without a redirect, for the chat page and its beacon when the page closes.</summary>
+    [HttpPost("/bots/{id:guid}/screen/give-back")]
+    public async Task<IActionResult> GiveBack(Guid id, CancellationToken cancellationToken)
+    {
+        if (await BotSpaces.CurrentAsync(api, Request, cancellationToken) is not { } space)
+        {
+            return Unauthorized();
+        }
+
+        var result = await screens.ReleaseAsync(space, id, cancellationToken);
+        return result.Succeeded
+            ? NoContent()
+            : StatusCode(StatusCodes.Status409Conflict, new { error = result.Error ?? "The screen is not available." });
+    }
+
+    /// <summary>Takes control of the computer, starts a shell and returns its gateway URL for the terminal of the page. For the holder of control, a takeover only renews the lease.</summary>
     [HttpPost("/bots/{id:guid}/screen/terminal")]
     public async Task<IActionResult> Terminal(Guid id, CancellationToken cancellationToken)
     {
         if (await BotSpaces.CurrentAsync(api, Request, cancellationToken) is not { } space)
         {
             return Unauthorized();
+        }
+
+        var takeover = await screens.TakeoverAsync(space, id, cancellationToken);
+        if (!takeover.Succeeded)
+        {
+            return StatusCode(StatusCodes.Status409Conflict, new { error = takeover.Error ?? "The screen is not available." });
         }
 
         var result = await screens.TerminalAsync(space, id, cancellationToken);
