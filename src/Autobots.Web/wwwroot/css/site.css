@@ -478,8 +478,7 @@ form.row > label > input[type="search"] { width: 100%; }
 .bot-chats-empty { margin: 0; padding: 0.35rem 0.5rem; font-size: 13px; color: var(--faint-foreground); }
 .avatar.sm { width: 1.5rem; height: 1.5rem; font-size: 0.75rem; }
 .sidebar-foot { position: relative; padding-top: 0.5rem; border-top: 1px solid var(--sidebar-border); }
-.account-button { justify-content: space-between; }
-.account-button { --anim: nav-gear; }
+.account-button { justify-content: space-between; --anim: nav-gear; }
 .account-menu { position: fixed; inset: auto; margin: 0; padding: 0.35rem; width: 15rem; border: 1px solid var(--surface-border); border-radius: var(--radius-row); background: var(--popover); color: var(--popover-foreground); box-shadow: 0 12px 32px #0006; backdrop-filter: blur(16px); }
 .account-menu form { margin: 0; }
 /* The icon of a top link or of the settings button moves once on hover, click or keyboard focus. */
