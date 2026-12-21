@@ -11,7 +11,7 @@
     string Shown(string section) => mode == section ? "" : "hidden";
 }
 <section class="page-content narrow">
-    <p><a href="/integrations" class="muted">&larr; Integrations</a></p>
+    <p><a href="/integrations" class="button ghost sm"><svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg><span>Integrations</span></a></p>
     <h1>@title</h1>
     @if (Model.Error is not null)
     {

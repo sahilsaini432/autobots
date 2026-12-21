@@ -4,7 +4,7 @@
     ViewData["SettingsSection"] = "models";
     var provider = Model.Provider;
 }
-<p><a href="/settings/models" class="muted">&larr; Models</a></p>
+<p><a href="/settings/models" class="button ghost sm"><svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg><span>Models</span></a></p>
 <h2>@provider.Label</h2>
 @if (Model.Error is not null)
 {
@@ -44,7 +44,7 @@
                     <button type="submit" class="button primary">Complete sign-in</button>
                 </form>
             }
-            <a class="muted oauth-cancel" href="/settings/models/new/@provider.Id">Start over</a>
+            <a class="button ghost sm oauth-cancel" href="/settings/models/new/@provider.Id">Start over</a>
         </div>
     }
     else

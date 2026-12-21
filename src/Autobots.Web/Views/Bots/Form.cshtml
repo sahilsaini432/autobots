@@ -125,10 +125,10 @@
     @if (!isNew)
     {
         <ul class="settings-group">
-            <li class="settings-row"><a href="/bots/@Model.BotId/messaging">Messaging apps</a></li>
+            <li class="settings-row"><a href="/bots/@Model.BotId/messaging" class="nav-link">Messaging apps</a></li>
             @if (Model.UsesComputer)
             {
-                <li class="settings-row"><a href="/bots/@Model.BotId/screen">Screen</a></li>
+                <li class="settings-row"><a href="/bots/@Model.BotId/screen" class="nav-link">Screen</a></li>
             }
         </ul>
         @if (Model.UsesComputer && Model.ComputersOffered)
@@ -141,5 +141,5 @@
             <button type="submit" class="button destructive">Delete bot</button>
         </form>
     }
-    <p class="muted"><a href="/">Back to bots</a></p>
+    <p><a href="/" class="button ghost sm"><svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg><span>Back to bots</span></a></p>
 </section>

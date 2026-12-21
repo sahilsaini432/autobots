@@ -1,6 +1,6 @@
 @model Autobots.Web.Models.IntegrationImportPage
 <section class="page-content narrow">
-    <p><a href="/integrations" class="muted">&larr; Integrations</a></p>
+    <p><a href="/integrations" class="button ghost sm"><svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg><span>Integrations</span></a></p>
     <h1>Import from GitHub</h1>
     <form asp-antiforgery="true" method="post" action="/integrations/import" class="row">
         <label class="field"><span class="field-label">Repository</span>
@@ -22,7 +22,7 @@
             }
             @if (done.Servers is { Count: > 0 })
             {
-                <p>Servers added: @string.Join(", ", done.Servers). <a href="/integrations">Choose which bots use them.</a></p>
+                <p>Servers added: @string.Join(", ", done.Servers). <a href="/integrations" class="chip">Choose which bots use them.</a></p>
             }
             @foreach (var line in done.Skipped ?? [])
             {
