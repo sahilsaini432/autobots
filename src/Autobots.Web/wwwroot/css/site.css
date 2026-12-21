@@ -484,7 +484,8 @@ dialog.confirm form { display: flex; justify-content: flex-end; gap: 0.5rem; mar
 .chat-heading { display: flex; align-items: center; gap: 0.85rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
 .chat-heading h1 { margin: 0; font-size: 1.05rem; }
 .chat-heading .muted { font-size: 0.8125rem; }
-.chat .messages { flex: 1; align-content: start; overflow-y: auto; gap: 1.25rem; padding: 1.25rem 0; }
+.chat .messages { flex: 1; align-content: start; overflow-y: auto; scrollbar-width: none; gap: 1.25rem; padding: 1.25rem 0; }
+.chat .messages::-webkit-scrollbar { display: none; }
 .chat .message { max-width: 92%; padding: 0; border: 0; background: transparent; }
 .chat .message.user { max-width: 84%; margin-left: auto; padding: 0.7rem 0.9rem; border-radius: 0.85rem; background: var(--card); }
 .chat .composer { position: relative; border-top: 1px solid var(--border); }
