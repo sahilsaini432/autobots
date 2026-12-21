@@ -9,13 +9,14 @@ namespace Autobots.Supervisor;
 /// </summary>
 public static class ScreenScripts
 {
-    /// <summary>Starts the display, the window manager and the browser of the profile. Safe to run again.</summary>
+    /// <summary>Starts the display, the window manager and the browser of the profile through the
+    /// image launcher, and waits for a browser window. Safe to run again.</summary>
     public static string Ensure(int display, string profile)
     {
         var sb = new StringBuilder();
         sb.Append("set -eu\n");
         sb.Append($"PROFILE={Quote(profile)}\n");
-        sb.Append("mkdir -p \"$PROFILE\"\n");
+        sb.Append("mkdir -p \"$PROFILE\" /tmp/autobots\n");
         // The display: Xvfb answers xdpyinfo only when it is up.
         sb.Append($"if ! xdpyinfo -display :{display} >/dev/null 2>&1; then\n");
         sb.Append($"  Xvfb :{display} -screen 0 1280x800x24 -ac +extension RANDR +render -noreset >/tmp/autobots-xvfb-{display}.log 2>&1 &\n");
@@ -28,16 +29,22 @@ public static class ScreenScripts
         sb.Append($"  cp /etc/autobots/fluxbox/menu /tmp/fluxbox-home-{display}/.fluxbox/menu 2>/dev/null || true\n");
         sb.Append($"  env HOME=/tmp/fluxbox-home-{display} DISPLAY=:{display} fluxbox -rc /tmp/fluxbox-home-{display}/.fluxbox/init >/tmp/autobots-fluxbox-{display}.log 2>&1 &\n");
         sb.Append("fi\n");
-        // The browser of the bot profile. A browser that already runs keeps its page.
-        sb.Append("BROWSER=\"\"\n");
-        sb.Append("for b in chromium google-chrome-stable brave-browser; do command -v \"$b\" >/dev/null 2>&1 && { BROWSER=\"$b\"; break; }; done\n");
-        sb.Append("[ -n \"$BROWSER\" ] || { echo 'no browser found in the computer image' >&2; exit 1; }\n");
-        sb.Append("if ! pgrep -f -- \"user-data-dir=$PROFILE\" >/dev/null 2>&1; then\n");
-        sb.Append($"  env DISPLAY=:{display} \"$BROWSER\" --user-data-dir=\"$PROFILE\" --no-first-run --no-default-browser-check about:blank >/tmp/autobots-chromium-{display}.log 2>&1 &\n");
+        // The browser of the bot profile, started through the image launcher. The launcher
+        // removes the NSS wrapper preload that makes Chromium hang. The profile file lets
+        // autobots-browser and autobots-focus-or-launch find the bot profile of this display.
+        var pattern = Quote(Bracketed($"user-data-dir={profile}"));
+        sb.Append($"printf '%s\\n' \"$PROFILE\" >/tmp/autobots/browser-profile-{display}\n");
+        sb.Append($"has_window() {{ DISPLAY=:{display} wmctrl -lx 2>/dev/null | grep -qiE 'chromium|google-chrome|brave'; }}\n");
+        // A browser that already shows a window keeps its page. A browser process without a
+        // window (for example a hung one) is stopped before the new start.
+        sb.Append("if ! has_window; then\n");
+        sb.Append($"  pkill -f -- {pattern} 2>/dev/null || true\n");
+        sb.Append($"  for i in $(seq 1 20); do pgrep -f -- {pattern} >/dev/null 2>&1 || break; sleep 0.1; done\n");
+        sb.Append($"  env DISPLAY=:{display} AUTOBOTS_BROWSER_PROFILE=\"$PROFILE\" nohup /usr/local/bin/autobots-browser about:blank </dev/null >/tmp/autobots-chromium-{display}.log 2>&1 &\n");
+        // A browser window is the readiness check.
+        sb.Append($"  for i in $(seq 1 300); do has_window && break; sleep 0.1; done\n");
+        sb.Append($"  has_window || {{ echo 'the browser did not show a window' >&2; tail -c 2000 /tmp/autobots-chromium-{display}.log >&2 || true; exit 1; }}\n");
         sb.Append("fi\n");
-        sb.Append("for i in $(seq 1 50); do pgrep -f -- \"user-data-dir=$PROFILE\" >/dev/null 2>&1 && break; sleep 0.1; done\n");
-        sb.Append("pgrep -f -- \"user-data-dir=$PROFILE\" >/dev/null 2>&1 || { echo 'the browser did not start' >&2; ");
-        sb.Append($"tail -c 2000 /tmp/autobots-chromium-{display}.log >&2 || true; exit 1; }}\n");
         return sb.ToString();
     }
 
