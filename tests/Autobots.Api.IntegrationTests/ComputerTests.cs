@@ -106,6 +106,23 @@ public sealed class ComputerTests(ApiFixture api)
         Assert.Contains("echo hi", script, StringComparison.Ordinal);
         // The container can join the trace of the tool call.
         Assert.True(api.Sandbox.LastEnvironment.ContainsKey("TRACEPARENT"));
+        // The bot has no screen, so the shell command does not set a display.
+        Assert.False(api.Sandbox.LastEnvironment.ContainsKey("DISPLAY"));
+    }
+
+    [Fact]
+    public async Task A_shell_command_opens_windows_on_the_screen_of_the_bot()
+    {
+        var chat = await NewChatAsync();
+        // The bot has a screen. The fake gives the first screen display :2.
+        await api.Sandbox.EnsureScreenAsync("any", Guid.Parse(chat.BotId), CancellationToken.None);
+        api.Model.Use(_ => FakeModel.Tokens()).UpdateScript = call => call.Index == 0
+            ? FakeModel.ToolCall("shell", new() { ["command"] = "echo hi" })
+            : FakeModel.Text("Ok.");
+
+        await SendAndWaitAsync(chat, "Run it.");
+
+        Assert.Equal(":2", api.Sandbox.LastEnvironment["DISPLAY"]);
     }
 
     [Fact]

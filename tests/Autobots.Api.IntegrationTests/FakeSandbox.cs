@@ -97,7 +97,7 @@ internal sealed class FakeSandbox : ISandboxProvider, IScreenProvider
                 _screens[botId] = screen;
             }
 
-            return Task.FromResult(new BotScreen(screen.ScreenId, screen.Display, "running"));
+            return Task.FromResult(new BotScreen(screen.ScreenId, screen.BotId, screen.Display, "running"));
         }
     }
 
@@ -105,7 +105,7 @@ internal sealed class FakeSandbox : ISandboxProvider, IScreenProvider
     {
         lock (_lock)
         {
-            return Task.FromResult<IReadOnlyList<BotScreen>>([.. _screens.Values.Select(s => new BotScreen(s.ScreenId, s.Display, "running"))]);
+            return Task.FromResult<IReadOnlyList<BotScreen>>([.. _screens.Values.Select(s => new BotScreen(s.ScreenId, s.BotId, s.Display, "running"))]);
         }
     }
 
