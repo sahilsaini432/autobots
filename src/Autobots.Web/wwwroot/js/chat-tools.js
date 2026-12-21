@@ -32,7 +32,7 @@
 
   const setTool = (name, on) => {
     area.dataset[name] = on ? "on" : "off";
-    area.querySelector(`[data-tool-toggle="${name}"]`).setAttribute("aria-pressed", String(on));
+    area.querySelectorAll(`[data-tool-toggle="${name}"]`).forEach((toggle) => toggle.setAttribute("aria-pressed", String(on)));
     if (name === "terminal") {
       if (on) {
         if (!shell) {
@@ -70,6 +70,34 @@
       setTool(name, area.dataset[name] !== "on");
     });
   });
+
+  // The rail lists the files and pages of the messages. It reads the links that the server rendered, so it has no state of its own.
+  const railBox = area.querySelector("[data-rail-files]");
+  const railList = area.querySelector("[data-rail-list]");
+  const messages = document.getElementById("messages");
+  const renderRail = () => {
+    if (!railBox || !railList || !messages) return;
+    const seen = new Set();
+    const items = [];
+    for (const link of messages.querySelectorAll("a.attachment, a.page-card")) {
+      if (seen.has(link.href)) continue;
+      seen.add(link.href);
+      const chip = document.createElement("a");
+      chip.className = "chip";
+      chip.href = link.href;
+      if (link.hasAttribute("download")) chip.setAttribute("download", "");
+      const label = link.querySelector(".attachment-name, strong")?.textContent.trim();
+      chip.textContent = label || "File";
+      chip.title = chip.textContent;
+      const item = document.createElement("li");
+      item.append(chip);
+      items.push(item);
+    }
+    railList.replaceChildren(...items);
+    railBox.hidden = items.length === 0;
+  };
+  renderRail();
+  messages?.addEventListener("live:updated", renderRail);
 
   // Capture phase: the shortcut must act before xterm reads the key.
   window.addEventListener(
