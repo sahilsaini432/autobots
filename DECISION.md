@@ -1,3 +1,18 @@
+## MCP servers on the bot computer
+_Branch: bot-mcp · 2026-12-22_
+
+**Decisions**
+- **A third transport, `computer`:** the server program runs in the computer of a bot; `Mcp:AllowStdio` does not gate it
+- **The bridge is one process per server:** `mcp-bridge.py` runs detached in the computer and stops after 10 minutes without use
+- **The config holds variable names, not values:** each entry reads `AUTOBOTS_MCP_<SERVER>_<KEY>`; only the shell of a bot that has the server gets these variables
+- **Output hides the values:** the bridge and the shell tool redact the env values before the text reaches the model
+- **The tool list lives in `integrations.tools`:** the first run or a test loads it; a page view never starts a computer
+- **Taken names stay taken:** a slug that a person uses goes into `computers.taken_names`; the next slug gets a number
+- **The OpenCode service stops on a config change:** the script runs `opencode service stop` only when one service process runs alone
+
+**Out of scope**
+- Sign-in (OAuth) for these servers, and a way to keep a secret in the command or the args of a server.
+
 ## Skills on the bot computer
 _Branch: bot-skills · 2026-12-22_
 
