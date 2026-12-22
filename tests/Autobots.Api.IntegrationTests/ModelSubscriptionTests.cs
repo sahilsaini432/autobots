@@ -265,9 +265,9 @@ public sealed class ModelSubscriptionTests
         using var worker = new ModelSignInWorker(root.GetRequiredService<IServiceScopeFactory>(), NullLogger<ModelSignInWorker>.Instance);
         var service = new ModelSignInService(db, secrets, oauth, worker);
 
-        await service.StartAsync(owner.Id, new(SubscriptionOAuth.Claude, null, null), default);
+        await service.StartAsync(owner.Id, new(SubscriptionOAuth.Claude, "", null), default);
         await service.StartAsync(owner.Id, new(SubscriptionOAuth.Copilot, null, null), default);
-        await service.StartAsync(owner.Id, new(SubscriptionOAuth.Copilot, null, null, "company.ghe.com"), default);
+        await service.StartAsync(owner.Id, new(SubscriptionOAuth.Copilot, "  ", null, "company.ghe.com"), default);
 
         var rows = await db.ModelSignIns.AsNoTracking().ToListAsync();
         Assert.Equal(SubscriptionOAuth.ClaudeLabel, rows.Single(r => r.Provider == SubscriptionOAuth.Claude).Name);

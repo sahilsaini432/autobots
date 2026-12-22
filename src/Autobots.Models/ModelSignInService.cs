@@ -17,7 +17,7 @@ public sealed class ModelSignInService(AutobotsDbContext db, SecretProtector sec
 {
     public async Task<ModelSignInStart> StartAsync(Guid accountId, ModelSignInRequest request, CancellationToken ct)
     {
-        var name = request.Name?.Trim();
+        var name = string.IsNullOrWhiteSpace(request.Name) ? null : request.Name.Trim();
         if (name is not null && name.Length > ModelConnectionService.MaxName)
         {
             throw new InvalidRequestException($"A connection needs a name of up to {ModelConnectionService.MaxName} characters.");
