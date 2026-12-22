@@ -92,7 +92,7 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
 
             a.HeartbeatTask = HeartbeatAsync(a);
             using var main = await OpenMainAsync(a);
-            var toolOptions = await ToolOptionsAsync(a);
+            await PrepareToolsAsync(a);
             while (true)
             {
                 a.Token.ThrowIfCancellationRequested();
@@ -103,7 +103,7 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
                 }
 
                 // A tool call can change the tools, so build the options from the current list.
-                toolOptions = BuildToolOptions(a);
+                var toolOptions = BuildToolOptions(a);
                 var context = await LoadContextAsync(a);
                 await StreamTurnAsync(a, main.Client, toolOptions, context);
                 if (a.Turn.Calls.Count > 0)

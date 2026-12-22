@@ -204,6 +204,13 @@ internal sealed class FakeSandbox : ISandboxProvider, IScreenProvider
 
     private ExecResult Run(IReadOnlyList<string> command, IReadOnlyDictionary<string, string>? environment)
     {
+        // rm -f -- <path>: the pack cleanup of install_skill removes only the zip.
+        if (command[0] == "rm" && command.Count == 4 && command[1] == "-f" && command[2] == "--")
+        {
+            _files.Remove(command[3]);
+            return new ExecResult(0, "", "");
+        }
+
         // mcp-bridge.py: python3 -I -c <script> list | call <request path>
         if (command[0] == "python3" && command.Count >= 6 && command[1] == "-I" && command[2] == "-c" && command[4] is "list" or "call")
         {
@@ -213,9 +220,11 @@ internal sealed class FakeSandbox : ISandboxProvider, IScreenProvider
         // computer-setup.py: python3 -I -c <script> state | apply <spec path>
         if (command[0] == "python3" && command.Count >= 5 && command[1] == "-I" && command[2] == "-c")
         {
-            if (command.Count == 6 && command[3].Contains("zipfile.ZipFile", StringComparison.Ordinal))
+            if (command.Count >= 6 && command[3].Contains("zipfile.ZipFile", StringComparison.Ordinal))
             {
-                return PackFolder(command[4], command[5]);
+                return PackFolder(command[4], command[5],
+                    command.Count > 6 && int.TryParse(command[6], NumberStyles.Integer, CultureInfo.InvariantCulture, out var maxFile) ? maxFile : SkillPackage.MaxFileBytes,
+                    command.Count > 7 && int.TryParse(command[7], NumberStyles.Integer, CultureInfo.InvariantCulture, out var maxTotal) ? maxTotal : SkillPackage.MaxTotalBytes);
             }
 
             return command[4] switch
@@ -308,20 +317,26 @@ internal sealed class FakeSandbox : ISandboxProvider, IScreenProvider
     }
 
     /// <summary>Answers the pack command of install_skill: zips the files below a folder, as the Python script does.</summary>
-    private ExecResult PackFolder(string folder, string outPath)
+    private ExecResult PackFolder(string folder, string outPath, int maxFile = SkillPackage.MaxFileBytes, int maxTotal = SkillPackage.MaxTotalBytes)
     {
         var prefix = folder == "." || folder == "./" ? "" : folder.TrimEnd('/') + "/";
-        var members = _files.Where(f => f.Key.StartsWith(prefix, StringComparison.Ordinal)).OrderBy(f => f.Key, StringComparer.Ordinal).ToList();
+        var rawMembers = _files.Where(f => f.Key.StartsWith(prefix, StringComparison.Ordinal)).OrderBy(f => f.Key, StringComparer.Ordinal).ToList();
+        if (rawMembers.Count == 0)
+        {
+            return new ExecResult(1, "", $"The folder {folder} does not exist.\n");
+        }
+
+        var members = rawMembers.Where(f => !f.Key[prefix.Length..].Split('/').Any(part => part is ".git" or "node_modules" or "__pycache__")).ToList();
         long total = 0;
         foreach (var member in members)
         {
-            if (member.Value.Length > SkillPackage.MaxFileBytes)
+            if (member.Value.Length > maxFile)
             {
                 return new ExecResult(1, "", "A file in the folder is too large.\n");
             }
 
             total += member.Value.Length;
-            if (total > SkillPackage.MaxTotalBytes)
+            if (total > maxTotal)
             {
                 return new ExecResult(1, "", "The folder is too large.\n");
             }

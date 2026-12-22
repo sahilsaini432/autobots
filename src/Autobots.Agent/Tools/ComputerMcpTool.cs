@@ -14,8 +14,7 @@ public sealed class ComputerMcpTool(SandboxHost host, Guid integrationId, string
 {
     public override ToolDefinition Definition => definition;
 
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1822", Justification = "The timeout is a property of the tool interface.")]
-    public TimeSpan? Timeout => TimeSpan.FromSeconds(180);
+    public override TimeSpan? Timeout => TimeSpan.FromSeconds(180);
 
     protected override async Task<ToolOutput> RunAsync(JObject arguments, OpenComputer computer, ToolContext context, CancellationToken cancellationToken)
     {

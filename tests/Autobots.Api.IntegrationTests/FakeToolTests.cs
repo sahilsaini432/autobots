@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using Autobots.Agent;
+using Autobots.Agent.Computers;
 using Autobots.Agent.Tools;
 using Autobots.Data.Entities;
 using Autobots.Data.Persistence;
@@ -9,6 +10,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Newtonsoft.Json.Linq;
 
 namespace Autobots.Api.IntegrationTests;
@@ -323,6 +325,16 @@ public sealed class FakeToolTests(ApiFixture api)
         Assert.Equal(["done", "done"], CallsOf(await MessagesAsync(chat)).Select(c => c.Prop("status").Str()));
         Assert.True(chat.State.Installed);
         AssertNewToolOfferedInSecondTurn();
+    }
+
+    [Fact]
+    public void Computer_tools_report_their_timeout_through_ITool()
+    {
+        ITool shell = new ShellTool(new SandboxHost(null), NullLogger<ShellTool>.Instance);
+        Assert.Equal(TimeSpan.FromSeconds(310), shell.Timeout);
+
+        ITool mcp = new ComputerMcpTool(new SandboxHost(null), Guid.NewGuid(), "tool", new ToolDefinition("x__tool", "A tool.", """{"type":"object"}"""));
+        Assert.Equal(TimeSpan.FromSeconds(180), mcp.Timeout);
     }
 
     [Fact]

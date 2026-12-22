@@ -16,6 +16,8 @@ public abstract class ComputerTool(SandboxHost host) : IComputerTool
 
     public virtual bool IsAvailable => host.Provider is not null;
 
+    public virtual TimeSpan? Timeout => null;
+
     /// <summary>The host of the process: the provider of the computers, or null when computers are off.</summary>
     protected SandboxHost Host => host;
 
@@ -42,8 +44,12 @@ public abstract class ComputerTool(SandboxHost host) : IComputerTool
         ((string?)arguments[name]) is { Length: > 0 } value ? value : throw new ToolInputException($"The argument {name} is needed.");
 
     /// <summary>A relative path starts in the workspace. The "./" keeps a name that starts with "-" from being read as an option.</summary>
-    protected static string Resolve(string path) =>
+    public static string Resolve(string path) =>
         path.StartsWith('/') || path == "." || path.StartsWith("./", StringComparison.Ordinal) ? path : "./" + path;
+
+    /// <summary>The command starts in the home folder, so "~" is "." and "~/x" is "x". A relative path works as is.</summary>
+    public static string HomePath(string path) =>
+        path == "~" ? "." : path.StartsWith("~/", StringComparison.Ordinal) ? path[2..] : path;
 }
 
 /// <summary>Runs a shell command in the computer of the bot.</summary>
@@ -55,8 +61,7 @@ public sealed partial class ShellTool(SandboxHost host, ILogger<ShellTool> logge
 
     public override ToolDefinition Definition => ShellDefinition.Value;
 
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1822", Justification = "The timeout is a property of the tool interface.")]
-    public TimeSpan? Timeout => TimeSpan.FromSeconds(MaxSeconds + 10);
+    public override TimeSpan? Timeout => TimeSpan.FromSeconds(MaxSeconds + 10);
 
     protected override async Task<ToolOutput> RunAsync(JObject arguments, OpenComputer computer, ToolContext context, CancellationToken cancellationToken)
     {
@@ -156,10 +161,6 @@ public sealed partial class ShellTool(SandboxHost host, ILogger<ShellTool> logge
         var quoted = "'" + shown.Replace("'", "'\\''") + "'";
         return $"printf '[autobots %s] %s\\n' \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\" {quoted} >> /proc/1/fd/1 2>/dev/null || true; {command}";
     }
-
-    /// <summary>The command starts in the home folder, so "~" is "." and "~/x" is "x". A relative path works as is.</summary>
-    private static string HomePath(string cwd) =>
-        cwd == "~" ? "." : cwd.StartsWith("~/", StringComparison.Ordinal) ? cwd[2..] : cwd;
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Cannot read the server environment of bot {BotId}.")]
     private static partial void LogServerEnvironmentFailed(ILogger logger, Guid botId, Exception exception);

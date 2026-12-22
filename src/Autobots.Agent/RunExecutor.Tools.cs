@@ -36,7 +36,7 @@ public sealed partial class RunExecutor
         Parked,
     }
 
-    private async Task<ChatOptions?> ToolOptionsAsync(Attempt a)
+    private async Task PrepareToolsAsync(Attempt a)
     {
         if (!a.ComputerUseOpened)
         {
@@ -45,7 +45,6 @@ public sealed partial class RunExecutor
         }
 
         await LoadToolsAsync(a);
-        return BuildToolOptions(a);
     }
 
     private async Task LoadToolsAsync(Attempt a)
@@ -367,7 +366,8 @@ public sealed partial class RunExecutor
         if (tool is EnterComputerModeTool)
         {
             // Computer mode is a nested loop on the computer-use model, not one tool call.
-            return await RunComputerModeAsync(a, messageId, callId, arguments);
+            await RunComputerModeAsync(a, messageId, callId, arguments);
+            return false;
         }
 
         string status;
@@ -407,23 +407,22 @@ public sealed partial class RunExecutor
     /// approval flow: only screen tools run here, and they act on the bot's own screen. The summary
     /// of the loop becomes the result of the <c>enter_computer_mode</c> call of the main model.
     /// </summary>
-    private async Task<bool> RunComputerModeAsync(Attempt a, Guid messageId, string callId, JObject arguments)
+    private async Task RunComputerModeAsync(Attempt a, Guid messageId, string callId, JObject arguments)
     {
         var goal = ((string?)arguments["goal"])?.Trim();
         if (string.IsNullOrEmpty(goal))
         {
             await SetCallAsync(a, messageId, callId, c => Finish(c, CallError, "The argument goal is needed."));
-            return false;
+            return;
         }
 
         var computerUse = a.ComputerUse;
         if (computerUse is null)
         {
             await SetCallAsync(a, messageId, callId, c => Finish(c, CallError, "No computer-use model is set. Choose one in the model settings."));
-            return false;
+            return;
         }
 
-        var changed = false;
         List<ChatMessage> chat =
         [
             new(ChatRole.System, ComputerModePrompts.System),
@@ -443,7 +442,7 @@ public sealed partial class RunExecutor
                 // The model answered without a call. Its words are the summary.
                 var answer = string.Concat(response.Messages.SelectMany(m => m.Contents.OfType<TextContent>()).Select(c => c.Text));
                 await SetCallAsync(a, messageId, callId, c => Finish(c, CallDone, answer));
-                return changed;
+                return;
             }
 
             chat.Add(new ChatMessage(ChatRole.Assistant, response.Messages.SelectMany(m => m.Contents).ToList()));
@@ -454,7 +453,7 @@ public sealed partial class RunExecutor
                 {
                     var summary = SummaryOf(call);
                     await SetCallAsync(a, messageId, callId, c => Finish(c, CallDone, summary));
-                    return changed;
+                    return;
                 }
 
                 if (tools.FirstOrDefault(t => t.Definition.Name == call.Name) is not { } tool)
@@ -464,15 +463,7 @@ public sealed partial class RunExecutor
                 }
 
                 var callArguments = call.Arguments is null ? new JObject() : JObject.Parse(JsonSerializer.Serialize(call.Arguments));
-                var (text, image, toolsChanged) = await RunNestedToolAsync(a, tool, callArguments);
-                if (toolsChanged)
-                {
-                    changed = true;
-                    await LoadToolsAsync(a);
-                    tools = a.ComputerModeTools;
-                    declarations = tools.Select(t => AIFunctionFactory.CreateDeclaration(
-                        t.Definition.Name, t.Definition.Description, JsonElement.Parse(t.Definition.ParametersSchema))).ToList();
-                }
+                var (text, image) = await RunNestedToolAsync(a, tool, callArguments);
 
                 List<AIContent> contents = [new TextContent(text)];
                 if (image is not null)
@@ -487,7 +478,6 @@ public sealed partial class RunExecutor
         }
 
         await SetCallAsync(a, messageId, callId, c => Finish(c, CallDone, "The screen work ended after many rounds without a summary."));
-        return changed;
     }
 
     private static string SummaryOf(FunctionCallContent call)
@@ -502,7 +492,7 @@ public sealed partial class RunExecutor
     }
 
     /// <summary>Runs one tool call of the nested loop. The call does not write a call block: the loop keeps its own chat.</summary>
-    private async Task<(string Text, byte[]? Image, bool ToolsChanged)> RunNestedToolAsync(Attempt a, ITool tool, JObject arguments)
+    private async Task<(string Text, byte[]? Image)> RunNestedToolAsync(Attempt a, ITool tool, JObject arguments)
     {
         try
         {
@@ -511,20 +501,20 @@ public sealed partial class RunExecutor
             limit.CancelAfter(tool.Timeout ?? options.ToolTimeout);
             var context = new ToolContext(scope.ServiceProvider, a.SpaceId, a.BotId, a.ThreadId, a.AccountId);
             var output = await tool.RunAsync(arguments, context, limit.Token);
-            return (output.Text, output.Images is { Count: > 0 } ? output.Images[0] : null, output.ToolsChanged);
+            return (output.Text, output.Images is { Count: > 0 } ? output.Images[0] : null);
         }
         catch (ToolInputException e)
         {
-            return (e.Message, null, false);
+            return (e.Message, null);
         }
         catch (OperationCanceledException) when (!a.Token.IsCancellationRequested)
         {
-            return ("The tool took too long.", null, false);
+            return ("The tool took too long.", null);
         }
         catch (Exception e) when (e is not (OperationCanceledException or OutOfMemoryException))
         {
             LogToolFailed(logger, a.RunId, tool.Definition.Name, e);
-            return ("The tool failed.", null, false);
+            return ("The tool failed.", null);
         }
     }
 

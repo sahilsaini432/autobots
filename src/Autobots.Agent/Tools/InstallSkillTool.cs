@@ -14,25 +14,7 @@ namespace Autobots.Agent.Tools;
 /// <summary>Installs a skill from one of four sources and attaches it to the bot.</summary>
 public sealed class InstallSkillTool : ITool
 {
-    private static readonly string PackScript = $"""
-        import os, sys, zipfile
-        root, out = sys.argv[1], sys.argv[2]
-        total = 0
-        with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
-            for dirpath, dirnames, filenames in os.walk(root):
-                dirnames[:] = [d for d in dirnames if not os.path.islink(os.path.join(dirpath, d))]
-                for name in sorted(filenames):
-                    path = os.path.join(dirpath, name)
-                    if os.path.islink(path) or not os.path.isfile(path):
-                        continue
-                    size = os.path.getsize(path)
-                    if size > {SkillPackage.MaxFileBytes}:
-                        raise SystemExit("A file in the folder is too large.")
-                    total += size
-                    if total > {SkillPackage.MaxTotalBytes}:
-                        raise SystemExit("The folder is too large.")
-                    z.write(path, os.path.relpath(path, root))
-        """;
+    private static readonly string PackScript = ReadScript();
 
     public ToolDefinition Definition => InstallSkillDefinition.Value;
 
@@ -40,7 +22,6 @@ public sealed class InstallSkillTool : ITool
 
     public bool AsksFirst => true;
 
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1822", Justification = "The timeout is a property of the tool interface.")]
     public TimeSpan? Timeout => TimeSpan.FromSeconds(180);
 
     public async Task<ToolOutput> RunAsync(JObject arguments, ToolContext context, CancellationToken cancellationToken)
@@ -124,25 +105,46 @@ public sealed class InstallSkillTool : ITool
 
         var computers = context.Services.GetRequiredService<ComputerService>();
         var computer = await computers.OpenAsync(context.BotId, cancellationToken);
+        var zipPath = $"/tmp/autobots/install/{Guid.NewGuid():N}.zip";
         try
         {
-            var resolved = Resolve(folder);
-            var zipPath = $"/tmp/autobots/install/{Guid.NewGuid():N}.zip";
-            var packed = await computer.Provider.ExecAsync(computer.Handle, ["python3", "-I", "-c", PackScript, resolved, zipPath], null, cancellationToken);
-            if (packed.ExitCode != 0)
+            try
             {
-                throw new ToolInputException(string.IsNullOrWhiteSpace(packed.Error) ? $"Cannot pack the folder {folder}." : packed.Error.Trim());
-            }
+                var resolved = ComputerTool.Resolve(ComputerTool.HomePath(folder));
+                var packed = await computer.Provider.ExecAsync(computer.Handle, ["python3", "-I", "-c", PackScript, resolved, zipPath, SkillPackage.MaxFileBytes.ToString(), SkillPackage.MaxTotalBytes.ToString()], null, cancellationToken);
+                if (packed.ExitCode != 0)
+                {
+                    throw new ToolInputException(string.IsNullOrWhiteSpace(packed.Error) ? $"Cannot pack the folder {folder}." : packed.Error.Trim());
+                }
 
-            var zip = await SandboxFiles.ReadBytesAsync(computer.Provider, computer.Handle, zipPath, SkillPackage.MaxTotalBytes, cancellationToken);
-            using var stream = new MemoryStream(zip);
-            var packages = SkillPackage.ReadZip(stream);
-            return await context.Services.GetRequiredService<SkillLibrary>().InstallAsync(context.SpaceId, packages, context.BotId, cancellationToken);
+                var zip = await SandboxFiles.ReadBytesAsync(computer.Provider, computer.Handle, zipPath, SkillPackage.MaxTotalBytes, cancellationToken);
+                using var stream = new MemoryStream(zip);
+                var packages = SkillPackage.ReadZip(stream);
+                return await context.Services.GetRequiredService<SkillLibrary>().InstallAsync(context.SpaceId, packages, context.BotId, cancellationToken);
+            }
+            finally
+            {
+                try
+                {
+                    await computer.Provider.ExecAsync(computer.Handle, ["rm", "-f", "--", zipPath], null, CancellationToken.None);
+                }
+                catch (Exception e) when (e is not (OperationCanceledException or OutOfMemoryException))
+                {
+                }
+            }
         }
         finally
         {
             await computers.TouchAsync(computer.ComputerId, CancellationToken.None);
         }
+    }
+
+    private static string ReadScript()
+    {
+        using var stream = typeof(InstallSkillTool).Assembly.GetManifestResourceStream("pack-skill.py")
+            ?? throw new InvalidOperationException("The pack program is missing.");
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
     }
 
     private static string? Text(JToken? token) => ((string?)token)?.Trim();
@@ -153,10 +155,6 @@ public sealed class InstallSkillTool : ITool
         stream.CopyTo(buffer);
         return buffer.ToArray();
     }
-
-    /// <summary>A relative path starts in the workspace. The "./" keeps a name that starts with "-" from being read as an option.</summary>
-    private static string Resolve(string path) =>
-        path.StartsWith('/') || path == "." || path.StartsWith("./", StringComparison.Ordinal) ? path : "./" + path;
 
     private static string Format(SkillInstall install, bool usesComputer)
     {
