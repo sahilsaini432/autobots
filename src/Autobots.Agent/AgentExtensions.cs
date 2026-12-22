@@ -56,6 +56,7 @@ public static class AgentExtensions
         services.TryAddScoped<Extensions.ExtensionFinder>();
         services.AddSingleton<ITool, FindExtensionsTool>();
         services.AddSingleton<ITool, InstallSkillTool>();
+        services.AddSingleton<ITool, InstallMcpServerTool>();
         services.TryAddSingleton<ToolRegistry>();
         return services;
     }

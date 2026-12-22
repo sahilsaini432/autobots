@@ -1,4 +1,7 @@
+using System.Text;
+using System.Text.RegularExpressions;
 using Autobots.Agent.Computers;
+using Autobots.Agent.Tools;
 using Autobots.Auth;
 using Autobots.Data.Entities;
 using Autobots.Data.Persistence;
@@ -33,11 +36,16 @@ public sealed record TestResultDto(string Status, string? AuthorizationUrl, IRea
 
 public sealed record OAuthCompleteRequest(string? Code);
 
-public sealed class IntegrationService(AutobotsDbContext db, SecretProtector protector, McpConnections connections, ApiSources apiSources, McpOptions options, SandboxHost host, ComputerService computers, ComputerMcp computerMcp)
+public sealed partial class IntegrationService(AutobotsDbContext db, SecretProtector protector, McpConnections connections, ApiSources apiSources, McpOptions options, SandboxHost host, ComputerService computers, ComputerMcp computerMcp, WebToolOptions web)
 {
     public const int MaxName = 80;
     public const int MaxPairs = 20;
     public const int MaxValue = 2000;
+
+    private static readonly string[] ReservedSecretNames = ["PATH", "HOME", "USER", "SHELL", "PWD", "OLDPWD", "LANG", "TERM", "HOSTNAME", "TRACEPARENT"];
+
+    [GeneratedRegex("^[A-Z][A-Z0-9_]{0,63}$")]
+    private static partial Regex SecretName();
 
     public IReadOnlyList<CatalogIntegrationDto> Catalog() =>
         [.. IntegrationCatalog.All
@@ -104,6 +112,282 @@ public sealed class IntegrationService(AutobotsDbContext db, SecretProtector pro
         db.Integrations.Add(integration);
         await db.SaveChangesAsync(ct);
         return ToDto(integration, []);
+    }
+
+    /// <summary>
+    /// Installs a server for a bot from one source and tests it before attaching. A <c>library_name</c> only attaches an
+    /// integration of the space. The header and environment values are names of secrets of the bot, never values.
+    /// </summary>
+    public async Task<string> InstallAsync(Guid spaceId, Guid botId, Guid accountId, JObject arguments, CancellationToken ct)
+    {
+        var role = await db.SpaceMembers.AsNoTracking()
+            .Where(m => m.SpaceId == spaceId && m.AccountId == accountId)
+            .Select(m => m.Role).FirstOrDefaultAsync(ct);
+        if (Autobots.Auth.Spaces.SpaceRoles.Rank(role) < Autobots.Auth.Spaces.SpaceRoles.Rank(Autobots.Auth.Spaces.SpaceRoles.Admin))
+        {
+            throw new InvalidRequestException("Only an admin of the space can add an MCP server.");
+        }
+
+        var libraryName = Text(arguments["library_name"]);
+        var catalogId = Text(arguments["catalog_id"]);
+        var url = Text(arguments["url"]);
+        var command = Text(arguments["command"]);
+        if (new[] { libraryName, catalogId, url, command }.Count(v => v is { Length: > 0 }) != 1)
+        {
+            throw new InvalidRequestException("Give exactly one of library_name, catalog_id, url, or command.");
+        }
+
+        if (libraryName is { Length: > 0 })
+        {
+            return await InstallLibraryAsync(spaceId, botId, libraryName, ct);
+        }
+
+        var headersRaw = ObjectPairs(arguments["headers"], "headers");
+        var envRaw = ObjectPairs(arguments["env"], "environment variables");
+        var args = TextList(arguments["args"]);
+        var catalog = catalogId is { Length: > 0 }
+            ? IntegrationCatalog.Find(catalogId) ?? throw new InvalidRequestException("This integration is not in the catalog.")
+            : null;
+        var isComputer = command is { Length: > 0 } || catalog?.Transport == IntegrationCatalog.Stdio;
+        if (headersRaw.Count > 0 && url is not { Length: > 0 } && catalog?.Transport != IntegrationCatalog.Http)
+        {
+            throw new InvalidRequestException("Headers need a url or a catalog_id of a remote server.");
+        }
+
+        if (envRaw.Count > 0 && command is not { Length: > 0 } && catalog?.Command is not { Length: > 0 })
+        {
+            throw new InvalidRequestException("Environment variables need a command.");
+        }
+
+        if (args is not null && command is not { Length: > 0 } && catalog?.Command is not { Length: > 0 })
+        {
+            throw new InvalidRequestException("Arguments need a command.");
+        }
+
+        if (url is { Length: > 0 })
+        {
+            ValidateHttpsUrl(url);
+        }
+
+        Dictionary<string, string> headers = [];
+        Dictionary<string, string> env = [];
+        if (headersRaw.Count > 0 || envRaw.Count > 0)
+        {
+            var values = await BotSecrets.ValuesAsync(db, protector, botId, ct);
+            foreach (var (header, raw) in headersRaw)
+            {
+                var parts = raw.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length == 0)
+                {
+                    throw new InvalidRequestException("Give the name of a secret, not its value.");
+                }
+
+                var value = ResolveSecret(parts[^1], values, botId);
+                headers[header] = parts.Length == 1 ? value : string.Join(' ', parts[..^1]) + " " + value;
+            }
+
+            foreach (var (name, raw) in envRaw)
+            {
+                env[name] = ResolveSecret(raw.Trim(), values, botId);
+            }
+        }
+
+        if (isComputer && !await UsesComputerAsync(botId, ct))
+        {
+            throw new InvalidRequestException("This server runs on the computer of the bot. Turn on the computer of the bot first.");
+        }
+
+        IntegrationRequest request;
+        if (catalog?.Transport == IntegrationCatalog.Stdio)
+        {
+            request = new(null, Text(arguments["name"]) ?? catalog.Name, IntegrationCatalog.Computer, null,
+                command ?? catalog.Command, args ?? [.. catalog.Args ?? []], env, null);
+        }
+        else if (url is { Length: > 0 })
+        {
+            request = new(null, Text(arguments["name"]), IntegrationCatalog.Http, url, null, null, null, headers.Count > 0 ? headers : null);
+        }
+        else if (command is { Length: > 0 })
+        {
+            request = new(null, Text(arguments["name"]), IntegrationCatalog.Computer, null, command, args ?? [], env, null);
+        }
+        else
+        {
+            request = new(catalogId, Text(arguments["name"]), null, null, null, null, null, headers.Count > 0 ? headers : null);
+        }
+
+        var created = await CreateAsync(spaceId, request, ct);
+        var integrationId = Guid.Parse(created.Id);
+        IReadOnlyList<string> tools;
+        var needsAuth = false;
+        try
+        {
+            if (isComputer)
+            {
+                var integration = await db.Integrations.AsNoTracking().FirstAsync(i => i.Id == integrationId, ct);
+                var computer = await computers.OpenAsync(botId, ct);
+                var listed = await computerMcp.ListAsync(computer, integration, ct);
+                tools = [.. listed.OfType<JObject>().Select(t => (string?)t["name"] ?? "").Where(name => name.Length > 0)];
+            }
+            else
+            {
+                var result = await connections.TestAsync(integrationId, ct);
+                if (result.Status == "needs-auth")
+                {
+                    needsAuth = true;
+                    tools = [];
+                }
+                else if (result.Status != "ok")
+                {
+                    throw new InvalidRequestException(result.Error ?? "The server did not answer.");
+                }
+                else
+                {
+                    tools = result.Tools ?? [];
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            await RemoveFailedInstallAsync(spaceId, integrationId);
+            throw;
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            await RemoveFailedInstallAsync(spaceId, integrationId);
+            throw new InvalidRequestException(e.Message);
+        }
+
+        await AttachAsync(spaceId, botId, integrationId, ct);
+        return needsAuth
+            ? $"Open /integrations/{created.Id} to allow the access."
+            : FormatInstalled(created.Name, tools, await UsesComputerAsync(botId, ct));
+    }
+
+    private async Task<string> InstallLibraryAsync(Guid spaceId, Guid botId, string name, CancellationToken ct)
+    {
+        var integration = await db.Integrations.AsNoTracking()
+            .Where(i => i.SpaceId == spaceId && EF.Functions.ILike(i.Name, LikePattern.Escape(name)))
+            .FirstOrDefaultAsync(ct)
+            ?? throw new InvalidRequestException($"The space has no integration with the name {name}.");
+        await AttachAsync(spaceId, botId, integration.Id, ct);
+        var text = $"Attached: {integration.Name}. The tools are ready now.";
+        return await UsesComputerAsync(botId, ct)
+            ? text + "\nThe coding CLIs on the computer have the server."
+            : text;
+    }
+
+    private async Task RemoveFailedInstallAsync(Guid spaceId, Guid integrationId)
+    {
+        try
+        {
+            await DeleteAsync(spaceId, integrationId, CancellationToken.None);
+        }
+        catch (ClientException)
+        {
+            // The row is gone already. The connection close below still runs.
+        }
+
+        await connections.CloseAsync(integrationId);
+    }
+
+    private async Task<bool> UsesComputerAsync(Guid botId, CancellationToken ct) =>
+        await db.Bots.AsNoTracking().Where(b => b.Id == botId).Select(b => b.UsesComputer).FirstOrDefaultAsync(ct);
+
+    private void ValidateHttpsUrl(string url)
+    {
+        if (!Uri.TryCreate(url.Trim(), UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https") || url.Length > MaxValue
+            || (uri.Scheme == "http" && !web.AllowPrivateNetworks))
+        {
+            throw new InvalidRequestException("The address must start with https://.");
+        }
+    }
+
+    private static string ResolveSecret(string secretName, Dictionary<string, string> values, Guid botId)
+    {
+        if (!SecretName().IsMatch(secretName) || ReservedSecretNames.Contains(secretName) || secretName.StartsWith("LD_", StringComparison.Ordinal))
+        {
+            throw new InvalidRequestException("Give the name of a secret, not its value.");
+        }
+
+        if (!values.TryGetValue(secretName, out var value))
+        {
+            throw new InvalidRequestException($"The bot has no secret with the name {secretName}. Ask the person to add it in the settings of the bot: /bots/{botId}. Do not ask for the value in the chat.");
+        }
+
+        return value;
+    }
+
+    private static string? Text(JToken? token) => token is JValue { Type: JTokenType.String } value ? value.Value?.ToString()?.Trim() : null;
+
+    private static Dictionary<string, string> ObjectPairs(JToken? token, string label)
+    {
+        if (token is null || token.Type == JTokenType.Null)
+        {
+            return [];
+        }
+
+        if (token is not JObject obj)
+        {
+            throw new InvalidRequestException($"The {label} must be an object.");
+        }
+
+        var pairs = new Dictionary<string, string>();
+        foreach (var property in obj.Properties())
+        {
+            if (property.Value.Type != JTokenType.String)
+            {
+                throw new InvalidRequestException($"The {label} must have text values.");
+            }
+
+            pairs[property.Name] = ((string)property.Value!).Trim();
+        }
+
+        return pairs;
+    }
+
+    private static List<string>? TextList(JToken? token)
+    {
+        if (token is null || token.Type == JTokenType.Null)
+        {
+            return null;
+        }
+
+        if (token is not JArray array)
+        {
+            throw new InvalidRequestException("The args must be a list of texts.");
+        }
+
+        var values = new List<string>();
+        foreach (var item in array)
+        {
+            if (item is not JValue { Type: JTokenType.String } stringItem || stringItem.Value is not string text)
+            {
+                throw new InvalidRequestException("The args must be a list of texts.");
+            }
+
+            values.Add(text);
+        }
+
+        return values;
+    }
+
+    private static string FormatInstalled(string name, IReadOnlyList<string> tools, bool usesComputer)
+    {
+        var text = new StringBuilder();
+        text.AppendLine($"Installed: {name}.");
+        if (tools.Count > 0)
+        {
+            text.AppendLine($"Tools: {string.Join(", ", tools.Take(30))}.");
+        }
+
+        text.AppendLine("The tools are ready now.");
+        if (usesComputer)
+        {
+            text.AppendLine("The coding CLIs on the computer have the server.");
+        }
+
+        return text.ToString().Trim();
     }
 
     public async Task DeleteAsync(Guid spaceId, Guid integrationId, CancellationToken ct)
