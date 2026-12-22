@@ -2,6 +2,7 @@ using Autobots.Agent.Computers;
 using Autobots.Agent.Integrations;
 using Autobots.Agent.Pages;
 using Autobots.Agent.Push;
+using Autobots.Agent.Skills;
 using Autobots.Agent.Tools;
 using Autobots.Data.Storage;
 using Microsoft.Extensions.Configuration;
@@ -43,6 +44,7 @@ public static class AgentExtensions
         services.AddSingleton<ITool, MemoryWriteTool>();
         services.AddSingleton<ITool, MemoryForgetTool>();
         services.AddSingleton<IBotToolSource, SkillToolSource>();
+        services.TryAddScoped<SkillLibrary>();
         services.AddObjectStore();
         services.AddSingleton<ITool, PageCreateTool>();
         services.AddSingleton<ITool, PageUpdateTool>();
