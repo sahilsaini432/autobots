@@ -86,15 +86,24 @@ public sealed class IntegrationApiClient(HttpClient http, IHttpContextAccessor a
         // A catalog entry fills the address and the transport. A person can type a name for it.
         object body = input.CatalogId is { Length: > 0 }
             ? new { catalogId = input.CatalogId, name = string.IsNullOrWhiteSpace(input.Name) ? null : input.Name }
-            : new
-            {
-                name = input.Name,
-                transport = input.Type is "openapi" or "graphql" ? input.Type : "http",
-                url = input.Url,
-                headers = Headers(input),
-                oauthClientId = input.AuthMode == "oauth" && !string.IsNullOrWhiteSpace(input.OAuthClientId) ? input.OAuthClientId.Trim() : null,
-                oauthClientSecret = input.AuthMode == "oauth" && !string.IsNullOrWhiteSpace(input.OAuthClientSecret) ? input.OAuthClientSecret.Trim() : null,
-            };
+            : input.Type == "computer"
+                ? new
+                {
+                    name = input.Name,
+                    transport = "computer",
+                    command = input.Command,
+                    args = input.Args ?? [],
+                    env = input.Env?.ToDictionary(p => p.Key, p => p.Value) ?? new Dictionary<string, string>(),
+                }
+                : new
+                {
+                    name = input.Name,
+                    transport = input.Type is "openapi" or "graphql" ? input.Type : "http",
+                    url = input.Url,
+                    headers = Headers(input),
+                    oauthClientId = input.AuthMode == "oauth" && !string.IsNullOrWhiteSpace(input.OAuthClientId) ? input.OAuthClientId.Trim() : null,
+                    oauthClientSecret = input.AuthMode == "oauth" && !string.IsNullOrWhiteSpace(input.OAuthClientSecret) ? input.OAuthClientSecret.Trim() : null,
+                };
         return CallAsync(HttpMethod.Post, Path(spaceId), body, cancellationToken);
     }
 

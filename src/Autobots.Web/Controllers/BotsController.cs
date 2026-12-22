@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Autobots.Web.Controllers;
 
-public sealed class BotsController(IApiClient api, IBotApiClient bots, IComputerApiClient computers, IModelApiClient models, IKnowledgeApiClient knowledge) : Controller
+public sealed class BotsController(IApiClient api, IBotApiClient bots, IComputerApiClient computers, IModelApiClient models, IKnowledgeApiClient knowledge, IIntegrationApiClient integrations) : Controller
 {
     [HttpGet("/bots/new")]
     public async Task<IActionResult> New(string? template, CancellationToken cancellationToken)
@@ -42,11 +42,12 @@ public sealed class BotsController(IApiClient api, IBotApiClient bots, IComputer
     [HttpGet("/bots/{id:guid}")]
     public async Task<IActionResult> Settings(Guid id, CancellationToken cancellationToken)
     {
-        if (await CurrentSpaceAsync(cancellationToken) is not { } space)
+        if (await CurrentSpaceInfoAsync(cancellationToken) is not { } spaceInfo)
         {
             return SignIn();
         }
 
+        var space = spaceInfo.Id;
         var result = await bots.GetAsync(space, id, cancellationToken);
         return result.Bot is { } bot
             ? await Form(BotForm.From(bot) with
@@ -55,6 +56,7 @@ public sealed class BotsController(IApiClient api, IBotApiClient bots, IComputer
                 ComputersOffered = await ComputersOfferedAsync(space, cancellationToken),
                 Secrets = bot.UsesComputer ? await bots.ListSecretsAsync(space, id, cancellationToken) : null,
                 Skills = await knowledge.ListSkillsAsync(space, cancellationToken),
+                Integrations = await IntegrationsForAsync(spaceInfo, cancellationToken),
             }, cancellationToken)
             : NotFound();
     }
@@ -62,12 +64,15 @@ public sealed class BotsController(IApiClient api, IBotApiClient bots, IComputer
     [HttpPost("/bots/{id:guid}")]
     public async Task<IActionResult> Save(
         Guid id, string? name, string? description, string? instructions, string? color, bool? usesComputer,
-        Guid? modelConnectionId, string? modelId, string[]? askFirst, bool toolsShown, Guid[]? skillIds, bool skillsShown, CancellationToken cancellationToken)
+        Guid? modelConnectionId, string? modelId, string[]? askFirst, bool toolsShown, Guid[]? skillIds, bool skillsShown,
+        Guid[]? integrationIds, bool integrationsShown, CancellationToken cancellationToken)
     {
-        if (await CurrentSpaceAsync(cancellationToken) is not { } space)
+        if (await CurrentSpaceInfoAsync(cancellationToken) is not { } spaceInfo)
         {
             return SignIn();
         }
+
+        var space = spaceInfo.Id;
 
         var input = ToInput(name, description, instructions, color, usesComputer, modelConnectionId, modelId);
         var result = await bots.UpdateAsync(space, id, input, cancellationToken);
@@ -105,6 +110,23 @@ public sealed class BotsController(IApiClient api, IBotApiClient bots, IComputer
                 if (wanted != skill.BotIds.Contains(id))
                 {
                     await knowledge.SetSkillAttachedAsync(space, id, skill.Id, wanted, cancellationToken);
+                }
+            }
+        }
+
+        // The MCP servers block lists each integration of the space with a switch. The switch marks the bots that use the integration.
+        if (integrationsShown && spaceInfo.Role is "owner" or "admin")
+        {
+            foreach (var integration in await integrations.ListAsync(space, cancellationToken))
+            {
+                var wanted = integrationIds?.Contains(integration.Id) == true;
+                if (wanted != integration.BotIds.Contains(id))
+                {
+                    var changed = await integrations.SetAttachedAsync(space, id, integration.Id, wanted, cancellationToken);
+                    if (!changed.Succeeded)
+                    {
+                        return await ErrorFormAsync(spaceInfo, id, changed.Error ?? "Something went wrong. Try again.", cancellationToken);
+                    }
                 }
             }
         }
@@ -170,17 +192,18 @@ public sealed class BotsController(IApiClient api, IBotApiClient bots, IComputer
     /// <summary>The bot menu sends <paramref name="returnUrl"/> and gets that page again. The power card sends none and gets the card.</summary>
     private async Task<IActionResult> PowerAsync(Guid id, bool start, string? returnUrl, CancellationToken cancellationToken)
     {
-        if (await CurrentSpaceAsync(cancellationToken) is not { } space)
+        if (await CurrentSpaceInfoAsync(cancellationToken) is not { } spaceInfo)
         {
             return NotFound();
         }
 
+        var space = spaceInfo.Id;
         var result = start ? await computers.StartAsync(space, id, cancellationToken) : await computers.StopAsync(space, id, cancellationToken);
         if (returnUrl is not null)
         {
             return result.Succeeded
                 ? LocalRedirect(Url.IsLocalUrl(returnUrl) ? returnUrl : "/")
-                : await ErrorFormAsync(space, id, result.Error, cancellationToken);
+                : await ErrorFormAsync(spaceInfo, id, result.Error, cancellationToken);
         }
 
         if (result.Succeeded && !start)
@@ -195,13 +218,14 @@ public sealed class BotsController(IApiClient api, IBotApiClient bots, IComputer
     [HttpPost("/bots/{id:guid}/secrets")]
     public async Task<IActionResult> AddSecret(Guid id, string? name, string? value, CancellationToken cancellationToken)
     {
-        if (await CurrentSpaceAsync(cancellationToken) is not { } space)
+        if (await CurrentSpaceInfoAsync(cancellationToken) is not { } spaceInfo)
         {
             return SignIn();
         }
 
+        var space = spaceInfo.Id;
         var error = await bots.SetSecretAsync(space, id, (name ?? "").Trim(), value ?? "", cancellationToken);
-        return error is null ? Redirect($"/bots/{id}") : await ErrorFormAsync(space, id, error, cancellationToken);
+        return error is null ? Redirect($"/bots/{id}") : await ErrorFormAsync(spaceInfo, id, error, cancellationToken);
     }
 
     /// <summary>Adds a skill to the bot from a zip file, a folder or a GitHub repository. The bot gets the new skills.</summary>
@@ -210,19 +234,21 @@ public sealed class BotsController(IApiClient api, IBotApiClient bots, IComputer
     [RequestFormLimits(ValueCountLimit = 10_000)]
     public async Task<IActionResult> AddSkill(Guid id, IFormFile? zip, List<IFormFile>? folder, string? source, CancellationToken cancellationToken)
     {
-        if (await CurrentSpaceAsync(cancellationToken) is not { } space)
+        if (await CurrentSpaceInfoAsync(cancellationToken) is not { } spaceInfo)
         {
             return SignIn();
         }
 
+        var space = spaceInfo.Id;
         var outcome = await SkillUpload.InstallAsync(knowledge, space, id, zip, folder, source, cancellationToken);
         var message = outcome.Error ?? (outcome.Skipped.Count > 0 ? string.Join(" ", outcome.Skipped) : null);
-        return message is null ? Redirect($"/bots/{id}") : await ErrorFormAsync(space, id, message, cancellationToken);
+        return message is null ? Redirect($"/bots/{id}") : await ErrorFormAsync(spaceInfo, id, message, cancellationToken);
     }
 
     /// <summary>Shows the settings of the bot with the error of an action that failed.</summary>
-    private async Task<IActionResult> ErrorFormAsync(Guid space, Guid id, string? error, CancellationToken cancellationToken)
+    private async Task<IActionResult> ErrorFormAsync(SpaceInfo spaceInfo, Guid id, string? error, CancellationToken cancellationToken)
     {
+        var space = spaceInfo.Id;
         var result = await bots.GetAsync(space, id, cancellationToken);
         return result.Bot is { } bot
             ? await Form(BotForm.From(bot) with
@@ -232,6 +258,7 @@ public sealed class BotsController(IApiClient api, IBotApiClient bots, IComputer
                 ComputersOffered = await ComputersOfferedAsync(space, cancellationToken),
                 Secrets = await bots.ListSecretsAsync(space, id, cancellationToken),
                 Skills = await knowledge.ListSkillsAsync(space, cancellationToken),
+                Integrations = await IntegrationsForAsync(spaceInfo, cancellationToken),
             }, cancellationToken)
             : NotFound();
     }
@@ -251,6 +278,21 @@ public sealed class BotsController(IApiClient api, IBotApiClient bots, IComputer
     /// <summary>Returns the space that the browser chose, or the first space of the account.</summary>
     internal async Task<Guid?> CurrentSpaceAsync(CancellationToken cancellationToken) =>
         await BotSpaces.CurrentAsync(api, Request, cancellationToken);
+
+    internal async Task<SpaceInfo?> CurrentSpaceInfoAsync(CancellationToken cancellationToken) =>
+        await BotSpaces.CurrentSpaceAsync(api, Request, cancellationToken);
+
+    /// <summary>Returns the integrations for the settings block. A member gets none, and the integration API is not called for a member.</summary>
+    private async Task<IReadOnlyList<IntegrationInfo>?> IntegrationsForAsync(SpaceInfo spaceInfo, CancellationToken cancellationToken)
+    {
+        if (spaceInfo.Role is not ("owner" or "admin"))
+        {
+            return null;
+        }
+
+        var list = await integrations.ListAsync(spaceInfo.Id, cancellationToken);
+        return list.Count > 0 ? list : null;
+    }
 
     /// <summary>Shows the form with the model choices of the person, so every path that shows it carries them.</summary>
     private async Task<IActionResult> Form(BotForm form, CancellationToken cancellationToken)
@@ -273,20 +315,25 @@ public sealed class BotsController(IApiClient api, IBotApiClient bots, IComputer
 
 internal static class BotSpaces
 {
-    public static async Task<Guid?> CurrentAsync(IApiClient api, HttpRequest request, CancellationToken cancellationToken)
+    public static async Task<Guid?> CurrentAsync(IApiClient api, HttpRequest request, CancellationToken cancellationToken) =>
+        (await CurrentSpaceAsync(api, request, cancellationToken))?.Id;
+
+    public static async Task<SpaceInfo?> CurrentSpaceAsync(IApiClient api, HttpRequest request, CancellationToken cancellationToken)
     {
         if (await api.GetMeAsync(cancellationToken) is null)
         {
             return null;
         }
 
-        return Pick(await api.GetSpacesAsync(cancellationToken), request);
+        return PickSpace(await api.GetSpacesAsync(cancellationToken), request);
     }
 
     /// <summary>Returns the space of the cookie, or the first space when the cookie names none.</summary>
-    public static Guid? Pick(IReadOnlyList<SpaceInfo> spaces, HttpRequest request)
+    public static Guid? Pick(IReadOnlyList<SpaceInfo> spaces, HttpRequest request) => PickSpace(spaces, request)?.Id;
+
+    public static SpaceInfo? PickSpace(IReadOnlyList<SpaceInfo> spaces, HttpRequest request)
     {
         var saved = Guid.TryParse(request.Cookies[HomeController.SpaceCookie], out var id) ? id : (Guid?)null;
-        return (spaces.FirstOrDefault(s => s.Id == saved) ?? (spaces.Count > 0 ? spaces[0] : null))?.Id;
+        return spaces.FirstOrDefault(s => s.Id == saved) ?? (spaces.Count > 0 ? spaces[0] : null);
     }
 }

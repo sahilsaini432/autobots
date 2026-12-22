@@ -142,6 +142,25 @@
                 </ul>
             </div>
         }
+        @if (Model.Integrations is { Count: > 0 } integrations)
+        {
+            <div class="settings-block">
+                <h2>@(integrations.Any(i => i.Transport is "openapi" or "graphql") ? "Integrations" : "MCP servers")</h2>
+                <input type="hidden" name="integrationsShown" value="true" />
+                <ul class="settings-group">
+                    @foreach (var integration in integrations)
+                    {
+                        <li class="settings-row">
+                            <label class="settings-row-text" for="integration-@integration.Id">
+                                <strong>@integration.Name</strong>
+                                <span class="settings-row-hint">@(integration.Transport == "stdio" ? "Local program" : integration.Transport == "computer" ? "On the computer of the bot" : integration.Url)</span>
+                            </label>
+                            <input type="checkbox" role="switch" class="switch" id="integration-@integration.Id" name="integrationIds" value="@integration.Id" checked="@(Model.BotId is { } botId && integration.BotIds.Contains(botId))" />
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
         <button type="submit" class="button primary">@(isNew ? "Create bot" : "Save")</button>
     </form>
     @if (!isNew)
@@ -181,6 +200,10 @@
     @if (!isNew)
     {
         <ul class="settings-group">
+            @if (Model.Integrations is { Count: > 0 })
+            {
+                <li class="settings-row"><a href="/integrations" class="nav-link">Add an integration</a></li>
+            }
             <li class="settings-row"><a href="/bots/@Model.BotId/messaging" class="nav-link">Messaging apps</a></li>
             @if (Model.UsesComputer)
             {

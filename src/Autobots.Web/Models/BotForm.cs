@@ -8,6 +8,7 @@ namespace Autobots.Web.Models;
 /// <see cref="TemplateId"/> is the template of a new bot, or null for a blank bot.
 /// <see cref="Secrets"/> are the secret names of the bot. Values are never part of the form.
 /// <see cref="Skills"/> are the skills of the space, each with the bots that use it. Null for a new bot.
+/// <see cref="Integrations"/> are the integrations of the space, each with the bots that use it. Null for a new bot, a member, or a space without integrations.
 /// <see cref="ModelConnectionId"/> and <see cref="ModelId"/> are the model the bot uses. Null means the main model of the account.
 /// <see cref="Connections"/> are the connections of the person that the model row offers.
 /// </summary>
@@ -15,7 +16,8 @@ public sealed record BotForm(
     Guid? BotId, string Name, string Description, string Instructions, string Color, string? Error = null,
     IReadOnlyList<ToolInfo>? Tools = null, bool ComputersOffered = false, bool UsesComputer = false, string? TemplateId = null,
     IReadOnlyList<SecretInfo>? Secrets = null, Guid? ModelConnectionId = null, string? ModelId = null,
-    IReadOnlyList<ModelConnectionInfo>? Connections = null, IReadOnlyList<SkillInfo>? Skills = null)
+    IReadOnlyList<ModelConnectionInfo>? Connections = null, IReadOnlyList<SkillInfo>? Skills = null,
+    IReadOnlyList<IntegrationInfo>? Integrations = null)
 {
     public static BotForm Empty() => new(null, "", "", "", BotColors.All[0]);
 
