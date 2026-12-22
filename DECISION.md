@@ -1,3 +1,18 @@
+## Skills on the bot computer
+_Branch: bot-skills · 2026-12-22_
+
+**Decisions**
+- **The server writes the skills, not the model:** a zip, a folder and a GitHub repo all give the same result
+- **One hash instead of a job queue:** `computers.setup_hash` holds the SHA256 of the wanted skill list
+- **The real folder is `~/.agents/skills`:** the Copilot CLI and OpenCode read it; Claude Code gets a link
+- **The script runs as a command:** a command goes through `ISandboxProvider`, so every provider and old image works
+- **No new storage:** the skill files stay in the `skills.files` JSON column; binary files store as base64
+- **The manifest protects a person's files:** the script changes and removes only the items of `~/.autobots/setup.json`
+- **A skill with an existing name is skipped:** install keeps the old skill; delete it first to replace it
+
+**Out of scope**
+- An editor for a saved skill, private GitHub repositories, and automatic updates.
+
 ## Issue #30 - Remove the TypeScript code
 _Branch: cs-port-v2 · 2026-12-16_
 

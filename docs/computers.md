@@ -39,6 +39,38 @@ Dockerfile pins each version and checks its sha256. Their self-update is off, so
 the Dockerfile to update one. `npm install -g` and `uv tool install` write to `~/.local`, which stays
 when the computer is made again.
 
+## Skills on the computer
+
+The database holds the wanted state: the skills that the bots of the computer attach. `ComputerSetup`
+(`src/Autobots.Agent/Computers/ComputerSetup.cs`) makes a hash of the wanted skill list, a SHA256 of the setup
+version and the sorted `id:slug` lines, and it compares the hash with `computers.setup_hash`. The server writes
+the skill files; the model takes no part.
+
+The setup runs when the computer opens, at its first tool call. It also runs at once after a person attaches,
+detaches or installs a skill while the computer runs. A stopped computer gets its setup at its next start.
+
+The setup runs the embedded program `computer-setup.py` as a command: `python3 -I -c <script text> <command>`. A
+command goes through `ISandboxProvider`, so every provider works, and old images work.
+
+| Folder | Role |
+| --- | --- |
+| `~/.agents/skills/<slug>` | The real folder of each skill. The GitHub Copilot CLI and OpenCode read it. |
+| `~/.claude/skills/<slug>` | A symbolic link to the real folder. Claude Code reads it. |
+
+The manifest `~/.autobots/setup.json` lists the skills that the script wrote, and a lock file
+`~/.autobots/setup.lock` keeps two setup runs apart. The script changes and removes only manifest items. A folder
+or a link that a person or a bot made is a conflict: the script keeps it and logs the slug.
+
+A setup failure does not stop the tool call. `ComputerSetup.ApplyAsync` logs the failure and keeps the old hash,
+so the next use tries again.
+
+Tests: `test_computer_setup.py` tests the script in a temporary home folder. Run it from the repo root on each
+system with Docker. On Windows, use Git Bash, because `fcntl` does not work there:
+
+```
+tar -cf - -C src/Autobots.Agent/Computers computer-setup.py test_computer_setup.py | docker run --rm -i -e LD_PRELOAD= --entrypoint sh <computer image> -c 'mkdir /tmp/t && cd /tmp/t && tar -xf - && python3 test_computer_setup.py'
+```
+
 ## Screens
 
 A bot can have a screen on its computer: one X display, one window manager and one browser profile. The screen starts
