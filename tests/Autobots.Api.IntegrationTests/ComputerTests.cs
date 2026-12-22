@@ -304,8 +304,8 @@ public sealed class ComputerTests(ApiFixture api)
     [Fact]
     public async Task The_tools_are_off_when_the_host_has_no_provider()
     {
-        Assert.False(new ShellTool(new SandboxHost(null)).IsAvailable);
-        Assert.True(new ShellTool(new SandboxHost(new FakeSandbox())).IsAvailable);
+        Assert.False(new ShellTool(new SandboxHost(null), NullLogger<ShellTool>.Instance).IsAvailable);
+        Assert.True(new ShellTool(new SandboxHost(new FakeSandbox()), NullLogger<ShellTool>.Instance).IsAvailable);
         await Task.CompletedTask;
     }
 

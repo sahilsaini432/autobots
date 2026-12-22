@@ -49,10 +49,6 @@ public abstract class ComputerTool(SandboxHost host) : IComputerTool
 /// <summary>Runs a shell command in the computer of the bot.</summary>
 public sealed partial class ShellTool(SandboxHost host, ILogger<ShellTool> logger) : ComputerTool(host)
 {
-    public ShellTool(SandboxHost host) : this(host, Microsoft.Extensions.Logging.Abstractions.NullLogger<ShellTool>.Instance)
-    {
-    }
-
     public const int DefaultSeconds = 120;
     public const int MaxSeconds = 300;
     public const int MaxOutputChars = 16000;
@@ -78,12 +74,7 @@ public sealed partial class ShellTool(SandboxHost host, ILogger<ShellTool> logge
 
         // The secrets go to the command as environment variables, and their values stay out of the output.
         // A bot secret with the same name wins over a server variable.
-        Dictionary<string, string>? environment = new(StringComparer.Ordinal);
-        foreach (var (name, value) in mcpValues)
-        {
-            environment[name] = value;
-        }
-
+        Dictionary<string, string>? environment = new(mcpValues, StringComparer.Ordinal);
         foreach (var (name, value) in secrets)
         {
             environment[name] = value;

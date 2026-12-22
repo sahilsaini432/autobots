@@ -386,23 +386,14 @@ internal sealed class FakeSandbox : ISandboxProvider, IScreenProvider
             if (text[i + 1] == '{')
             {
                 var end = text.IndexOf('}', i + 2);
-                if (end > i + 2 && environment is not null)
+                var hash = end > i + 2 ? text.IndexOf('#', i + 2, end - i - 2) : -1;
+                if (hash > i + 2 && environment is not null
+                    && environment.TryGetValue(text[(i + 2)..hash], out var stripped)
+                    && stripped.StartsWith(text[(hash + 1)..end], StringComparison.Ordinal))
                 {
-                    var inner = text[(i + 2)..end];
-                    var hash = inner.IndexOf('#');
-                    if (hash > 0 && environment.TryGetValue(inner[..hash], out var stripped) && stripped.StartsWith(inner[(hash + 1)..], StringComparison.Ordinal))
-                    {
-                        result.Append(stripped[inner[(hash + 1)..].Length..]);
-                        i = end;
-                        continue;
-                    }
-
-                    if (hash < 0 && environment.TryGetValue(inner, out var braced))
-                    {
-                        result.Append(braced);
-                        i = end;
-                        continue;
-                    }
+                    result.Append(stripped[text[(hash + 1)..end].Length..]);
+                    i = end;
+                    continue;
                 }
             }
             else if (char.IsLetterOrDigit(text[i + 1]) || text[i + 1] == '_')

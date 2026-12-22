@@ -160,8 +160,8 @@ public sealed partial class ComputerSetup(AutobotsDbContext db, ComputerServers 
 
     private async Task SaveTakenNamesAsync(Guid computerId, IReadOnlyList<string> conflicts, IReadOnlyList<string> serverConflicts, CancellationToken cancellationToken)
     {
-        var computer = await db.Computers.FirstAsync(c => c.Id == computerId, cancellationToken);
-        var names = computer.TakenNames ??= [];
+        var current = await db.Computers.AsNoTracking().Where(c => c.Id == computerId).Select(c => c.TakenNames).FirstOrDefaultAsync(cancellationToken) ?? [];
+        var names = new List<string>(current);
         foreach (var slug in conflicts)
         {
             AddTaken(names, $"skill:{slug}");
@@ -172,7 +172,10 @@ public sealed partial class ComputerSetup(AutobotsDbContext db, ComputerServers 
             AddTaken(names, $"server:{slug}");
         }
 
-        await db.SaveChangesAsync(cancellationToken);
+        if (names.Count != current.Count)
+        {
+            await db.Computers.Where(c => c.Id == computerId).ExecuteUpdateAsync(s => s.SetProperty(c => c.TakenNames, names), cancellationToken);
+        }
     }
 
     private static void AddTaken(List<string> names, string taken)
@@ -194,11 +197,15 @@ public sealed partial class ComputerSetup(AutobotsDbContext db, ComputerServers 
         return result;
     }
 
+    /// <summary>Returns the slugs of the taken names with the prefix. Names with another prefix stay out.</summary>
+    public static List<string> TakenSlugs(IReadOnlyCollection<string> taken, string prefix) =>
+        [.. taken.Where(t => t.StartsWith(prefix, StringComparison.Ordinal)).Select(t => t[prefix.Length..]).Where(s => s.Length > 0)];
+
     /// <summary>Returns the slug of each wanted skill of a computer. The query reads id, name and creation time only.</summary>
     public async Task<IReadOnlyDictionary<Guid, string>> SlugsForComputerAsync(Guid computerId, CancellationToken cancellationToken)
     {
         var taken = await db.Computers.AsNoTracking().Where(c => c.Id == computerId).Select(c => c.TakenNames).FirstOrDefaultAsync(cancellationToken);
-        var takenSlugs = (taken ?? []).Where(t => t.StartsWith("skill:", StringComparison.Ordinal)).Select(t => t["skill:".Length..]).ToList();
+        var takenSlugs = TakenSlugs(taken ?? [], "skill:");
         var rows = await db.Bots.AsNoTracking()
             .Where(b => b.ComputerId == computerId && b.ArchivedAt == null && b.UsesComputer)
             .Join(db.BotSkills, b => b.Id, bs => bs.BotId, (_, bs) => bs)

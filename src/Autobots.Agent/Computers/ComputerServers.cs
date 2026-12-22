@@ -31,46 +31,8 @@ public sealed class ComputerServers(AutobotsDbContext db, SecretProtector protec
     /// Returns each different <c>http</c> or <c>computer</c> integration attached to a bot of the computer.
     /// <paramref name="taken"/> holds the names on the computer that belong to a person, as stored on the computer.
     /// </summary>
-    public async Task<IReadOnlyList<ComputerServer>> ForComputerAsync(Guid computerId, IReadOnlyCollection<string> taken, CancellationToken cancellationToken)
-    {
-        var rows = await db.Bots.AsNoTracking()
-            .Where(b => b.ComputerId == computerId && b.ArchivedAt == null && b.UsesComputer)
-            .Join(db.BotIntegrations, b => b.Id, bi => bi.BotId, (_, bi) => bi)
-            .Join(db.Integrations, bi => bi.IntegrationId, i => i.Id,
-                (_, i) => new { i.Id, i.Name, i.Transport, i.CreatedAt })
-            .Where(r => r.Transport == IntegrationCatalog.Http || r.Transport == IntegrationCatalog.Computer)
-            .ToListAsync(cancellationToken);
-        var distinct = rows.DistinctBy(r => r.Id).ToList();
-
-        foreach (var row in distinct.Where(r => r.Transport == IntegrationCatalog.Http))
-        {
-            await connections.RefreshTokenAsync(row.Id, cancellationToken);
-        }
-
-        var integrations = await db.Integrations.AsNoTracking()
-            .Where(i => distinct.Select(r => r.Id).Contains(i.Id))
-            .ToListAsync(cancellationToken);
-        var byId = integrations.ToDictionary(i => i.Id);
-        var slugs = ComputerSetup.Slugs(
-            distinct.Select(r => (r.Id, r.Name, r.CreatedAt)),
-            TakenSlugs(taken, "server:"));
-        var servers = new List<ComputerServer>();
-        foreach (var row in distinct)
-        {
-            if (!byId.TryGetValue(row.Id, out var integration))
-            {
-                continue;
-            }
-
-            var server = Build(integration, slugs[row.Id]);
-            if (server is not null)
-            {
-                servers.Add(server);
-            }
-        }
-
-        return [.. servers.OrderBy(s => s.Slug, StringComparer.Ordinal)];
-    }
+    public async Task<IReadOnlyList<ComputerServer>> ForComputerAsync(Guid computerId, IReadOnlyCollection<string> taken, CancellationToken cancellationToken) =>
+        (await LoadServersAsync(computerId, taken, cancellationToken)).Servers;
 
     /// <summary>
     /// Returns the variable name and secret value for each server attached to this bot.
@@ -91,24 +53,16 @@ public sealed class ComputerServers(AutobotsDbContext db, SecretProtector protec
             .Where(c => c.Id == computerId)
             .Select(c => c.TakenNames)
             .FirstOrDefaultAsync(cancellationToken);
-        var servers = await ForComputerAsync(computerId, taken ?? [], cancellationToken);
-        var attached = await db.BotIntegrations.AsNoTracking()
+        var attachedIds = new HashSet<Guid>(await db.BotIntegrations.AsNoTracking()
             .Where(bi => bi.BotId == botId)
             .Select(bi => bi.IntegrationId)
-            .ToListAsync(cancellationToken);
-        var attachedIds = new HashSet<Guid>(attached);
+            .ToListAsync(cancellationToken));
+        var (servers, byId) = await LoadServersAsync(computerId, taken ?? [], cancellationToken);
 
         var result = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var server in servers)
         {
-            if (!attachedIds.Contains(server.IntegrationId))
-            {
-                continue;
-            }
-
-            var integration = await db.Integrations.AsNoTracking()
-                .FirstOrDefaultAsync(i => i.Id == server.IntegrationId, cancellationToken);
-            if (integration is null)
+            if (!attachedIds.Contains(server.IntegrationId) || !byId.TryGetValue(server.IntegrationId, out var integration))
             {
                 continue;
             }
@@ -145,42 +99,72 @@ public sealed class ComputerServers(AutobotsDbContext db, SecretProtector protec
         return result;
     }
 
-    private ComputerServer? Build(Integration integration, string slug)
+    private async Task<(List<ComputerServer> Servers, Dictionary<Guid, Integration> ById)> LoadServersAsync(Guid computerId, IReadOnlyCollection<string> taken, CancellationToken cancellationToken)
     {
-        var config = McpServerConfig.Read(integration, protector);
-        if (integration.Transport == IntegrationCatalog.Http)
+        var rows = await db.Bots.AsNoTracking()
+            .Where(b => b.ComputerId == computerId && b.ArchivedAt == null && b.UsesComputer)
+            .Join(db.BotIntegrations, b => b.Id, bi => bi.BotId, (_, bi) => bi)
+            .Join(db.Integrations, bi => bi.IntegrationId, i => i.Id,
+                (_, i) => new { i.Id, i.Name, i.Transport, i.CreatedAt })
+            .Where(r => r.Transport == IntegrationCatalog.Http || r.Transport == IntegrationCatalog.Computer)
+            .ToListAsync(cancellationToken);
+        var distinct = rows.DistinctBy(r => r.Id).ToList();
+
+        foreach (var row in distinct.Where(r => r.Transport == IntegrationCatalog.Http))
         {
-            var values = HeaderValues(config);
-            if (config.OAuth is not null && values is null)
+            await connections.RefreshTokenAsync(row.Id, cancellationToken);
+        }
+
+        var integrations = await db.Integrations.AsNoTracking()
+            .Where(i => distinct.Select(r => r.Id).Contains(i.Id))
+            .ToListAsync(cancellationToken);
+        var byId = integrations.ToDictionary(i => i.Id);
+        var slugs = ComputerSetup.Slugs(
+            distinct.Select(r => (r.Id, r.Name, r.CreatedAt)),
+            ComputerSetup.TakenSlugs(taken, "server:"));
+        var used = new HashSet<string>(StringComparer.Ordinal);
+        var servers = new List<ComputerServer>();
+        foreach (var row in distinct.OrderBy(r => slugs[r.Id], StringComparer.Ordinal))
+        {
+            if (!byId.TryGetValue(row.Id, out var integration))
             {
-                return null;
+                continue;
             }
 
-            return new ComputerServer(
-                integration.Id,
-                slug,
-                StampOf(integration),
-                "http",
-                integration.Url,
-                null,
-                [],
-                VariableNames(slug, values!.Keys));
+            var config = McpServerConfig.Read(integration, protector);
+            if (integration.Transport == IntegrationCatalog.Http)
+            {
+                var values = HeaderValues(config);
+                if (values is null)
+                {
+                    continue;
+                }
+
+                servers.Add(new ComputerServer(
+                    integration.Id,
+                    slugs[row.Id],
+                    StampOf(integration),
+                    "http",
+                    integration.Url,
+                    null,
+                    [],
+                    VariableNames(slugs[row.Id], values.Keys, used)));
+            }
+            else if (integration.Transport == IntegrationCatalog.Computer)
+            {
+                servers.Add(new ComputerServer(
+                    integration.Id,
+                    slugs[row.Id],
+                    StampOf(integration),
+                    "stdio",
+                    null,
+                    config.Command,
+                    [.. config.Args],
+                    VariableNames(slugs[row.Id], config.Env.Keys, used)));
+            }
         }
 
-        if (integration.Transport == IntegrationCatalog.Computer)
-        {
-            return new ComputerServer(
-                integration.Id,
-                slug,
-                StampOf(integration),
-                "stdio",
-                null,
-                config.Command,
-                [.. config.Args],
-                VariableNames(slug, config.Env.Keys));
-        }
-
-        return null;
+        return (servers, byId);
     }
 
     /// <summary>
@@ -210,13 +194,12 @@ public sealed class ComputerServers(AutobotsDbContext db, SecretProtector protec
         return values;
     }
 
-    private static Dictionary<string, string> VariableNames(string slug, IEnumerable<string> keys)
+    private static Dictionary<string, string> VariableNames(string slug, IEnumerable<string> keys, HashSet<string> used)
     {
         var result = new Dictionary<string, string>(StringComparer.Ordinal);
-        var used = new HashSet<string>(StringComparer.Ordinal);
         foreach (var key in keys.OrderBy(k => k, StringComparer.Ordinal))
         {
-            var name = $"AUTOBOTS_MCP_{slug.ToUpperInvariant()}_{Normalize(key)}";
+            var name = $"AUTOBOTS_MCP_{Normalize(slug)}_{Normalize(key)}";
             var candidate = name;
             for (var number = 2; !used.Add(candidate); number++)
             {
@@ -242,7 +225,4 @@ public sealed class ComputerServers(AutobotsDbContext db, SecretProtector protec
 
     private static string StampOf(Integration integration) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(integration.EncryptedConfig ?? ""))).ToLowerInvariant()[..16];
-
-    private static List<string> TakenSlugs(IReadOnlyCollection<string> taken, string prefix) =>
-        [.. taken.Select(t => t.StartsWith(prefix, StringComparison.Ordinal) ? t[prefix.Length..] : t).Where(s => s.Length > 0)];
 }
