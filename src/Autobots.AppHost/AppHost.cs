@@ -39,29 +39,10 @@ var migrator = builder.AddDotnetProject("migrator", "../Autobots.Data.Migrator/A
 // The api and the worker run the tools of a bot in Docker computers. The computers send telemetry to the dashboard.
 var telemetry = publishing ? null : SandboxTelemetry.From(builder.Configuration);
 
-// The computer image. Run mode builds it and reads the exact reference back from the resource model, because Aspire
-// tags a Dockerfile image with a generated tag. A published stack pulls the image that the self-hoster built and
-// pushed: a Dockerfile resource would become a running service in the compose file.
-ReferenceExpression computerImage;
-if (publishing)
-{
-    var image = builder.AddParameter("computer-image", "autobots-computer:latest", publishValueAsDefault: true);
-    computerImage = ReferenceExpression.Create($"{image}");
-}
-else
-{
-    // Aspire also starts a container from the image, which exits at once. A fixed name keeps one such container per
-    // machine; a persistent lifetime lets the next run take it again instead of a clash on the name.
-    var dockerfile = builder.AddDockerfile("computer", "../../infra/sandboxes/computer")
-        .WithContainerName("autobots-computer")
-        .WithLifetime(ContainerLifetime.Persistent);
-    if (!dockerfile.Resource.TryGetContainerImageName(out var reference))
-    {
-        throw new InvalidOperationException("The computer image name could not be resolved.");
-    }
-
-    computerImage = ReferenceExpression.Create($"{reference}");
-}
+// The computer image. The supervisor pulls it when Docker does not have it. To use a local build, set the parameter
+// computer-image to the tag of that build.
+var computerImageName = builder.AddParameter("computer-image", "ghcr.io/sahilsaini432/computer:latest", publishValueAsDefault: true);
+var computerImage = ReferenceExpression.Create($"{computerImageName}");
 
 // Secrets stay out of the published files: there they are parameters that the self-hoster sets.
 var screenProxySecret = Secret(builder, "screen-proxy-secret");

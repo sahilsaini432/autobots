@@ -61,6 +61,7 @@ public sealed class EgressProbe(ComputerStore store, SupervisorOptions options, 
         _probed = true;
         try
         {
+            await store.EnsureImageAsync(cancellationToken);
             var created = await store.Docker.Containers.CreateContainerAsync(new CreateContainerParameters
             {
                 Image = options.Image,

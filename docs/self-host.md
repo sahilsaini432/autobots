@@ -38,6 +38,9 @@ address and the **Sandboxes** view of the computers.
 
 - Postgres keeps its data in a Docker volume. The files of the services (attachments, page pictures) are in
   `src/Autobots.AppHost/.data`.
+- The computers use the published computer image. To use a local build, run
+  `docker build -t autobots-computer:latest infra/sandboxes/computer`. Then set the environment variable
+  `Parameters__computer-image=autobots-computer:latest` for the AppHost.
 - To use another Postgres, set `ConnectionStrings:autobots` (for example in user secrets of the AppHost).
 - This way binds the services to `localhost`. Put a reverse proxy in front of the web app for other machines.
 
@@ -51,6 +54,10 @@ infra/deploy/build-images.sh
 
 The script builds `autobots-api`, `autobots-worker`, `autobots-web`, `autobots-supervisor`, `autobots-migrator` and
 `autobots-computer`, all with the tag `latest`.
+
+The supervisor pulls the computer image `ghcr.io/sahilsaini432/autobots/computer:latest` when Docker does not have it.
+To use the image that the script builds, set `COMPUTER_IMAGE=autobots-computer:latest`. To get a newer published image,
+run `docker pull ghcr.io/sahilsaini432/autobots/computer:latest`.
 
 ### Write the compose file
 
@@ -67,7 +74,7 @@ POSTGRES_PASSWORD=<openssl rand -hex 24>
 SUPERVISOR_TOKEN=<openssl rand -hex 32>
 SCREEN_PROXY_SECRET=<openssl rand -hex 32>
 PUBLIC_HOST=autobots.example.com
-COMPUTER_IMAGE=autobots-computer:latest
+COMPUTER_IMAGE=ghcr.io/sahilsaini432/autobots/computer:latest
 API_IMAGE=autobots-api:latest
 WORKER_IMAGE=autobots-worker:latest
 WEB_IMAGE=autobots-web:latest

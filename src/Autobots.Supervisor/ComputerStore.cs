@@ -17,6 +17,54 @@ public sealed class ComputerStore(SupervisorOptions options) : IDisposable
     /// <summary>The Docker client. Other services of the supervisor use it too.</summary>
     public DockerClient Docker => _docker.Value;
 
+    private readonly Lock _pullGate = new();
+    private Task? _pull;
+
+    /// <summary>
+    /// Pulls the computer image when Docker does not have it. All callers share one pull. A caller that stops to wait
+    /// does not stop the pull, because the image is large and a request can end before the pull does.
+    /// </summary>
+    public Task EnsureImageAsync(CancellationToken cancellationToken)
+    {
+        Task pull;
+        lock (_pullGate)
+        {
+            if (_pull is null || _pull.IsCompleted)
+            {
+                _pull = PullMissingImageAsync();
+            }
+
+            pull = _pull;
+        }
+
+        return pull.WaitAsync(cancellationToken);
+    }
+
+    private async Task PullMissingImageAsync()
+    {
+        try
+        {
+            await Docker.Images.InspectImageAsync(options.Image, CancellationToken.None);
+            return;
+        }
+        catch (DockerImageNotFoundException)
+        {
+        }
+
+        // Without a tag, Docker pulls every tag of the repository.
+        var colon = options.Image.LastIndexOf(':');
+        var tagged = !options.Image.Contains('@') && colon > options.Image.LastIndexOf('/');
+        var parameters = new ImagesCreateParameters
+        {
+            FromImage = tagged ? options.Image[..colon] : options.Image,
+            Tag = tagged ? options.Image[(colon + 1)..] : options.Image.Contains('@') ? null : "latest",
+        };
+        await Docker.Images.CreateImageAsync(parameters, null, new Progress<JSONMessage>(), CancellationToken.None);
+
+        // A failed pull can end without an error. This call then reports the missing image.
+        await Docker.Images.InspectImageAsync(options.Image, CancellationToken.None);
+    }
+
     /// <summary>
     /// Makes the computer if it does not exist and starts it when it is stopped. Returns the state
     /// after the call: <c>running</c>, or <c>missing</c> when the container could not be made.
@@ -28,6 +76,7 @@ public sealed class ComputerStore(SupervisorOptions options) : IDisposable
         ContainerInspectResponse? container = await InspectAsync(spec.Name, cancellationToken);
         if (container is null)
         {
+            await EnsureImageAsync(cancellationToken);
             try
             {
                 await docker.Containers.CreateContainerAsync(CreateParameters(spec), cancellationToken);
