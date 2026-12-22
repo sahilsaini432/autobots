@@ -85,16 +85,19 @@ public sealed class ComputerServerTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
 
-    private async Task<string> AddComputerServerAsync(Chat chat, string name, string command, List<string> args, Dictionary<string, string> env)
+    private static async Task<string> AddComputerServerAsync(Chat chat, string name, string command, List<string> args, Dictionary<string, string> env)
     {
-        await using var scope = api.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<AutobotsDbContext>();
-        var protector = scope.ServiceProvider.GetRequiredService<SecretProtector>();
-        var integration = new Integration { SpaceId = Guid.Parse(chat.SpaceId), Name = name, Transport = IntegrationCatalog.Computer };
-        new McpServerConfig { Command = command, Args = args, Env = env }.Write(integration, protector);
-        db.Integrations.Add(integration);
-        await db.SaveChangesAsync();
-        return integration.Id.ToString();
+        var response = await chat.Client.PostJsonAsync($"/api/spaces/{chat.SpaceId}/integrations",
+            new { name, transport = "computer", command, args, env });
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        return (await response.Content.ReadTokenAsync()).Prop("id").Str()!;
+    }
+
+    private static async Task<JToken> TestAsync(Chat chat, string integrationId)
+    {
+        var response = await chat.Client.PostAsync($"/api/spaces/{chat.SpaceId}/integrations/{integrationId}/test", null);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return await response.Content.ReadTokenAsync();
     }
 
     private void SetBridgeEcho(string answer, bool isError = false)
@@ -435,9 +438,9 @@ public sealed class ComputerServerTests(ApiFixture api)
     public async Task A_bot_without_a_computer_gets_no_tools_of_a_computer_server()
     {
         var chat = await NewChatAsync();
-        await chat.Client.PutJsonAsync($"/api/spaces/{chat.SpaceId}/bots/{chat.BotId}", new { name = "Helper Bot", usesComputer = false });
         var id = await AddComputerServerAsync(chat, "Local Helper", "python3", ["-m", "helper"], new Dictionary<string, string> { ["API_KEY"] = "env-secret-789" });
         await AttachAsync(chat, id);
+        await chat.Client.PutJsonAsync($"/api/spaces/{chat.SpaceId}/bots/{chat.BotId}", new { name = "Helper Bot", usesComputer = false });
         SetBridgeEcho("echo: hello");
 
         var tools = await chat.Client.GetTokenAsync($"/api/spaces/{chat.SpaceId}/bots/{chat.BotId}/tools");
@@ -445,5 +448,110 @@ public sealed class ComputerServerTests(ApiFixture api)
         Assert.DoesNotContain(tools.Items(), t => t.Prop("name").Str() == "Local_Helper__echo");
         Assert.Empty(api.Sandbox.McpCommands);
         Assert.Empty(api.Sandbox.Ensured);
+    }
+
+    [Fact]
+    public async Task A_computer_server_creates_without_allow_stdio()
+    {
+        var chat = await NewChatAsync();
+        var options = api.Services.GetRequiredService<McpOptions>();
+        var before = options.AllowStdio;
+        options.AllowStdio = false;
+        try
+        {
+            var response = await chat.Client.PostJsonAsync($"/api/spaces/{chat.SpaceId}/integrations",
+                new { name = "Local Helper", transport = "computer", command = "python3", args = new List<string> { "-m", "helper" }, env = new Dictionary<string, string> { ["API_KEY"] = "env-secret-789" } });
+
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+            var created = await response.Content.ReadTokenAsync();
+            Assert.Equal("computer", created.Prop("transport").Str());
+            Assert.Equal("python3", created.Prop("command").Str());
+            Assert.DoesNotContain("env-secret-789", created.ToString(), StringComparison.Ordinal);
+            Assert.DoesNotContain("\"helper\"", created.ToString(), StringComparison.Ordinal);
+        }
+        finally
+        {
+            options.AllowStdio = before;
+        }
+    }
+
+    [Fact]
+    public async Task A_member_gets_forbidden_for_a_computer_server()
+    {
+        var (owner, _, _) = await TestAccounts.SignUpAsync(api);
+        var (member, memberEmail, _) = await TestAccounts.SignUpAsync(api);
+        var space = await (await owner.PostJsonAsync("/api/spaces", new { name = "Team" })).Content.ReadTokenAsync();
+        var spaceId = space.Prop("id").Str()!;
+        var invited = await owner.PostJsonAsync($"/api/spaces/{spaceId}/members", new { email = memberEmail, role = "member" });
+        Assert.Equal(HttpStatusCode.Created, invited.StatusCode);
+
+        var response = await member.PostJsonAsync($"/api/spaces/{spaceId}/integrations",
+            new { name = "Local Helper", transport = "computer", command = "python3", args = new List<string> { "-m", "helper" } });
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task An_attach_to_a_bot_without_a_computer_is_a_bad_request()
+    {
+        var chat = await NewChatAsync();
+        await chat.Client.PutJsonAsync($"/api/spaces/{chat.SpaceId}/bots/{chat.BotId}", new { name = "Helper Bot", usesComputer = false });
+        var id = await AddComputerServerAsync(chat, "Local Helper", "python3", ["-m", "helper"], new Dictionary<string, string> { ["API_KEY"] = "env-secret-789" });
+
+        var response = await chat.Client.PutAsync($"/api/spaces/{chat.SpaceId}/bots/{chat.BotId}/integrations/{id}", null);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("This server runs on the computer of the bot. Turn on the computer of the bot first.", await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_attach_and_a_detach_reach_a_running_computer_without_a_tool_call()
+    {
+        var chat = await NewChatAsync();
+        await RunShellAsync(chat);
+        Assert.Empty(api.Sandbox.SetupServers);
+        var ensured = api.Sandbox.Ensured.Count;
+        var id = await AddComputerServerAsync(chat, "Local Helper", "python3", ["-m", "helper"], new Dictionary<string, string> { ["API_KEY"] = "env-secret-789" });
+
+        await AttachAsync(chat, id);
+
+        Assert.True(api.Sandbox.SetupServers.ContainsKey("local-helper"));
+        Assert.Equal(ensured, api.Sandbox.Ensured.Count);
+        Assert.Empty(api.Sandbox.McpCommands);
+
+        var response = await chat.Client.DeleteAsync($"/api/spaces/{chat.SpaceId}/bots/{chat.BotId}/integrations/{id}");
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Empty(api.Sandbox.SetupServers);
+        Assert.Equal(ensured, api.Sandbox.Ensured.Count);
+        Assert.Empty(api.Sandbox.McpCommands);
+    }
+
+    [Fact]
+    public async Task A_test_of_a_computer_server_gives_the_tool_names()
+    {
+        var chat = await NewChatAsync();
+        var id = await AddComputerServerAsync(chat, "Local Helper", "python3", ["-m", "helper"], new Dictionary<string, string> { ["API_KEY"] = "env-secret-789" });
+        await AttachAsync(chat, id);
+        SetBridgeEcho("echo: hello");
+
+        var test = await TestAsync(chat, id);
+
+        Assert.Equal("ok", test.Prop("status").Str());
+        Assert.Equal(["echo"], test.Prop("tools").Items().Select(t => t.Str()));
+        Assert.Equal(["list"], api.Sandbox.McpCommands);
+    }
+
+    [Fact]
+    public async Task A_test_without_an_attached_bot_gives_the_error_text()
+    {
+        var chat = await NewChatAsync();
+        var id = await AddComputerServerAsync(chat, "Local Helper", "python3", ["-m", "helper"], new Dictionary<string, string> { ["API_KEY"] = "env-secret-789" });
+
+        var test = await TestAsync(chat, id);
+
+        Assert.Equal("error", test.Prop("status").Str());
+        Assert.Equal("Give this server to a bot that has a computer first.", test.Prop("error").Str());
+        Assert.Empty(test.Prop("tools").Items());
     }
 }

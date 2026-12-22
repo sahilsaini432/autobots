@@ -1,9 +1,11 @@
+using Autobots.Agent.Computers;
 using Autobots.Agent.Integrations;
 using Autobots.Auth;
 using Autobots.Data.Entities;
 using Autobots.Data.Persistence;
 using Autobots.Models;
 using Microsoft.EntityFrameworkCore;
+using Newtonsoft.Json.Linq;
 
 namespace Autobots.Api.Integrations;
 
@@ -32,7 +34,7 @@ public sealed record TestResultDto(string Status, string? AuthorizationUrl, IRea
 
 public sealed record OAuthCompleteRequest(string? Code);
 
-internal sealed class IntegrationService(AutobotsDbContext db, SecretProtector protector, McpConnections connections, ApiSources apiSources, McpOptions options)
+internal sealed class IntegrationService(AutobotsDbContext db, SecretProtector protector, McpConnections connections, ApiSources apiSources, McpOptions options, SandboxHost host, ComputerService computers, ComputerMcp computerMcp)
 {
     public const int MaxName = 80;
     public const int MaxPairs = 20;
@@ -79,22 +81,18 @@ internal sealed class IntegrationService(AutobotsDbContext db, SecretProtector p
                     throw new InvalidRequestException("This server does not run local MCP programs.");
                 }
 
-                config.Command = (request.Command ?? catalog?.Command)?.Trim();
-                if (string.IsNullOrEmpty(config.Command) || config.Command.Length > MaxValue)
+                config = LocalConfig(request, catalog);
+                break;
+            case IntegrationCatalog.Computer:
+                if (host.Provider is null)
                 {
-                    throw new InvalidRequestException("A local MCP server needs a command.");
+                    throw new InvalidRequestException("Computers are off on this server.");
                 }
 
-                config.Args = [.. request.Args ?? [.. catalog?.Args ?? []]];
-                if (config.Args.Count > MaxPairs || config.Args.Any(a => a.Length > MaxValue))
-                {
-                    throw new InvalidRequestException("Too many arguments, or an argument is too long.");
-                }
-
-                config.Env = Pairs(request.Env, "environment");
+                config = LocalConfig(request, catalog);
                 break;
             default:
-                throw new InvalidRequestException("The transport must be http, stdio, openapi or graphql.");
+                throw new InvalidRequestException("The transport must be http, stdio, computer, openapi or graphql.");
         }
 
         if (await db.Integrations.AnyAsync(i => i.SpaceId == spaceId && EF.Functions.ILike(i.Name, LikePattern.Escape(name)), ct))
@@ -121,10 +119,41 @@ internal sealed class IntegrationService(AutobotsDbContext db, SecretProtector p
     public async Task<TestResultDto> TestAsync(Guid spaceId, Guid integrationId, CancellationToken ct)
     {
         var integration = await FindAsync(spaceId, integrationId, ct);
+        if (integration.Transport == IntegrationCatalog.Computer)
+        {
+            return await TestComputerAsync(spaceId, integration, ct);
+        }
+
         var result = ApiSources.IsApiTransport(integration.Transport)
             ? await apiSources.TestAsync(integrationId, integration.Name, ct)
             : await connections.TestAsync(integrationId, ct);
         return new TestResultDto(result.Status, result.AuthorizationUrl?.ToString(), result.Tools ?? [], result.Error);
+    }
+
+    private async Task<TestResultDto> TestComputerAsync(Guid spaceId, Integration integration, CancellationToken ct)
+    {
+        var botId = await db.BotIntegrations.AsNoTracking()
+            .Where(b => b.IntegrationId == integration.Id)
+            .Join(db.Bots, b => b.BotId, bot => bot.Id, (_, bot) => bot)
+            .Where(bot => bot.SpaceId == spaceId && bot.ArchivedAt == null && bot.UsesComputer)
+            .OrderBy(bot => bot.Name).ThenBy(bot => bot.Id)
+            .Select(bot => bot.Id)
+            .FirstOrDefaultAsync(ct);
+        if (botId == default)
+        {
+            return new TestResultDto("error", null, [], "Give this server to a bot that has a computer first.");
+        }
+
+        try
+        {
+            var computer = await computers.OpenAsync(botId, ct);
+            var tools = await computerMcp.ListAsync(computer, integration, ct);
+            return new TestResultDto("ok", null, [.. tools.OfType<JObject>().Select(t => (string?)t["name"] ?? "").Where(name => name.Length > 0)], null);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            return new TestResultDto("error", null, [], e.Message);
+        }
     }
 
     public async Task CompleteOAuthAsync(Guid spaceId, Guid integrationId, OAuthCompleteRequest request, CancellationToken ct)
@@ -136,6 +165,16 @@ internal sealed class IntegrationService(AutobotsDbContext db, SecretProtector p
         }
 
         connections.CompleteOAuth(integrationId, request.Code);
+        var botIds = await db.BotIntegrations.AsNoTracking()
+            .Where(b => b.IntegrationId == integrationId)
+            .Join(db.Bots, b => b.BotId, bot => bot.Id, (_, bot) => bot)
+            .Where(bot => bot.SpaceId == spaceId && bot.ArchivedAt == null)
+            .Select(bot => bot.Id)
+            .ToListAsync(ct);
+        foreach (var bot in botIds)
+        {
+            await SetupQuietlyAsync(bot, ct);
+        }
     }
 
     public async Task<List<BotIntegrationDto>> ForBotAsync(Guid spaceId, Guid botId, CancellationToken ct)
@@ -150,15 +189,34 @@ internal sealed class IntegrationService(AutobotsDbContext db, SecretProtector p
     public async Task AttachAsync(Guid spaceId, Guid botId, Guid integrationId, CancellationToken ct)
     {
         await RequireBotAsync(spaceId, botId, ct);
-        await FindAsync(spaceId, integrationId, ct);
+        var integration = await FindAsync(spaceId, integrationId, ct);
+        if (integration.Transport == IntegrationCatalog.Computer
+            && !await db.Bots.AsNoTracking().Where(b => b.Id == botId).Select(b => b.UsesComputer).FirstOrDefaultAsync(ct))
+        {
+            throw new InvalidRequestException("This server runs on the computer of the bot. Turn on the computer of the bot first.");
+        }
+
         await db.Database.ExecuteSqlInterpolatedAsync(
             $"INSERT INTO bot_integrations (bot_id, integration_id) VALUES ({botId}, {integrationId}) ON CONFLICT DO NOTHING", ct);
+        await SetupQuietlyAsync(botId, ct);
     }
 
     public async Task DetachAsync(Guid spaceId, Guid botId, Guid integrationId, CancellationToken ct)
     {
         await RequireBotAsync(spaceId, botId, ct);
         await db.BotIntegrations.Where(b => b.BotId == botId && b.IntegrationId == integrationId).ExecuteDeleteAsync(ct);
+        await SetupQuietlyAsync(botId, ct);
+    }
+
+    private async Task SetupQuietlyAsync(Guid botId, CancellationToken ct)
+    {
+        try
+        {
+            await computers.SetupIfRunningAsync(botId, ct);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+        }
     }
 
     private async Task<Integration> FindAsync(Guid spaceId, Guid integrationId, CancellationToken ct) =>
@@ -171,6 +229,25 @@ internal sealed class IntegrationService(AutobotsDbContext db, SecretProtector p
         {
             throw new NotFoundException("This bot does not exist.");
         }
+    }
+
+    private static McpServerConfig LocalConfig(IntegrationRequest request, CatalogIntegration? catalog)
+    {
+        var config = new McpServerConfig();
+        config.Command = (request.Command ?? catalog?.Command)?.Trim();
+        if (string.IsNullOrEmpty(config.Command) || config.Command.Length > MaxValue)
+        {
+            throw new InvalidRequestException("A local MCP server needs a command.");
+        }
+
+        config.Args = [.. request.Args ?? [.. catalog?.Args ?? []]];
+        if (config.Args.Count > MaxPairs || config.Args.Any(a => a.Length > MaxValue))
+        {
+            throw new InvalidRequestException("Too many arguments, or an argument is too long.");
+        }
+
+        config.Env = Pairs(request.Env, "environment");
+        return config;
     }
 
     private static string ValidUrl(string? text)

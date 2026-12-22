@@ -304,7 +304,7 @@ public sealed class McpTests(ApiFixture api)
         github.MapGet($"/acme/kit/{sha}/skills/greet/notes.md", () => Results.Text("Notes."));
         github.MapGet($"/acme/kit/{sha}/skills/greet/run.sh", () => Results.Text("#!/bin/sh\necho hi\n"));
         github.MapGet($"/acme/kit/{sha}/.mcp.json", () => Results.Text("""
-            {"mcpServers":{"remote":{"url":"https://example.com/mcp","headers":{"X-Key":"abc"}},"local":{"command":"npx","args":["x"]}}}
+            {"mcpServers":{"remote":{"url":"https://example.com/mcp","headers":{"X-Key":"abc"}},"local":{"command":"npx","args":["-y","local-pkg"]},"secret":{"command":"npx","args":["-y","secret-pkg"],"env":{"API_KEY":"${API_KEY}"}}}}
             """));
         await github.StartAsync();
         var address = github.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
@@ -318,14 +318,19 @@ public sealed class McpTests(ApiFixture api)
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             var result = await response.Content.ReadTokenAsync();
             Assert.Equal(["greeter"], result.Prop("skills").Items().Select(i => i.Str()));
-            Assert.Equal(["remote"], result.Prop("servers").Items().Select(i => i.Str()));
-            Assert.Contains("local", result.Prop("skipped").Items().Single().Str(), StringComparison.Ordinal);
+            Assert.Equal(["remote", "local"], result.Prop("servers").Items().Select(i => i.Str()));
+            Assert.Equal("The server secret needs a value for API_KEY. Add it by hand.", result.Prop("skipped").Items().Single().Str());
 
             var skill = (await chat.Client.GetTokenAsync($"{path}/skills")).Items().Single();
             Assert.Equal("Says hello.", skill.Prop("description").Str());
             Assert.Equal("Say hello to the person.", skill.Prop("instructions").Str());
             Assert.Equal(["notes.md", "run.sh"], skill.Prop("files").Items().Select(i => i.Str()));
-            Assert.Contains((await chat.Client.GetTokenAsync($"{path}/integrations")).Items(), i => i.Prop("name").Str() == "remote");
+            var integrations = (await chat.Client.GetTokenAsync($"{path}/integrations")).Items().ToList();
+            Assert.Contains(integrations, i => i.Prop("name").Str() == "remote");
+            var local = Assert.Single(integrations, i => i.Prop("name").Str() == "local");
+            Assert.Equal("computer", local.Prop("transport").Str());
+            Assert.Equal("npx", local.Prop("command").Str());
+            Assert.DoesNotContain("local-pkg", string.Join('\n', integrations.Select(i => i.ToString())), StringComparison.Ordinal);
 
             // A second import adds nothing that exists already.
             var again = await (await chat.Client.PostJsonAsync($"{path}/integrations/github-import", new { source = "acme/kit" })).Content.ReadTokenAsync();

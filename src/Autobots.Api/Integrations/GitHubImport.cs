@@ -241,26 +241,79 @@ internal sealed partial class GitHubImport(IHttpClientFactory http, GitHubImport
                 break;
             }
 
-            if (value is not JObject server || (string?)server["url"] is not { Length: > 0 } url)
+            if (value is not JObject server)
             {
                 skipped.Add($"The server {name} runs a local program. Only remote servers can be imported.");
                 continue;
             }
 
+            if ((string?)server["url"] is { Length: > 0 } url)
+            {
+                try
+                {
+                    var headers = (server["headers"] as JObject)?.Properties().Where(p => p.Value.Type == JTokenType.String && !((string)p.Value!).Contains("${", StringComparison.Ordinal))
+                        .ToDictionary(p => p.Name, p => (string)p.Value!);
+                    await integrations.CreateAsync(spaceId, new IntegrationRequest(null, name, IntegrationCatalog.Http, url, null, null, null, headers is { Count: > 0 } ? headers : null), ct);
+                    added.Add(name);
+                }
+                catch (ClientException e)
+                {
+                    skipped.Add($"The server {name} was left out. {e.Message}");
+                }
+
+                continue;
+            }
+
+            if ((string?)server["command"] is not { Length: > 0 } command)
+            {
+                skipped.Add($"The server {name} runs a local program. Only remote servers can be imported.");
+                continue;
+            }
+
+            var args = (server["args"] as JArray)?.OfType<JValue>().Where(v => v.Type == JTokenType.String).Select(v => (string)v.Value!).ToList() ?? [];
+            var env = (server["env"] as JObject)?.Properties().Where(p => p.Value.Type == JTokenType.String).ToDictionary(p => p.Name, p => (string)p.Value!) ?? new Dictionary<string, string>();
+            if (PlaceholderVariable(env.Values.Concat(args)) is { } variable)
+            {
+                skipped.Add($"The server {name} needs a value for {variable}. Add it by hand.");
+                continue;
+            }
+
             try
             {
-                var headers = (server["headers"] as JObject)?.Properties().Where(p => p.Value.Type == JTokenType.String && !((string)p.Value!).Contains("${", StringComparison.Ordinal))
-                    .ToDictionary(p => p.Name, p => (string)p.Value!);
-                await integrations.CreateAsync(spaceId, new IntegrationRequest(null, name, IntegrationCatalog.Http, url, null, null, null, headers is { Count: > 0 } ? headers : null), ct);
+                await integrations.CreateAsync(spaceId, new IntegrationRequest(null, name, IntegrationCatalog.Computer, null, command, args, env, null), ct);
                 added.Add(name);
             }
             catch (ClientException e)
             {
-                skipped.Add($"The server {name} was left out. {e.Message}");
+                skipped.Add(e.Message == "Computers are off on this server." ? e.Message : $"The server {name} was left out. {e.Message}");
             }
         }
 
         return added;
+    }
+
+    private static string? PlaceholderVariable(IEnumerable<string> values)
+    {
+        foreach (var value in values)
+        {
+            var start = value.IndexOf("${", StringComparison.Ordinal);
+            if (start < 0)
+            {
+                continue;
+            }
+
+            var end = value.IndexOf('}', start + 2);
+            var inner = end < 0 ? value[(start + 2)..] : value[(start + 2)..end];
+            var length = 0;
+            while (length < inner.Length && (char.IsLetterOrDigit(inner[length]) || inner[length] == '_'))
+            {
+                length++;
+            }
+
+            return length > 0 ? inner[..length] : inner;
+        }
+
+        return null;
     }
 
     private static async Task<string> GetAsync(HttpClient client, string url, int maxBytes, CancellationToken ct) =>
