@@ -119,6 +119,28 @@ public sealed class SkillPackageTests
     }
 
     [Fact]
+    public void BackslashPathsBecomeCleanPaths()
+    {
+        var zip = Zip(
+            ("my-skill\\SKILL.md", Text("---\nname: backslash\n---\n\nSteps.")),
+            ("my-skill\\ref.txt", Text("ref")));
+        var skill = Assert.Single(SkillPackage.ReadZip(new MemoryStream(zip)));
+        Assert.Equal("backslash", skill.Name);
+        Assert.Equal(["SKILL.md", "ref.txt"], skill.Files.OfType<JObject>().Select(f => (string?)f["path"]));
+    }
+
+    [Fact]
+    public void DuplicateCleanPathsAreRefused()
+    {
+        var files = new[]
+        {
+            new SkillFile("my-skill\\SKILL.md", Text("---\nname: dup\n---\n\nSteps.")),
+            new SkillFile("my-skill/SKILL.md", Text("---\nname: dup\n---\n\nSteps.")),
+        };
+        Assert.Throws<InvalidRequestException>(() => SkillPackage.Read(files, "skill"));
+    }
+
+    [Fact]
     public void UnsafePathsAreRefused()
     {
         Assert.Throws<InvalidRequestException>(() => SkillPackage.ValidPath(".."));

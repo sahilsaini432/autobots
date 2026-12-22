@@ -10,6 +10,9 @@ namespace Autobots.Agent.Skills;
 /// <summary>One file of a package. The path uses '/' and is relative to the root of the source.</summary>
 public sealed record SkillFile(string Path, byte[] Content);
 
+/// <summary>One file of a typed form, as text.</summary>
+public sealed record SkillTextFile(string? Path, string? Content);
+
 /// <summary>One skill of a package: the header fields, the instructions and every file of its folder.</summary>
 public sealed record SkillPackage(string Name, string Description, string Instructions, JArray Files)
 {
@@ -94,29 +97,76 @@ public sealed record SkillPackage(string Name, string Description, string Instru
         }
     }
 
+    /// <summary>Builds one skill from typed fields. Each file path goes through <see cref="ValidPath"/>.</summary>
+    public static SkillPackage FromFields(string? name, string? description, string? instructions, IEnumerable<SkillTextFile>? files)
+    {
+        var cleanName = name?.Trim() ?? "";
+        var cleanDescription = description?.Trim() ?? "";
+        var cleanInstructions = instructions?.Trim() ?? "";
+        var list = files?.ToList() ?? [];
+        Validate(cleanName, cleanDescription, cleanInstructions, list.Count);
+
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        long totalBytes = 0;
+        var packageFiles = new JArray();
+        foreach (var file in list)
+        {
+            var path = ValidPath(file.Path ?? throw new InvalidRequestException("A file path of a package is not valid."));
+            if (!seen.Add(path))
+            {
+                throw new InvalidRequestException("Two files of a package have the same path.");
+            }
+
+            var content = file.Content ?? "";
+            var bytes = StrictUtf8.GetBytes(content);
+            if (bytes.Length > MaxFileBytes)
+            {
+                throw new InvalidRequestException($"One file of a package can have at most {MaxFileBytes} bytes.");
+            }
+
+            totalBytes += bytes.Length;
+            if (totalBytes > MaxTotalBytes)
+            {
+                throw new InvalidRequestException($"The files of one source can have at most {MaxTotalBytes} bytes.");
+            }
+
+            packageFiles.Add(new JObject { ["path"] = path, ["content"] = content });
+        }
+
+        return new SkillPackage(cleanName, cleanDescription, cleanInstructions, packageFiles);
+    }
+
     /// <summary>Finds the skills in the files of one source. Each SKILL.md marks one skill folder.</summary>
     public static IReadOnlyList<SkillPackage> Read(IReadOnlyCollection<SkillFile> files, string fallbackName)
     {
+        var clean = new List<SkillFile>(files.Count);
+        var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var file in files)
         {
-            ValidPath(file.Path);
+            var path = ValidPath(file.Path);
+            if (!seen.Add(path))
+            {
+                throw new InvalidRequestException("Two files of a package have the same path.");
+            }
+
+            clean.Add(new SkillFile(path, file.Content));
         }
 
-        if (files.Any(f => f.Content.Length > MaxFileBytes))
+        if (clean.Any(f => f.Content.Length > MaxFileBytes))
         {
             throw new InvalidRequestException($"One file of a package can have at most {MaxFileBytes} bytes.");
         }
 
-        if (files.Sum(f => (long)f.Content.Length) > MaxTotalBytes)
+        if (clean.Sum(f => (long)f.Content.Length) > MaxTotalBytes)
         {
             throw new InvalidRequestException($"The files of one source can have at most {MaxTotalBytes} bytes.");
         }
 
         // A SKILL.md in the root means one skill and all files belong to it.
-        var root = files.Any(f => f.Path == SkillFileName);
+        var root = clean.Any(f => f.Path == SkillFileName);
         string[] folders = root
             ? [""]
-            : [.. files.Select(f => FolderOf(f.Path)).Where(f => f is not null && AllowedFolder(f!)).Select(f => f!).Distinct().Order(StringComparer.Ordinal)];
+            : [.. clean.Select(f => FolderOf(f.Path)).Where(f => f is not null && AllowedFolder(f!)).Select(f => f!).Distinct().Order(StringComparer.Ordinal)];
         if (folders.Length == 0)
         {
             throw new InvalidRequestException("There is no SKILL.md file. A skill is a folder with a SKILL.md file in it.");
@@ -127,7 +177,7 @@ public sealed record SkillPackage(string Name, string Description, string Instru
             throw new InvalidRequestException($"One source can have at most {MaxSkills} skills.");
         }
 
-        return [.. folders.Select(folder => Build(folder, files, fallbackName))];
+        return [.. folders.Select(folder => Build(folder, clean, fallbackName))];
     }
 
     /// <summary>Returns the bytes of one entry of <see cref="Files"/>.</summary>

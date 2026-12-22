@@ -1,8 +1,12 @@
+using Autobots.Agent.Computers;
+using Autobots.Agent.Skills;
+using Autobots.Api.Integrations;
 using Autobots.Auth;
 using Autobots.Auth.Spaces;
 using Autobots.Data.Entities;
 using Autobots.Data.Persistence;
 using Autobots.Serialization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Newtonsoft.Json.Linq;
 
@@ -14,14 +18,10 @@ public sealed record SkillDto(string Id, string Name, string Description, string
 
 public sealed record SkillRequest(string? Name, string? Description, string? Instructions, List<SkillFileDto>? Files);
 
+public sealed record GitHubSkillsRequest(string? Source, Guid? BotId);
+
 public static class SkillExtensions
 {
-    public const int MaxName = 80;
-    public const int MaxDescription = 500;
-    public const int MaxInstructions = 20_000;
-    public const int MaxFiles = 20;
-    public const int MaxFileChars = 100_000;
-
     /// <summary>Maps the skill routes under <c>/api/spaces/{id}</c>. Members of the space add skills and attach them to bots.</summary>
     public static IEndpointRouteBuilder MapSkills(this IEndpointRouteBuilder app)
     {
@@ -36,21 +36,50 @@ public static class SkillExtensions
             var attached = await db.BotSkills.Where(b => ids.Contains(b.SkillId)).ToListAsync(ct);
             return Reply.Ok(skills.Select(s => new SkillDto(
                 s.Id.ToString(), s.Name, s.Description, s.Instructions,
-                [.. s.Files.OfType<JObject>().Select(f => (string?)f["path"] ?? "")],
+                [.. s.Files.OfType<JObject>().Where(f => (string?)f["path"] != SkillPackage.SkillFileName).Select(f => (string?)f["path"] ?? "")],
                 [.. attached.Where(b => b.SkillId == s.Id).Select(b => b.BotId.ToString())])).ToList());
         });
 
-        group.MapPost("/skills", async (Guid id, Body<SkillRequest> request, AutobotsDbContext db, CancellationToken ct) =>
+        group.MapPost("/skills", async (Guid id, Body<SkillRequest> request, SkillLibrary library, CancellationToken ct) =>
         {
-            var skill = Validate(id, request.Value);
-            if (await db.Skills.AnyAsync(s => s.SpaceId == id && EF.Functions.ILike(s.Name, LikePattern.Escape(skill.Name)), ct))
+            var package = SkillPackage.FromFields(
+                request.Value.Name,
+                request.Value.Description,
+                request.Value.Instructions,
+                request.Value.Files?.Select(f => new SkillTextFile(f.Path, f.Content)).ToList());
+            var skill = await library.AddAsync(id, package, ct);
+            return Reply.Created($"/api/spaces/{id}/skills/{skill.Id}", new { id = skill.Id.ToString() });
+        });
+
+        group.MapPost("/skills/package", async (Guid id, HttpRequest request, Guid? botId, SkillLibrary library, ComputerService computers, CancellationToken ct) =>
+        {
+            if (!request.HasFormContentType)
             {
-                throw new ConflictException("A skill with this name already exists.");
+                throw new InvalidRequestException("Choose a zip file.");
             }
 
-            db.Skills.Add(skill);
-            await db.SaveChangesAsync(ct);
-            return Reply.Created($"/api/spaces/{id}/skills/{skill.Id}", new { id = skill.Id.ToString() });
+            var form = await request.ReadFormAsync(ct);
+            var file = form.Files.GetFile("file") ?? throw new InvalidRequestException("Choose a zip file.");
+            await using var content = file.OpenReadStream();
+            var packages = SkillPackage.ReadZip(content);
+            var install = await library.InstallAsync(id, packages, botId, ct);
+            if (botId is { } bot)
+            {
+                await SetupQuietlyAsync(computers, bot, ct);
+            }
+
+            return Reply.Ok(new { added = install.Added, skipped = install.Skipped });
+        }).DisableAntiforgery().WithMetadata(new RequestSizeLimitAttribute(6_000_000));
+
+        group.MapPost("/skills/github", async (Guid id, Body<GitHubSkillsRequest> request, GitHubImport import, ComputerService computers, CancellationToken ct) =>
+        {
+            var install = await import.ImportSkillsAsync(id, request.Value.Source, request.Value.BotId, ct);
+            if (request.Value.BotId is { } bot)
+            {
+                await SetupQuietlyAsync(computers, bot, ct);
+            }
+
+            return Reply.Ok(new { added = install.Added, skipped = install.Skipped });
         });
 
         group.MapDelete("/skills/{skillId:guid}", async (Guid id, Guid skillId, AutobotsDbContext db, CancellationToken ct) =>
@@ -58,7 +87,7 @@ public static class SkillExtensions
                 ? Results.NoContent()
                 : throw new NotFoundException("The skill was not found."));
 
-        group.MapPut("/bots/{botId:guid}/skills/{skillId:guid}", async (Guid id, Guid botId, Guid skillId, AutobotsDbContext db, CancellationToken ct) =>
+        group.MapPut("/bots/{botId:guid}/skills/{skillId:guid}", async (Guid id, Guid botId, Guid skillId, AutobotsDbContext db, ComputerService computers, CancellationToken ct) =>
         {
             await EnsureInSpaceAsync(db, id, botId, skillId, ct);
             if (!await db.BotSkills.AnyAsync(b => b.BotId == botId && b.SkillId == skillId, ct))
@@ -67,52 +96,29 @@ public static class SkillExtensions
                 await db.SaveChangesAsync(ct);
             }
 
+            await SetupQuietlyAsync(computers, botId, ct);
             return Results.NoContent();
         });
 
-        group.MapDelete("/bots/{botId:guid}/skills/{skillId:guid}", async (Guid id, Guid botId, Guid skillId, AutobotsDbContext db, CancellationToken ct) =>
+        group.MapDelete("/bots/{botId:guid}/skills/{skillId:guid}", async (Guid id, Guid botId, Guid skillId, AutobotsDbContext db, ComputerService computers, CancellationToken ct) =>
         {
             await EnsureInSpaceAsync(db, id, botId, skillId, ct);
             await db.BotSkills.Where(b => b.BotId == botId && b.SkillId == skillId).ExecuteDeleteAsync(ct);
+            await SetupQuietlyAsync(computers, botId, ct);
             return Results.NoContent();
         });
         return app;
     }
 
-    internal static Skill Validate(Guid spaceId, SkillRequest request)
+    private static async Task SetupQuietlyAsync(ComputerService computers, Guid botId, CancellationToken ct)
     {
-        var name = request.Name?.Trim();
-        var description = request.Description?.Trim() ?? "";
-        var instructions = request.Instructions?.Trim() ?? "";
-        if (string.IsNullOrEmpty(name) || name.Length > MaxName)
+        try
         {
-            throw new InvalidRequestException($"A skill needs a name of at most {MaxName} characters.");
+            await computers.SetupIfRunningAsync(botId, ct);
         }
-
-        if (description.Length > MaxDescription)
+        catch (Exception) when (!ct.IsCancellationRequested)
         {
-            throw new InvalidRequestException($"The description can have at most {MaxDescription} characters.");
         }
-
-        if (instructions.Length == 0 || instructions.Length > MaxInstructions)
-        {
-            throw new InvalidRequestException($"A skill needs instructions of at most {MaxInstructions} characters.");
-        }
-
-        var files = request.Files ?? [];
-        if (files.Count > MaxFiles || files.Any(f => string.IsNullOrWhiteSpace(f.Path) || (f.Content?.Length ?? 0) > MaxFileChars))
-        {
-            throw new InvalidRequestException($"A skill can have at most {MaxFiles} files with a name and at most {MaxFileChars} characters each.");
-        }
-
-        return new Skill
-        {
-            SpaceId = spaceId,
-            Name = name,
-            Description = description,
-            Instructions = instructions,
-            Files = new JArray(files.Select(f => new JObject { ["path"] = f.Path.Trim(), ["content"] = f.Content ?? "" })),
-        };
     }
 
     private static async Task EnsureInSpaceAsync(AutobotsDbContext db, Guid spaceId, Guid botId, Guid skillId, CancellationToken ct)

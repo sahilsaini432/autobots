@@ -302,6 +302,7 @@ public sealed class McpTests(ApiFixture api)
         }));
         github.MapGet($"/acme/kit/{sha}/skills/greet/SKILL.md", () => Results.Text("---\nname: greeter\ndescription: \"Says hello.\"\n---\nSay hello to the person.\n"));
         github.MapGet($"/acme/kit/{sha}/skills/greet/notes.md", () => Results.Text("Notes."));
+        github.MapGet($"/acme/kit/{sha}/skills/greet/run.sh", () => Results.Text("#!/bin/sh\necho hi\n"));
         github.MapGet($"/acme/kit/{sha}/.mcp.json", () => Results.Text("""
             {"mcpServers":{"remote":{"url":"https://example.com/mcp","headers":{"X-Key":"abc"}},"local":{"command":"npx","args":["x"]}}}
             """));
@@ -323,7 +324,7 @@ public sealed class McpTests(ApiFixture api)
             var skill = (await chat.Client.GetTokenAsync($"{path}/skills")).Items().Single();
             Assert.Equal("Says hello.", skill.Prop("description").Str());
             Assert.Equal("Say hello to the person.", skill.Prop("instructions").Str());
-            Assert.Equal(["notes.md"], skill.Prop("files").Items().Select(i => i.Str()));
+            Assert.Equal(["notes.md", "run.sh"], skill.Prop("files").Items().Select(i => i.Str()));
             Assert.Contains((await chat.Client.GetTokenAsync($"{path}/integrations")).Items(), i => i.Prop("name").Str() == "remote");
 
             // A second import adds nothing that exists already.

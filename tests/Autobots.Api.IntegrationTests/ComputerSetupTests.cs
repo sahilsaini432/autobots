@@ -96,23 +96,27 @@ public sealed class ComputerSetupTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task A_detach_removes_the_skill_at_the_next_call()
+    public async Task A_detach_removes_the_skill_at_once()
     {
         var chat = await NewChatAsync();
         var skillId = await AddSkillAsync(chat, "PDF Report", "", "Make the report.");
         await AttachAsync(chat, skillId);
         await RunShellAsync(chat, "First.");
         Assert.Equal(skillId, api.Sandbox.SetupSkills["pdf-report"]);
+        var commands = PythonCommands();
 
         var response = await chat.Client.DeleteAsync($"/api/spaces/{chat.SpaceId}/bots/{chat.BotId}/skills/{skillId}");
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-        var commands = PythonCommands();
-
-        await RunShellAsync(chat, "Second.");
 
         Assert.True(PythonCommands() > commands);
         Assert.Empty(api.Sandbox.SetupSkills);
         Assert.Empty(api.Sandbox.SetupPackages);
+        var afterDetach = PythonCommands();
+
+        await RunShellAsync(chat, "Second.");
+
+        Assert.Equal(afterDetach, PythonCommands());
+        Assert.Empty(api.Sandbox.SetupSkills);
     }
 
     [Fact]

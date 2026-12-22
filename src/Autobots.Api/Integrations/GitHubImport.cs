@@ -1,10 +1,9 @@
+using System.Text;
 using System.Text.RegularExpressions;
 using Autobots.Agent.Integrations;
-using Autobots.Api.Skills;
+using Autobots.Agent.Skills;
 using Autobots.Auth;
-using Autobots.Data.Entities;
-using Autobots.Data.Persistence;
-using Microsoft.EntityFrameworkCore;
+using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
 namespace Autobots.Api.Integrations;
@@ -23,14 +22,14 @@ public sealed record GitHubImportRequest(string? Source);
 public sealed record GitHubImportResult(string Repository, string Commit, IReadOnlyList<string> Skills, IReadOnlyList<string> Servers, IReadOnlyList<string> Skipped);
 
 /// <summary>
-/// Reads skills and remote MCP servers from a public GitHub repository. Only text is read, and no code from the repository runs.
+/// Reads skills and remote MCP servers from a public GitHub repository. No code from the repository runs.
 /// The two GitHub hosts are fixed, so a source cannot make the server call another address.
 /// </summary>
-internal sealed partial class GitHubImport(IHttpClientFactory http, GitHubImportOptions options, AutobotsDbContext db, IntegrationService integrations)
+internal sealed partial class GitHubImport(IHttpClientFactory http, GitHubImportOptions options, IntegrationService integrations, SkillLibrary library)
 {
     public const string HttpClientName = "github-import";
     private const int MaxTreeBytes = 4_000_000;
-    private const int MaxFileBytes = 100_000;
+    private const int MaxMcpFileBytes = 100_000;
     private const int MaxSkills = 20;
     private const int MaxServers = 10;
 
@@ -44,10 +43,40 @@ internal sealed partial class GitHubImport(IHttpClientFactory http, GitHubImport
     [GeneratedRegex(@"^[A-Za-z0-9_./+-]{1,200}$")]
     private static partial Regex RefName();
 
-    [GeneratedRegex(@"\.(md|mdx|txt|json|ya?ml|csv)$", RegexOptions.IgnoreCase)]
-    private static partial Regex TextFile();
+    [GeneratedRegex("^[a-f0-9]{40}$")]
+    private static partial Regex FullSha();
 
     public async Task<GitHubImportResult> ImportAsync(Guid spaceId, string? text, CancellationToken ct)
+    {
+        var (client, source, sha, files) = await LoadAsync(text, ct);
+        var (packages, skillSkipped) = await ReadSkillsAsync(client, source, sha, files, ct);
+        var installed = await library.InstallAsync(spaceId, packages, null, ct);
+        var skipped = new List<string>(skillSkipped);
+        skipped.AddRange(installed.Skipped);
+        var servers = await ImportServersAsync(spaceId, client, source, sha, files, skipped, ct);
+        if (installed.Added.Count == 0 && servers.Count == 0 && skipped.Count == 0)
+        {
+            throw new InvalidRequestException("This repository has no skill and no remote MCP server that can be imported.");
+        }
+
+        return new GitHubImportResult($"{source.Owner}/{source.Repo}", sha, installed.Added, servers, skipped);
+    }
+
+    public async Task<SkillInstall> ImportSkillsAsync(Guid spaceId, string? text, Guid? botId, CancellationToken ct)
+    {
+        var (client, source, sha, files) = await LoadAsync(text, ct);
+        var (packages, skipped) = await ReadSkillsAsync(client, source, sha, files, ct);
+        var installed = await library.InstallAsync(spaceId, packages, botId, ct);
+        var result = new SkillInstall(installed.Added, [.. skipped, .. installed.Skipped]);
+        if (result.Added.Count == 0 && result.Skipped.Count == 0)
+        {
+            throw new InvalidRequestException("This repository has no skill that can be imported.");
+        }
+
+        return result;
+    }
+
+    private async Task<(HttpClient Client, Source Source, string Sha, Dictionary<string, long> Files)> LoadAsync(string? text, CancellationToken ct)
     {
         var source = Parse(text);
         var client = http.CreateClient(HttpClientName);
@@ -70,80 +99,122 @@ internal sealed partial class GitHubImport(IHttpClientFactory http, GitHubImport
         var files = entries.OfType<JObject>()
             .Where(e => (string?)e["type"] == "blob" && (string?)e["mode"] != "120000" && ((string?)e["path"])?.StartsWith(prefix, StringComparison.Ordinal) == true)
             .ToDictionary(e => ((string)e["path"]!)[prefix.Length..], e => (long?)e["size"] ?? 0);
-
-        var skipped = new List<string>();
-        var skills = await ImportSkillsAsync(spaceId, client, source, sha, files, skipped, ct);
-        var servers = await ImportServersAsync(spaceId, client, source, sha, files, skipped, ct);
-        if (skills.Count == 0 && servers.Count == 0 && skipped.Count == 0)
-        {
-            throw new InvalidRequestException("This repository has no skill and no remote MCP server that can be imported.");
-        }
-
-        return new GitHubImportResult($"{source.Owner}/{source.Repo}", sha, skills, servers, skipped);
+        return (client, source, sha, files);
     }
 
-    [GeneratedRegex("^[a-f0-9]{40}$")]
-    private static partial Regex FullSha();
-
-    private async Task<List<string>> ImportSkillsAsync(Guid spaceId, HttpClient client, Source source, string sha, Dictionary<string, long> files, List<string> skipped, CancellationToken ct)
+    private async Task<(List<SkillPackage> Packages, List<string> Skipped)> ReadSkillsAsync(HttpClient client, Source source, string sha, Dictionary<string, long> files, CancellationToken ct)
     {
-        var added = new List<string>();
-        var folders = files.Keys
-            .Where(p => p == "SKILL.md" || (p.EndsWith("/SKILL.md", StringComparison.Ordinal) && p.Split('/').Length == 3 && p.StartsWith("skills/", StringComparison.Ordinal)))
-            .Select(p => p == "SKILL.md" ? "" : p[..^"SKILL.md".Length])
-            .Order(StringComparer.Ordinal)
-            .ToList();
-        foreach (var folder in folders)
+        var packages = new List<SkillPackage>();
+        var skipped = new List<string>();
+        var seen = 0;
+        foreach (var folder in FindSkillFolders(files))
         {
-            if (added.Count >= MaxSkills)
+            seen++;
+            if (seen > MaxSkills)
             {
                 skipped.Add($"More than {MaxSkills} skills. The rest were left out.");
                 break;
             }
 
-            if (files[folder + "SKILL.md"] > MaxFileBytes)
+            var members = MemberPaths(files, folder);
+            var label = folder.Length == 0 ? source.Repo : folder.TrimEnd('/').Split('/')[^1];
+            if (members.Count > SkillPackage.MaxFiles)
             {
-                skipped.Add($"{folder}SKILL.md is too large.");
+                skipped.Add($"The skill {label} was left out. A skill can have at most {SkillPackage.MaxFiles} files.");
                 continue;
             }
 
-            var document = await RawAsync(client, source, sha, folder + "SKILL.md", ct);
-            var (meta, body) = SplitFrontmatter(document);
-            var name = meta.GetValueOrDefault("name") ?? (folder.Length > 0 ? folder.TrimEnd('/').Split('/')[^1] : source.Repo);
-            var companions = new List<SkillFileDto>();
-            foreach (var path in files.Keys.Where(p => folder.Length == 0 ? p.Contains('/', StringComparison.Ordinal) && p.StartsWith("references/", StringComparison.Ordinal) : p.StartsWith(folder, StringComparison.Ordinal) && p != folder + "SKILL.md")
-                .Where(p => TextFile().IsMatch(p) && files[p] <= MaxFileBytes).Order(StringComparer.Ordinal).Take(SkillExtensions.MaxFiles))
+            if (members.Any(p => files[p] > SkillPackage.MaxFileBytes))
             {
-                companions.Add(new SkillFileDto(path[folder.Length..], await RawAsync(client, source, sha, path, ct)));
+                skipped.Add($"The skill {label} was left out. One file of a package can have at most {SkillPackage.MaxFileBytes} bytes.");
+                continue;
+            }
+
+            if (members.Sum(p => files[p]) > SkillPackage.MaxTotalBytes)
+            {
+                skipped.Add($"The skill {label} was left out. The files of one source can have at most {SkillPackage.MaxTotalBytes} bytes.");
+                continue;
             }
 
             try
             {
-                var skill = SkillExtensions.Validate(spaceId, new SkillRequest(name, meta.GetValueOrDefault("description"), body, companions));
-                if (await db.Skills.AnyAsync(s => s.SpaceId == spaceId && EF.Functions.ILike(s.Name, LikePattern.Escape(skill.Name)), ct))
+                using var gate = new SemaphoreSlim(8);
+                var tasks = members.Select(async path =>
                 {
-                    skipped.Add($"The skill {skill.Name} exists already.");
-                    continue;
-                }
-
-                db.Skills.Add(skill);
-                await db.SaveChangesAsync(ct);
-                added.Add(skill.Name);
+                    await gate.WaitAsync(ct);
+                    try
+                    {
+                        return new SkillFile(RelativePath(path, folder), await RawAsync(client, source, sha, path, SkillPackage.MaxFileBytes, ct));
+                    }
+                    finally
+                    {
+                        gate.Release();
+                    }
+                }).ToArray();
+                var downloaded = await Task.WhenAll(tasks);
+                packages.AddRange(SkillPackage.Read(downloaded, label));
             }
             catch (InvalidRequestException e)
             {
-                skipped.Add($"The skill {name} was left out. {e.Message}");
+                skipped.Add($"The skill {label} was left out. {e.Message}");
             }
         }
 
-        return added;
+        return (packages, skipped);
     }
+
+    private static List<string> FindSkillFolders(Dictionary<string, long> files)
+    {
+        var folders = new List<string>();
+        if (files.ContainsKey(SkillPackage.SkillFileName))
+        {
+            folders.Add("");
+        }
+
+        foreach (var path in files.Keys.OrderBy(p => p, StringComparer.Ordinal))
+        {
+            if (!path.EndsWith("/" + SkillPackage.SkillFileName, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var folder = path[..^SkillPackage.SkillFileName.Length];
+            if (IsAllowedFolder(folder))
+            {
+                folders.Add(folder);
+            }
+        }
+
+        return folders;
+    }
+
+    private static bool IsAllowedFolder(string folder)
+    {
+        var segments = folder.TrimEnd('/').Split('/');
+        return segments.Length switch
+        {
+            1 => true,
+            2 => segments[0] == "skills",
+            3 => segments[1] == "skills",
+            _ => false,
+        };
+    }
+
+    private static List<string> MemberPaths(Dictionary<string, long> files, string folder) =>
+        folder.Length == 0
+            ? [.. files.Keys.Where(p => !BelowDotFolder(p)).OrderBy(p => p, StringComparer.Ordinal)]
+            : [.. files.Keys.Where(p => p.StartsWith(folder, StringComparison.Ordinal)).OrderBy(p => p, StringComparer.Ordinal)];
+
+    private static bool BelowDotFolder(string path) =>
+        path.Split('/')[..^1].Any(s => s.Length > 0 && s[0] == '.');
+
+    private static string RelativePath(string path, string folder) => folder.Length == 0 ? path : path[folder.Length..];
 
     private async Task<List<string>> ImportServersAsync(Guid spaceId, HttpClient client, Source source, string sha, Dictionary<string, long> files, List<string> skipped, CancellationToken ct)
     {
         var added = new List<string>();
         var file = McpFiles.FirstOrDefault(files.ContainsKey);
-        if (file is null || files[file] > MaxFileBytes)
+        if (file is null || files[file] > MaxMcpFileBytes)
         {
             return added;
         }
@@ -151,9 +222,9 @@ internal sealed partial class GitHubImport(IHttpClientFactory http, GitHubImport
         JObject document;
         try
         {
-            document = JObject.Parse(await RawAsync(client, source, sha, file, ct));
+            document = JObject.Parse(Encoding.UTF8.GetString(await RawAsync(client, source, sha, file, MaxMcpFileBytes, ct)));
         }
-        catch (Newtonsoft.Json.JsonException)
+        catch (JsonException)
         {
             skipped.Add($"{file} is not valid JSON.");
             return added;
@@ -190,7 +261,10 @@ internal sealed partial class GitHubImport(IHttpClientFactory http, GitHubImport
         return added;
     }
 
-    private static async Task<string> GetAsync(HttpClient client, string url, int maxBytes, CancellationToken ct)
+    private static async Task<string> GetAsync(HttpClient client, string url, int maxBytes, CancellationToken ct) =>
+        Encoding.UTF8.GetString(await GetBytesAsync(client, url, maxBytes, ct));
+
+    private static async Task<byte[]> GetBytesAsync(HttpClient client, string url, int maxBytes, CancellationToken ct)
     {
         try
         {
@@ -216,7 +290,7 @@ internal sealed partial class GitHubImport(IHttpClientFactory http, GitHubImport
                 length += read;
             }
 
-            return length > maxBytes ? throw new InvalidRequestException("A file from GitHub is too large.") : System.Text.Encoding.UTF8.GetString(buffer, 0, length);
+            return length > maxBytes ? throw new InvalidRequestException("A file from GitHub is too large.") : buffer[..length].ToArray();
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
         {
@@ -224,39 +298,10 @@ internal sealed partial class GitHubImport(IHttpClientFactory http, GitHubImport
         }
     }
 
-    private Task<string> RawAsync(HttpClient client, Source source, string sha, string path, CancellationToken ct)
+    private Task<byte[]> RawAsync(HttpClient client, Source source, string sha, string path, int maxBytes, CancellationToken ct)
     {
         var full = source.Path.Length == 0 ? path : $"{source.Path}/{path}";
-        return GetAsync(client, $"{options.RawUrl.TrimEnd('/')}/{source.Owner}/{source.Repo}/{sha}/{string.Join('/', full.Split('/').Select(Uri.EscapeDataString))}", MaxFileBytes, ct);
-    }
-
-    /// <summary>Reads the <c>name</c> and <c>description</c> lines of the header of a SKILL.md file. The rest is the instructions.</summary>
-    internal static (Dictionary<string, string> Meta, string Body) SplitFrontmatter(string document)
-    {
-        var text = document.Replace("\r\n", "\n", StringComparison.Ordinal).TrimStart('\uFEFF');
-        var meta = new Dictionary<string, string>();
-        if (!text.StartsWith("---\n", StringComparison.Ordinal))
-        {
-            return (meta, text);
-        }
-
-        var end = text.IndexOf("\n---", 4, StringComparison.Ordinal);
-        if (end < 0)
-        {
-            return (meta, text);
-        }
-
-        foreach (var line in text[4..end].Split('\n'))
-        {
-            var colon = line.IndexOf(':', StringComparison.Ordinal);
-            if (colon > 0 && !char.IsWhiteSpace(line[0]))
-            {
-                meta[line[..colon].Trim()] = line[(colon + 1)..].Trim().Trim('"', '\'');
-            }
-        }
-
-        var rest = text[(end + 4)..];
-        return (meta, rest.TrimStart('\n'));
+        return GetBytesAsync(client, $"{options.RawUrl.TrimEnd('/')}/{source.Owner}/{source.Repo}/{sha}/{string.Join('/', full.Split('/').Select(Uri.EscapeDataString))}", maxBytes, ct);
     }
 
     /// <summary>Accepts <c>owner/repo[@ref][/path]</c> and a <c>github.com</c> address, with <c>/tree/ref/path</c> for a folder.</summary>
