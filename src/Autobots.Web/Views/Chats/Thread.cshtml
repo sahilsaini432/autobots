@@ -1,6 +1,6 @@
 @model Autobots.Web.Models.ChatPage
 @{ var tools = ViewData["Embed"] is not true && Model.BotId is not null; }
-<div class="chat-workspace" data-bot-id="@Model.BotId" data-terminal="off" data-screen="off">
+<div class="chat-workspace @Autobots.Web.Services.BotColors.CssClass(Model.BotColor)" style="@Autobots.Web.Services.BotColors.CssStyle(Model.BotColor)" data-bot-id="@Model.BotId" data-terminal="off" data-screen="off">
     <section class="page-content chat">
         <div class="chat-heading" data-chat-id="@Model.ThreadId" data-chat-title="@Model.Title" data-bot-id="@Model.BotId">
             @if (ViewData["Embed"] is not true)

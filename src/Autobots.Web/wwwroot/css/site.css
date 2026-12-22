@@ -666,6 +666,13 @@ dialog.confirm form { display: flex; justify-content: flex-end; gap: 0.5rem; mar
 .chat-workspace.dragging { user-select: none; }
 .chat-workspace.dragging iframe { pointer-events: none; }
 .chat-rail { display: none; }
+/* The chat takes the color of its bot. A slate bot keeps the default look. */
+.chat-workspace:not(.c-slate) { --chat-background: color-mix(in srgb, var(--bot) 10%, var(--background)); background: var(--chat-background); }
+.chat-workspace:not(.c-slate) .composer { background: linear-gradient(transparent, var(--chat-background) 40%); }
+.chat-workspace:not(.c-slate) .composer-box:focus-within { border-color: var(--bot); box-shadow: var(--surface-highlight), 0 0 0 1px color-mix(in srgb, var(--bot) 40%, transparent); }
+.chat-workspace:not(.c-slate) .message.user { border-color: color-mix(in srgb, var(--bot) 40%, transparent); background: color-mix(in srgb, var(--bot) 20%, var(--card)); }
+.chat-workspace:not(.c-slate) .send-button:not(:disabled) { background: var(--bot); color: var(--bot-ink, #fff); }
+.chat-workspace:not(.c-slate) .rail-bot { background: radial-gradient(18rem 10rem at 50% 0%, color-mix(in srgb, var(--bot) 26%, transparent), transparent 70%), var(--surface-1); }
 @media (min-width: 80rem) {
   .chat-workspace:has(> .chat-rail):not([data-terminal="on"], [data-screen="on"]) { grid-template-columns: minmax(0, 1fr) 20rem; }
   .chat-workspace:not([data-terminal="on"], [data-screen="on"]) > .chat-rail { display: flex; flex-direction: column; gap: 0.75rem; min-height: 0; padding: 1rem 1rem 1rem 0; overflow-y: auto; scrollbar-width: thin; }

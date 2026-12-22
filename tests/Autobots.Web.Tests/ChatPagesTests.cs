@@ -61,6 +61,7 @@ public sealed partial class ChatPagesTests : IDisposable
         Assert.False(Open(page, tester.Id));
         Assert.Contains($"name=\"botId\" value=\"{tester.Id}\"", page, StringComparison.Ordinal);
         Assert.Contains("data-bot-settings", page, StringComparison.Ordinal);
+        Assert.Contains("class=\"chat-workspace c-blue\"", page, StringComparison.Ordinal);
 
         // A bot whose computer is stopped shows as offline. A bot without a computer is always online.
         static bool Online(string page, Guid bot) => Regex.IsMatch(page, $"data-bot-id=\"{bot}\"[^>]*>(?:(?!bot-entry).)*?data-online=\"true\"", RegexOptions.Singleline);
