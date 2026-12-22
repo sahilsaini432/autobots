@@ -32,6 +32,7 @@ internal sealed partial class GitHubImport(IHttpClientFactory http, GitHubImport
     private const int MaxMcpFileBytes = 100_000;
     private const int MaxSkills = 20;
     private const int MaxServers = 10;
+    private const int ChunkBytes = 81_920;
 
     private static readonly string[] McpFiles = [".mcp.json", "mcp.json"];
 
@@ -165,12 +166,13 @@ internal sealed partial class GitHubImport(IHttpClientFactory http, GitHubImport
 
     private static List<string> FindSkillFolders(Dictionary<string, long> files)
     {
-        var folders = new List<string>();
+        // A SKILL.md in the root means one skill and all files belong to it.
         if (files.ContainsKey(SkillPackage.SkillFileName))
         {
-            folders.Add("");
+            return [""];
         }
 
+        var folders = new List<string>();
         foreach (var path in files.Keys.OrderBy(p => p, StringComparer.Ordinal))
         {
             if (!path.EndsWith("/" + SkillPackage.SkillFileName, StringComparison.Ordinal))
@@ -277,20 +279,24 @@ internal sealed partial class GitHubImport(IHttpClientFactory http, GitHubImport
             }
 
             await using var stream = await response.Content.ReadAsStreamAsync(ct);
-            var buffer = new byte[maxBytes + 1];
-            var length = 0;
-            while (length < buffer.Length)
+            using var content = new MemoryStream();
+            var buffer = new byte[ChunkBytes];
+            while (true)
             {
-                var read = await stream.ReadAsync(buffer.AsMemory(length), ct);
+                var read = await stream.ReadAsync(buffer, ct);
                 if (read == 0)
                 {
                     break;
                 }
 
-                length += read;
+                content.Write(buffer, 0, read);
+                if (content.Length > maxBytes)
+                {
+                    throw new InvalidRequestException("A file from GitHub is too large.");
+                }
             }
 
-            return length > maxBytes ? throw new InvalidRequestException("A file from GitHub is too large.") : buffer[..length].ToArray();
+            return content.ToArray();
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
         {

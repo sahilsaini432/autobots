@@ -76,6 +76,29 @@ public sealed class SkillTests(ApiFixture api)
         return await client.PostAsync(url, form);
     }
 
+    /// <summary>A fake GitHub server for the repository acme/kit that serves the given files.</summary>
+    private static async Task<WebApplication> StartFakeGitHubAsync(params (string Path, string Content)[] files)
+    {
+        const string sha = "0123456789abcdef0123456789abcdef01234567";
+        const string tree = "89abcdef0123456789abcdef0123456789abcdef";
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        var app = builder.Build();
+        app.MapGet("/repos/acme/kit/commits", () => Results.Json(new[] { new { sha, commit = new { tree = new { sha = tree } } } }));
+        app.MapGet($"/repos/acme/kit/git/trees/{tree}", () => Results.Json(new
+        {
+            truncated = false,
+            tree = files.Select(f => (object)new { path = f.Path, type = "blob", mode = "100644", size = Encoding.UTF8.GetByteCount(f.Content) }).ToArray(),
+        }));
+        foreach (var (path, content) in files)
+        {
+            app.MapGet($"/acme/kit/{sha}/{path}", () => Results.Text(content));
+        }
+
+        await app.StartAsync();
+        return app;
+    }
+
     [Fact]
     public async Task A_zip_upload_with_a_bot_attaches_the_skill_and_a_running_computer_gets_it_without_a_tool_call()
     {
@@ -135,26 +158,10 @@ public sealed class SkillTests(ApiFixture api)
     [Fact]
     public async Task A_member_imports_skills_from_github_and_attaches_them()
     {
-        const string sha = "0123456789abcdef0123456789abcdef01234567";
-        const string tree = "89abcdef0123456789abcdef0123456789abcdef";
-        var builder = WebApplication.CreateSlimBuilder();
-        builder.WebHost.UseUrls("http://127.0.0.1:0");
-        await using var github = builder.Build();
-        github.MapGet("/repos/acme/kit/commits", () => Results.Json(new[] { new { sha, commit = new { tree = new { sha = tree } } } }));
-        github.MapGet($"/repos/acme/kit/git/trees/{tree}", () => Results.Json(new
-        {
-            truncated = false,
-            tree = new object[]
-            {
-                new { path = "skills/greet/SKILL.md", type = "blob", mode = "100644", size = 90 },
-                new { path = "skills/greet/notes.md", type = "blob", mode = "100644", size = 10 },
-                new { path = "skills/greet/run.sh", type = "blob", mode = "100644", size = 10 },
-            },
-        }));
-        github.MapGet($"/acme/kit/{sha}/skills/greet/SKILL.md", () => Results.Text("---\nname: greeter\ndescription: \"Says hello.\"\n---\nSay hello to the person.\n"));
-        github.MapGet($"/acme/kit/{sha}/skills/greet/notes.md", () => Results.Text("Notes."));
-        github.MapGet($"/acme/kit/{sha}/skills/greet/run.sh", () => Results.Text("#!/bin/sh\necho hi\n"));
-        await github.StartAsync();
+        await using var github = await StartFakeGitHubAsync(
+            ("skills/greet/SKILL.md", "---\nname: greeter\ndescription: \"Says hello.\"\n---\nSay hello to the person.\n"),
+            ("skills/greet/notes.md", "Notes."),
+            ("skills/greet/run.sh", "#!/bin/sh\necho hi\n"));
         var address = github.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
         var options = api.Services.GetRequiredService<GitHubImportOptions>();
         (options.ApiUrl, options.RawUrl) = (address, address);
@@ -177,6 +184,37 @@ public sealed class SkillTests(ApiFixture api)
             var skill = (await member.GetTokenAsync($"/api/spaces/{spaceId}/skills")).Items().Single();
             Assert.Equal(["notes.md", "run.sh"], skill.Prop("files").Items().Select(i => i.Str()));
             Assert.Equal([botId], skill.Prop("botIds").Items().Select(i => i.Str()));
+        }
+        finally
+        {
+            (options.ApiUrl, options.RawUrl) = (new GitHubImportOptions().ApiUrl, new GitHubImportOptions().RawUrl);
+        }
+    }
+
+    [Fact]
+    public async Task A_skill_file_in_the_root_of_the_source_makes_one_skill_with_all_of_its_files()
+    {
+        await using var github = await StartFakeGitHubAsync(
+            ("SKILL.md", "---\nname: kit\ndescription: \"The kit.\"\n---\nKit instructions.\n"),
+            ("run.sh", "#!/bin/sh\necho hi\n"),
+            (".github/workflows/ci.yml", "name: ci\n"),
+            ("skills/other/SKILL.md", "---\nname: other\ndescription: \"Other.\"\n---\nOther instructions.\n"));
+        var address = github.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
+        var options = api.Services.GetRequiredService<GitHubImportOptions>();
+        (options.ApiUrl, options.RawUrl) = (address, address);
+        try
+        {
+            var (client, _, _) = await TestAccounts.SignUpAsync(api);
+            var spaceId = (await client.GetTokenAsync("/api/spaces")).Items().First().Prop("id").Str()!;
+
+            var response = await client.PostJsonAsync($"/api/spaces/{spaceId}/skills/github", new { source = "acme/kit" });
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var result = await response.Content.ReadTokenAsync();
+            Assert.Equal(["kit"], result.Prop("added").Items().Select(i => i.Str()));
+            Assert.Empty(result.Prop("skipped").Items());
+            var skill = (await client.GetTokenAsync($"/api/spaces/{spaceId}/skills")).Items().Single();
+            Assert.Equal(["run.sh", "skills/other/SKILL.md"], skill.Prop("files").Items().Select(i => i.Str()));
         }
         finally
         {

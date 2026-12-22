@@ -65,7 +65,7 @@ public static class SkillExtensions
             var install = await library.InstallAsync(id, packages, botId, ct);
             if (botId is { } bot)
             {
-                await SetupQuietlyAsync(computers, bot, ct);
+                await computers.SetupIfRunningAsync(bot, ct);
             }
 
             return Reply.Ok(new { added = install.Added, skipped = install.Skipped });
@@ -76,7 +76,7 @@ public static class SkillExtensions
             var install = await import.ImportSkillsAsync(id, request.Value.Source, request.Value.BotId, ct);
             if (request.Value.BotId is { } bot)
             {
-                await SetupQuietlyAsync(computers, bot, ct);
+                await computers.SetupIfRunningAsync(bot, ct);
             }
 
             return Reply.Ok(new { added = install.Added, skipped = install.Skipped });
@@ -96,7 +96,7 @@ public static class SkillExtensions
                 await db.SaveChangesAsync(ct);
             }
 
-            await SetupQuietlyAsync(computers, botId, ct);
+            await computers.SetupIfRunningAsync(botId, ct);
             return Results.NoContent();
         });
 
@@ -104,21 +104,10 @@ public static class SkillExtensions
         {
             await EnsureInSpaceAsync(db, id, botId, skillId, ct);
             await db.BotSkills.Where(b => b.BotId == botId && b.SkillId == skillId).ExecuteDeleteAsync(ct);
-            await SetupQuietlyAsync(computers, botId, ct);
+            await computers.SetupIfRunningAsync(botId, ct);
             return Results.NoContent();
         });
         return app;
-    }
-
-    private static async Task SetupQuietlyAsync(ComputerService computers, Guid botId, CancellationToken ct)
-    {
-        try
-        {
-            await computers.SetupIfRunningAsync(botId, ct);
-        }
-        catch (Exception) when (!ct.IsCancellationRequested)
-        {
-        }
     }
 
     private static async Task EnsureInSpaceAsync(AutobotsDbContext db, Guid spaceId, Guid botId, Guid skillId, CancellationToken ct)
