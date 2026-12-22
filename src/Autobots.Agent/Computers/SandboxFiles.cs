@@ -77,14 +77,20 @@ public static class SandboxFiles
             throw new ToolInputException($"The file is too big. The limit is {MaxWriteBytes} bytes.");
         }
 
+        await WriteBytesAsync(provider, handle, path, bytes, cancellationToken);
+    }
+
+    /// <summary>Writes bytes to a file. It makes the parent folders. It replaces a file that exists.</summary>
+    public static async Task WriteBytesAsync(ISandboxProvider provider, string handle, string path, byte[] content, CancellationToken cancellationToken)
+    {
         // The command reads exactly the given number of bytes, so it needs no end of input. A named pipe cannot close one side.
         // A program gets no input, so the text goes in base64 chunks as arguments. The file appears when the last chunk is in.
         const string script = "set -e; f=\"$1.autobots-part\"; if [ \"$3\" = 1 ]; then mkdir -p -- \"$(dirname -- \"$1\")\"; : > \"$f\"; fi; "
             + "printf %s \"$2\" | base64 -d >> \"$f\"; if [ \"$4\" = 1 ]; then mv -f -- \"$f\" \"$1\"; fi";
-        var chunks = bytes.Length == 0 ? 1 : (bytes.Length + ChunkBytes - 1) / ChunkBytes;
+        var chunks = content.Length == 0 ? 1 : (content.Length + ChunkBytes - 1) / ChunkBytes;
         for (var i = 0; i < chunks; i++)
         {
-            var part = Convert.ToBase64String(bytes, i * ChunkBytes, Math.Min(ChunkBytes, bytes.Length - (i * ChunkBytes)));
+            var part = Convert.ToBase64String(content, i * ChunkBytes, Math.Min(ChunkBytes, content.Length - (i * ChunkBytes)));
             var result = await provider.ExecAsync(
                 handle, ["sh", "-c", script, "sh", path, part, i == 0 ? "1" : "0", i == chunks - 1 ? "1" : "0"], null, cancellationToken);
             if (result.ExitCode != 0)

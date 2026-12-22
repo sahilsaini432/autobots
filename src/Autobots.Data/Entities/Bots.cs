@@ -117,10 +117,12 @@ public sealed class Integration
     public Guid Id { get; set; } = Ids.New();
     public Guid SpaceId { get; set; }
     public required string Name { get; set; }
-    /// <summary>MCP transport: <c>http</c> or <c>stdio</c>.</summary>
+    /// <summary>MCP transport: <c>http</c>, <c>stdio</c>, <c>computer</c>, <c>openapi</c> or <c>graphql</c>. A <c>computer</c> server runs on the computer of the bot.</summary>
     public required string Transport { get; set; }
     public string? Url { get; set; }
     public string? EncryptedConfig { get; set; }
+    /// <summary>The tool list of a server that runs on a computer. Null for other servers.</summary>
+    public JArray? Tools { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 }
 

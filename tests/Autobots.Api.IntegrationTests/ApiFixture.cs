@@ -1,6 +1,7 @@
 using Autobots.Agent;
 using Autobots.Agent.Computers;
 using Autobots.Agent.Integrations;
+using Autobots.Agent.Skills;
 using Autobots.Agent.Tools;
 using Autobots.Data.Persistence;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -44,7 +45,10 @@ public sealed class ApiFixture : IAsyncLifetime
                 OAuthRedirectBase = "http://web.test",
                 ConnectTimeout = TimeSpan.FromSeconds(20),
                 OAuthTimeout = TimeSpan.FromSeconds(30),
+                // Public search stays off in tests. ExtensionTests point it at a local fake server.
+                RegistryUrl = "",
             });
+            services.AddSingleton(new SkillOptions { PublicSearch = false });
             // The test pages run on this machine, so the fetch tool may reach loopback.
             services.AddSingleton(new WebToolOptions { AllowPrivateNetworks = true });
         }));

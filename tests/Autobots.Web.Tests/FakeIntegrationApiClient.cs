@@ -11,10 +11,17 @@ internal sealed class FakeIntegrationApiClient : IIntegrationApiClient
 
     public string? CreateError { get; set; }
 
+    public string? AttachError { get; set; }
+
+    public int ListCalls { get; private set; }
+
     public IntegrationTestInfo TestResult { get; set; } = new("ok", null, ["echo"], null);
 
-    public Task<IReadOnlyList<IntegrationInfo>> ListAsync(Guid spaceId, CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<IntegrationInfo>>(Integrations.ToList());
+    public Task<IReadOnlyList<IntegrationInfo>> ListAsync(Guid spaceId, CancellationToken cancellationToken)
+    {
+        ListCalls++;
+        return Task.FromResult<IReadOnlyList<IntegrationInfo>>(Integrations.ToList());
+    }
 
     public Task<IReadOnlyList<CatalogIntegrationInfo>> CatalogAsync(Guid spaceId, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<CatalogIntegrationInfo>>([
@@ -29,7 +36,7 @@ internal sealed class FakeIntegrationApiClient : IIntegrationApiClient
         Calls.Add($"import {source}");
         return Task.FromResult(source.Contains("bad", StringComparison.Ordinal)
             ? new GitHubImportOutcome(false, "This repository, or this reference, was not found.")
-            : new GitHubImportOutcome(true, null, "acme/kit", ["greeter"], ["remote"], ["The server local runs a local program. Only remote servers can be imported."]));
+            : new GitHubImportOutcome(true, null, "acme/kit", ["greeter"], ["remote"], ["The server local has no address and no command."]));
     }
 
     public Task<bool> DomainSearchAsync(Guid spaceId, CancellationToken cancellationToken) => Task.FromResult(DomainSearch);
@@ -43,13 +50,23 @@ internal sealed class FakeIntegrationApiClient : IIntegrationApiClient
 
     public Task<IntegrationResult> CreateAsync(Guid spaceId, IntegrationInput input, CancellationToken cancellationToken)
     {
-        Calls.Add($"create {input.CatalogId} {input.Name} {input.Url} {input.AccessToken}");
+        if (input.Type == "computer")
+        {
+            Calls.Add($"create {input.Name} computer {input.Command} {string.Join(" ", input.Args ?? [])} {string.Join(",", (input.Env ?? new Dictionary<string, string>()).Select(p => $"{p.Key}={p.Value}"))}");
+        }
+        else
+        {
+            Calls.Add($"create {input.CatalogId} {input.Name} {input.Url} {input.AccessToken}");
+        }
+
         if (CreateError is not null)
         {
             return Task.FromResult(new IntegrationResult(false, CreateError));
         }
 
-        Integrations.Add(new IntegrationInfo(Guid.NewGuid(), input.Name, "http", input.Url, null, false, []));
+        Integrations.Add(input.Type == "computer"
+            ? new IntegrationInfo(Guid.NewGuid(), input.Name, "computer", null, input.Command, false, [])
+            : new IntegrationInfo(Guid.NewGuid(), input.Name, "http", input.Url, null, false, []));
         return Task.FromResult(new IntegrationResult(true, null));
     }
 
@@ -74,6 +91,30 @@ internal sealed class FakeIntegrationApiClient : IIntegrationApiClient
     public Task<IntegrationResult> SetAttachedAsync(Guid spaceId, Guid botId, Guid integrationId, bool attached, CancellationToken cancellationToken)
     {
         Calls.Add($"attach {botId} {integrationId} {attached}");
+        if (AttachError is not null)
+        {
+            return Task.FromResult(new IntegrationResult(false, AttachError));
+        }
+
+        var index = Integrations.FindIndex(i => i.Id == integrationId);
+        if (index >= 0)
+        {
+            var botIds = Integrations[index].BotIds.ToList();
+            if (attached)
+            {
+                if (!botIds.Contains(botId))
+                {
+                    botIds.Add(botId);
+                }
+            }
+            else
+            {
+                botIds.Remove(botId);
+            }
+
+            Integrations[index] = Integrations[index] with { BotIds = botIds };
+        }
+
         return Task.FromResult(new IntegrationResult(true, null));
     }
 }

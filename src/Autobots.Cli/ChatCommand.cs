@@ -14,7 +14,7 @@ public static class ChatCommand
     public static async Task<int> RunAsync(CliConfig config, string botName, string? spaceName, string text, TextWriter output, TextWriter errors, CancellationToken cancellationToken)
     {
         using var api = new AutobotsApi(config.Server, config.ApiKey);
-        var (spaceId, botId) = await FindBotAsync(api, botName, spaceName, cancellationToken);
+        var (spaceId, botId) = await AutobotsApi.FindBotAsync(api, botName, spaceName, cancellationToken);
         var threadId = await api.CreateThreadAsync(spaceId, botId, cancellationToken);
 
         // One waiting wake-up is enough: each read takes all the changes since the last read.
@@ -91,32 +91,5 @@ public static class ChatCommand
             await errors.WriteLineAsync("Stopped.");
             return Stopped;
         }
-    }
-
-    /// <summary>Finds a bot by its name, without case, in the spaces of the account, or in one space.</summary>
-    public static async Task<(Guid SpaceId, Guid BotId)> FindBotAsync(AutobotsApi api, string botName, string? spaceName, CancellationToken cancellationToken)
-    {
-        var spaces = (await api.SpacesAsync(cancellationToken))
-            .Where(s => spaceName is null || string.Equals(s.Name, spaceName, StringComparison.OrdinalIgnoreCase))
-            .ToList();
-        if (spaceName is not null && spaces.Count == 0)
-        {
-            throw new CliException($"No space is named \"{spaceName}\".");
-        }
-
-        var matches = new List<(Guid SpaceId, Guid BotId)>();
-        foreach (var space in spaces)
-        {
-            matches.AddRange((await api.BotsAsync(space.Id, cancellationToken))
-                .Where(b => string.Equals(b.Name, botName, StringComparison.OrdinalIgnoreCase))
-                .Select(b => (space.Id, b.Id)));
-        }
-
-        return matches switch
-        {
-            [var one] => one,
-            [] => throw new CliException($"No bot is named \"{botName}\". Run: autobots bots"),
-            _ => throw new CliException($"More than one space has a bot named \"{botName}\". Add --space <name>."),
-        };
     }
 }

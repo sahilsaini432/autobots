@@ -4,6 +4,7 @@ using Autobots.Agent.Computers;
 using Autobots.Data.Persistence;
 using Autobots.Models;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Newtonsoft.Json.Linq;
 
 namespace Autobots.Agent.Tools;
@@ -14,6 +15,8 @@ public abstract class ComputerTool(SandboxHost host) : IComputerTool
     public abstract ToolDefinition Definition { get; }
 
     public virtual bool IsAvailable => host.Provider is not null;
+
+    public virtual TimeSpan? Timeout => null;
 
     /// <summary>The host of the process: the provider of the computers, or null when computers are off.</summary>
     protected SandboxHost Host => host;
@@ -41,18 +44,24 @@ public abstract class ComputerTool(SandboxHost host) : IComputerTool
         ((string?)arguments[name]) is { Length: > 0 } value ? value : throw new ToolInputException($"The argument {name} is needed.");
 
     /// <summary>A relative path starts in the workspace. The "./" keeps a name that starts with "-" from being read as an option.</summary>
-    protected static string Resolve(string path) =>
+    public static string Resolve(string path) =>
         path.StartsWith('/') || path == "." || path.StartsWith("./", StringComparison.Ordinal) ? path : "./" + path;
+
+    /// <summary>The command starts in the home folder, so "~" is "." and "~/x" is "x". A relative path works as is.</summary>
+    public static string HomePath(string path) =>
+        path == "~" ? "." : path.StartsWith("~/", StringComparison.Ordinal) ? path[2..] : path;
 }
 
 /// <summary>Runs a shell command in the computer of the bot.</summary>
-public sealed class ShellTool(SandboxHost host) : ComputerTool(host)
+public sealed partial class ShellTool(SandboxHost host, ILogger<ShellTool> logger) : ComputerTool(host)
 {
     public const int DefaultSeconds = 120;
     public const int MaxSeconds = 300;
     public const int MaxOutputChars = 16000;
 
     public override ToolDefinition Definition => ShellDefinition.Value;
+
+    public override TimeSpan? Timeout => TimeSpan.FromSeconds(MaxSeconds + 10);
 
     protected override async Task<ToolOutput> RunAsync(JObject arguments, OpenComputer computer, ToolContext context, CancellationToken cancellationToken)
     {
@@ -61,8 +70,28 @@ public sealed class ShellTool(SandboxHost host) : ComputerTool(host)
         var db = context.Services.GetRequiredService<AutobotsDbContext>();
         var protector = context.Services.GetRequiredService<SecretProtector>();
         var secrets = await BotSecrets.ValuesAsync(db, protector, context.BotId, cancellationToken);
+        Dictionary<string, string> mcpValues = [];
+        try
+        {
+            mcpValues = await context.Services.GetRequiredService<ComputerServers>().EnvironmentAsync(context.BotId, cancellationToken);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            LogServerEnvironmentFailed(logger, context.BotId, e);
+        }
+
         // The secrets go to the command as environment variables, and their values stay out of the output.
-        var environment = secrets.Count > 0 ? new Dictionary<string, string>(secrets) : null;
+        // A bot secret with the same name wins over a server variable.
+        Dictionary<string, string>? environment = new(mcpValues, StringComparer.Ordinal);
+        foreach (var (name, value) in secrets)
+        {
+            environment[name] = value;
+        }
+
+        if (environment.Count == 0)
+        {
+            environment = null;
+        }
         // The traceparent lets a program in the computer join the trace of this call.
         if (Activity.Current is { } span)
         {
@@ -88,12 +117,22 @@ public sealed class ShellTool(SandboxHost host) : ComputerTool(host)
             : ["timeout", "-k", "2", seconds.ToString(), "sh", "-c", "cd -- \"$1\" || exit 1; " + Logged(command), "sh", HomePath(cwd)];
         var result = await computer.Provider.ExecAsync(computer.Handle, argv, environment, cancellationToken);
 
+        var hidden = new List<string>(secrets.Values);
+        hidden.AddRange(mcpValues.Values);
+        foreach (var value in hidden.ToList())
+        {
+            if (value.StartsWith("Bearer ", StringComparison.Ordinal))
+            {
+                hidden.Add(value["Bearer ".Length..]);
+            }
+        }
+
         var text = new StringBuilder();
         // Redact before Clip, so a cut cannot split a secret value into a piece that stays shown.
-        text.Append(Clip(BotSecrets.Redact(result.Output, secrets.Values)));
+        text.Append(Clip(BotSecrets.Redact(result.Output, hidden)));
         if (result.Error.Length > 0)
         {
-            text.Append(text.Length > 0 ? "\n[stderr]\n" : "[stderr]\n").Append(Clip(BotSecrets.Redact(result.Error, secrets.Values)));
+            text.Append(text.Length > 0 ? "\n[stderr]\n" : "[stderr]\n").Append(Clip(BotSecrets.Redact(result.Error, hidden)));
         }
 
         // timeout exits with 124 when the command ran too long, and 137 when it had to kill it.
@@ -123,9 +162,8 @@ public sealed class ShellTool(SandboxHost host) : ComputerTool(host)
         return $"printf '[autobots %s] %s\\n' \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\" {quoted} >> /proc/1/fd/1 2>/dev/null || true; {command}";
     }
 
-    /// <summary>The command starts in the home folder, so "~" is "." and "~/x" is "x". A relative path works as is.</summary>
-    private static string HomePath(string cwd) =>
-        cwd == "~" ? "." : cwd.StartsWith("~/", StringComparison.Ordinal) ? cwd[2..] : cwd;
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Cannot read the server environment of bot {BotId}.")]
+    private static partial void LogServerEnvironmentFailed(ILogger logger, Guid botId, Exception exception);
 }
 
 public sealed class ReadFileTool(SandboxHost host) : ComputerTool(host)

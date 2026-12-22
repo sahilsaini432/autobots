@@ -148,6 +148,13 @@ Computers are not in the backup: a bot gets a new computer when it needs one.
 - Add a model connection in **Settings > Model connections**.
 - To use the CLI, see [CLI](./cli.md).
 
+## Public extension search
+
+- `Mcp:RegistryUrl` is the address of the MCP Registry. Empty turns registry search off. The default is
+  `https://registry.modelcontextprotocol.io`.
+- `Skills:PublicSearch` turns public skill search on or off. `false` turns it off. The default is `true`.
+- Only the search text goes to these services.
+
 ## More
 
 - [Computers](./computers.md)

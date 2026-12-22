@@ -170,7 +170,7 @@ public sealed partial class IntegrationPagesTests : IDisposable
         var page = await BodyAsync(ok);
         Assert.Contains("Skills added: greeter", page, StringComparison.Ordinal);
         Assert.Contains("Servers added: remote", page, StringComparison.Ordinal);
-        Assert.Contains("Only remote servers can be imported.", page, StringComparison.Ordinal);
+        Assert.Contains("The server local has no address and no command.", page, StringComparison.Ordinal);
         Assert.Contains("import acme/kit", _integrations.Calls);
 
         using var bad = await PostFormAsync("/integrations/import", new KeyValuePair<string, string>("source", "bad/repo"));
@@ -233,6 +233,58 @@ public sealed partial class IntegrationPagesTests : IDisposable
         using var deleted = await PostFormAsync($"/integrations/{integration.Id}/delete");
         Assert.Equal(HttpStatusCode.Redirect, deleted.StatusCode);
         Assert.Empty(_integrations.Integrations);
+    }
+
+    [Fact]
+    public async Task The_computer_form_sends_the_program_arguments_and_environment()
+    {
+        var form = await BodyAsync(await Client().GetAsync("/integrations/new?type=computer", TestContext.Current.CancellationToken));
+        Assert.Contains("Add an MCP server for the computer", form, StringComparison.Ordinal);
+        Assert.Contains("name=\"command\"", form, StringComparison.Ordinal);
+        Assert.Contains("npx -y @playwright/mcp@latest", form, StringComparison.Ordinal);
+        Assert.Contains("name=\"environment\"", form, StringComparison.Ordinal);
+        Assert.Contains("API_KEY=...", form, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"url\"", form, StringComparison.Ordinal);
+        Assert.DoesNotContain("Authentication", form, StringComparison.Ordinal);
+
+        using var added = await PostFormAsync("/integrations", new("name", " Browser "), new("command", "npx -y @playwright/mcp@latest"), new("environment", "API_KEY=secret-1\nTOKEN=a=b"), new("type", "computer"));
+        Assert.Equal(HttpStatusCode.Redirect, added.StatusCode);
+        Assert.Equal("create Browser computer npx -y @playwright/mcp@latest API_KEY=secret-1,TOKEN=a=b", Assert.Single(_integrations.Calls));
+
+        var list = await BodyAsync(await Client().GetAsync("/integrations", TestContext.Current.CancellationToken));
+        Assert.Contains("href=\"/integrations/new?type=computer\"", list, StringComparison.Ordinal);
+        Assert.Contains("On the computer of the bot", list, StringComparison.Ordinal);
+        var computer = Assert.Single(_integrations.Integrations);
+        var detail = await BodyAsync(await Client().GetAsync($"/integrations/{computer.Id}", TestContext.Current.CancellationToken));
+        Assert.Contains("On the computer of the bot", detail, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_failed_computer_add_keeps_name_and_command_and_hides_environment()
+    {
+        _integrations.CreateError = "An integration with this name exists.";
+        using var failed = await PostFormAsync("/integrations", new("name", "Keep me"), new("command", "npx -y @playwright/mcp@latest"), new("environment", "API_KEY=top-secret"), new("type", "computer"));
+
+        Assert.Equal(HttpStatusCode.OK, failed.StatusCode);
+        var body = await BodyAsync(failed);
+        Assert.Contains("name exists", body, StringComparison.Ordinal);
+        Assert.Contains("Keep me", body, StringComparison.Ordinal);
+        Assert.Contains("value=\"npx -y @playwright/mcp@latest\"", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("top-secret", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_computer_command_with_an_unclosed_quote_shows_an_error_and_hides_environment()
+    {
+        using var failed = await PostFormAsync("/integrations", new("name", "Keep me"), new("command", "npx \"open"), new("environment", "API_KEY=top-secret"), new("type", "computer"));
+
+        Assert.Equal(HttpStatusCode.OK, failed.StatusCode);
+        var body = await BodyAsync(failed);
+        Assert.Contains("The command has a quote without an end.", body, StringComparison.Ordinal);
+        Assert.Contains("Keep me", body, StringComparison.Ordinal);
+        Assert.Contains("npx", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("top-secret", body, StringComparison.Ordinal);
+        Assert.Empty(_integrations.Calls);
     }
 
     [Fact]

@@ -4,7 +4,7 @@ public static class ShellDefinition
 {
     public static readonly ToolDefinition Value = new(
         "shell",
-        "Run a shell command on your computer (Linux). Commands start in your home folder. Files there stay between chats. Output and errors come back as text. A command stops after at most 5 minutes, so start longer work, such as a long build, a test run, a server or a coding agent CLI, as its own statement nohup <command> < /dev/null > <log> 2>&1 &, never after &&, and read the log to follow it. A sign-in that prints a one-time code or a URL and then waits works the same way: read the log after a few seconds and give the person the code and the URL. A program with a window, such as autobots-browser <url>, opens on your screen; take a screenshot first if your screen is not running.",
+        "Run a shell command on your computer (Linux). Commands start in your home folder. Files there stay between chats. Output and errors come back as text. A command stops after at most 5 minutes, so start longer work, such as a long build, a test run, a server or a coding agent CLI, as its own statement nohup <command> < /dev/null > <log> 2>&1 &, never after &&, and read the log to follow it. A sign-in that prints a one-time code or a URL and then waits works the same way: read the log after a few seconds and give the person the code and the URL. A program with a window, such as autobots-browser <url>, opens on your screen; take a screenshot first if your screen is not running. The coding CLIs on the computer (claude, copilot, opencode) have the skills and MCP servers of the bot.",
         """
         {
           "type": "object",

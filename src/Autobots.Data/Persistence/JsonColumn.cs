@@ -8,7 +8,7 @@ namespace Autobots.Data.Persistence;
 /// <summary>Stores a value as <c>jsonb</c> using Newtonsoft.Json.</summary>
 public static class JsonColumn
 {
-    public static PropertyBuilder<T> HasJsonColumn<T>(this PropertyBuilder<T> property) where T : class
+    public static PropertyBuilder<T> HasJsonColumn<T>(this PropertyBuilder<T> property) where T : class?
     {
         property.HasColumnType("jsonb")
             .HasConversion(
@@ -21,6 +21,6 @@ public static class JsonColumn
         return property;
     }
 
-    private static T Deserialize<T>(string text) where T : class
+    private static T Deserialize<T>(string text) where T : class?
         => Json.Deserialize<T>(text) ?? throw new InvalidOperationException("A jsonb column held null.");
 }

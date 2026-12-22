@@ -14,7 +14,8 @@ public sealed record ToolContext(IServiceProvider Services, Guid SpaceId, Guid B
 /// An image stays in the call block of the run, so the model reads it as image content beside the text.
 /// </summary>
 /// <param name="Images">The images of the result, or null. A screenshot is PNG bytes.</param>
-public sealed record ToolOutput(string Text, IReadOnlyList<byte[]>? Images = null)
+/// <param name="ToolsChanged">True when the call changed the tools of the bot. The executor reads the tools again.</param>
+public sealed record ToolOutput(string Text, IReadOnlyList<byte[]>? Images = null, bool ToolsChanged = false)
 {
     public static implicit operator ToolOutput(string text) => new(text);
 }
@@ -26,6 +27,12 @@ public interface ITool
 
     /// <summary>False when the tool needs a setup that is missing. The model does not see such a tool.</summary>
     bool IsAvailable { get; }
+
+    /// <summary>True when a person decides before each call. A setting for the bot can turn this off.</summary>
+    bool AsksFirst => false;
+
+    /// <summary>The time limit of one call. Null uses the default of the run.</summary>
+    TimeSpan? Timeout => null;
 
     Task<ToolOutput> RunAsync(JObject arguments, ToolContext context, CancellationToken cancellationToken);
 }
@@ -39,7 +46,8 @@ public interface IComputerTool : ITool;
 /// <summary>Gives tools that depend on the bot, for example the tools of its integrations.</summary>
 public interface IBotToolSource
 {
-    Task<IReadOnlyList<ITool>> ToolsAsync(Guid botId, CancellationToken cancellationToken);
+    /// <param name="forRun">True for a run. A page view passes false, so a source never starts work for a page view.</param>
+    Task<IReadOnlyList<ITool>> ToolsAsync(Guid botId, bool forRun, CancellationToken cancellationToken);
 }
 
 /// <summary>All tools of the process.</summary>
@@ -52,12 +60,12 @@ public sealed class ToolRegistry(IEnumerable<ITool> tools, IEnumerable<IBotToolS
     /// The tools that the model can use for one bot: the tools of the process and the tools of its integrations.
     /// A bot without a computer gets no computer tools.
     /// </summary>
-    public async Task<IReadOnlyList<ITool>> ForBotAsync(Guid botId, bool usesComputer, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<ITool>> ForBotAsync(Guid botId, bool usesComputer, bool forRun, CancellationToken cancellationToken)
     {
         List<ITool> all = [.. Available.Where(t => usesComputer || t is not IComputerTool)];
         foreach (var source in _sources)
         {
-            all.AddRange(await source.ToolsAsync(botId, cancellationToken));
+            all.AddRange(await source.ToolsAsync(botId, forRun, cancellationToken));
         }
 
         return all;

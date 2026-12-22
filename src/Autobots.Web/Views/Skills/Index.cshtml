@@ -54,8 +54,12 @@
     }
 </section>
 <section class="panel">
-    <h2>New skill</h2>
-    <form asp-antiforgery="true" method="post" action="/skills" enctype="multipart/form-data" class="stack">
+    <h2>Add a skill</h2>
+    @await Html.PartialAsync("_SkillInstall", "/skills/install")
+</section>
+<section class="panel">
+    <h2>Write a skill</h2>
+    <form asp-antiforgery="true" method="post" action="/skills" class="stack">
         <label>Name
             <input type="text" name="name" value="@Model.Draft?.Name" maxlength="80" required />
         </label>
@@ -64,9 +68,6 @@
         </label>
         <label>Steps
             <textarea name="instructions" rows="8" maxlength="20000" required>@Model.Draft?.Instructions</textarea>
-        </label>
-        <label>Files (optional, text)
-            <input type="file" name="files" multiple />
         </label>
         <button type="submit" class="button primary">Add skill</button>
     </form>

@@ -284,6 +284,44 @@ public sealed partial class BotPagesTests : IDisposable
     }
 
     [Fact]
+    public async Task The_install_tools_ask_first_by_default_and_a_save_without_a_change_sends_no_request()
+    {
+        var bot = new BotInfo(Guid.NewGuid(), "Helper", "", "", "blue");
+        _bots.Bots.Add(bot);
+        _bots.Tools.Clear();
+        _bots.Tools.Add(new("install_skill", "Install a skill.", true, true));
+        _bots.Tools.Add(new("install_mcp_server", "Install an MCP server.", true, true));
+
+        using var page = await Client().GetAsync($"/bots/{bot.Id}", TestContext.Current.CancellationToken);
+        var body = await BodyAsync(page);
+        Assert.True(Regex.IsMatch(body, "id=\"ask-install_skill\"[^>]*checked", RegexOptions.Singleline));
+        Assert.True(Regex.IsMatch(body, "id=\"ask-install_mcp_server\"[^>]*checked", RegexOptions.Singleline));
+
+        using var saved = await PostFormValuesAsync($"/bots/{bot.Id}", $"/bots/{bot.Id}", new[]
+        {
+            new KeyValuePair<string, string>("name", "Helper"),
+            new KeyValuePair<string, string>("color", "blue"),
+            new KeyValuePair<string, string>("toolsShown", "true"),
+            new KeyValuePair<string, string>("askFirst", "install_skill"),
+            new KeyValuePair<string, string>("askFirst", "install_mcp_server"),
+        });
+        Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
+        Assert.DoesNotContain(_bots.Calls, c => c.StartsWith("ask-first", StringComparison.Ordinal));
+        Assert.All(_bots.Tools, t => Assert.True(t.AskFirst));
+
+        using var turnedOff = await PostFormValuesAsync($"/bots/{bot.Id}", $"/bots/{bot.Id}", new[]
+        {
+            new KeyValuePair<string, string>("name", "Helper"),
+            new KeyValuePair<string, string>("color", "blue"),
+            new KeyValuePair<string, string>("toolsShown", "true"),
+        });
+        Assert.Equal(HttpStatusCode.Redirect, turnedOff.StatusCode);
+        Assert.Contains("ask-first install_skill False", _bots.Calls);
+        Assert.Contains("ask-first install_mcp_server False", _bots.Calls);
+        Assert.All(_bots.Tools, t => Assert.False(t.AskFirst));
+    }
+
+    [Fact]
     public async Task Deleting_removes_the_bot_and_an_unknown_bot_is_not_found()
     {
         var bot = new BotInfo(Guid.NewGuid(), "Helper", "", "", "");
@@ -343,6 +381,18 @@ public sealed partial class BotPagesTests : IDisposable
         fields["__RequestVerificationToken"] = TokenPattern().Match(body).Groups[1].Value;
         var cookie = page.Headers.GetValues("Set-Cookie").First(c => c.Contains(".AspNetCore.Antiforgery", StringComparison.Ordinal)).Split(';')[0];
         using var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = new FormUrlEncodedContent(fields) };
+        request.Headers.Add("Cookie", cookie);
+        return await client.SendAsync(request, TestContext.Current.CancellationToken);
+    }
+
+    private async Task<HttpResponseMessage> PostFormValuesAsync(string tokenPage, string path, IEnumerable<KeyValuePair<string, string>> fields)
+    {
+        var client = Client();
+        using var page = await client.GetAsync(tokenPage, TestContext.Current.CancellationToken);
+        var body = await BodyAsync(page);
+        var token = new KeyValuePair<string, string>("__RequestVerificationToken", TokenPattern().Match(body).Groups[1].Value);
+        var cookie = page.Headers.GetValues("Set-Cookie").First(c => c.Contains(".AspNetCore.Antiforgery", StringComparison.Ordinal)).Split(';')[0];
+        using var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = new FormUrlEncodedContent(fields.Append(token)) };
         request.Headers.Add("Cookie", cookie);
         return await client.SendAsync(request, TestContext.Current.CancellationToken);
     }

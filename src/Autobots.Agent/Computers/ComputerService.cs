@@ -19,7 +19,7 @@ public sealed class ComputerOptions
 public sealed record OpenComputer(ISandboxProvider Provider, string Handle, Guid ComputerId);
 
 /// <summary>Finds the computer of a bot, makes it when it does not exist and starts it when it is stopped.</summary>
-public sealed class ComputerService(AutobotsDbContext db, SandboxHost host)
+public sealed class ComputerService(AutobotsDbContext db, SandboxHost host, ComputerSetup setup)
 {
     public async Task<OpenComputer> OpenAsync(Guid botId, CancellationToken cancellationToken)
     {
@@ -66,7 +66,22 @@ public sealed class ComputerService(AutobotsDbContext db, SandboxHost host)
             await db.Computers.Where(c => c.Id == computerId).ExecuteUpdateAsync(s => s.SetProperty(c => c.ExternalId, handle), cancellationToken);
         }
 
+        await setup.ApplyAsync(provider, handle, computerId, cancellationToken);
         return new OpenComputer(provider, handle, computerId);
+    }
+
+    /// <summary>Applies the setup when the computer of a bot runs. A stopped computer gets its setup at its next start.</summary>
+    public async Task SetupIfRunningAsync(Guid botId, CancellationToken cancellationToken)
+    {
+        var computer = await db.Bots.AsNoTracking().Where(b => b.Id == botId)
+            .Join(db.Computers, b => b.ComputerId, c => c.Id, (b, c) => new { c.Id, c.Kind, c.State, c.ExternalId })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (computer is not { State: "running", ExternalId: { } handle } || host.Find(computer.Kind) is not { } provider)
+        {
+            return;
+        }
+
+        await setup.ApplyAsync(provider, handle, computer.Id, cancellationToken);
     }
 
     /// <summary>The provider of new computers in a space: the choice of the space, or the default of the server.</summary>

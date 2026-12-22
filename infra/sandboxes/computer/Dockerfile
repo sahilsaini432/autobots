@@ -201,8 +201,25 @@ RUN set -eux; \
   tar -xzf "$archive" -C /usr/local/bin --strip-components=2 "gh_${GH_VERSION}_linux_${gh_arch}/bin/gh"; \
   rm -f "$archive"; \
   gh --version
-# Claude Code and the Copilot CLI ship as single native binaries, pinned and checked by sha256.
-# The image is read-only to uid 1000, so Claude Code's self-update is off; bump the version instead.
+# Many MCP servers start with npx, which needs Node.js. The version is the LTS
+# release, pinned and checked by sha256, same as uv.
+ARG NODE_VERSION=26.15.1
+RUN set -eux; \
+  case "$TARGETARCH" in \
+    amd64) node_arch=x64; node_sha256=1866b4e5a0116e006cdffd40c32980429760613406df18fa5e8900efd0a662cd ;; \
+    arm64) node_arch=arm64; node_sha256=445cbe20f8dd106dabd470c81bcb0f7758684dac81dc2b68dffcb8af6de927b5 ;; \
+    *) echo "unsupported TARGETARCH: $TARGETARCH" >&2; exit 1 ;; \
+  esac; \
+  archive="$(mktemp)"; \
+  curl -fsSL --retry 5 "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-${node_arch}.tar.gz" -o "$archive"; \
+  echo "$node_sha256  $archive" | sha256sum -c -; \
+  tar -xzf "$archive" -C /usr/local --strip-components=1 --no-same-owner "node-v${NODE_VERSION}-linux-${node_arch}/bin" "node-v${NODE_VERSION}-linux-${node_arch}/lib"; \
+  rm -f "$archive"; \
+  node --version; \
+  npm --version; \
+  npx --version
+# Claude Code, the Copilot CLI and OpenCode ship as single native binaries, pinned and checked by sha256.
+# The image is read-only to uid 1000, so the self-update of Claude Code and OpenCode is off; bump the version instead.
 ARG CLAUDE_CODE_VERSION=2.1.345
 RUN set -eux; \
   case "$TARGETARCH" in \
@@ -230,6 +247,20 @@ RUN set -eux; \
   tar -xzf "$archive" -C /usr/local/bin copilot; \
   rm -f "$archive"; \
   copilot --version
+ARG OPENCODE_VERSION=2.6.6
+RUN set -eux; \
+  case "$TARGETARCH" in \
+    amd64) opencode_arch=x64; opencode_sha256=66c939505a2f03124afbe472501be419ab12c41458563ae09932c8bc6aa5072e ;; \
+    arm64) opencode_arch=arm64; opencode_sha256=503b9673ef2d38ff0ac9253388b9eb51a239d7d11af2fc8388d9872e0a67bba2 ;; \
+    *) echo "unsupported TARGETARCH: $TARGETARCH" >&2; exit 1 ;; \
+  esac; \
+  archive="$(mktemp)"; \
+  curl -fsSL --retry 5 "https://github.com/anomalyco/opencode/releases/download/v${OPENCODE_VERSION}/opencode-linux-${opencode_arch}.tar.gz" -o "$archive"; \
+  echo "$opencode_sha256  $archive" | sha256sum -c -; \
+  tar -xzf "$archive" -C /usr/local/bin --no-same-owner opencode; \
+  rm -f "$archive"; \
+  OPENCODE_DISABLE_AUTOUPDATE=1 HOME="$(mktemp -d)" opencode --version
+ENV OPENCODE_DISABLE_AUTOUPDATE=1
 # The page browser drives the visible Chromium through agent-browser, pinned and checked by sha256.
 COPY --chmod=755 install-agent-browser.sh /tmp/install-agent-browser.sh
 RUN /tmp/install-agent-browser.sh /usr/local/bin && rm /tmp/install-agent-browser.sh \
@@ -243,7 +274,8 @@ RUN sed -i 's/^# zh_CN.UTF-8 UTF-8/zh_CN.UTF-8 UTF-8/' /etc/locale.gen && locale
 ENV LANG=C.UTF-8
 ENV UV_TOOL_DIR=/home/autobots/.local/share/uv/tools \
     UV_TOOL_BIN_DIR=/home/autobots/.local/bin \
-    UV_PYTHON_INSTALL_DIR=/home/autobots/.local/share/uv/python
+    UV_PYTHON_INSTALL_DIR=/home/autobots/.local/share/uv/python \
+    NPM_CONFIG_PREFIX=/home/autobots/.local
 WORKDIR /home/autobots
 # --chmod normalizes modes: a restrictive host umask (e.g. 077 on hardened hosts) would
 # otherwise leave these files unreadable to USER 1000 at runtime.

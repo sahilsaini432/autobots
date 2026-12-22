@@ -32,6 +32,81 @@ The api and the worker reach it with `SupervisorSandboxProvider`, an HTTP client
 The supervisor makes each computer from the computer image in `infra/sandboxes/computer`. The AppHost builds that image
 and gives the reference it built to the supervisor as `Sandbox:Image`.
 
+## Programs
+
+The image has Claude Code, the GitHub Copilot CLI, OpenCode, Node.js with `npx` and uv with `uvx`. The
+Dockerfile pins each version and checks its sha256. Their self-update is off, so change the version in
+the Dockerfile to update one. `npm install -g` and `uv tool install` write to `~/.local`, which stays
+when the computer is made again.
+
+## Skills and MCP servers on the computer
+
+The database holds the wanted state: the skills and the MCP servers that the bots of the computer attach.
+`ComputerSetup` (`src/Autobots.Agent/Computers/ComputerSetup.cs`) makes a hash of the wanted skill and server
+list, a SHA256 of the setup version, the sorted `id:slug` lines and the server lines, and it compares the hash
+with `computers.setup_hash`. The server writes the skill files; the model takes no part.
+
+The setup runs when the computer opens, at its first tool call. It also runs at once after a person attaches,
+detaches or installs a skill or a server while the computer runs. A stopped computer gets its setup at its next start.
+
+The setup runs the embedded program `computer-setup.py` as a command: `python3 -I -c <script text> <command>`. A
+command goes through `ISandboxProvider`, so every provider works, and old images work.
+
+| Folder | Role |
+| --- | --- |
+| `~/.agents/skills/<slug>` | The real folder of each skill. The GitHub Copilot CLI and OpenCode read it. |
+| `~/.claude/skills/<slug>` | A symbolic link to the real folder. Claude Code reads it. |
+
+The manifest `~/.autobots/setup.json` lists the skills and the servers that the script wrote, and a lock file
+`~/.autobots/setup.lock` keeps two setup runs apart. The script changes and removes only manifest items. A folder
+or a link that a person or a bot made is a conflict: the script keeps it and logs the slug.
+
+A setup failure does not stop the tool call. `ComputerSetup.ApplyAsync` logs the failure and keeps the old hash,
+so the next use tries again.
+
+`ComputerServers` (`src/Autobots.Agent/Computers/ComputerServers.cs`) reads the `http` and `computer`
+integrations of the bots of the computer. The setup writes one entry of each server into the config of each CLI.
+The `stdio` transport stays a program of the host.
+
+| CLI | Config file | Variable form |
+| --- | --- | --- |
+| Claude Code | `~/.claude.json`, `mcpServers` | `"${VAR:-}"` |
+| GitHub Copilot CLI | `~/.copilot/mcp-config.json`, `mcpServers` | `"${VAR}"` |
+| OpenCode | `~/.config/opencode/opencode.json`, `mcp.servers` | `"{env:VAR}"` |
+
+The config holds the variable names, not the values. Each variable has the form `AUTOBOTS_MCP_<SERVER>_<KEY>`:
+the slug of the server and the name of its header or env entry. The `shell` tool gives these variables to the
+command, and only to the bot that has the server. A bot secret with the same name wins. The output hides the
+values.
+
+Before the setup, the system refreshes an OAuth token that expires in less than 60 seconds and has a refresh
+token. A server that waits for a sign-in has no token, so the setup leaves it out.
+
+A name that a person uses already on the computer stays out: the script reports a conflict, and the name goes
+into `computers.taken_names` as `server:<slug>` or `skill:<slug>`. A new slug avoids the taken names, and a
+repeat gets a number, for example `helper-2`.
+
+After a change of the OpenCode config, the script stops the OpenCode service with `opencode service stop`. It
+does this only when one service process runs alone. It ignores all failures.
+
+Limits: the terminal panel of a bot sees the skills and the server config files, but it does not get the server
+variables; only the `shell` tool does. The command, the args and the address of a server are plain text in the
+config, so a token must go into a header or an environment variable, not into an argument or a URL.
+
+Tests: `test_computer_setup.py` tests the script in a temporary home folder. Run it from the repo root on each
+system with Docker. On Windows, use Git Bash, because `fcntl` does not work there:
+
+```
+tar -cf - -C src/Autobots.Agent/Computers computer-setup.py test_computer_setup.py | docker run --rm -i -e LD_PRELOAD= --entrypoint sh <computer image> -c 'mkdir /tmp/t && cd /tmp/t && tar -xf - && python3 test_computer_setup.py'
+```
+
+`test_mcp_bridge.py` tests the bridge with a fake server. It needs Docker on Windows, because `fcntl` and `fork`
+do not work there. Run it the same way:
+
+```
+tar -cf - -C src/Autobots.Agent/Computers mcp-bridge.py test_mcp_bridge.py | docker run --rm -i -e LD_PRELOAD= --entrypoint sh <computer image> -c 'mkdir /tmp/t && cd /tmp/t && tar -xf - && python3 test_mcp_bridge.py'
+```
+
 ## Screens
 
 A bot can have a screen on its computer: one X display, one window manager and one browser profile. The screen starts
