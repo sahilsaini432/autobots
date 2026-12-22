@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text;
 using System.Text.Json.Nodes;
 using Anthropic;
@@ -7,7 +8,7 @@ namespace Autobots.Models;
 
 public sealed class ClaudeSubscriptionProvider : IModelProvider
 {
-    public ModelProviderInfo Info { get; } = new(SubscriptionOAuth.Claude, "Claude Pro/Max", false, SignIn: new("auth-url", "Sign in with Claude", "Claude Pro/Max"));
+    public ModelProviderInfo Info { get; } = new(SubscriptionOAuth.Claude, SubscriptionOAuth.ClaudeLabel, false, SignIn: new("auth-url", "Sign in with Claude", SubscriptionOAuth.ClaudeLabel));
 
     // A subscription has its own fixed address, so the endpoint carries only the token.
     public IChatClient CreateClient(ModelEndpoint endpoint, string modelId, HttpClient http) =>
@@ -24,13 +25,51 @@ public sealed class ClaudeSubscriptionProvider : IModelProvider
 
 public sealed class CopilotSubscriptionProvider : IModelProvider
 {
-    public ModelProviderInfo Info { get; } = new(SubscriptionOAuth.Copilot, "GitHub Copilot", false, SignIn: new("device-code", "Sign in with GitHub Copilot", "Copilot", EnterpriseDomain: true));
+    // The endpoint choice per (base URL, model id), filled by ListModelsAsync.
+    private readonly ConcurrentDictionary<(string? BaseUrl, string ModelId), bool> _usesResponses = new();
+
+    public ModelProviderInfo Info { get; } = new(SubscriptionOAuth.Copilot, SubscriptionOAuth.CopilotLabel, false, SignIn: new("device-code", "Sign in with GitHub Copilot", "Copilot", EnterpriseDomain: true));
 
     public IChatClient CreateClient(ModelEndpoint endpoint, string modelId, HttpClient http) =>
-        new OpenAiCompatibleProvider().CreateClient(endpoint, modelId, SubscriptionHttp.Create(http, claude: false));
+        new CopilotChatClient(ct => UsesResponsesAsync(endpoint, modelId, http, ct), endpoint, modelId, SubscriptionHttp.Create(http, claude: false));
 
-    public Task<IReadOnlyList<string>> ListModelsAsync(ModelEndpoint endpoint, HttpClient http, CancellationToken ct) =>
-        new OpenAiCompatibleProvider().ListModelsAsync(endpoint, SubscriptionHttp.Create(http, claude: false), ct);
+    public async Task<IReadOnlyList<string>> ListModelsAsync(ModelEndpoint endpoint, HttpClient http, CancellationToken ct)
+    {
+        var items = await ModelList.FetchItemsAsync(SubscriptionHttp.Create(http, claude: false), $"{endpoint.BaseUrl!.TrimEnd('/')}/models",
+            string.IsNullOrEmpty(endpoint.ApiKey) ? [] : [("Authorization", $"Bearer {endpoint.ApiKey}")], ct);
+        var models = CopilotModels.Parse(items);
+        foreach (var model in models)
+        {
+            _usesResponses[(endpoint.BaseUrl, model.Id)] = model.UsesResponses;
+        }
+
+        return [.. models.Select(model => model.Id)];
+    }
+
+    private async Task<bool> UsesResponsesAsync(ModelEndpoint endpoint, string modelId, HttpClient http, CancellationToken ct)
+    {
+        var key = (endpoint.BaseUrl, modelId);
+        if (_usesResponses.TryGetValue(key, out var usesResponses))
+        {
+            return usesResponses;
+        }
+
+        try
+        {
+            await ListModelsAsync(endpoint, http, ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+
+        // A model the list does not contain falls back to /chat/completions and stays unstored.
+        return _usesResponses.GetValueOrDefault(key);
+    }
 }
 
 internal static class SubscriptionHttp
@@ -74,12 +113,24 @@ internal static class SubscriptionHttp
                 request.Headers.TryAddWithoutValidation("X-GitHub-Api-Version", "2026-06-01");
                 var json = request.Content is null ? null : JsonNode.Parse(await request.Content.ReadAsStringAsync(cancellationToken));
                 var messages = json?["messages"] as JsonArray;
-                var lastRole = messages?.LastOrDefault()?["role"]?.GetValue<string>();
-                request.Headers.TryAddWithoutValidation("X-Initiator", lastRole == "user" ? "user" : "agent");
+                var input = json?["input"];
+                // A string input is one user message. An item without a role, such as a function_call_output, is an agent turn.
+                var lastItem = (messages ?? input as JsonArray)?.LastOrDefault();
+                request.Headers.TryAddWithoutValidation("X-Initiator", (input is JsonValue || lastItem?["role"]?.GetValue<string>() == "user") ? "user" : "agent");
                 if (messages is not null && messages.Any(message => message?["content"] is JsonArray content
-                    && content.Any(item => item?["type"]?.GetValue<string>() is "image_url" or "image")))
+                    && content.Any(part => part?["type"]?.GetValue<string>() is "image_url" or "image"))
+                    || input is JsonArray inputItems && inputItems.Any(item =>
+                        (item?["content"] as JsonArray ?? item?["output"] as JsonArray) is JsonArray parts
+                        && parts.Any(part => part?["type"]?.GetValue<string>() == "input_image")))
                 {
                     request.Headers.TryAddWithoutValidation("Copilot-Vision-Request", "true");
+                }
+
+                if (input is not null)
+                {
+                    // Our database holds the history, so the server must not store it.
+                    json!["store"] = false;
+                    request.Content = new StringContent(json!.ToJsonString(), Encoding.UTF8, "application/json");
                 }
             }
 

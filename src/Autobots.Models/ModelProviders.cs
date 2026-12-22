@@ -52,7 +52,11 @@ public sealed class OpenAiCompatibleProvider : IModelProvider
 
     public ModelProviderInfo Info { get; } = new(Kind, "OpenAI compatible", true);
 
-    public IChatClient CreateClient(ModelEndpoint endpoint, string modelId, HttpClient http)
+    public IChatClient CreateClient(ModelEndpoint endpoint, string modelId, HttpClient http) =>
+        CreateOpenAiClient(endpoint, http).GetChatClient(modelId).AsIChatClient();
+
+    /// <summary>Builds the SDK client for <paramref name="endpoint"/> with the key and no retries.</summary>
+    internal static OpenAIClient CreateOpenAiClient(ModelEndpoint endpoint, HttpClient http)
     {
         var options = new OpenAIClientOptions
         {
@@ -62,7 +66,7 @@ public sealed class OpenAiCompatibleProvider : IModelProvider
         };
         // A local server such as Ollama needs no key, but the client needs a value.
         var key = string.IsNullOrEmpty(endpoint.ApiKey) ? "none" : endpoint.ApiKey;
-        return new OpenAIClient(new ApiKeyCredential(key), options).GetChatClient(modelId).AsIChatClient();
+        return new OpenAIClient(new ApiKeyCredential(key), options);
     }
 
     public Task<IReadOnlyList<string>> ListModelsAsync(ModelEndpoint endpoint, HttpClient http, CancellationToken ct) =>
@@ -75,6 +79,16 @@ internal static class ModelList
     private const int MaxBytes = 2 * 1024 * 1024;
 
     public static async Task<IReadOnlyList<string>> FetchAsync(HttpClient http, string url, IEnumerable<(string Name, string Value)> headers, CancellationToken ct)
+    {
+        var items = await FetchItemsAsync(http, url, headers, ct);
+        return [.. items
+            .Select(item => item.TryGetProperty("id", out var id) ? id.GetString() : null)
+            .OfType<string>()
+            .Where(id => id.Length > 0)];
+    }
+
+    /// <summary>Returns the cloned <c>data[]</c> items, so a caller can read fields after the response is gone.</summary>
+    public static async Task<IReadOnlyList<System.Text.Json.JsonElement>> FetchItemsAsync(HttpClient http, string url, IEnumerable<(string Name, string Value)> headers, CancellationToken ct)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
         foreach (var (name, value) in headers)
@@ -93,9 +107,6 @@ internal static class ModelList
             return [];
         }
 
-        return [.. data.EnumerateArray()
-            .Select(item => item.TryGetProperty("id", out var id) ? id.GetString() : null)
-            .OfType<string>()
-            .Where(id => id.Length > 0)];
+        return [.. data.EnumerateArray().Select(item => item.Clone())];
     }
 }

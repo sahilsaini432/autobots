@@ -177,6 +177,11 @@ public sealed class SubscriptionOAuthTests
             }
 
             Assert.Equal("conversation-edits", request.Headers.GetValues("Openai-Intent").Single());
+            if (request.RequestUri!.AbsolutePath == "/models")
+            {
+                return Json("""{"data":[{"id":"m","supported_endpoints":["/chat/completions"]}]}""");
+            }
+
             Assert.Equal("user", request.Headers.GetValues("X-Initiator").Single());
             Assert.Equal("/chat/completions", request.RequestUri!.AbsolutePath);
             return Json("""{"id":"c1","object":"chat.completion","created":1,"model":"m","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","content":"OK"}}],"usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":2}}""");
