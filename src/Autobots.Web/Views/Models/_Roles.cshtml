@@ -1,8 +1,5 @@
 @using Autobots.Web.Models
 @model (IReadOnlyList<Autobots.Web.Services.RoleInfo> Roles, Autobots.Web.Models.ModelsPage Page, string Scope)
-@{
-    var connected = Model.Page.Connections.Select(c => c.Kind).ToHashSet();
-}
 <form asp-antiforgery="true" method="post" action="/settings/models/roles">
     <input type="hidden" name="scope" value="@Model.Scope" />
     <ul class="settings-group">
@@ -12,7 +9,7 @@
             var key = $"role-{Model.Scope}-{id}";
             var options = new List<PickerOption> { new("", Model.Scope == "space" ? "Use my choice" : "None") };
             options.AddRange(Model.Page.Connections.Select(c => new PickerOption(c.Id.ToString(), c.Name, Model.Page.ProviderLabel(c.Kind), "Connected")));
-            options.AddRange(Model.Page.Providers.Where(p => !connected.Contains(p.Id)).Select(p => new PickerOption("new:" + p.Id, p.Label, "", "Connect a provider")));
+            options.AddRange(Model.Page.Connectable.Select(p => new PickerOption("new:" + p.Id, p.Label, "", "Connect a provider")));
             <li class="settings-row">
                 <span class="settings-row-text">
                     <strong>@label</strong>

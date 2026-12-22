@@ -19,6 +19,9 @@ public sealed record ModelsPage(
         ("computer-use", "Computer-use model", "Clicks and types on the screen of the computer. With none, the main model does it."),
     ];
 
+    /// <summary>The providers that the person can connect now. A sign-in connects one subscription. An address can have more than one server.</summary>
+    public IEnumerable<ProviderInfo> Connectable => Providers.Where(p => p.BaseUrlRequired || Connections.All(c => c.Kind != p.Id));
+
     public string ProviderLabel(string kind) => Providers.FirstOrDefault(p => p.Id == kind)?.Label ?? kind;
 }
 

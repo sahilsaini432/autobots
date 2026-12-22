@@ -522,6 +522,7 @@ form.row > label > input[type="search"] { width: 100%; }
 /* A link or action row fills the whole row, so hover paints the full row. */
 .settings-row:has(> a.nav-link, > form > .nav-link) { padding: 0; }
 .settings-row > form:has(> .nav-link) { flex: 1; }
+.settings-row > a.nav-link > .settings-row-text { flex: 1; }
 .settings-row > a.nav-link, .settings-row > form > .nav-link { min-height: var(--row-height); padding: 0.5rem 1rem; border-radius: 0; color: var(--foreground); }
 .settings-row > a.nav-link:hover, .settings-row > form > .nav-link:hover { background: color-mix(in srgb, var(--primary) 14%, transparent); }
 .settings-row .nav-link.destructive { color: var(--destructive); }

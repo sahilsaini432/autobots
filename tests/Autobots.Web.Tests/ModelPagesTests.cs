@@ -47,10 +47,23 @@ public sealed partial class ModelPagesTests
         Assert.Contains("My Claude", body, StringComparison.Ordinal);
         Assert.Contains($"href=\"/settings/models/connections/{connection.Id}\"", body, StringComparison.Ordinal);
         Assert.Contains("Main model", body, StringComparison.Ordinal);
-        Assert.Contains("href=\"/settings/models/new/anthropic-subscription\"", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("href=\"/settings/models/new/anthropic-subscription\"", body, StringComparison.Ordinal);
         Assert.Contains("href=\"/settings/models/new/github-copilot\"", body, StringComparison.Ordinal);
         Assert.Contains("href=\"/settings/models/new/openai-compatible\"", body, StringComparison.Ordinal);
         Assert.DoesNotContain($">{connection.Id}<", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_person_with_a_server_connection_can_connect_one_more()
+    {
+        var connection = new ModelConnectionInfo(Guid.NewGuid(), "Local", "openai-compatible", "http://host/v1", "m", false);
+        using var factory = Factory(new FakeModels { Connections = [connection] });
+
+        using var response = await Client(factory).GetAsync("/settings/models", TestContext.Current.CancellationToken);
+
+        var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Contains("href=\"/settings/models/new/openai-compatible\"", body, StringComparison.Ordinal);
+        Assert.Contains("data-value=\"new:openai-compatible\"", body, StringComparison.Ordinal);
     }
 
     [Fact]

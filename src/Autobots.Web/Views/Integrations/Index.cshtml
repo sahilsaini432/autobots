@@ -34,11 +34,13 @@
                 {
                     var integration = row.Integration;
                     <li class="settings-row">
-                        <a class="settings-row-text nav-link" href="/integrations/@integration.Id">
-                            <span>@integration.Name</span>
-                            <span class="settings-row-hint">@(integration.Transport == "stdio" ? "Local program" : integration.Url)@(integration.Authorized ? " · Access allowed" : "")</span>
+                        <a class="nav-link" href="/integrations/@integration.Id">
+                            <span class="settings-row-text">
+                                <span>@integration.Name</span>
+                                <span class="settings-row-hint">@(integration.Transport == "stdio" ? "Local program" : integration.Url)@(integration.Authorized ? " · Access allowed" : "")</span>
+                            </span>
+                            <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg>
                         </a>
-                        <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg>
                     </li>
                 }
             </ul>

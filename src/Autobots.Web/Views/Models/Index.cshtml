@@ -19,20 +19,22 @@
         @foreach (var connection in Model.Connections)
         {
             <li class="settings-row">
-                <a class="settings-row-text nav-link" href="/settings/models/connections/@connection.Id">
-                    <span>@connection.Name</span>
-                    <span class="settings-row-hint">@Model.ProviderLabel(connection.Kind)@(connection.DefaultModelId is null ? "" : " · " + connection.DefaultModelId)</span>
+                <a class="nav-link" href="/settings/models/connections/@connection.Id">
+                    <span class="settings-row-text">
+                        <span>@connection.Name</span>
+                        <span class="settings-row-hint">@Model.ProviderLabel(connection.Kind)@(connection.DefaultModelId is null ? "" : " · " + connection.DefaultModelId)</span>
+                    </span>
+                    <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg>
                 </a>
-                <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg>
             </li>
         }
-        @foreach (var provider in Model.Providers)
+        @foreach (var provider in Model.Connectable)
         {
             <li class="settings-row">
-                <a class="settings-row-text nav-link" href="/settings/models/new/@provider.Id">
-                    <span>Connect @provider.Label</span>
+                <a class="nav-link" href="/settings/models/new/@provider.Id">
+                    <span class="settings-row-text">Connect @provider.Label</span>
+                    <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>
                 </a>
-                <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>
             </li>
         }
     </ul>
