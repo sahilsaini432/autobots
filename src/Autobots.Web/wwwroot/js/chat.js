@@ -6,8 +6,16 @@
   const url = live.dataset.liveUrl;
   const isThread = live.id === "messages";
 
-  const nearBottom = () => window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 96;
-  const toBottom = () => window.scrollTo(0, document.documentElement.scrollHeight);
+  // The message list scrolls by itself on the chat page. On other layouts the window scrolls.
+  const scroller = () => (live.scrollHeight > live.clientHeight ? live : document.documentElement);
+  const nearBottom = () => {
+    const el = scroller();
+    return el.scrollTop + el.clientHeight >= el.scrollHeight - 96;
+  };
+  const toBottom = () => {
+    const el = scroller();
+    el.scrollTop = el.scrollHeight;
+  };
 
   const localTimes = () =>
     live.querySelectorAll("time[datetime]").forEach((el) => {
@@ -80,18 +88,30 @@
   const form = document.getElementById("composer");
   if (!form) return;
 
-  // The list is replaced after each signal, so one handler on the list serves every Stop button.
-  live.addEventListener("click", async (event) => {
-    const button = event.target.closest("[data-stop-run], [data-decide]");
-    if (!button) return;
-    button.disabled = true;
+  const post = async (action) => {
     const token = form.querySelector("input[name=__RequestVerificationToken]");
-    await fetch(button.dataset.stopRun || button.dataset.decide, {
+    await fetch(action, {
       method: "POST",
       body: new URLSearchParams(token ? { __RequestVerificationToken: token.value } : {}),
       credentials: "same-origin",
     }).catch(() => {});
     refresh();
+  };
+  // The list is replaced after each signal, so one handler on the list serves every approval button.
+  live.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-decide]");
+    if (!button) return;
+    button.disabled = true;
+    post(button.dataset.decide);
+  });
+  // Esc stops the active reply. An open menu, dialog or drawer takes Esc first.
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
+    if (document.querySelector(":popover-open, dialog[open]") || document.body.classList.contains("drawer-open")) return;
+    const run = live.querySelector("[data-stop-run]");
+    if (!run || run.dataset.stopping) return;
+    run.dataset.stopping = "1";
+    post(run.dataset.stopRun);
   });
   // A copy button on a message puts its text on the clipboard.
   live.addEventListener("click", async (event) => {
@@ -164,6 +184,8 @@
         files.value = "";
         fileNote.textContent = "";
         nonce = crypto.randomUUID();
+        // The new message is at the end, so follow it there.
+        toBottom();
         refresh();
       } else {
         const body = await response.json().catch(() => ({}));

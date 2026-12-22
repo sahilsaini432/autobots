@@ -126,6 +126,45 @@ public sealed class BotsController(IApiClient api, IBotApiClient bots, IComputer
         return bot is null ? NotFound() : Form(BotForm.From(bot) with { Error = result.Error, ComputersOffered = true });
     }
 
+    /// <summary>The power control of the chat page. A bot without a computer gets no content, so the control stays hidden.</summary>
+    [HttpGet("/bots/{id:guid}/computer/power")]
+    public async Task<IActionResult> Power(Guid id, CancellationToken cancellationToken)
+    {
+        if (await CurrentSpaceAsync(cancellationToken) is not { } space)
+        {
+            return NotFound();
+        }
+
+        return await computers.IsRunningAsync(space, id, cancellationToken) is { } running
+            ? PartialView("_ComputerPower", new ComputerPower(id, running, null))
+            : NoContent();
+    }
+
+    [HttpPost("/bots/{id:guid}/computer/start")]
+    public Task<IActionResult> StartComputer(Guid id, CancellationToken cancellationToken) =>
+        PowerAsync(id, true, cancellationToken);
+
+    /// <summary>Stops the computer of the bot. The page closes its terminal and screen, which need a computer that runs.</summary>
+    [HttpPost("/bots/{id:guid}/computer/stop")]
+    public Task<IActionResult> StopComputer(Guid id, CancellationToken cancellationToken) =>
+        PowerAsync(id, false, cancellationToken);
+
+    private async Task<IActionResult> PowerAsync(Guid id, bool start, CancellationToken cancellationToken)
+    {
+        if (await CurrentSpaceAsync(cancellationToken) is not { } space)
+        {
+            return NotFound();
+        }
+
+        var result = start ? await computers.StartAsync(space, id, cancellationToken) : await computers.StopAsync(space, id, cancellationToken);
+        if (result.Succeeded && !start)
+        {
+            Response.Headers["HX-Trigger"] = "computer:stopped";
+        }
+
+        return PartialView("_ComputerPower", new ComputerPower(id, result.Succeeded ? start : !start, result.Error));
+    }
+
     /// <summary>Adds or replaces a secret of the bot. The value never goes into a redirect URL.</summary>
     [HttpPost("/bots/{id:guid}/secrets")]
     public async Task<IActionResult> AddSecret(Guid id, string? name, string? value, CancellationToken cancellationToken)

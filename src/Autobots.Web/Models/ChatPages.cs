@@ -12,5 +12,9 @@ public sealed record ChatListPage(IReadOnlyList<ChatRow> Chats, string Topic);
 /// <param name="BotDescription">The description of the bot, or an empty string.</param>
 public sealed record ChatPage(Guid ThreadId, string BotName, MessageListModel Messages, string Topic, string? Title = null, Guid? BotId = null, string? BotColor = null, string BotDescription = "");
 
+/// <summary>The power control of the computer of a bot on the chat page.</summary>
+/// <param name="Error">The error of the last start or stop, or null.</param>
+public sealed record ComputerPower(Guid BotId, bool Running, string? Error);
+
 /// <summary>The messages that the message list shows. <see cref="BotName"/> labels the replies of the bot.</summary>
 public sealed record MessageListModel(Guid ThreadId, string BotName, IReadOnlyList<MessageInfo> Messages, RunInfo? Run = null);

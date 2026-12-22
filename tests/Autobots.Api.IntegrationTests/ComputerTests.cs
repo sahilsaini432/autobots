@@ -236,6 +236,30 @@ public sealed class ComputerTests(ApiFixture api)
         Assert.Equal("running", (await check.ServiceProvider.GetRequiredService<AutobotsDbContext>().Computers.AsNoTracking().SingleAsync(c => c.Id == computerId)).State);
     }
 
+    [Fact]
+    public async Task A_member_starts_and_stops_the_computer_of_a_bot()
+    {
+        var chat = await NewChatAsync();
+        var path = $"/api/spaces/{chat.SpaceId}/bots/{chat.BotId}/computer";
+        Assert.False((await chat.Client.GetTokenAsync(path)).Prop("running").Bool());
+
+        var started = await chat.Client.PostAsync($"{path}/start", null);
+        Assert.True((await started.Content.ReadTokenAsync()).Prop("running").Bool());
+        Assert.True((await chat.Client.GetTokenAsync(path)).Prop("running").Bool());
+        var name = api.Sandbox.Ensured.Single().Name;
+
+        var stopped = await chat.Client.PostAsync($"{path}/stop", null);
+        Assert.False((await stopped.Content.ReadTokenAsync()).Prop("running").Bool());
+        Assert.False((await chat.Client.GetTokenAsync(path)).Prop("running").Bool());
+        Assert.Equal([name], api.Sandbox.Stopped);
+        var bot = (await chat.Client.GetTokenAsync($"/api/spaces/{chat.SpaceId}/bots")).Items().Single(b => b.Prop("id").Str() == chat.BotId);
+        Assert.False(bot.Prop("computerRunning").Bool());
+
+        // A second stop does nothing.
+        await chat.Client.PostAsync($"{path}/stop", null);
+        Assert.Single(api.Sandbox.Stopped);
+    }
+
     /// <summary>The idle stop runs in the worker, so the test builds it from the services of the api.</summary>
     private ComputerIdleStopper Stopper() => new(
         api.Services.GetRequiredService<IServiceScopeFactory>(),

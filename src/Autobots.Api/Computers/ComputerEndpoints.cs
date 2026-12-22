@@ -1,4 +1,5 @@
 using Autobots.Agent.Computers;
+using Autobots.Agent.Tools;
 using Autobots.Auth;
 using Autobots.Auth.Spaces;
 using Autobots.Data.Persistence;
@@ -14,6 +15,9 @@ public sealed record ComputerSettingsDto(string? Provider, IReadOnlyList<Compute
 
 public sealed record ComputerSettingsRequest(string? Provider);
 
+/// <summary>Whether the computer of a bot runs.</summary>
+public sealed record ComputerPowerDto(bool Running);
+
 public static class ComputerExtensions
 {
     /// <summary>The names that a person sees for the provider ids.</summary>
@@ -22,7 +26,7 @@ public static class ComputerExtensions
         ["docker"] = "Docker",
     };
 
-    /// <summary>Maps the computer routes under <c>/api/spaces/{id}</c>. Members read the setting; admins change it and delete computers.</summary>
+    /// <summary>Maps the computer routes under <c>/api/spaces/{id}</c>. Members read the setting and start or stop the computer of a bot; admins change the setting and delete computers.</summary>
     public static IEndpointRouteBuilder MapComputers(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/spaces/{id:guid}").AddEndpointFilter(ClientErrors);
@@ -45,14 +49,47 @@ public static class ComputerExtensions
 
         group.MapDelete("/bots/{botId:guid}/computer", async (Guid id, Guid botId, AutobotsDbContext db, ComputerService computers, CancellationToken ct) =>
         {
-            if (!await db.Bots.AnyAsync(b => b.Id == botId && b.SpaceId == id, ct))
-            {
-                throw new NotFoundException("The bot was not found.");
-            }
-
+            await EnsureBotAsync(db, id, botId, ct);
             return await computers.DeleteAsync(botId, ct) ? Results.NoContent() : throw new NotFoundException("The bot has no computer of its own.");
         }).RequireAuthorization(SpacePolicies.Admin);
+
+        // A bot without a computer answers with no content, so the page shows no power control.
+        group.MapGet("/bots/{botId:guid}/computer", async (Guid id, Guid botId, AutobotsDbContext db, ComputerService computers, CancellationToken ct) =>
+        {
+            await EnsureBotAsync(db, id, botId, ct);
+            return await computers.IsRunningAsync(botId, ct) is { } running ? Reply.Ok(new ComputerPowerDto(running)) : Results.NoContent();
+        }).RequireAuthorization(SpacePolicies.Member);
+
+        group.MapPost("/bots/{botId:guid}/computer/start", async (Guid id, Guid botId, AutobotsDbContext db, ComputerService computers, CancellationToken ct) =>
+        {
+            await EnsureBotAsync(db, id, botId, ct);
+            try
+            {
+                await computers.OpenAsync(botId, ct);
+            }
+            catch (ToolInputException e)
+            {
+                throw new InvalidRequestException(e.Message);
+            }
+
+            return Reply.Ok(new ComputerPowerDto(true));
+        }).RequireAuthorization(SpacePolicies.Member);
+
+        group.MapPost("/bots/{botId:guid}/computer/stop", async (Guid id, Guid botId, AutobotsDbContext db, ComputerService computers, CancellationToken ct) =>
+        {
+            await EnsureBotAsync(db, id, botId, ct);
+            await computers.StopAsync(botId, ct);
+            return Reply.Ok(new ComputerPowerDto(false));
+        }).RequireAuthorization(SpacePolicies.Member);
         return app;
+    }
+
+    private static async Task EnsureBotAsync(AutobotsDbContext db, Guid spaceId, Guid botId, CancellationToken ct)
+    {
+        if (!await db.Bots.AnyAsync(b => b.Id == botId && b.SpaceId == spaceId, ct))
+        {
+            throw new NotFoundException("The bot was not found.");
+        }
     }
 
     private static async Task<ComputerSettingsDto> SettingsAsync(Guid spaceId, ComputerService computers, SandboxHost host, CancellationToken ct)

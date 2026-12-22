@@ -11,7 +11,7 @@ public sealed class BotApiClient(HttpClient http, IHttpContextAccessor accessor)
     /// <summary>The bot as the API sends it. The model fields are not shown in the form, but an update must send them back.</summary>
     private sealed record BotDto(
         Guid Id, string Name, string? Description, string? Instructions, string? Color,
-        Guid? ModelConnectionId = null, string? ModelId = null, string? ThinkingLevel = null, Guid? ComputerId = null, bool UsesComputer = false);
+        Guid? ModelConnectionId = null, string? ModelId = null, string? ThinkingLevel = null, Guid? ComputerId = null, bool UsesComputer = false, bool? ComputerRunning = null);
 
     public async Task<IReadOnlyList<BotInfo>> ListAsync(Guid spaceId, CancellationToken cancellationToken)
     {
@@ -117,7 +117,7 @@ public sealed class BotApiClient(HttpClient http, IHttpContextAccessor accessor)
 
     private static string Path(Guid spaceId, Guid? botId = null) => $"/api/spaces/{spaceId}/bots" + (botId is { } id ? $"/{id}" : "");
 
-    private static BotInfo ToInfo(BotDto b) => new(b.Id, b.Name, b.Description ?? "", b.Instructions ?? "", b.Color ?? "", b.UsesComputer);
+    private static BotInfo ToInfo(BotDto b) => new(b.Id, b.Name, b.Description ?? "", b.Instructions ?? "", b.Color ?? "", b.UsesComputer, b.ComputerRunning);
 
     private Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, object? body, CancellationToken cancellationToken)
     {

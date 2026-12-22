@@ -49,6 +49,7 @@
                 }
                 <a href="/bots/@Model.BotId" class="button sm"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg><span>Bot settings</span></a>
             </section>
+            <section class="rail-card" data-computer-power hx-get="/bots/@Model.BotId/computer/power" hx-trigger="load, focus from:window, chat:computer"></section>
             <section class="rail-card">
                 <h2 class="rail-label">Tools</h2>
                 <div class="rail-tools">

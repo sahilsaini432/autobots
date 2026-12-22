@@ -466,7 +466,9 @@ form.row > label > input[type="search"] { width: 100%; }
 .bot-tree > summary::-webkit-details-marker { display: none; }
 .bot-chevron { width: 0.75rem; height: 0.75rem; color: var(--faint-foreground); transition: transform 120ms ease-out; }
 .bot-tree[open] > summary .bot-chevron { transform: rotate(90deg); }
-.bot-tree > summary .avatar { margin-right: 0.25rem; }
+.bot-presence { position: relative; display: inline-flex; flex: none; margin-right: 0.25rem; }
+.bot-status { position: absolute; right: -0.15rem; bottom: -0.15rem; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--success); box-shadow: 0 0 0 2px var(--sidebar); }
+.bot-presence[data-online="false"] .bot-status { background: var(--destructive); }
 .bot-new-chat { position: absolute; top: 0; right: 0.375rem; display: grid; place-items: center; height: var(--control-lg); margin: 0; }
 .bot-add { display: grid; place-items: center; width: var(--control-xs); height: var(--control-xs); padding: 0; border: 0; border-radius: var(--radius-mark); background: transparent; color: var(--muted-foreground); cursor: pointer; }
 .bot-add:hover { background: color-mix(in srgb, var(--bot) 24%, transparent); color: var(--foreground); }
@@ -673,6 +675,12 @@ dialog.confirm form { display: flex; justify-content: flex-end; gap: 0.5rem; mar
 .rail-tool { display: grid; justify-items: start; gap: 0.6rem; padding: 0.85rem; border: 1px solid var(--surface-border); border-radius: var(--radius-row); background: var(--secondary); color: var(--foreground); font: inherit; text-align: left; cursor: pointer; transition: border-color 140ms ease-out, background-color 140ms ease-out, box-shadow 140ms ease-out; }
 .rail-tool .icon { width: 1.25rem; height: 1.25rem; color: var(--chip-foreground); }
 .rail-tool:hover { border-color: var(--chip-border); background: var(--accent); box-shadow: var(--glow); }
+[data-computer-power]:empty { display: none; }
+.computer-power { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.computer-state { display: inline-flex; align-items: center; gap: 0.45rem; color: var(--muted-foreground); font: var(--text-small); }
+.computer-state::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--faint-foreground); }
+.computer-state[data-running="true"] { color: var(--foreground); }
+.computer-state[data-running="true"]::before { background: var(--success); box-shadow: 0 0 0 3px color-mix(in srgb, var(--success) 22%, transparent); }
 .rail-files { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
 .rail-files .chip { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 

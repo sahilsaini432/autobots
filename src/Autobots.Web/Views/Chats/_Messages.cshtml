@@ -67,9 +67,9 @@
 }
 @if (Model.Run is { Active: true })
 {
-    <p class="run-state muted" data-run-state="@Model.Run.Status">
+    <p class="run-state muted" data-run-state="@Model.Run.Status" data-stop-run="/chats/@Model.ThreadId/run/stop">
         <span>@(Model.Run.Status switch { "queued" => "Starting...", "waiting" => "Waiting for your answer...", _ => "Replying..." })</span>
-        <button type="button" class="button" data-stop-run="/chats/@Model.ThreadId/run/stop">Stop</button>
+        <span><kbd>Esc</kbd> to stop</span>
     </p>
 }
 else if (Model.Run is { Status: "failed" })

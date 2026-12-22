@@ -6,6 +6,7 @@
   const tools = area.querySelector(".chat-tools");
   const host = area.querySelector(".terminal-pane .shell");
   const screenPane = area.querySelector(".screen-pane");
+  const power = area.querySelector("[data-computer-power]");
   const composer = document.querySelector("#composer textarea");
   const token = document.querySelector("input[name=__RequestVerificationToken]")?.value ?? "";
   const renewUrl = `/bots/${area.dataset.botId}/screen/renew`;
@@ -40,6 +41,8 @@
             onStart: () => {
               held = true;
               startHeartbeat();
+              // A shell starts a stopped computer, so the power control must show it.
+              if (power) htmx.trigger(power, "chat:computer");
               // The panel shows the control holder, so it must follow a new takeover.
               if (area.dataset.screen === "on") htmx.trigger(screenPane, "chat:screen");
               release();
@@ -69,6 +72,24 @@
       const name = button.dataset.toolToggle;
       setTool(name, area.dataset[name] !== "on");
     });
+  });
+
+  // The sidebar shows the bot as offline when its computer is stopped, so it follows each new state of the power card.
+  power?.addEventListener("htmx:afterSwap", () => {
+    const running = power.querySelector(".computer-state")?.dataset.running;
+    const presence = document.querySelector(`.bot-entry[data-bot-id="${area.dataset.botId}"] .bot-presence`);
+    if (!running || !presence) return;
+    const label = running === "true" ? "Online" : "Offline";
+    presence.dataset.online = running;
+    const status = presence.querySelector(".bot-status");
+    status.title = label;
+    status.querySelector(".visually-hidden").textContent = label;
+  });
+
+  // The terminal and the screen need a computer that runs, so a stop closes them.
+  area.addEventListener("computer:stopped", () => {
+    setTool("terminal", false);
+    setTool("screen", false);
   });
 
   // The rail lists the files and pages of the messages. It reads the links that the server rendered, so it has no state of its own.

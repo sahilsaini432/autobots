@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Autobots.Api.Bots;
 
+/// <param name="ComputerRunning">True when the computer of the bot runs. Null when the bot has no computer or the server has no computers.</param>
 public sealed record BotDto(
     string Id,
     string Name,
@@ -21,7 +22,8 @@ public sealed record BotDto(
     string? ComputerId,
     bool UsesComputer,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    bool? ComputerRunning);
 
 /// <summary>
 /// The full settings of a bot. A save replaces all fields, so a null value clears the choice.
@@ -38,7 +40,7 @@ public sealed record BotRequest(
     Guid? ComputerId,
     bool? UsesComputer = null);
 
-internal sealed class BotService(AutobotsDbContext db, ComputerService computers, IObjectStore store, AttachmentStore files, ISignalPublisher signals)
+internal sealed class BotService(AutobotsDbContext db, ComputerService computers, SandboxHost host, IObjectStore store, AttachmentStore files, ISignalPublisher signals)
 {
     public const int MaxName = 80;
     public const int MaxDescription = 500;
@@ -52,11 +54,12 @@ internal sealed class BotService(AutobotsDbContext db, ComputerService computers
             .Where(b => b.SpaceId == spaceId && b.ArchivedAt == null)
             .OrderBy(b => b.Name).ThenBy(b => b.CreatedAt)
             .ToListAsync(ct);
-        return bots.Select(ToDto).ToList();
+        var running = await RunningComputersAsync(spaceId, ct);
+        return bots.Select(b => ToDto(b, running)).ToList();
     }
 
     public async Task<BotDto> GetAsync(Guid spaceId, Guid botId, CancellationToken ct) =>
-        ToDto(await FindAsync(spaceId, botId, ct));
+        ToDto(await FindAsync(spaceId, botId, ct), await RunningComputersAsync(spaceId, ct));
 
     public async Task<BotDto> CreateAsync(Guid spaceId, BotRequest request, CancellationToken ct)
     {
@@ -64,7 +67,7 @@ internal sealed class BotService(AutobotsDbContext db, ComputerService computers
         await ApplyAsync(bot, request, ct);
         db.Bots.Add(bot);
         await db.SaveChangesAsync(ct);
-        return ToDto(bot);
+        return ToDto(bot, await RunningComputersAsync(spaceId, ct));
     }
 
     public async Task<BotDto> UpdateAsync(Guid spaceId, Guid botId, BotRequest request, CancellationToken ct)
@@ -75,7 +78,7 @@ internal sealed class BotService(AutobotsDbContext db, ComputerService computers
         await ApplyAsync(bot, request, ct);
         bot.UpdatedAt = DateTimeOffset.UtcNow;
         await db.SaveChangesAsync(ct);
-        return ToDto(bot);
+        return ToDto(bot, await RunningComputersAsync(spaceId, ct));
     }
 
     /// <summary>
@@ -160,7 +163,11 @@ internal sealed class BotService(AutobotsDbContext db, ComputerService computers
         return trimmed.Length <= max ? trimmed : throw new InvalidRequestException($"{label} has at most {max} characters.");
     }
 
-    private static BotDto ToDto(Bot b) => new(
+    private async Task<HashSet<Guid>> RunningComputersAsync(Guid spaceId, CancellationToken ct) =>
+        [.. await db.Computers.Where(c => c.SpaceId == spaceId && c.State == "running").Select(c => c.Id).ToListAsync(ct)];
+
+    private BotDto ToDto(Bot b, HashSet<Guid> runningComputers) => new(
         b.Id.ToString(), b.Name, b.Description, b.Instructions, b.Color,
-        b.ModelConnectionId?.ToString(), b.ModelId, b.ThinkingLevel, b.ComputerId?.ToString(), b.UsesComputer, b.CreatedAt, b.UpdatedAt);
+        b.ModelConnectionId?.ToString(), b.ModelId, b.ThinkingLevel, b.ComputerId?.ToString(), b.UsesComputer, b.CreatedAt, b.UpdatedAt,
+        host.Provider is null || !b.UsesComputer ? null : b.ComputerId is { } id && runningComputers.Contains(id));
 }
