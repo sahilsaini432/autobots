@@ -9,14 +9,14 @@ using Newtonsoft.Json.Linq;
 
 namespace Autobots.Agent.Computers;
 
-/// <summary>Writes the skills of a computer to the computer. The model takes no part in this.</summary>
-public sealed partial class ComputerSetup(AutobotsDbContext db, ILogger<ComputerSetup> logger)
+/// <summary>Writes the skills and MCP servers of a computer to the computer. The model takes no part in this.</summary>
+public sealed partial class ComputerSetup(AutobotsDbContext db, ComputerServers computerServers, ILogger<ComputerSetup> logger)
 {
-    public const string Version = "1";
+    public const string Version = "2";
 
     private static readonly string Script = ReadScript();
 
-    /// <summary>Applies the skills of a computer. A failure returns without a throw. The hash stays old, so the next use tries again.</summary>
+    /// <summary>Applies the skills and servers of a computer. A failure returns without a throw. The hash stays old, so the next use tries again.</summary>
     public async Task ApplyAsync(ISandboxProvider provider, string handle, Guid computerId, CancellationToken cancellationToken)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -37,90 +37,174 @@ public sealed partial class ComputerSetup(AutobotsDbContext db, ILogger<Computer
 
     private async Task ApplyCoreAsync(ISandboxProvider provider, string handle, Guid computerId, CancellationToken cancellationToken)
     {
-        var slugs = await SlugsForComputerAsync(computerId, cancellationToken);
-        var hash = HashOf(slugs);
-        var saved = await db.Computers.AsNoTracking().Where(c => c.Id == computerId).Select(c => c.SetupHash).FirstOrDefaultAsync(cancellationToken);
-        if (saved == hash)
+        for (var attempt = 0; attempt < 3; attempt++)
         {
-            return;
-        }
-
-        if (saved is null && slugs.Count == 0)
-        {
-            return;
-        }
-
-        var stateResult = await provider.ExecAsync(handle, ["python3", "-I", "-c", Script, "state"], null, cancellationToken);
-        if (stateResult.ExitCode != 0)
-        {
-            throw new InvalidOperationException($"The setup state command failed with exit code {stateResult.ExitCode}.");
-        }
-
-        var installed = ParseState(stateResult.Output);
-        var entries = new List<(Guid Id, string Slug, string? PackagePath)>();
-        foreach (var (id, slug) in slugs)
-        {
-            if (installed.TryGetValue(slug, out var installedId) && installedId == id.ToString())
+            var taken = await db.Computers.AsNoTracking().Where(c => c.Id == computerId).Select(c => c.TakenNames).FirstOrDefaultAsync(cancellationToken) ?? [];
+            var slugs = await SlugsForComputerAsync(computerId, cancellationToken);
+            var servers = await computerServers.ForComputerAsync(computerId, taken, cancellationToken);
+            var hash = HashOf(slugs, servers);
+            var saved = await db.Computers.AsNoTracking().Where(c => c.Id == computerId).Select(c => c.SetupHash).FirstOrDefaultAsync(cancellationToken);
+            if (saved == hash)
             {
-                entries.Add((id, slug, null));
-                continue;
+                return;
             }
 
-            var skill = await db.Skills.AsNoTracking().FirstAsync(s => s.Id == id, cancellationToken);
-            var package = new JArray();
-            foreach (var file in skill.Files.OfType<JObject>())
+            if (saved is null && slugs.Count == 0 && servers.Count == 0)
             {
-                package.Add(file.DeepClone());
+                return;
             }
 
-            if (!package.OfType<JObject>().Any(f => (string?)f["path"] == "SKILL.md"))
+            var stateResult = await provider.ExecAsync(handle, ["python3", "-I", "-c", Script, "state"], null, cancellationToken);
+            if (stateResult.ExitCode != 0)
             {
-                package.Insert(0, new JObject { ["path"] = "SKILL.md", ["content"] = SkillMd(slug, skill) });
+                throw new InvalidOperationException($"The setup state command failed with exit code {stateResult.ExitCode}.");
             }
 
-            var packagePath = $"/tmp/autobots/setup/{id}.json";
-            await SandboxFiles.WriteBytesAsync(provider, handle, packagePath, Encoding.UTF8.GetBytes(package.ToString(Formatting.None)), cancellationToken);
-            entries.Add((id, slug, packagePath));
-        }
-
-        var spec = new JObject { ["skills"] = new JArray() };
-        var specSkills = (JArray)spec["skills"]!;
-        foreach (var (id, slug, packagePath) in entries)
-        {
-            specSkills.Add(new JObject
+            var installed = ParseState(stateResult.Output);
+            var entries = new List<(Guid Id, string Slug, string? PackagePath)>();
+            foreach (var (id, slug) in slugs)
             {
-                ["id"] = id.ToString(),
-                ["slug"] = slug,
-                ["package"] = packagePath is null ? JValue.CreateNull() : JToken.FromObject(packagePath),
-            });
-        }
+                if (installed.TryGetValue(slug, out var installedId) && installedId == id.ToString())
+                {
+                    entries.Add((id, slug, null));
+                    continue;
+                }
 
-        var specPath = $"/tmp/autobots/setup/spec-{Guid.NewGuid()}.json";
-        await SandboxFiles.WriteBytesAsync(provider, handle, specPath, Encoding.UTF8.GetBytes(spec.ToString(Formatting.None)), cancellationToken);
-        var applyResult = await provider.ExecAsync(handle, ["python3", "-I", "-c", Script, "apply", specPath], null, cancellationToken);
-        if (applyResult.ExitCode != 0)
+                var skill = await db.Skills.AsNoTracking().FirstAsync(s => s.Id == id, cancellationToken);
+                var package = new JArray();
+                foreach (var file in skill.Files.OfType<JObject>())
+                {
+                    package.Add(file.DeepClone());
+                }
+
+                if (!package.OfType<JObject>().Any(f => (string?)f["path"] == "SKILL.md"))
+                {
+                    package.Insert(0, new JObject { ["path"] = "SKILL.md", ["content"] = SkillMd(slug, skill) });
+                }
+
+                var packagePath = $"/tmp/autobots/setup/{id}.json";
+                await SandboxFiles.WriteBytesAsync(provider, handle, packagePath, Encoding.UTF8.GetBytes(package.ToString(Formatting.None)), cancellationToken);
+                entries.Add((id, slug, packagePath));
+            }
+
+            var spec = new JObject { ["skills"] = new JArray(), ["servers"] = new JArray() };
+            var specSkills = (JArray)spec["skills"]!;
+            foreach (var (id, slug, packagePath) in entries)
+            {
+                specSkills.Add(new JObject
+                {
+                    ["id"] = id.ToString(),
+                    ["slug"] = slug,
+                    ["package"] = packagePath is null ? JValue.CreateNull() : JToken.FromObject(packagePath),
+                });
+            }
+
+            var specServers = (JArray)spec["servers"]!;
+            foreach (var server in servers)
+            {
+                specServers.Add(server.Type == "http"
+                    ? new JObject
+                    {
+                        ["slug"] = server.Slug,
+                        ["stamp"] = server.Stamp,
+                        ["type"] = "http",
+                        ["url"] = server.Url,
+                        ["headers"] = NameMap(server.Variables),
+                    }
+                    : new JObject
+                    {
+                        ["slug"] = server.Slug,
+                        ["stamp"] = server.Stamp,
+                        ["type"] = "stdio",
+                        ["command"] = server.Command,
+                        ["args"] = new JArray(server.Args),
+                        ["env"] = NameMap(server.Variables),
+                    });
+            }
+
+            var specPath = $"/tmp/autobots/setup/spec-{Guid.NewGuid()}.json";
+            await SandboxFiles.WriteBytesAsync(provider, handle, specPath, Encoding.UTF8.GetBytes(spec.ToString(Formatting.None)), cancellationToken);
+            var applyResult = await provider.ExecAsync(handle, ["python3", "-I", "-c", Script, "apply", specPath], null, cancellationToken);
+            if (applyResult.ExitCode != 0)
+            {
+                throw new InvalidOperationException($"The setup apply command failed with exit code {applyResult.ExitCode}.");
+            }
+
+            var conflicts = ParseNames(applyResult.Output, "conflicts");
+            var serverConflicts = ParseNames(applyResult.Output, "serverConflicts");
+            var unreadable = ParseNames(applyResult.Output, "unreadable");
+            if (conflicts.Count > 0)
+            {
+                LogConflicts(logger, computerId, string.Join(", ", conflicts));
+            }
+
+            if (serverConflicts.Count > 0)
+            {
+                LogServerConflicts(logger, computerId, string.Join(", ", serverConflicts));
+            }
+
+            if (unreadable.Count > 0)
+            {
+                LogUnreadable(logger, computerId, string.Join(", ", unreadable));
+            }
+
+            if (conflicts.Count == 0 && serverConflicts.Count == 0)
+            {
+                await db.Computers.Where(c => c.Id == computerId).ExecuteUpdateAsync(s => s.SetProperty(c => c.SetupHash, hash), cancellationToken);
+                return;
+            }
+
+            await SaveTakenNamesAsync(computerId, conflicts, serverConflicts, cancellationToken);
+        }
+    }
+
+    private async Task SaveTakenNamesAsync(Guid computerId, IReadOnlyList<string> conflicts, IReadOnlyList<string> serverConflicts, CancellationToken cancellationToken)
+    {
+        var computer = await db.Computers.FirstAsync(c => c.Id == computerId, cancellationToken);
+        var names = computer.TakenNames ??= [];
+        foreach (var slug in conflicts)
         {
-            throw new InvalidOperationException($"The setup apply command failed with exit code {applyResult.ExitCode}.");
+            AddTaken(names, $"skill:{slug}");
         }
 
-        var conflicts = ParseConflicts(applyResult.Output);
-        if (conflicts.Count > 0)
+        foreach (var slug in serverConflicts)
         {
-            LogConflicts(logger, computerId, string.Join(", ", conflicts));
+            AddTaken(names, $"server:{slug}");
         }
 
-        await db.Computers.Where(c => c.Id == computerId).ExecuteUpdateAsync(s => s.SetProperty(c => c.SetupHash, hash), cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    private static void AddTaken(List<string> names, string taken)
+    {
+        if (!names.Contains(taken, StringComparer.Ordinal))
+        {
+            names.Add(taken);
+        }
+    }
+
+    private static JObject NameMap(IReadOnlyDictionary<string, string> variables)
+    {
+        var result = new JObject();
+        foreach (var (name, variable) in variables.OrderBy(v => v.Key, StringComparer.Ordinal))
+        {
+            result[name] = variable;
+        }
+
+        return result;
     }
 
     /// <summary>Returns the slug of each wanted skill of a computer. The query reads id, name and creation time only.</summary>
     public async Task<IReadOnlyDictionary<Guid, string>> SlugsForComputerAsync(Guid computerId, CancellationToken cancellationToken)
     {
+        var taken = await db.Computers.AsNoTracking().Where(c => c.Id == computerId).Select(c => c.TakenNames).FirstOrDefaultAsync(cancellationToken);
+        var takenSlugs = (taken ?? []).Where(t => t.StartsWith("skill:", StringComparison.Ordinal)).Select(t => t["skill:".Length..]).ToList();
         var rows = await db.Bots.AsNoTracking()
             .Where(b => b.ComputerId == computerId && b.ArchivedAt == null && b.UsesComputer)
             .Join(db.BotSkills, b => b.Id, bs => bs.BotId, (_, bs) => bs)
             .Join(db.Skills, bs => bs.SkillId, s => s.Id, (_, s) => new { s.Id, s.Name, s.CreatedAt })
             .ToListAsync(cancellationToken);
-        return Slugs(rows.DistinctBy(r => r.Id).Select(r => (r.Id, r.Name, r.CreatedAt)));
+        return Slugs(rows.DistinctBy(r => r.Id).Select(r => (r.Id, r.Name, r.CreatedAt)), takenSlugs);
     }
 
     /// <summary>Returns the slug of each skill of a bot. A bot with a computer uses the skills of the computer. A bot without a computer uses its own skills.</summary>
@@ -139,11 +223,11 @@ public sealed partial class ComputerSetup(AutobotsDbContext db, ILogger<Computer
         return Slugs(rows.DistinctBy(r => r.Id).Select(r => (r.Id, r.Name, r.CreatedAt)));
     }
 
-    /// <summary>Makes a slug for each skill. Order follows creation time, then id. A second skill with the same slug gets a number.</summary>
-    public static IReadOnlyDictionary<Guid, string> Slugs(IEnumerable<(Guid Id, string Name, DateTimeOffset CreatedAt)> skills)
+    /// <summary>Makes a slug for each skill. Order follows creation time, then id. A second skill with the same slug gets a number. A taken slug is not used.</summary>
+    public static IReadOnlyDictionary<Guid, string> Slugs(IEnumerable<(Guid Id, string Name, DateTimeOffset CreatedAt)> skills, IReadOnlyCollection<string>? taken = null)
     {
         var result = new Dictionary<Guid, string>();
-        var used = new HashSet<string>(StringComparer.Ordinal);
+        var used = new HashSet<string>(taken ?? [], StringComparer.Ordinal);
         foreach (var (id, name, _) in skills.OrderBy(s => s.CreatedAt).ThenBy(s => s.Id))
         {
             var baseSlug = BaseSlug(name);
@@ -185,10 +269,15 @@ public sealed partial class ComputerSetup(AutobotsDbContext db, ILogger<Computer
         return slug.Length == 0 ? "skill" : slug;
     }
 
-    private static string HashOf(IReadOnlyDictionary<Guid, string> slugs)
+    private static string HashOf(IReadOnlyDictionary<Guid, string> slugs, IReadOnlyList<ComputerServer> servers)
     {
-        var lines = slugs.Select(pair => $"{pair.Key}:{pair.Value}").OrderBy(line => line, StringComparer.Ordinal).ToList();
-        lines.Insert(0, Version);
+        var lines = new List<string> { Version };
+        lines.AddRange(slugs.Select(pair => $"{pair.Key}:{pair.Value}").OrderBy(line => line, StringComparer.Ordinal));
+        foreach (var server in servers.OrderBy(s => s.Slug, StringComparer.Ordinal))
+        {
+            lines.Add($"server:{server.IntegrationId}:{server.Slug}:{server.Stamp}:{server.Type}:{server.Url ?? ""}:{server.Command ?? ""}:{string.Join(",", server.Args)}:{string.Join(",", server.Variables.OrderBy(v => v.Key, StringComparer.Ordinal).Select(v => $"{v.Key}={v.Value}"))}");
+        }
+
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join("\n", lines)))).ToLowerInvariant();
     }
 
@@ -214,11 +303,11 @@ public sealed partial class ComputerSetup(AutobotsDbContext db, ILogger<Computer
         return result;
     }
 
-    private static List<string> ParseConflicts(string output)
+    private static List<string> ParseNames(string output, string field)
     {
         var parsed = JObject.Parse(output);
-        return parsed["conflicts"] as JArray is { } conflicts
-            ? [.. conflicts.OfType<JValue>().Where(v => v.Type == JTokenType.String).Select(v => (string)v.Value!)]
+        return parsed[field] as JArray is { } names
+            ? [.. names.OfType<JValue>().Where(v => v.Type == JTokenType.String).Select(v => (string)v.Value!)]
             : [];
     }
 
@@ -235,4 +324,10 @@ public sealed partial class ComputerSetup(AutobotsDbContext db, ILogger<Computer
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The setup of computer {ComputerId} has conflicts: {Conflicts}.")]
     private static partial void LogConflicts(ILogger logger, Guid computerId, string conflicts);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The setup of computer {ComputerId} has server conflicts: {Conflicts}.")]
+    private static partial void LogServerConflicts(ILogger logger, Guid computerId, string conflicts);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The setup of computer {ComputerId} has unreadable files: {Files}.")]
+    private static partial void LogUnreadable(ILogger logger, Guid computerId, string files);
 }

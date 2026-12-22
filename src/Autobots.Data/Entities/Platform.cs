@@ -16,6 +16,8 @@ public sealed class Computer
     public string? ExternalId { get; set; }
     /// <summary>The hash of the setup that the computer has. Null until a setup runs.</summary>
     public string? SetupHash { get; set; }
+    /// <summary>Names on the computer that belong to a person. Entries look like <c>skill:pdf</c> and <c>server:context7</c>.</summary>
+    public List<string>? TakenNames { get; set; }
     /// <summary>When a tool last used the computer. The idle stop reads it.</summary>
     public DateTimeOffset? LastUsedAt { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;

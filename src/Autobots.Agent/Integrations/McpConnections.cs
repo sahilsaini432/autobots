@@ -40,6 +40,8 @@ public sealed partial class McpConnections(
 
     private readonly Dictionary<Guid, Entry> _entries = [];
     private readonly Dictionary<Guid, TaskCompletionSource<string>> _pending = [];
+    private readonly Dictionary<Guid, SemaphoreSlim> _refreshGates = [];
+    private readonly Dictionary<Guid, DateTimeOffset> _refreshFailedUntil = [];
     private readonly ILogger _logger = loggers.CreateLogger<McpConnections>();
 
     /// <summary>Returns the open connection of an integration. It opens one when there is none. The run does not wait for a person.</summary>
@@ -86,6 +88,72 @@ public sealed partial class McpConnections(
             }
 
             throw;
+        }
+    }
+
+    /// <summary>
+    /// Refreshes the OAuth token of an <c>http</c> integration when it ends in less than 60 seconds and it has a refresh token.
+    /// A short separate connection does the refresh and then closes. The open connections stay untouched.
+    /// A failure goes to the log and is not tried again for 5 minutes.
+    /// </summary>
+    public async Task RefreshTokenAsync(Guid integrationId, CancellationToken cancellationToken)
+    {
+        SemaphoreSlim gate;
+        lock (_refreshGates)
+        {
+            if (_refreshFailedUntil.TryGetValue(integrationId, out var retryAt) && retryAt > DateTimeOffset.UtcNow)
+            {
+                return;
+            }
+
+            gate = _refreshGates.GetValueOrDefault(integrationId) ?? new SemaphoreSlim(1, 1);
+            _refreshGates[integrationId] = gate;
+        }
+
+        try
+        {
+            await gate.WaitAsync(cancellationToken);
+            try
+            {
+                var (integration, config) = await LoadAsync(integrationId, cancellationToken);
+                if (integration.Transport != IntegrationCatalog.Http)
+                {
+                    return;
+                }
+
+                var token = config.OAuth?.Token?.ToObject<TokenContainer>();
+                if (token is null || string.IsNullOrEmpty(token.RefreshToken) || token.ExpiresIn is not { } expiresIn)
+                {
+                    return;
+                }
+
+                if (token.ObtainedAt + TimeSpan.FromSeconds(expiresIn) - DateTimeOffset.UtcNow >= TimeSpan.FromSeconds(60))
+                {
+                    return;
+                }
+
+                using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                limit.CancelAfter(TimeSpan.FromSeconds(15));
+                var session = await ConnectAsync(integration, config, null, TimeSpan.Zero, limit.Token);
+                await session.Client.DisposeAsync();
+            }
+            finally
+            {
+                gate.Release();
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception e)
+        {
+            lock (_refreshGates)
+            {
+                _refreshFailedUntil[integrationId] = DateTimeOffset.UtcNow.AddMinutes(5);
+            }
+
+            LogRefreshFailed(_logger, integrationId, e);
         }
     }
 
@@ -384,6 +452,9 @@ public sealed partial class McpConnections(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Cannot connect to the MCP server of integration {IntegrationId}.")]
     private static partial void LogConnectFailed(ILogger logger, Guid integrationId, Exception e);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Cannot refresh the token of integration {IntegrationId}.")]
+    private static partial void LogRefreshFailed(ILogger logger, Guid integrationId, Exception e);
 }
 
 /// <summary>Keeps the OAuth tokens of an integration in its encrypted config, so they stay after a restart.</summary>

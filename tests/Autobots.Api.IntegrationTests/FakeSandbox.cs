@@ -13,6 +13,7 @@ internal sealed class FakeSandbox : ISandboxProvider, IScreenProvider
     private readonly Dictionary<Guid, FakeScreen> _screens = [];
     private readonly Dictionary<string, string> _setupSkills = [];
     private readonly Dictionary<string, string> _setupPackages = [];
+    private readonly Dictionary<string, string> _setupServers = [];
     private int _nextDisplay = 2;
 
     /// <summary>The skills the setup script has applied, as slug to id.</summary>
@@ -20,6 +21,12 @@ internal sealed class FakeSandbox : ISandboxProvider, IScreenProvider
 
     /// <summary>The package text of each applied skill, as slug to text.</summary>
     public Dictionary<string, string> SetupPackages => _setupPackages;
+
+    /// <summary>The servers the setup script has applied, as slug to spec entry text.</summary>
+    public Dictionary<string, string> SetupServers => _setupServers;
+
+    /// <summary>Slugs that report a conflict once on <c>apply</c> and then install normally.</summary>
+    public HashSet<string> SetupConflictOnce { get; } = [];
 
     /// <summary>When true, the setup script fails on <c>apply</c>.</summary>
     public bool SetupApplyFails { get; set; }
@@ -53,6 +60,8 @@ internal sealed class FakeSandbox : ISandboxProvider, IScreenProvider
             _screens.Clear();
             _setupSkills.Clear();
             _setupPackages.Clear();
+            _setupServers.Clear();
+            SetupConflictOnce.Clear();
             SetupApplyFails = false;
             _nextDisplay = 2;
             Ensured.Clear();
@@ -86,7 +95,7 @@ internal sealed class FakeSandbox : ISandboxProvider, IScreenProvider
                 LastEnvironment[pair.Key] = pair.Value;
             }
 
-            return Task.FromResult(Run(command));
+            return Task.FromResult(Run(command, environment));
         }
     }
 
@@ -153,7 +162,7 @@ internal sealed class FakeSandbox : ISandboxProvider, IScreenProvider
         return Task.FromResult(new ScreenUrl($"http://127.0.0.1:6080/embed.html?path=websockify?token={token}"));
     }
 
-    private ExecResult Run(IReadOnlyList<string> command)
+    private ExecResult Run(IReadOnlyList<string> command, IReadOnlyDictionary<string, string>? environment)
     {
         // computer-setup.py: python3 -I -c <script> state | apply <spec path>
         if (command[0] == "python3" && command.Count >= 5 && command[1] == "-I" && command[2] == "-c")
@@ -171,7 +180,7 @@ internal sealed class FakeSandbox : ISandboxProvider, IScreenProvider
         {
             var script = Unlogged(command[6]);
             return script.StartsWith("uname", StringComparison.Ordinal) ? new ExecResult(0, "Linux fake 6.1.0 x86_64\n", "")
-                : script.StartsWith("echo ", StringComparison.Ordinal) ? new ExecResult(0, script[5..] + "\n", "")
+                : script.StartsWith("echo ", StringComparison.Ordinal) ? new ExecResult(0, Expand(script[5..], environment) + "\n", "")
                 : script == "fail" ? new ExecResult(3, "", "it failed\n")
                 : new ExecResult(127, "", "not found\n");
         }
@@ -270,6 +279,7 @@ internal sealed class FakeSandbox : ISandboxProvider, IScreenProvider
         }
 
         var wanted = new HashSet<string>(StringComparer.Ordinal);
+        var conflicts = new List<string>();
         foreach (var entry in skills)
         {
             if (entry is not JsonObject skill || skill["slug"] is not JsonValue slugValue || skill["slug"]!.GetValueKind() != JsonValueKind.String)
@@ -305,6 +315,12 @@ internal sealed class FakeSandbox : ISandboxProvider, IScreenProvider
                 return new ExecResult(1, "", "bad package\n");
             }
 
+            if (SetupConflictOnce.Remove(slug))
+            {
+                conflicts.Add(slug);
+                continue;
+            }
+
             _setupSkills[slug] = id;
             _setupPackages[slug] = Encoding.UTF8.GetString(packageBytes);
         }
@@ -315,7 +331,100 @@ internal sealed class FakeSandbox : ISandboxProvider, IScreenProvider
             _setupPackages.Remove(slug);
         }
 
-        return new ExecResult(0, "{\"conflicts\": []}\n", "");
+        var wantedServers = new HashSet<string>(StringComparer.Ordinal);
+        var serverConflicts = new List<string>();
+        if (spec["servers"] is JsonArray servers)
+        {
+            foreach (var entry in servers)
+            {
+                if (entry is not JsonObject server || server["slug"] is not JsonValue slugValue || server["slug"]!.GetValueKind() != JsonValueKind.String)
+                {
+                    return new ExecResult(1, "", "bad server entry\n");
+                }
+
+                var slug = slugValue.GetValue<string>();
+                wantedServers.Add(slug);
+                if (SetupConflictOnce.Remove(slug))
+                {
+                    serverConflicts.Add(slug);
+                    continue;
+                }
+
+                _setupServers[slug] = server.ToJsonString();
+            }
+        }
+        else if (spec["servers"] is not null)
+        {
+            return new ExecResult(1, "", "bad spec\n");
+        }
+
+        foreach (var slug in _setupServers.Keys.Where(slug => !wantedServers.Contains(slug)).ToList())
+        {
+            _setupServers.Remove(slug);
+        }
+
+        var output = new JsonObject
+        {
+            ["conflicts"] = new JsonArray([.. conflicts.Select(s => (JsonNode?)JsonValue.Create(s))]),
+            ["serverConflicts"] = new JsonArray([.. serverConflicts.Select(s => (JsonNode?)JsonValue.Create(s))]),
+            ["unreadable"] = new JsonArray(),
+        };
+        return new ExecResult(0, output.ToJsonString() + "\n", "");
+    }
+
+    private static string Expand(string text, IReadOnlyDictionary<string, string>? environment)
+    {
+        var result = new StringBuilder();
+        for (var i = 0; i < text.Length; i++)
+        {
+            if (text[i] != '$' || i + 1 >= text.Length)
+            {
+                result.Append(text[i]);
+                continue;
+            }
+
+            if (text[i + 1] == '{')
+            {
+                var end = text.IndexOf('}', i + 2);
+                if (end > i + 2 && environment is not null)
+                {
+                    var inner = text[(i + 2)..end];
+                    var hash = inner.IndexOf('#');
+                    if (hash > 0 && environment.TryGetValue(inner[..hash], out var stripped) && stripped.StartsWith(inner[(hash + 1)..], StringComparison.Ordinal))
+                    {
+                        result.Append(stripped[inner[(hash + 1)..].Length..]);
+                        i = end;
+                        continue;
+                    }
+
+                    if (hash < 0 && environment.TryGetValue(inner, out var braced))
+                    {
+                        result.Append(braced);
+                        i = end;
+                        continue;
+                    }
+                }
+            }
+            else if (char.IsLetterOrDigit(text[i + 1]) || text[i + 1] == '_')
+            {
+                var end = i + 1;
+                while (end < text.Length && (char.IsLetterOrDigit(text[end]) || text[end] == '_'))
+                {
+                    end++;
+                }
+
+                if (environment is not null && environment.TryGetValue(text[(i + 1)..end], out var plain))
+                {
+                    result.Append(plain);
+                    i = end - 1;
+                    continue;
+                }
+            }
+
+            result.Append(text[i]);
+        }
+
+        return result.ToString();
     }
 
     /// <summary>Removes the log line that the shell tool writes to the container stdout before the command.</summary>

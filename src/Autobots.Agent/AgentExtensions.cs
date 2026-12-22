@@ -78,6 +78,7 @@ public static class AgentExtensions
         services.TryAddSingleton<ComputerOptions>();
         services.TryAddSingleton(sp => HostFromConfiguration(sp.GetRequiredService<IConfiguration>()));
         services.TryAddScoped<ComputerSetup>();
+        services.TryAddScoped<ComputerServers>();
         services.TryAddScoped<ComputerService>();
         services.AddSingleton<ITool, ShellTool>();
         services.AddSingleton<ITool, ReadFileTool>();
