@@ -86,4 +86,28 @@
     delete picker.dataset.loaded;
     fill(picker, []);
   });
+
+  // The connection page lists the models that the connection offers. The page never waits for the provider.
+  const modelList = document.querySelector("[data-model-list]");
+  if (modelList) {
+    const status = modelList.querySelector("[data-model-status]");
+    const count = modelList.querySelector("[data-model-count]");
+    const items = modelList.querySelector("ul");
+    fetchModels(modelList.dataset.modelList).then((result) => {
+      const models = result.models ?? [];
+      for (const model of models) {
+        const row = document.createElement("li");
+        row.className = "settings-row";
+        row.textContent = model;
+        items.append(row);
+      }
+      if (models.length > 0) {
+        count.textContent = String(models.length);
+        status.hidden = true;
+        items.hidden = false;
+      } else {
+        status.textContent = result.error ?? "No models found.";
+      }
+    });
+  }
 })();

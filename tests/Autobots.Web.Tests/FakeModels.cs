@@ -12,23 +12,32 @@ internal sealed class FakeModels : IModelApiClient
 {
     public IReadOnlyList<ModelConnectionInfo> Connections { get; set; } = [];
 
+    /// <summary>The id that a create gives to the new connection, so a test can follow the redirect.</summary>
+    public Guid CreatedConnectionId { get; set; } = Guid.NewGuid();
+
     public List<string> Calls { get; } = [];
 
     public Task<IReadOnlyList<ProviderInfo>> ProvidersAsync(CancellationToken c) =>
         Task.FromResult<IReadOnlyList<ProviderInfo>>(
         [
-            new("anthropic", "Anthropic", false, null, 1, "claude-haiku-5-5"),
-            new("openrouter", "OpenRouter", false, "https://openrouter.ai/api/v1", 3, "anthropic/claude-haiku-5.5"),
-            new("github-copilot", "GitHub Copilot", false, null, null, null, new("device-code", "Sign in with GitHub Copilot", "Copilot")),
-            new("ollama", "Ollama", true, "http://localhost:11434/v1"),
+            new("anthropic-subscription", "Claude Pro/Max", false, new("auth-url", "Sign in with Claude", "Claude Pro/Max")),
+            new("github-copilot", "GitHub Copilot", false, new("device-code", "Sign in with GitHub Copilot", "Copilot", EnterpriseDomain: true)),
+            new("openai-compatible", "OpenAI compatible", true),
         ]);
 
     public Task<IReadOnlyList<ModelConnectionInfo>> ConnectionsAsync(CancellationToken c) => Task.FromResult(Connections);
 
-    public Task<ModelWriteResult> CreateConnectionAsync(ConnectionInput input, CancellationToken c) => Task.FromResult(new ModelWriteResult(true, null));
+    public Task<ModelCreateResult> CreateConnectionAsync(ConnectionInput input, CancellationToken c)
+    {
+        Calls.Add($"create {input.Kind} {input.BaseUrl}");
+        return Task.FromResult(new ModelCreateResult(true, CreatedConnectionId, null));
+    }
 
-    public Task<ModelOAuthStartResult> StartOAuthAsync(string provider, string name, string? defaultModelId, CancellationToken c) =>
-        Task.FromResult(new ModelOAuthStartResult(false, null, "Not configured."));
+    public Task<ModelOAuthStartResult> StartOAuthAsync(string provider, string? enterpriseDomain, CancellationToken c)
+    {
+        Calls.Add($"start {provider} {enterpriseDomain}");
+        return Task.FromResult(new ModelOAuthStartResult(false, null, "Not configured."));
+    }
 
     public Task<ModelOAuthStatusResult> OAuthStatusAsync(Guid loginId, CancellationToken c) =>
         Task.FromResult(new ModelOAuthStatusResult(false, null, "Not configured."));
@@ -38,7 +47,7 @@ internal sealed class FakeModels : IModelApiClient
 
     public Task<ModelWriteResult> UpdateConnectionAsync(Guid id, ConnectionInput input, CancellationToken c)
     {
-        Calls.Add($"update {id} {input.Name} {input.BaseUrl}");
+        Calls.Add($"update {id} {input.Name} {input.BaseUrl} {input.ApiKey}");
         return Task.FromResult(new ModelWriteResult(true, null));
     }
 

@@ -35,7 +35,9 @@
 
       const result = await response.json();
       if (result.status === "connected") {
-        window.location.replace("/settings/models");
+        // Go to the page of the new connection, when the server named it.
+        const id = result.connection?.id;
+        window.location.replace(id ? `/settings/models/connections/${id}` : "/settings/models");
       } else if (result.status === "failed") {
         status.textContent = "Sign-in failed or expired. Start over to try again.";
       } else {

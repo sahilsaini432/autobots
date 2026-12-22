@@ -26,14 +26,15 @@
                 <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg>
             </li>
         }
-        <li class="settings-row">
-            <form method="get" action="/settings/models/new" data-picker-submit>
-                @await Html.PartialAsync("Components/_Picker", new Autobots.Web.Models.PickerModel(
-                    "add-provider", "provider", "Add provider", null,
-                    [.. Model.Providers.Select(p => new Autobots.Web.Models.PickerOption(p.Id, p.Label, "", p.Popular is null ? "All providers" : "Popular"))],
-                    "Choose a provider"))
-            </form>
-        </li>
+        @foreach (var provider in Model.Providers)
+        {
+            <li class="settings-row">
+                <a class="settings-row-text nav-link" href="/settings/models/new/@provider.Id">
+                    <span>Connect @provider.Label</span>
+                </a>
+                <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>
+            </li>
+        }
     </ul>
 </div>
 
