@@ -1,4 +1,6 @@
 using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Autobots.Agent.Computers;
 
 namespace Autobots.Api.IntegrationTests;
@@ -9,7 +11,18 @@ internal sealed class FakeSandbox : ISandboxProvider, IScreenProvider
     private readonly object _lock = new();
     private readonly Dictionary<string, byte[]> _files = [];
     private readonly Dictionary<Guid, FakeScreen> _screens = [];
+    private readonly Dictionary<string, string> _setupSkills = [];
+    private readonly Dictionary<string, string> _setupPackages = [];
     private int _nextDisplay = 2;
+
+    /// <summary>The skills the setup script has applied, as slug to id.</summary>
+    public Dictionary<string, string> SetupSkills => _setupSkills;
+
+    /// <summary>The package text of each applied skill, as slug to text.</summary>
+    public Dictionary<string, string> SetupPackages => _setupPackages;
+
+    /// <summary>When true, the setup script fails on <c>apply</c>.</summary>
+    public bool SetupApplyFails { get; set; }
 
     /// <summary>The bytes the screenshot tool gives. A tiny valid PNG.</summary>
     public byte[] Screenshot { get; set; } = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==");
@@ -38,6 +51,9 @@ internal sealed class FakeSandbox : ISandboxProvider, IScreenProvider
         {
             _files.Clear();
             _screens.Clear();
+            _setupSkills.Clear();
+            _setupPackages.Clear();
+            SetupApplyFails = false;
             _nextDisplay = 2;
             Ensured.Clear();
             Stopped.Clear();
@@ -139,6 +155,17 @@ internal sealed class FakeSandbox : ISandboxProvider, IScreenProvider
 
     private ExecResult Run(IReadOnlyList<string> command)
     {
+        // computer-setup.py: python3 -I -c <script> state | apply <spec path>
+        if (command[0] == "python3" && command.Count >= 5 && command[1] == "-I" && command[2] == "-c")
+        {
+            return command[4] switch
+            {
+                "state" => SetupState(),
+                "apply" => ApplySetup(command[5]),
+                _ => new ExecResult(1, "", "unknown command\n"),
+            };
+        }
+
         // shell tool: timeout -k 2 <seconds> sh -c <log line><command> [sh <folder>]
         if (command[0] == "timeout")
         {
@@ -202,6 +229,93 @@ internal sealed class FakeSandbox : ISandboxProvider, IScreenProvider
         }
 
         return new ExecResult(127, "", "not found\n");
+    }
+
+    private ExecResult SetupState()
+    {
+        var skills = new JsonObject();
+        foreach (var (slug, id) in _setupSkills)
+        {
+            skills[slug] = id;
+        }
+
+        return new ExecResult(0, new JsonObject { ["skills"] = skills }.ToJsonString() + "\n", "");
+    }
+
+    private ExecResult ApplySetup(string specPath)
+    {
+        if (SetupApplyFails)
+        {
+            return new ExecResult(1, "", "setup failed\n");
+        }
+
+        if (!_files.TryGetValue(specPath, out var specBytes))
+        {
+            return new ExecResult(1, "", $"cannot read spec: {specPath}\n");
+        }
+
+        JsonObject spec;
+        try
+        {
+            spec = JsonNode.Parse(Encoding.UTF8.GetString(specBytes))!.AsObject();
+        }
+        catch (JsonException)
+        {
+            return new ExecResult(1, "", "bad spec\n");
+        }
+
+        if (spec["skills"] is not JsonArray skills)
+        {
+            return new ExecResult(1, "", "bad spec\n");
+        }
+
+        var wanted = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var entry in skills)
+        {
+            if (entry is not JsonObject skill || skill["slug"] is not JsonValue slugValue || skill["slug"]!.GetValueKind() != JsonValueKind.String)
+            {
+                return new ExecResult(1, "", "bad spec entry\n");
+            }
+
+            var slug = slugValue.GetValue<string>();
+            var id = skill["id"]?.GetValue<string>();
+            if (id is null)
+            {
+                return new ExecResult(1, "", "bad spec entry\n");
+            }
+
+            wanted.Add(slug);
+            if (skill["package"] is JsonValue { } packageValue && packageValue.GetValueKind() == JsonValueKind.Null)
+            {
+                if (_setupSkills.GetValueOrDefault(slug) != id)
+                {
+                    return new ExecResult(1, "", $"skill {slug} is not installed with this id\n");
+                }
+
+                continue;
+            }
+
+            if (skill["package"] is not JsonValue packageNode || packageNode.GetValueKind() != JsonValueKind.String)
+            {
+                return new ExecResult(1, "", "bad spec entry\n");
+            }
+
+            if (!_files.TryGetValue(packageNode.GetValue<string>(), out var packageBytes))
+            {
+                return new ExecResult(1, "", "bad package\n");
+            }
+
+            _setupSkills[slug] = id;
+            _setupPackages[slug] = Encoding.UTF8.GetString(packageBytes);
+        }
+
+        foreach (var slug in _setupSkills.Keys.Where(slug => !wanted.Contains(slug)).ToList())
+        {
+            _setupSkills.Remove(slug);
+            _setupPackages.Remove(slug);
+        }
+
+        return new ExecResult(0, "{\"conflicts\": []}\n", "");
     }
 
     /// <summary>Removes the log line that the shell tool writes to the container stdout before the command.</summary>

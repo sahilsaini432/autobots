@@ -11,4 +11,7 @@
     <ProjectReference Include="..\Autobots.Data\Autobots.Data.csproj" />
     <ProjectReference Include="..\Autobots.Models\Autobots.Models.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Computers\computer-setup.py" LogicalName="computer-setup.py" />
+  </ItemGroup>
 </Project>

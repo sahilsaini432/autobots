@@ -594,6 +594,10 @@ namespace Autobots.Data.Migrations
                         .HasColumnType("text")
                         .HasColumnName("scope");
 
+                    b.Property<string>("SetupHash")
+                        .HasColumnType("text")
+                        .HasColumnName("setup_hash");
+
                     b.Property<Guid>("SpaceId")
                         .HasColumnType("uuid")
                         .HasColumnName("space_id");

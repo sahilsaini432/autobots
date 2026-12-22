@@ -1,4 +1,6 @@
 using System.Text;
+using Autobots.Data.Entities;
+using Newtonsoft.Json.Linq;
 
 namespace Autobots.Agent.Tools;
 
@@ -32,5 +34,26 @@ public static class LoadSkillDefinition
               "required": ["name"]
             }
             """);
+    }
+
+    /// <summary>Returns the steps and the file paths for a skill on a computer. The file content stays on the computer.</summary>
+    public static string ComputerText(Skill skill, string slug)
+    {
+        var paths = skill.Files.OfType<JObject>().Select(f => (string?)f["path"] ?? "file").ToList();
+        if (!paths.Contains("SKILL.md", StringComparer.Ordinal))
+        {
+            paths.Insert(0, "SKILL.md");
+        }
+
+        var text = new StringBuilder();
+        text.Append("# Skill: ").AppendLine(skill.Name).AppendLine().AppendLine(skill.Instructions.Trim());
+        text.AppendLine().AppendLine("Files:");
+        foreach (var path in paths)
+        {
+            text.Append("- ").AppendLine(path);
+        }
+
+        text.AppendLine().Append($"The files are in ~/.agents/skills/{slug} on your computer.");
+        return text.ToString().Trim();
     }
 }

@@ -14,6 +14,8 @@ public sealed class Computer
     public string State { get; set; } = "created";
     /// <summary>The handle of the provider: the container name.</summary>
     public string? ExternalId { get; set; }
+    /// <summary>The hash of the setup that the computer has. Null until a setup runs.</summary>
+    public string? SetupHash { get; set; }
     /// <summary>When a tool last used the computer. The idle stop reads it.</summary>
     public DateTimeOffset? LastUsedAt { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
