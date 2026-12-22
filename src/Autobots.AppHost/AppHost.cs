@@ -24,8 +24,8 @@ else
     var postgres = builder.AddPostgres("postgres").WithDataVolume("autobots-postgres");
     if (!publishing)
     {
-        postgres.WithContainerName("autobots-postgres").WithLifetime(ContainerLifetime.Persistent)
-            .WithPgWeb(pgweb => pgweb.WithContainerName("autobots-pgweb").WithLifetime(ContainerLifetime.Persistent));
+        postgres.WithContainerName("autobots-postgres").WithLifetime(ContainerLifetime.Persistent).WithHostPort(6432)
+            .WithPgWeb(pgweb => pgweb.WithContainerName("autobots-pgweb").WithLifetime(ContainerLifetime.Persistent).WithHostPort(6062));
     }
 
     database = postgres.AddDatabase("autobots");
@@ -53,7 +53,7 @@ var supervisor = builder.AddDotnetProject("supervisor", "../Autobots.Supervisor/
     .WithEnvironment("SANDBOX_SUPERVISOR_TOKEN", supervisorToken)
     .WithEnvironment("Sandbox__Image", computerImage)
     .WithSandboxTelemetry(telemetry)
-    .WithKestrelUrl()
+    .WithKestrelUrl(7091)
     .WithHttpHealthCheck("/health", endpointName: "http");
 if (publishing)
 {
@@ -71,14 +71,14 @@ var api = builder.AddDotnetProject("api", "../Autobots.Api/Autobots.Api.csproj",
     .WaitFor(database)
     .WaitForCompletion(migrator)
     .WithEnvironment("SCREEN_PROXY_SECRET", screenProxySecret)
-    .WithKestrelUrl()
+    .WithKestrelUrl(6001)
     .WithHttpHealthCheck("/health", endpointName: "http");
 
 var worker = builder.AddDotnetProject("worker", "../Autobots.Worker/Autobots.Worker.csproj", NoLaunchProfile)
     .WithReference(database)
     .WaitFor(database)
     .WaitForCompletion(migrator)
-    .WithKestrelUrl()
+    .WithKestrelUrl(6051)
     .WithHttpHealthCheck("/health", endpointName: "http");
 
 var web = builder.AddDotnetProject("web", "../Autobots.Web/Autobots.Web.csproj", NoLaunchProfile)
@@ -86,7 +86,7 @@ var web = builder.AddDotnetProject("web", "../Autobots.Web/Autobots.Web.csproj",
     .WaitFor(api)
     .WithExternalHttpEndpoints()
     .WithEnvironment("SCREEN_PROXY_SECRET", screenProxySecret)
-    .WithKestrelUrl()
+    .WithKestrelUrl(6061)
     .WithHttpHealthCheck("/health", endpointName: "http");
 
 foreach (var service in new[] { api, worker })
@@ -178,9 +178,10 @@ internal static class KestrelExtensions
 {
     /// <summary>
     /// Gives the project one HTTP endpoint and tells Kestrel the full URL to bind (Aspire only sets the port). No proxy, so
-    /// Kestrel owns the port. In a container the project listens on every address of port 8080.
+    /// Kestrel owns the port. The port is fixed, so the address stays the same on each run. In a container the project
+    /// listens on every address of port 8080.
     /// </summary>
-    public static IResourceBuilder<T> WithKestrelUrl<T>(this IResourceBuilder<T> builder)
+    public static IResourceBuilder<T> WithKestrelUrl<T>(this IResourceBuilder<T> builder, int port)
         where T : IResourceWithEndpoints, IResourceWithEnvironment
     {
         if (builder.ApplicationBuilder.ExecutionContext.IsPublishMode)
@@ -188,7 +189,7 @@ internal static class KestrelExtensions
             return builder.WithHttpEndpoint(targetPort: 8080, name: "http").WithEnvironment("ASPNETCORE_URLS", "http://+:8080");
         }
 
-        var endpoint = builder.WithHttpEndpoint(env: "PORT", isProxied: false).GetEndpoint("http");
+        var endpoint = builder.WithHttpEndpoint(port: port, env: "PORT", isProxied: false).GetEndpoint("http");
         return builder
             .WithEnvironment("ASPNETCORE_URLS", ReferenceExpression.Create($"http://localhost:{endpoint.Property(EndpointProperty.Port)}"))
             // Visual Studio gives the AppHost a hosting startup assembly that child processes cannot load.
