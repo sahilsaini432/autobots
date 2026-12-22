@@ -249,7 +249,9 @@ public sealed class ToolTests(ApiFixture api)
         var tools = await chat.Client.GetTokenAsync($"/api/spaces/{chat.SpaceId}/bots/{chat.BotId}/tools");
         Assert.False(tools.Items().Single(t => t.Prop("name").Str() == "web_search").Prop("available").Bool());
         Assert.True(tools.Items().Single(t => t.Prop("name").Str() == "web_fetch").Prop("available").Bool());
-        Assert.All(tools.Items(), t => Assert.False(t.Prop("askFirst").Bool()));
+        // install_skill asks first by design. Every other tool does not.
+        Assert.True(tools.Items().Single(t => t.Prop("name").Str() == "install_skill").Prop("askFirst").Bool());
+        Assert.All(tools.Items().Where(t => t.Prop("name").Str() != "install_skill"), t => Assert.False(t.Prop("askFirst").Bool()));
 
         await SendAndWaitAsync(chat, "Hello");
 

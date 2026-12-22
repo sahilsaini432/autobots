@@ -42,7 +42,9 @@ public sealed class SkillLibrary(AutobotsDbContext db)
             var name = package.Name.Trim();
             if (await ExistsAsync(spaceId, name, ct))
             {
-                skipped.Add($"The skill {name} exists already. Delete it first to replace it.");
+                skipped.Add(botId is null
+                    ? $"The skill {name} exists already. Delete it first to replace it."
+                    : $"The skill {name} is in the library already. Turn it on for this bot, or delete it first to replace it.");
                 continue;
             }
 

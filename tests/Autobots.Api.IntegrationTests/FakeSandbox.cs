@@ -1,7 +1,10 @@
+using System.Globalization;
+using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Autobots.Agent.Computers;
+using Autobots.Agent.Skills;
 
 namespace Autobots.Api.IntegrationTests;
 
@@ -210,6 +213,11 @@ internal sealed class FakeSandbox : ISandboxProvider, IScreenProvider
         // computer-setup.py: python3 -I -c <script> state | apply <spec path>
         if (command[0] == "python3" && command.Count >= 5 && command[1] == "-I" && command[2] == "-c")
         {
+            if (command.Count == 6 && command[3].Contains("zipfile.ZipFile", StringComparison.Ordinal))
+            {
+                return PackFolder(command[4], command[5]);
+            }
+
             return command[4] switch
             {
                 "state" => SetupState(),
@@ -238,6 +246,22 @@ internal sealed class FakeSandbox : ISandboxProvider, IScreenProvider
                 var bytes = Convert.FromBase64String(command[5]);
                 _files[path] = command[6] == "1" ? bytes : [.. _files[path], .. bytes];
                 return new ExecResult(0, "", "");
+            }
+
+            if (script.Contains("base64 -w 0", StringComparison.Ordinal))
+            {
+                if (!_files.TryGetValue(path, out var bytes))
+                {
+                    return new ExecResult(1, "", $"wc: {path}: No such file or directory\n");
+                }
+
+                var max = command.Count > 5 && int.TryParse(command[5], NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed) ? parsed : int.MaxValue;
+                if (bytes.Length > max)
+                {
+                    return new ExecResult(3, "", $"The file has {bytes.Length} bytes. The most is {max}.\n");
+                }
+
+                return new ExecResult(0, Convert.ToBase64String(bytes) + "\n", "");
             }
         }
 
@@ -281,6 +305,41 @@ internal sealed class FakeSandbox : ISandboxProvider, IScreenProvider
         }
 
         return new ExecResult(127, "", "not found\n");
+    }
+
+    /// <summary>Answers the pack command of install_skill: zips the files below a folder, as the Python script does.</summary>
+    private ExecResult PackFolder(string folder, string outPath)
+    {
+        var prefix = folder == "." || folder == "./" ? "" : folder.TrimEnd('/') + "/";
+        var members = _files.Where(f => f.Key.StartsWith(prefix, StringComparison.Ordinal)).OrderBy(f => f.Key, StringComparer.Ordinal).ToList();
+        long total = 0;
+        foreach (var member in members)
+        {
+            if (member.Value.Length > SkillPackage.MaxFileBytes)
+            {
+                return new ExecResult(1, "", "A file in the folder is too large.\n");
+            }
+
+            total += member.Value.Length;
+            if (total > SkillPackage.MaxTotalBytes)
+            {
+                return new ExecResult(1, "", "The folder is too large.\n");
+            }
+        }
+
+        using var stream = new MemoryStream();
+        using (var archive = new ZipArchive(stream, ZipArchiveMode.Create, true))
+        {
+            foreach (var member in members)
+            {
+                var entry = archive.CreateEntry(member.Key[prefix.Length..]);
+                using var entryStream = entry.Open();
+                entryStream.Write(member.Value, 0, member.Value.Length);
+            }
+        }
+
+        _files[outPath] = stream.ToArray();
+        return new ExecResult(0, "", "");
     }
 
     private ExecResult Bridge(string kind, string requestPath, IReadOnlyDictionary<string, string>? environment)

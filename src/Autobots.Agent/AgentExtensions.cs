@@ -55,6 +55,7 @@ public static class AgentExtensions
         services.TryAddSingleton(sp => sp.GetRequiredService<IConfiguration>().GetSection("Skills").Get<SkillOptions>() ?? new SkillOptions());
         services.TryAddScoped<Extensions.ExtensionFinder>();
         services.AddSingleton<ITool, FindExtensionsTool>();
+        services.AddSingleton<ITool, InstallSkillTool>();
         services.TryAddSingleton<ToolRegistry>();
         return services;
     }
