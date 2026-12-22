@@ -16,5 +16,9 @@
     <PackageReference Include="Testcontainers.PostgreSql" />
     <PackageReference Include="xunit.v3" />
     <ProjectReference Include="..\..\src\Autobots.Api\Autobots.Api.csproj" />
+    <!-- The CLI and the API both have a top-level Program type, so the CLI types use an alias. -->
+    <ProjectReference Include="..\..\src\Autobots.Cli\Autobots.Cli.csproj">
+      <Aliases>AutobotsCli</Aliases>
+    </ProjectReference>
   </ItemGroup>
 </Project>

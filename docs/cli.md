@@ -27,6 +27,19 @@ allowed or denied, for at most 50 seconds; then the CLI asks again. The code exp
 | --- | --- |
 | `bots [--space <name>]` | Lists the bots as `space / bot - description`. |
 | `chat <bot> <message> [--space <name>]` | Starts a new chat with the bot, sends the message and prints the reply while the bot writes it. Tool calls show as `[tool name]` on standard error. |
+| `skills list [--space <name>]` | Lists the skills as `space / skill - description`. |
+| `skills add <source> [--bot <name>] [--space <name>]` | Adds the skills of a folder, a `.zip` file, or a GitHub repository. |
+| `mcp list [--space <name>]` | Lists the integrations as `space / name - address`, or `space / name - on the computer of the bot` for a `computer` transport. |
+| `mcp add <name> (--url <address> \| --command <program> [--arg <text>]...) [--header <Name>=<VARIABLE>]... [--env <NAME>[=<VARIABLE>]]... [--bot <name>] [--space <name>]` | Adds an MCP server and tests it when the transport is `http`, or when `--bot` gives a bot. |
+
+```sh
+autobots skills add ./greet --bot Helper
+autobots mcp add Demo --url https://example.com/mcp --header "Authorization=Bearer DEMO_TOKEN" --bot Helper
+```
+
+The values of `--header` and `--env` come from environment variables of the terminal. Give the name of the variable, not
+its value, so the value stays out of the command line. The CLI reads the variable and sends the value to the server. A
+variable that does not exist gives an error with its name.
 
 `chat` ends with exit code 0 when the reply is complete, 1 when it failed, 2 when the bot waits for an approval (open
 the chat in the web app), and 130 when you press Ctrl+C, which also stops the reply on the server.

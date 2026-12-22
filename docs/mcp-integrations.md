@@ -2,6 +2,7 @@
 
 A bot can use the tools of MCP servers. A server is an *integration* of a space. An admin adds it and attaches it to bots.
 The code is in `src/Autobots.Agent/Integrations`, `src/Autobots.Api/Integrations` and the `/integrations` page of `Autobots.Web`.
+Add a server from a terminal with `autobots mcp add <name>`.
 
 ## Model
 

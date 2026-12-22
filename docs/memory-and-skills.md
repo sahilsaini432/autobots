@@ -44,7 +44,7 @@ folder of files, and a public GitHub repository. The routes are `POST /api/space
 and `POST /api/spaces/{id}/skills/github` for the repository. A zip import rejects links. The GitHub import reads
 only public repositories through api.github.com and raw.githubusercontent.com; no code of the repository runs. An
 install reports the skills that it added and the skills that it skipped. A skill with a name that exists already is
-skipped; delete the old skill first to replace it.
+skipped; delete the old skill first to replace it. Add a skill from a terminal with `autobots skills add <source>`.
 
 The Skills page adds skills with files, attaches them to bots and deletes them. The API is
 `GET/POST /api/spaces/{id}/skills`, `DELETE /api/spaces/{id}/skills/{skillId}` and
