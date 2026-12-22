@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -26,47 +28,59 @@ public static class ApprovalCard
             return [];
         }
 
-        JObject arguments;
+        List<string> lines;
         try
         {
-            arguments = JObject.Parse(argumentsJson);
+            var arguments = JObject.Parse(argumentsJson);
+            lines = callName == "install_skill" ? SkillLines(arguments, argumentsJson) : ServerLines(arguments, argumentsJson);
         }
         catch (JsonException)
         {
-            return [argumentsJson];
+            lines = [argumentsJson];
         }
 
-        return callName == "install_skill" ? SkillLines(arguments, argumentsJson) : ServerLines(arguments, argumentsJson);
+        return [.. lines.Select(Visible)];
     }
 
     private static List<string> SkillLines(JObject arguments, string raw)
     {
-        var sources = new List<string>();
+        string? source = null;
+        string label = "";
         foreach (var property in arguments.Properties())
         {
-            if (!SkillSources.Contains(property.Name, StringComparer.Ordinal))
-            {
-                return [raw];
-            }
-
-            var value = StringOrNull(property.Value);
-            if (value is null && property.Value.Type is not JTokenType.Null)
+            if (!SkillSources.Contains(property.Name, StringComparer.Ordinal) || !TryString(property.Value, out var value))
             {
                 return [raw];
             }
 
             if (value is { Length: > 0 })
             {
-                sources.Add(value);
+                if (source is not null)
+                {
+                    return [raw];
+                }
+
+                source = value;
+                label = SkillLabel(property.Name);
             }
         }
 
-        return sources.Count == 1 ? sources : [raw];
+        return source is null ? [raw] : [$"{label} {source}"];
     }
+
+    private static string SkillLabel(string source) => source switch
+    {
+        "library_name" => "Library:",
+        "github" => "GitHub:",
+        "chat_file" => "File in this chat:",
+        "computer_folder" => "Folder on the computer:",
+        _ => "",
+    };
 
     private static List<string> ServerLines(JObject arguments, string raw)
     {
-        var sources = new List<string>();
+        string? source = null;
+        string? sourceValue = null;
         foreach (var property in arguments.Properties())
         {
             if (!ServerKeys.Contains(property.Name, StringComparer.Ordinal))
@@ -74,94 +88,90 @@ public static class ApprovalCard
                 return [raw];
             }
 
-            if (ServerSources.Contains(property.Name, StringComparer.Ordinal))
+            if (!ServerSources.Contains(property.Name, StringComparer.Ordinal))
             {
-                var value = StringOrNull(property.Value);
-                if (value is null && property.Value.Type is not JTokenType.Null)
+                continue;
+            }
+
+            if (!TryString(property.Value, out var value))
+            {
+                return [raw];
+            }
+
+            if (value is { Length: > 0 })
+            {
+                if (sourceValue is not null)
                 {
                     return [raw];
                 }
 
-                if (value is { Length: > 0 })
-                {
-                    sources.Add(value);
-                }
+                source = property.Name;
+                sourceValue = value;
             }
         }
 
-        if (sources.Count != 1)
+        if (source is null || sourceValue is null)
         {
             return [raw];
         }
 
-        var name = TextOf(arguments["name"]);
-        if (arguments.TryGetValue("name", out var nameToken) && nameToken.Type is not JTokenType.Null && name is null)
+        if (!TryString(arguments["name"], out var name))
         {
             return [raw];
         }
 
         var args = ArgsOf(arguments["args"]);
-        if (arguments.TryGetValue("args", out var argsToken) && argsToken.Type is not JTokenType.Null && args is null)
+        if (args is null)
         {
             return [raw];
         }
 
-        var headerSecrets = SecretsOf(arguments["headers"], header: true);
-        var envSecrets = SecretsOf(arguments["env"], header: false);
-        if (headerSecrets is null || envSecrets is null)
+        var headerLines = SecretLinesOf(arguments["headers"], header: true);
+        var envLines = SecretLinesOf(arguments["env"], header: false);
+        if (headerLines is null || envLines is null)
         {
             return [raw];
         }
 
-        var secrets = new List<string>(headerSecrets);
-        foreach (var secret in envSecrets)
+        if (source is "library_name" && (args.Count > 0 || headerLines.Count > 0 || envLines.Count > 0)
+            || source is "url" && (args.Count > 0 || envLines.Count > 0)
+            || source is "command" && headerLines.Count > 0)
         {
-            if (!secrets.Contains(secret, StringComparer.Ordinal))
-            {
-                secrets.Add(secret);
-            }
+            return [raw];
         }
 
         var lines = new List<string>();
         if (name is { Length: > 0 })
         {
-            lines.Add(name);
+            lines.Add($"Name: {name}");
         }
 
-        lines.Add(SourceLine(arguments));
-        if (secrets.Count > 0)
-        {
-            lines.Add("Secrets: " + string.Join(", ", secrets));
-        }
-
+        lines.Add(SourceLine(source, sourceValue, args));
+        lines.AddRange(headerLines);
+        lines.AddRange(envLines);
         return lines;
     }
 
-    private static string SourceLine(JObject arguments)
+    private static string SourceLine(string source, string value, List<string> args)
     {
-        var url = TextOf(arguments["url"]);
-        if (url is { Length: > 0 })
+        var parts = new List<string> { source == "command" ? Quote(value) : value };
+        foreach (var arg in args)
         {
-            return url;
+            parts.Add(Quote(arg));
         }
 
-        var command = TextOf(arguments["command"]);
-        if (command is { Length: > 0 })
+        var label = source switch
         {
-            var parts = new List<string> { Quote(command) };
-            foreach (var arg in ArgsOf(arguments["args"]) ?? [])
-            {
-                parts.Add(Quote(arg));
-            }
-
-            return string.Join(' ', parts);
-        }
-
-        return TextOf(arguments["library_name"]) ?? TextOf(arguments["catalog_id"]) ?? "";
+            "library_name" => "Library:",
+            "catalog_id" => "Catalog:",
+            "url" => "Address:",
+            _ => "Command:",
+        };
+        return $"{label} {string.Join(' ', parts)}";
     }
 
-    /// <summary>Secret names from a headers or an env object. The values are secret names, never values. Null for a bad shape.</summary>
-    private static List<string>? SecretsOf(JToken? token, bool header)
+    /// <summary>One line per entry in a headers or an env object. Null for a bad shape.</summary>
+    private static List<string>? SecretLinesOf(JToken? token, bool header)
     {
         if (token is null || token.Type == JTokenType.Null)
         {
@@ -173,34 +183,18 @@ public static class ApprovalCard
             return null;
         }
 
-        var names = new List<string>();
+        var lines = new List<string>();
         foreach (var property in obj.Properties())
         {
-            var value = StringOrNull(property.Value);
-            if (value is not { Length: > 0 })
+            if (!TryString(property.Value, out var value) || string.IsNullOrWhiteSpace(value))
             {
                 return null;
             }
 
-            var parts = header ? value.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries) : [value.Trim()];
-            if (parts.Length == 0)
-            {
-                return null;
-            }
-
-            var name = parts[^1];
-            if (name.Length == 0)
-            {
-                return null;
-            }
-
-            if (!names.Contains(name, StringComparer.Ordinal))
-            {
-                names.Add(name);
-            }
+            lines.Add(header ? $"Header {property.Name}: {value}" : $"Variable {property.Name}: secret {value}");
         }
 
-        return names;
+        return lines;
     }
 
     private static List<string>? ArgsOf(JToken? token)
@@ -218,8 +212,7 @@ public static class ApprovalCard
         var args = new List<string>();
         foreach (var item in array)
         {
-            var value = StringOrNull(item);
-            if (value is null)
+            if (!TryString(item, out var value) || value is null)
             {
                 return null;
             }
@@ -230,10 +223,46 @@ public static class ApprovalCard
         return args;
     }
 
-    private static string? TextOf(JToken? token) => StringOrNull(token);
+    private static bool TryString(JToken? token, out string? value)
+    {
+        if (token is null || token.Type == JTokenType.Null)
+        {
+            value = null;
+            return true;
+        }
 
-    private static string? StringOrNull(JToken? token) => token is JValue { Type: JTokenType.String } value ? value.Value as string : null;
+        if (token is JValue { Type: JTokenType.String } jValue)
+        {
+            value = jValue.Value as string;
+            return true;
+        }
+
+        value = null;
+        return false;
+    }
 
     private static string Quote(string value) =>
-        value.Length == 0 || value.Contains(' ') || value.Contains('\t') ? $"\"{value}\"" : value;
+        value.Length == 0 || value.Any(char.IsWhiteSpace) || value.Contains('"') || value.Contains('\\')
+            ? JsonConvert.ToString(value)
+            : value;
+
+    private static string Visible(string line)
+    {
+        StringBuilder? builder = null;
+        for (var i = 0; i < line.Length; i++)
+        {
+            var ch = line[i];
+            if (CharUnicodeInfo.GetUnicodeCategory(ch) is UnicodeCategory.Control or UnicodeCategory.Format or UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator)
+            {
+                builder ??= new StringBuilder(line, 0, i, line.Length + 6);
+                builder.Append("\\u").Append(((int)ch).ToString("X4", CultureInfo.InvariantCulture));
+            }
+            else
+            {
+                builder?.Append(ch);
+            }
+        }
+
+        return builder?.ToString() ?? line;
+    }
 }

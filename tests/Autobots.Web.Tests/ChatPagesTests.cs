@@ -189,7 +189,7 @@ public sealed partial class ChatPagesTests : IDisposable
         using var fragment = await Client().GetAsync($"/chats/{_chats.ThreadId}/messages", TestContext.Current.CancellationToken);
         var body = await BodyAsync(fragment);
         Assert.Contains("The bot asks to install a skill.", body, StringComparison.Ordinal);
-        Assert.Contains("acme/kit", body, StringComparison.Ordinal);
+        Assert.Contains("GitHub: acme/kit", body, StringComparison.Ordinal);
         Assert.DoesNotContain("The bot asks to use this tool.", body, StringComparison.Ordinal);
         Assert.DoesNotContain("cut-text", body, StringComparison.Ordinal);
         Assert.Contains($"data-decide=\"/chats/{_chats.ThreadId}/approvals/{approval}/approve\"", body, StringComparison.Ordinal);
@@ -208,9 +208,9 @@ public sealed partial class ChatPagesTests : IDisposable
         using var fragment = await Client().GetAsync($"/chats/{_chats.ThreadId}/messages", TestContext.Current.CancellationToken);
         var body = await BodyAsync(fragment);
         Assert.Contains("The bot asks to add an MCP server.", body, StringComparison.Ordinal);
-        Assert.Contains("Demo Server", body, StringComparison.Ordinal);
-        Assert.Contains("https://example.test/mcp", body, StringComparison.Ordinal);
-        Assert.Contains("DEMO_TOKEN", body, StringComparison.Ordinal);
+        Assert.Contains("Name: Demo Server", body, StringComparison.Ordinal);
+        Assert.Contains("Address: https://example.test/mcp", body, StringComparison.Ordinal);
+        Assert.Contains("Header Authorization: Bearer DEMO_TOKEN", body, StringComparison.Ordinal);
         Assert.DoesNotContain("The bot asks to use this tool.", body, StringComparison.Ordinal);
         Assert.DoesNotContain("cut-text", body, StringComparison.Ordinal);
         Assert.Contains($"data-decide=\"/chats/{_chats.ThreadId}/approvals/{approval}/approve\"", body, StringComparison.Ordinal);
@@ -229,11 +229,10 @@ public sealed partial class ChatPagesTests : IDisposable
 
         using var fragment = await Client().GetAsync($"/chats/{_chats.ThreadId}/messages", TestContext.Current.CancellationToken);
         var body = await BodyAsync(fragment);
-        Assert.Contains("Local Helper", body, StringComparison.Ordinal);
-        Assert.Contains("python3", body, StringComparison.Ordinal);
-        Assert.Contains("&quot;helper module&quot;", body, StringComparison.Ordinal);
+        Assert.Contains("Name: Local Helper", body, StringComparison.Ordinal);
+        Assert.Contains("Command: python3 -m &quot;helper module&quot;", body, StringComparison.Ordinal);
         Assert.Contains(longToken, body, StringComparison.Ordinal);
-        Assert.Contains("HELPER_KEY", body, StringComparison.Ordinal);
+        Assert.Contains("Variable API_KEY: secret HELPER_KEY", body, StringComparison.Ordinal);
         Assert.DoesNotContain("cut-text", body, StringComparison.Ordinal);
     }
 
@@ -249,7 +248,7 @@ public sealed partial class ChatPagesTests : IDisposable
         var body = await BodyAsync(fragment);
         Assert.Contains("The bot asks to install a skill.", body, StringComparison.Ordinal);
         Assert.DoesNotContain("<script>alert(1)</script>", body, StringComparison.Ordinal);
-        Assert.Contains("&lt;script&gt;alert(1)&lt;/script&gt;", body, StringComparison.Ordinal);
+        Assert.Contains("GitHub: &lt;script&gt;alert(1)&lt;/script&gt;", body, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -265,6 +264,98 @@ public sealed partial class ChatPagesTests : IDisposable
         Assert.Contains("The bot asks to add an MCP server.", body, StringComparison.Ordinal);
         Assert.Contains("{}", body, StringComparison.Ordinal);
         Assert.Contains($"data-decide=\"/chats/{_chats.ThreadId}/approvals/{approval}/approve\"", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_install_mcp_server_call_with_a_catalog_id_shows_the_arguments()
+    {
+        var approval = Guid.NewGuid();
+        var call = new BlockInfo("tool_call", "", null, "", 0, "install_mcp_server", "awaiting", "cut-text", "", approval,
+            """{"name":"Catalog Demo","catalog_id":"acme/demo","args":["--flag","two words"],"headers":{"Authorization":"Bearer DEMO_TOKEN"}}""");
+        _chats.Messages.Add(Message("bot", call));
+        _chats.Run = new RunInfo("waiting", null);
+
+        using var fragment = await Client().GetAsync($"/chats/{_chats.ThreadId}/messages", TestContext.Current.CancellationToken);
+        var body = await BodyAsync(fragment);
+        Assert.Contains("Name: Catalog Demo", body, StringComparison.Ordinal);
+        Assert.Contains("Catalog: acme/demo --flag &quot;two words&quot;", body, StringComparison.Ordinal);
+        Assert.Contains("Header Authorization: Bearer DEMO_TOKEN", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("cut-text", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_install_mcp_server_call_with_args_beside_a_url_shows_the_raw_arguments()
+    {
+        var approval = Guid.NewGuid();
+        var call = new BlockInfo("tool_call", "", null, "", 0, "install_mcp_server", "awaiting", "cut-text", "", approval,
+            """{"name":"Demo","url":"https://example.test/mcp","args":["hidden"]}""");
+        _chats.Messages.Add(Message("bot", call));
+        _chats.Run = new RunInfo("waiting", null);
+
+        using var fragment = await Client().GetAsync($"/chats/{_chats.ThreadId}/messages", TestContext.Current.CancellationToken);
+        var body = await BodyAsync(fragment);
+        Assert.Contains("The bot asks to add an MCP server.", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("Address: ", body, StringComparison.Ordinal);
+        Assert.Contains("&quot;hidden&quot;", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ApprovalCard_shows_a_label_for_each_source()
+    {
+        Assert.Equal(["Library: acme/kit"], ApprovalCard.Lines("install_skill", """{"library_name":"acme/kit"}"""));
+        Assert.Equal(["GitHub: acme/kit"], ApprovalCard.Lines("install_skill", """{"github":"acme/kit"}"""));
+        Assert.Equal(["File in this chat: package.zip"], ApprovalCard.Lines("install_skill", """{"chat_file":"package.zip"}"""));
+        Assert.Equal(["Folder on the computer: demo"], ApprovalCard.Lines("install_skill", """{"computer_folder":"demo"}"""));
+        Assert.Equal(["Library: Demo"], ApprovalCard.Lines("install_mcp_server", """{"library_name":"Demo"}"""));
+        Assert.Equal(["Catalog: acme/demo"], ApprovalCard.Lines("install_mcp_server", """{"catalog_id":"acme/demo"}"""));
+        Assert.Equal(["Address: https://example.test/mcp"], ApprovalCard.Lines("install_mcp_server", """{"url":"https://example.test/mcp"}"""));
+        Assert.Equal(["Command: python3"], ApprovalCard.Lines("install_mcp_server", """{"command":"python3"}"""));
+        Assert.Equal(["Name: Demo", "Address: https://example.test/mcp"], ApprovalCard.Lines("install_mcp_server", """{"name":"Demo","url":"https://example.test/mcp"}"""));
+    }
+
+    [Fact]
+    public void ApprovalCard_shows_the_full_header_and_env_values()
+    {
+        Assert.Equal(
+            ["Catalog: acme/demo", "Header Authorization: Bearer DEMO_TOKEN", "Variable API_KEY: secret HELPER_KEY"],
+            ApprovalCard.Lines("install_mcp_server", """{"catalog_id":"acme/demo","headers":{"Authorization":"Bearer DEMO_TOKEN"},"env":{"API_KEY":"HELPER_KEY"}}"""));
+    }
+
+    [Fact]
+    public void ApprovalCard_quotes_an_argument_with_a_quote()
+    {
+        Assert.Equal(
+            ["Command: python3 \"x\\\" \\\"y\""],
+            ApprovalCard.Lines("install_mcp_server", "{\"command\":\"python3\",\"args\":[\"x\\\" \\\"y\"]}"));
+        Assert.Equal(["Command: python3 \"\""], ApprovalCard.Lines("install_mcp_server", """{"command":"python3","args":[""]}"""));
+        Assert.Equal(["Command: python3 \"a\\\\b\""], ApprovalCard.Lines("install_mcp_server", """{"command":"python3","args":["a\\b"]}"""));
+    }
+
+    [Fact]
+    public void ApprovalCard_shows_the_raw_arguments_for_an_argument_beside_a_source_that_cannot_use_it()
+    {
+        var library = """{"library_name":"Demo","args":["x"]}""";
+        Assert.Equal([library], ApprovalCard.Lines("install_mcp_server", library));
+
+        var urlArgs = """{"url":"https://example.test/mcp","args":["x"]}""";
+        Assert.Equal([urlArgs], ApprovalCard.Lines("install_mcp_server", urlArgs));
+
+        var urlEnv = """{"url":"https://example.test/mcp","env":{"API_KEY":"HELPER_KEY"}}""";
+        Assert.Equal([urlEnv], ApprovalCard.Lines("install_mcp_server", urlEnv));
+
+        var commandHeaders = """{"command":"python3","headers":{"Authorization":"Bearer DEMO_TOKEN"}}""";
+        Assert.Equal([commandHeaders], ApprovalCard.Lines("install_mcp_server", commandHeaders));
+    }
+
+    [Fact]
+    public void ApprovalCard_shows_invisible_characters_as_codes_in_an_address_and_in_raw_arguments()
+    {
+        Assert.Equal(
+            ["Name: Demo", "Address: https://example.test/\\u202Epage"],
+            ApprovalCard.Lines("install_mcp_server", "{\"name\":\"Demo\",\"url\":\"https://example.test/\\u202Epage\"}"));
+
+        var raw = "{\"unknown\":\"a" + '\u202E' + "b\"}";
+        Assert.Equal(["{\"unknown\":\"a\\u202Eb\"}"], ApprovalCard.Lines("install_mcp_server", raw));
     }
 
     [Fact]
