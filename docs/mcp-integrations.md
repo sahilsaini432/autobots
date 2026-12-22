@@ -20,6 +20,17 @@ The code is in `src/Autobots.Agent/Integrations`, `src/Autobots.Api/Integrations
 - A server that is down gives no tools, and the run continues. `isError` in a result becomes a call with status `error`.
 - The tools show in the bot settings, so a person can set "ask first" for each one.
 
+## Install from the chat
+
+`install_mcp_server` installs one server for a bot and attaches it. Give exactly one source: `library_name` for a server
+in the library of the space, `catalog_id` from `find_extensions`, `url` for a remote server with https only, or `command`
+for a local server on the computer of the bot. A person approves the install first.
+
+`headers` and `env` take secret names of the bot, never values. A header with a prefix uses the form `Bearer NAME`.
+
+The tool tests the server before the install stays. A failed test removes the new row. A server that needs sign-in
+returns the sign-in page `/integrations/{id}` for the person.
+
 ## Servers on the computer
 
 A `computer` server is a program that runs in the computer of a bot. The setup script writes its entry into the

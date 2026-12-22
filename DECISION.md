@@ -1,3 +1,18 @@
+## Install from the chat
+_Branch: bot-installs · 2026-12-22_
+
+**Decisions**
+- **Three tools:** `find_extensions` reads only, and `install_skill` and `install_mcp_server` install for the bot
+- **Both installs ask first by default:** `AsksFirst` is true for each, and a messaging chat always asks
+- **The approval card shows the full source:** the card names the source, the address or the command with all arguments, and the secret names, never a cut text
+- **Secrets by name:** `headers` and `env` take secret names of the bot, never values
+- **Test before the install stays:** a failed test removes the new row, and a sign-in need returns the sign-in page
+- **The tool list reloads after an install:** both installs set `ToolsChanged`, so the run sees the new tools at once
+- **Public search stays on by default:** the MCP Registry and GitHub search run until the host turns them off
+
+**Out of scope**
+- Automatic updates of installed skills and servers, and an editor for a saved skill.
+
 ## MCP servers on the bot computer
 _Branch: bot-mcp · 2026-12-22_
 

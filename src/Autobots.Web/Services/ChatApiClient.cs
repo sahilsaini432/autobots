@@ -146,7 +146,7 @@ public sealed class ChatApiClient(HttpClient http, IHttpContextAccessor accessor
 
     private static BlockInfo ToInfo(BlockDto b) => new(
         b.Type, b.Text ?? "", b.Type == "attachment" ? b.Id : null, b.FileName ?? "", b.SizeBytes,
-        b.Name ?? "", b.Status ?? "", ArgumentText(b.Arguments), b.Result ?? "", b.ApprovalId);
+        b.Name ?? "", b.Status ?? "", ArgumentText(b.Arguments), b.Result ?? "", b.ApprovalId, b.Arguments?.ToString(Formatting.None) ?? "");
 
     /// <summary>A short text of the arguments of a call: the values only, so a person sees what the tool acts on.</summary>
     private static string ArgumentText(JObject? arguments) =>

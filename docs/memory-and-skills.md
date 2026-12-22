@@ -34,6 +34,11 @@ A bot without skills does not see the tool. What the tool returns depends on the
 - A bot without a computer gets the instructions and the file contents. A binary file shows as
   `[binary file, not shown]`. The file contents of one call stay within 100,000 characters.
 
+`install_skill` installs one skill for the bot and asks a person first. Give exactly one source: `library_name` for a
+skill in the library of the space, `github` for a public GitHub source (owner/repo, a github.com address, or a source
+from `find_extensions`), `chat_file` for a file attached in the chat, or `computer_folder` for a folder on the computer
+of the bot. The approval card shows the full source.
+
 The Skills page (`/skills`) and the bot form (`/bots/{BotId}/skills`) offer three sources for skills: a zip file, a
 folder of files, and a public GitHub repository. The routes are `POST /api/spaces/{id}/skills/package` for the zip
 and `POST /api/spaces/{id}/skills/github` for the repository. A zip import rejects links. The GitHub import reads

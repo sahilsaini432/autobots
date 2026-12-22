@@ -163,6 +163,8 @@ public sealed partial class ChatPagesTests : IDisposable
         using var fragment = await Client().GetAsync($"/chats/{_chats.ThreadId}/messages", TestContext.Current.CancellationToken);
         var body = await BodyAsync(fragment);
         Assert.Contains("web_fetch", body, StringComparison.Ordinal);
+        Assert.Contains("The bot asks to use this tool.", body, StringComparison.Ordinal);
+        Assert.Contains("https://example.test/page", body, StringComparison.Ordinal);
         Assert.Contains($"data-decide=\"/chats/{_chats.ThreadId}/approvals/{approval}/approve\"", body, StringComparison.Ordinal);
         Assert.Contains($"data-decide=\"/chats/{_chats.ThreadId}/approvals/{approval}/deny\"", body, StringComparison.Ordinal);
 
@@ -174,6 +176,95 @@ public sealed partial class ChatPagesTests : IDisposable
         _chats.Run = RunInfo.Idle;
         using var after = await Client().GetAsync($"/chats/{_chats.ThreadId}/messages", TestContext.Current.CancellationToken);
         Assert.DoesNotContain("data-decide", await BodyAsync(after), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_install_skill_call_that_waits_shows_the_full_source_and_no_cut_text()
+    {
+        var approval = Guid.NewGuid();
+        var call = new BlockInfo("tool_call", "", null, "", 0, "install_skill", "awaiting", "cut-text", "", approval, """{"github":"acme/kit"}""");
+        _chats.Messages.Add(Message("bot", call));
+        _chats.Run = new RunInfo("waiting", null);
+
+        using var fragment = await Client().GetAsync($"/chats/{_chats.ThreadId}/messages", TestContext.Current.CancellationToken);
+        var body = await BodyAsync(fragment);
+        Assert.Contains("The bot asks to install a skill.", body, StringComparison.Ordinal);
+        Assert.Contains("acme/kit", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("The bot asks to use this tool.", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("cut-text", body, StringComparison.Ordinal);
+        Assert.Contains($"data-decide=\"/chats/{_chats.ThreadId}/approvals/{approval}/approve\"", body, StringComparison.Ordinal);
+        Assert.Contains($"data-decide=\"/chats/{_chats.ThreadId}/approvals/{approval}/deny\"", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_install_mcp_server_call_that_waits_shows_the_name_the_address_and_the_secret_names()
+    {
+        var approval = Guid.NewGuid();
+        var call = new BlockInfo("tool_call", "", null, "", 0, "install_mcp_server", "awaiting", "cut-text", "", approval,
+            """{"name":"Demo Server","url":"https://example.test/mcp","headers":{"Authorization":"Bearer DEMO_TOKEN"}}""");
+        _chats.Messages.Add(Message("bot", call));
+        _chats.Run = new RunInfo("waiting", null);
+
+        using var fragment = await Client().GetAsync($"/chats/{_chats.ThreadId}/messages", TestContext.Current.CancellationToken);
+        var body = await BodyAsync(fragment);
+        Assert.Contains("The bot asks to add an MCP server.", body, StringComparison.Ordinal);
+        Assert.Contains("Demo Server", body, StringComparison.Ordinal);
+        Assert.Contains("https://example.test/mcp", body, StringComparison.Ordinal);
+        Assert.Contains("DEMO_TOKEN", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("The bot asks to use this tool.", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("cut-text", body, StringComparison.Ordinal);
+        Assert.Contains($"data-decide=\"/chats/{_chats.ThreadId}/approvals/{approval}/approve\"", body, StringComparison.Ordinal);
+        Assert.Contains($"data-decide=\"/chats/{_chats.ThreadId}/approvals/{approval}/deny\"", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_long_command_of_an_install_call_shows_in_full_and_quotes_an_argument_with_a_space()
+    {
+        var approval = Guid.NewGuid();
+        var longToken = new string('x', 200);
+        var arguments = $"{{\"name\":\"Local Helper\",\"command\":\"python3\",\"args\":[\"-m\",\"helper module\",\"{longToken}\"],\"env\":{{\"API_KEY\":\"HELPER_KEY\"}}}}";
+        var call = new BlockInfo("tool_call", "", null, "", 0, "install_mcp_server", "awaiting", "cut-text", "", approval, arguments);
+        _chats.Messages.Add(Message("bot", call));
+        _chats.Run = new RunInfo("waiting", null);
+
+        using var fragment = await Client().GetAsync($"/chats/{_chats.ThreadId}/messages", TestContext.Current.CancellationToken);
+        var body = await BodyAsync(fragment);
+        Assert.Contains("Local Helper", body, StringComparison.Ordinal);
+        Assert.Contains("python3", body, StringComparison.Ordinal);
+        Assert.Contains("&quot;helper module&quot;", body, StringComparison.Ordinal);
+        Assert.Contains(longToken, body, StringComparison.Ordinal);
+        Assert.Contains("HELPER_KEY", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("cut-text", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_install_call_with_html_in_an_argument_shows_the_argument_escaped()
+    {
+        var approval = Guid.NewGuid();
+        var call = new BlockInfo("tool_call", "", null, "", 0, "install_skill", "awaiting", "cut-text", "", approval, """{"github":"<script>alert(1)</script>"}""");
+        _chats.Messages.Add(Message("bot", call));
+        _chats.Run = new RunInfo("waiting", null);
+
+        using var fragment = await Client().GetAsync($"/chats/{_chats.ThreadId}/messages", TestContext.Current.CancellationToken);
+        var body = await BodyAsync(fragment);
+        Assert.Contains("The bot asks to install a skill.", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("<script>alert(1)</script>", body, StringComparison.Ordinal);
+        Assert.Contains("&lt;script&gt;alert(1)&lt;/script&gt;", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_install_call_without_a_source_shows_the_raw_arguments()
+    {
+        var approval = Guid.NewGuid();
+        var call = new BlockInfo("tool_call", "", null, "", 0, "install_mcp_server", "awaiting", "cut-text", "", approval, "{}");
+        _chats.Messages.Add(Message("bot", call));
+        _chats.Run = new RunInfo("waiting", null);
+
+        using var fragment = await Client().GetAsync($"/chats/{_chats.ThreadId}/messages", TestContext.Current.CancellationToken);
+        var body = await BodyAsync(fragment);
+        Assert.Contains("The bot asks to add an MCP server.", body, StringComparison.Ordinal);
+        Assert.Contains("{}", body, StringComparison.Ordinal);
+        Assert.Contains($"data-decide=\"/chats/{_chats.ThreadId}/approvals/{approval}/approve\"", body, StringComparison.Ordinal);
     }
 
     [Fact]

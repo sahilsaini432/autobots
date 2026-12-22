@@ -13,9 +13,10 @@ public sealed record ThreadInfo(Guid Id, Guid? BotId, string Preview, DateTimeOf
 /// <param name="CallArguments">For a tool call: the arguments as short text.</param>
 /// <param name="CallResult">For a tool call: the result text. Empty until the call ends.</param>
 /// <param name="ApprovalId">For a tool call that waits for a person: the approval to decide.</param>
+/// <param name="CallArgumentsJson">For a tool call: the arguments as raw JSON text. Empty when no arguments.</param>
 public sealed record BlockInfo(
     string Type, string Text, Guid? AttachmentId, string FileName, long SizeBytes,
-    string CallName = "", string CallStatus = "", string CallArguments = "", string CallResult = "", Guid? ApprovalId = null);
+    string CallName = "", string CallStatus = "", string CallArguments = "", string CallResult = "", Guid? ApprovalId = null, string CallArgumentsJson = "");
 
 /// <param name="Role">"user", "bot" or "system".</param>
 public sealed record MessageInfo(Guid Id, int Seq, string Role, IReadOnlyList<BlockInfo> Blocks, DateTimeOffset CreatedAt);
