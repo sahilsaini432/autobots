@@ -10,7 +10,7 @@ public sealed class ModelConnection
     /// <summary>Set when an account owns the connection and can use it in any of its spaces.</summary>
     public Guid? AccountId { get; set; }
     public required string Name { get; set; }
-    /// <summary>Protocol: <c>openai-compatible</c> or <c>anthropic</c>.</summary>
+    /// <summary>Provider: <c>anthropic-subscription</c>, <c>github-copilot</c> or <c>openai-compatible</c>.</summary>
     public required string Kind { get; set; }
     public string? BaseUrl { get; set; }
     public string? EncryptedApiKey { get; set; }
