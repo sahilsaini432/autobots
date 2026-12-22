@@ -1,12 +1,11 @@
 using System.Text;
 using System.Text.RegularExpressions;
-using Autobots.Agent.Integrations;
 using Autobots.Agent.Skills;
 using Autobots.Auth;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
-namespace Autobots.Api.Integrations;
+namespace Autobots.Agent.Integrations;
 
 /// <summary>The two public GitHub addresses that an import reads. Tests point them at a fake server.</summary>
 public sealed class GitHubImportOptions
@@ -25,7 +24,7 @@ public sealed record GitHubImportResult(string Repository, string Commit, IReadO
 /// Reads skills and remote MCP servers from a public GitHub repository. No code from the repository runs.
 /// The two GitHub hosts are fixed, so a source cannot make the server call another address.
 /// </summary>
-internal sealed partial class GitHubImport(IHttpClientFactory http, GitHubImportOptions options, IntegrationService integrations, SkillLibrary library)
+public sealed partial class GitHubImport(IHttpClientFactory http, GitHubImportOptions options, IntegrationService integrations, SkillLibrary library)
 {
     public const string HttpClientName = "github-import";
     private const int MaxTreeBytes = 4_000_000;

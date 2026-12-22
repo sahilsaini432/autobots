@@ -65,6 +65,12 @@ public static class AgentExtensions
         services.TryAddSingleton<WebToolOptions>();
         services.TryAddSingleton<ApiSources>();
         services.AddSingleton<IBotToolSource, ApiToolSource>();
+        services.AddHttpClient(GitHubImport.HttpClientName)
+            .ConfigureHttpClient(c => c.DefaultRequestHeaders.UserAgent.ParseAdd("Autobots/1.0"))
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+        services.TryAddSingleton<GitHubImportOptions>();
+        services.TryAddScoped<GitHubImport>();
+        services.TryAddScoped<IntegrationService>();
         return services;
     }
 

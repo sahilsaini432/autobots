@@ -1,5 +1,4 @@
 using Autobots.Agent.Computers;
-using Autobots.Agent.Integrations;
 using Autobots.Auth;
 using Autobots.Data.Entities;
 using Autobots.Data.Persistence;
@@ -7,7 +6,7 @@ using Autobots.Models;
 using Microsoft.EntityFrameworkCore;
 using Newtonsoft.Json.Linq;
 
-namespace Autobots.Api.Integrations;
+namespace Autobots.Agent.Integrations;
 
 /// <summary>An integration as the client sees it. It has no secret value: only the names of the headers.</summary>
 public sealed record IntegrationDto(
@@ -34,7 +33,7 @@ public sealed record TestResultDto(string Status, string? AuthorizationUrl, IRea
 
 public sealed record OAuthCompleteRequest(string? Code);
 
-internal sealed class IntegrationService(AutobotsDbContext db, SecretProtector protector, McpConnections connections, ApiSources apiSources, McpOptions options, SandboxHost host, ComputerService computers, ComputerMcp computerMcp)
+public sealed class IntegrationService(AutobotsDbContext db, SecretProtector protector, McpConnections connections, ApiSources apiSources, McpOptions options, SandboxHost host, ComputerService computers, ComputerMcp computerMcp)
 {
     public const int MaxName = 80;
     public const int MaxPairs = 20;

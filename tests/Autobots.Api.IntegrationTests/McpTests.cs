@@ -1,7 +1,6 @@
 using System.Net;
 using Autobots.Agent;
 using Autobots.Agent.Integrations;
-using Autobots.Api.Integrations;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;

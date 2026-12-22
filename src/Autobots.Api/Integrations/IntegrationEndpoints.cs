@@ -1,7 +1,7 @@
+using Autobots.Agent.Integrations;
 using Autobots.Auth;
 using Autobots.Auth.Spaces;
 using Autobots.Serialization;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Autobots.Api.Integrations;
 
@@ -11,13 +11,7 @@ public static class IntegrationExtensions
     {
         services.AddHttpClient(IntegrationCatalogSearch.HttpClientName)
             .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
-        services.AddScoped<IntegrationCatalogSearch>();
-        services.AddHttpClient(GitHubImport.HttpClientName)
-            .ConfigureHttpClient(c => c.DefaultRequestHeaders.UserAgent.ParseAdd("Autobots/1.0"))
-            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
-        services.TryAddSingleton<GitHubImportOptions>();
-        services.AddScoped<GitHubImport>();
-        return services.AddScoped<IntegrationService>();
+        return services.AddScoped<IntegrationCatalogSearch>();
     }
 
     /// <summary>
