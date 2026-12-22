@@ -5,20 +5,25 @@
     string ChatActive(Guid id) => path.StartsWith($"/chats/{id}", StringComparison.OrdinalIgnoreCase) ? "active" : "";
 }
 <div class="sidebar-group">
-    <a class="nav-link @Active("/chats")" href="/chats"><svg class="icon" aria-hidden="true"><use href="#i-message"/></svg><span>All chats</span></a>
-    <a class="nav-link @Active("/pages")" href="/pages"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><span>Pages</span></a>
-    <a class="nav-link @Active("/routines")" href="/routines"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><span>Routines</span></a>
+    <a class="nav-link nav-main t-chats @Active("/chats")" href="/chats"><span class="nav-tile" aria-hidden="true"><svg class="icon"><use href="#i-message"/></svg></span><span>All chats</span></a>
+    <a class="nav-link nav-main t-pages @Active("/pages")" href="/pages"><span class="nav-tile" aria-hidden="true"><svg class="icon"><use href="#i-file"/></svg></span><span>Pages</span></a>
+    <a class="nav-link nav-main t-routines @Active("/routines")" href="/routines"><span class="nav-tile" aria-hidden="true"><svg class="icon"><use href="#i-clock"/></svg></span><span>Routines</span></a>
 </div>
 <div class="sidebar-group" data-bot-tree="@Autobots.Web.ViewComponents.SidebarViewComponent.OpenCookie">
     <p class="sidebar-label">Bots</p>
     @foreach (var entry in Model.Bots)
     {
         var bot = entry.Bot;
-        <div class="bot-entry" data-bot-id="@bot.Id">
+        var color = string.IsNullOrEmpty(bot.Color) ? "slate" : bot.Color;
+        <div class="bot-entry c-@color" data-bot-id="@bot.Id">
             <details class="bot-tree" open="@entry.Open">
                 <summary class="nav-link bot-link @Active($"/bots/{bot.Id}")">
                     <svg class="icon bot-chevron" aria-hidden="true"><use href="#i-chevron-right"/></svg>
-                    <span class="avatar sm c-@(string.IsNullOrEmpty(bot.Color) ? "slate" : bot.Color)" aria-hidden="true">@char.ToUpperInvariant(bot.Name[0])</span>
+                    @* A bot whose computer is stopped cannot run commands, so it shows as offline. *@
+                    <span class="bot-presence" data-online="@(bot.ComputerRunning is false ? "false" : "true")">
+                        <span class="avatar sm c-@color" aria-hidden="true">@char.ToUpperInvariant(bot.Name[0])</span>
+                        <span class="bot-status" title="@(bot.ComputerRunning is false ? "Offline" : "Online")"><span class="visually-hidden">@(bot.ComputerRunning is false ? "Offline" : "Online")</span></span>
+                    </span>
                     <span>@bot.Name</span>
                 </summary>
                 <div class="bot-chats">

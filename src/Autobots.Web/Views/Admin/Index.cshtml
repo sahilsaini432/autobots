@@ -21,7 +21,7 @@
             <label>Search <input type="search" name="q" value="@Model.Search" placeholder="Email or name" /></label>
             <button type="submit" class="button">Search</button>
         </form>
-        <table class="admin-table">
+        <div class="table-scroll"><table class="admin-table">
             <thead><tr><th>Email</th><th>Name</th><th>Spaces</th><th>Created</th><th>Admin</th></tr></thead>
             <tbody>
                 @foreach (var account in accounts)
@@ -47,7 +47,7 @@
                     </tr>
                 }
             </tbody>
-        </table>
+        </table></div>
     }
 
     @if (Model.Spaces is { } spaces)
@@ -56,7 +56,7 @@
             <label>Search <input type="search" name="q" value="@Model.Search" placeholder="Space name" /></label>
             <button type="submit" class="button">Search</button>
         </form>
-        <table class="admin-table">
+        <div class="table-scroll"><table class="admin-table">
             <thead><tr><th>Name</th><th>Owner</th><th>Members</th><th>Bots</th><th>Created</th></tr></thead>
             <tbody>
                 @foreach (var space in spaces)
@@ -64,7 +64,7 @@
                     <tr><td>@space.Name</td><td>@space.Owner</td><td>@space.Members</td><td>@space.Bots</td><td>@When(space.CreatedAt)</td></tr>
                 }
             </tbody>
-        </table>
+        </table></div>
     }
 
     @if (Model.Runs is { } runs)
@@ -81,7 +81,7 @@
             </label>
             <button type="submit" class="button">Show</button>
         </form>
-        <table class="admin-table">
+        <div class="table-scroll"><table class="admin-table">
             <thead><tr><th>State</th><th>Bot</th><th>Space</th><th>Account</th><th>Lease holder</th><th>Started by</th><th>Created</th></tr></thead>
             <tbody>
                 @foreach (var run in runs)
@@ -97,12 +97,12 @@
                     </tr>
                 }
             </tbody>
-        </table>
+        </table></div>
     }
 
     @if (Model.Computers is { } computers)
     {
-        <table class="admin-table">
+        <div class="table-scroll"><table class="admin-table">
             <thead><tr><th>Bot</th><th>Space</th><th>Provider</th><th>Kind</th><th>State</th><th>Last used</th></tr></thead>
             <tbody>
                 @foreach (var computer in computers)
@@ -110,7 +110,7 @@
                     <tr><td>@computer.Bot</td><td>@computer.Space</td><td>@computer.Kind</td><td>@computer.Scope</td><td>@computer.State</td><td>@When(computer.LastUsedAt)</td></tr>
                 }
             </tbody>
-        </table>
+        </table></div>
     }
 
     @if (Model.Experiments is { } experiments)

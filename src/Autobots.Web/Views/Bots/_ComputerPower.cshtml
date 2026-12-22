@@ -1,0 +1,12 @@
+@model Autobots.Web.Models.ComputerPower
+@{ var action = Model.Running ? "stop" : "start"; }
+<h2 class="rail-label">Computer</h2>
+<form asp-antiforgery="true" method="post" action="/bots/@Model.BotId/computer/@action" class="computer-power"
+      hx-post="/bots/@Model.BotId/computer/@action" hx-target="closest [data-computer-power]" hx-disabled-elt="find button">
+    <span class="computer-state" data-running="@(Model.Running ? "true" : "false")">@(Model.Running ? "Running" : "Stopped")</span>
+    <button type="submit" class="button sm"><svg class="icon" aria-hidden="true"><use href="#i-power"/></svg><span>@(Model.Running ? "Stop" : "Start")</span></button>
+</form>
+@if (Model.Error is { } error)
+{
+    <p class="notice" role="alert">@error</p>
+}

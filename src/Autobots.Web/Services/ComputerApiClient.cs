@@ -7,6 +7,8 @@ public sealed class ComputerApiClient(HttpClient http, IHttpContextAccessor acce
 {
     private sealed record SettingsDto(string? Provider, List<ComputerProviderInfo> Providers);
 
+    private sealed record PowerDto(bool Running);
+
     public async Task<ComputerSettingsInfo?> GetSettingsAsync(Guid spaceId, CancellationToken cancellationToken) =>
         await ApiCalls.ReadAsync<SettingsDto>(http, accessor, $"/api/spaces/{spaceId}/computers/settings", cancellationToken) is { } settings
             ? new ComputerSettingsInfo(settings.Provider, settings.Providers)
@@ -17,6 +19,15 @@ public sealed class ComputerApiClient(HttpClient http, IHttpContextAccessor acce
 
     public Task<ComputerResult> DeleteAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken) =>
         CallAsync(HttpMethod.Delete, $"/api/spaces/{spaceId}/bots/{botId}/computer", null, cancellationToken);
+
+    public async Task<bool?> IsRunningAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken) =>
+        (await ApiCalls.ReadAsync<PowerDto>(http, accessor, $"/api/spaces/{spaceId}/bots/{botId}/computer", cancellationToken))?.Running;
+
+    public Task<ComputerResult> StartAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken) =>
+        CallAsync(HttpMethod.Post, $"/api/spaces/{spaceId}/bots/{botId}/computer/start", null, cancellationToken);
+
+    public Task<ComputerResult> StopAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken) =>
+        CallAsync(HttpMethod.Post, $"/api/spaces/{spaceId}/bots/{botId}/computer/stop", null, cancellationToken);
 
     private async Task<ComputerResult> CallAsync(HttpMethod method, string path, object? body, CancellationToken cancellationToken)
     {

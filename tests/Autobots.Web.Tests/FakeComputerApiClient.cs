@@ -24,4 +24,21 @@ public sealed class FakeComputerApiClient : IComputerApiClient
         Deleted.Add(botId);
         return Task.FromResult(new ComputerResult(true, null));
     }
+
+    /// <summary>Null when the bot has no computer.</summary>
+    public bool? Running { get; set; }
+
+    public Task<bool?> IsRunningAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken) => Task.FromResult(Running);
+
+    public Task<ComputerResult> StartAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken)
+    {
+        Running = true;
+        return Task.FromResult(new ComputerResult(true, null));
+    }
+
+    public Task<ComputerResult> StopAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken)
+    {
+        Running = false;
+        return Task.FromResult(new ComputerResult(true, null));
+    }
 }

@@ -27,7 +27,7 @@ public sealed class RunOptions
     /// <summary>The longest time that one tool call can take.</summary>
     public TimeSpan ToolTimeout { get; set; } = TimeSpan.FromSeconds(60);
 
-    /// <summary>The most turns with tool calls in one attempt. This stops a bot that calls tools in a loop.</summary>
+    /// <summary>The most turns of the nested computer-mode loop for one call. This stops a screen task that does not end.</summary>
     public int MaxToolRounds { get; set; } = 25;
 
     public TimeSpan JobDelay => AttemptTimeout + JobMargin;

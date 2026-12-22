@@ -12,8 +12,12 @@ public sealed record ModelsPage(
     IReadOnlyList<RoleInfo> SpaceOverrides,
     string? Error = null)
 {
-    public static readonly IReadOnlyList<(string Id, string Label)> Roles =
-        [("main", "Main model"), ("approval", "Approval model"), ("computer-use", "Computer-use model")];
+    public static readonly IReadOnlyList<(string Id, string Label, string Hint)> Roles =
+    [
+        ("main", "Main model", "Writes the replies of your bots and does their work. Bots need this model to run."),
+        ("approval", "Approval model", "Approves or denies tools that ask first. With none, you decide."),
+        ("computer-use", "Computer-use model", "Clicks and types on the screen of the computer. With none, the main model does it."),
+    ];
 
     public string ProviderLabel(string kind) => Providers.FirstOrDefault(p => p.Id == kind)?.Label ?? kind;
 }

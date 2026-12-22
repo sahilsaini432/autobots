@@ -1,7 +1,7 @@
 namespace Autobots.Agent.Computers;
 
 /// <summary>One screen of a bot on a computer: one X display, one browser profile.</summary>
-public sealed record BotScreen(string ScreenId, int Display, string State);
+public sealed record BotScreen(string ScreenId, Guid BotId, int Display, string State);
 
 /// <summary>A screenshot of a screen as PNG bytes.</summary>
 public sealed record ScreenShot(string ScreenId, byte[] Image, int Width, int Height);

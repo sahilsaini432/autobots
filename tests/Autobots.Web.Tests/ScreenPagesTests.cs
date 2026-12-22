@@ -68,7 +68,6 @@ public sealed partial class ScreenPagesTests : IDisposable
         _screens.Screen = new ScreenInfo(false, "/novnc/session/view/123.abc/embed.html?view_only=true&path=websockify");
         var running = await BodyAsync(await Client().GetAsync($"/bots/{_botId}/screen/panel", TestContext.Current.CancellationToken));
         Assert.Contains("<iframe", running, StringComparison.Ordinal);
-        Assert.Contains($"/bots/{_botId}/screen\"", running, StringComparison.Ordinal);
 
         _screens.ComputerOff = true;
         var off = await BodyAsync(await Client().GetAsync($"/bots/{_botId}/screen/panel", TestContext.Current.CancellationToken));

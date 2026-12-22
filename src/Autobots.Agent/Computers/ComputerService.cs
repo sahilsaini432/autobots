@@ -106,6 +106,46 @@ public sealed class ComputerService(AutobotsDbContext db, SandboxHost host)
         await db.Computers.Where(c => c.Id == computer.Id).ExecuteDeleteAsync(cancellationToken);
     }
 
+    /// <summary>
+    /// True when the computer of a bot runs, false when it is stopped or not made yet. Null when the bot has no computer
+    /// or this server has no computers.
+    /// </summary>
+    public async Task<bool?> IsRunningAsync(Guid botId, CancellationToken cancellationToken)
+    {
+        var bot = await db.Bots.AsNoTracking().Where(b => b.Id == botId)
+            .Select(b => new { b.UsesComputer, b.ComputerId })
+            .FirstAsync(cancellationToken);
+        if (host.Provider is null || !bot.UsesComputer)
+        {
+            return null;
+        }
+
+        return bot.ComputerId is { } id && await db.Computers.AnyAsync(c => c.Id == id && c.State == "running", cancellationToken);
+    }
+
+    /// <summary>
+    /// Stops the computer of a bot, as the idle stop does. The workspace stays, and the next tool call or start makes it run again.
+    /// A computer that is already stopped stays as it is.
+    /// </summary>
+    public async Task StopAsync(Guid botId, CancellationToken cancellationToken)
+    {
+        var computer = await db.Bots.Where(b => b.Id == botId)
+            .Join(db.Computers, b => b.ComputerId, c => c.Id, (b, c) => c)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(cancellationToken);
+        if (computer?.ExternalId is not { } handle || host.Find(computer.Kind) is not { } provider)
+        {
+            return;
+        }
+
+        var claimed = await db.Computers.Where(c => c.Id == computer.Id && c.State == "running")
+            .ExecuteUpdateAsync(s => s.SetProperty(c => c.State, "stopped"), cancellationToken);
+        if (claimed == 1)
+        {
+            await provider.StopAsync(handle, cancellationToken);
+        }
+    }
+
     /// <summary>Marks the use of a computer after a command ended.</summary>
     public Task TouchAsync(Guid computerId, CancellationToken cancellationToken) =>
         db.Computers.Where(c => c.Id == computerId).ExecuteUpdateAsync(s => s.SetProperty(c => c.LastUsedAt, DateTimeOffset.UtcNow), cancellationToken);

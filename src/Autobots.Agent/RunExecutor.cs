@@ -107,11 +107,6 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
                 if (a.Turn.Calls.Count > 0)
                 {
                     // The calls run at the top of the loop. Then the model reads the results in the next turn.
-                    if (++a.Rounds > options.MaxToolRounds)
-                    {
-                        throw new PermanentRunException("The bot called tools too many times in one reply.");
-                    }
-
                     continue;
                 }
 
@@ -741,7 +736,6 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
 
         /// <summary>The calls that the approval model already judged in this attempt.</summary>
         public HashSet<string> Judged { get; } = [];
-        public int Rounds { get; set; }
 
         public Guid SpaceId { get; set; }
         public Guid BotId { get; set; }

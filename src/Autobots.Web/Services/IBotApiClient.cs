@@ -2,7 +2,8 @@ namespace Autobots.Web.Services;
 
 /// <param name="Color">An avatar color name from <see cref="BotColors"/>. It can be empty.</param>
 /// <param name="UsesComputer">True when the bot gets a computer of its own on its first computer tool call.</param>
-public sealed record BotInfo(Guid Id, string Name, string Description, string Instructions, string Color, bool UsesComputer = false);
+/// <param name="ComputerRunning">True when the computer of the bot runs. Null when the bot has no computer.</param>
+public sealed record BotInfo(Guid Id, string Name, string Description, string Instructions, string Color, bool UsesComputer = false, bool? ComputerRunning = null);
 
 /// <summary>The settings that the bot form edits. The API replaces all settings of a bot on save.</summary>
 /// <param name="UsesComputer">Null keeps the current choice of the bot. A new bot has no computer then.</param>

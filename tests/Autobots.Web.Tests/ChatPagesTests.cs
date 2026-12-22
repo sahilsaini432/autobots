@@ -47,7 +47,7 @@ public sealed partial class ChatPagesTests : IDisposable
     {
         var helper = new BotInfo(Guid.NewGuid(), "Helper", "", "", "blue");
         var coder = new BotInfo(Guid.NewGuid(), "Coder", "", "", "green");
-        var tester = new BotInfo(Guid.NewGuid(), "Tester", "", "", "violet");
+        var tester = new BotInfo(Guid.NewGuid(), "Tester", "", "", "violet", UsesComputer: true, ComputerRunning: false);
         _bots.Bots.AddRange([helper, coder, tester]);
         _chats.BotId = helper.Id;
         using var request = new HttpRequestMessage(HttpMethod.Get, $"/chats/{_chats.ThreadId}");
@@ -61,6 +61,11 @@ public sealed partial class ChatPagesTests : IDisposable
         Assert.False(Open(page, tester.Id));
         Assert.Contains($"name=\"botId\" value=\"{tester.Id}\"", page, StringComparison.Ordinal);
         Assert.Contains("data-bot-settings", page, StringComparison.Ordinal);
+
+        // A bot whose computer is stopped shows as offline. A bot without a computer is always online.
+        static bool Online(string page, Guid bot) => Regex.IsMatch(page, $"data-bot-id=\"{bot}\">(?:(?!bot-entry).)*?data-online=\"true\"", RegexOptions.Singleline);
+        Assert.True(Online(page, helper.Id));
+        Assert.False(Online(page, tester.Id));
     }
 
     [Fact]

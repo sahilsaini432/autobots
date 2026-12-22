@@ -4,7 +4,7 @@
     ViewData["SettingsSection"] = "models";
     var connection = Model.Connection;
 }
-<p><a href="/settings/models" class="muted">&larr; Models</a></p>
+<p><a href="/settings/models" class="button ghost sm"><svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg><span>Models</span></a></p>
 <h2>@connection.Name</h2>
 @if (Model.Error is not null)
 {

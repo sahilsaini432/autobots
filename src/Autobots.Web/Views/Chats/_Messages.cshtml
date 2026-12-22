@@ -7,6 +7,10 @@
 {
     <article class="message @message.Role">
         <header class="message-meta">
+            @if (message.Role != "user")
+            {
+                <span class="avatar sm message-avatar" aria-hidden="true">@(Model.BotName.Length > 0 ? char.ToUpperInvariant(Model.BotName[0]) : 'B')</span>
+            }
             <span class="message-author">@(message.Role == "user" ? "You" : Model.BotName)</span>
             <time datetime="@message.CreatedAt.UtcDateTime.ToString("o")">@message.CreatedAt.UtcDateTime.ToString("u")</time>
             @if (message.Blocks.Any(b => b.Type == "text"))
@@ -23,15 +27,16 @@
             else if (block is { Type: "tool_call", CallStatus: "done" } && Autobots.Web.Services.PageMarkdown.PageIdOf(block.CallName, block.CallResult) is { } pageId)
             {
                 <a class="page-card" href="/pages/@pageId" target="_top">
+                    <svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>
                     <span class="muted">Page</span>
                     <strong>@block.CallResult[(block.CallResult.IndexOf("): ", StringComparison.Ordinal) + 3)..]</strong>
-                    <span class="button">Open</span>
+                    <span class="button sm">Open<svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right"/></svg></span>
                 </a>
             }
             else if (block.Type == "tool_call")
             {
                 <div class="tool-call" data-call-status="@block.CallStatus">
-                    <p class="tool-call-title"><strong>@block.CallName</strong> <span class="muted">@block.CallArguments</span></p>
+                    <p class="tool-call-title"><strong>@block.CallName</strong> <span class="pill @PillClass(block.CallStatus)">@PillLabel(block.CallStatus)</span> <span class="muted">@block.CallArguments</span></p>
                     @if (block is { CallStatus: "awaiting", ApprovalId: { } approvalId } && Model.Run is { Status: "waiting" })
                     {
                         <p>The bot asks to use this tool.</p>
@@ -39,14 +44,6 @@
                             <button type="button" class="button primary" data-decide="/chats/@Model.ThreadId/approvals/@approvalId/approve">Approve</button>
                             <button type="button" class="button" data-decide="/chats/@Model.ThreadId/approvals/@approvalId/deny">Deny</button>
                         </p>
-                    }
-                    else if (block.CallStatus is "pending" or "awaiting")
-                    {
-                        <p class="muted">Waiting...</p>
-                    }
-                    else if (block.CallStatus == "denied")
-                    {
-                        <p class="muted">Denied.</p>
                     }
                     else if (block.CallStatus == "error")
                     {
@@ -63,16 +60,16 @@
             }
             else if (block.AttachmentId is { } fileId)
             {
-                <a class="attachment" href="/chats/@Model.ThreadId/files/@fileId" download>@block.FileName <span class="muted">@FormatSize(block.SizeBytes)</span></a>
+                <a class="attachment chip" href="/chats/@Model.ThreadId/files/@fileId" download><svg class="icon" aria-hidden="true"><use href="#i-paperclip"/></svg><span class="attachment-name">@block.FileName</span> <span class="muted">@FormatSize(block.SizeBytes)</span></a>
             }
         }
     </article>
 }
 @if (Model.Run is { Active: true })
 {
-    <p class="run-state muted" data-run-state="@Model.Run.Status">
+    <p class="run-state muted" data-run-state="@Model.Run.Status" data-stop-run="/chats/@Model.ThreadId/run/stop">
         <span>@(Model.Run.Status switch { "queued" => "Starting...", "waiting" => "Waiting for your answer...", _ => "Replying..." })</span>
-        <button type="button" class="button" data-stop-run="/chats/@Model.ThreadId/run/stop">Stop</button>
+        <span><kbd>Esc</kbd> to stop</span>
     </p>
 }
 else if (Model.Run is { Status: "failed" })
@@ -85,5 +82,24 @@ else if (Model.Run is { Status: "failed" })
         < 1024 => $"{bytes} B",
         < 1024 * 1024 => $"{bytes / 1024} KB",
         _ => $"{bytes / (1024 * 1024)} MB",
+    };
+
+    private static string PillClass(string status) => status switch
+    {
+        "awaiting" => "warning",
+        "pending" => "info",
+        "done" => "success",
+        "denied" or "error" => "danger",
+        _ => "",
+    };
+
+    private static string PillLabel(string status) => status switch
+    {
+        "awaiting" => "Needs approval",
+        "pending" => "Running",
+        "done" => "Done",
+        "denied" => "Denied",
+        "error" => "Failed",
+        _ => status,
     };
 }

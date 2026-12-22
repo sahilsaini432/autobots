@@ -7,7 +7,7 @@
 <form asp-antiforgery="true" method="post" action="/settings/models/roles" data-defaults="@defaults">
     <input type="hidden" name="scope" value="@Model.Scope" />
     <ul class="settings-group">
-        @foreach (var (id, label) in ModelsPage.Roles)
+        @foreach (var (id, label, hint) in ModelsPage.Roles)
         {
             var current = Model.Roles.FirstOrDefault(r => r.Role == id);
             var key = $"role-{Model.Scope}-{id}";
@@ -15,7 +15,10 @@
             options.AddRange(Model.Page.Connections.Select(c => new PickerOption(c.Id.ToString(), c.Name, Model.Page.ProviderLabel(c.Kind), "Connected")));
             options.AddRange(Model.Page.Providers.Where(p => !connected.Contains(p.Id)).Select(p => new PickerOption("new:" + p.Id, p.Label, "", "Connect a provider")));
             <li class="settings-row">
-                <span class="settings-row-text">@label</span>
+                <span class="settings-row-text">
+                    <strong>@label</strong>
+                    <span class="settings-row-hint">@hint</span>
+                </span>
                 <div class="row" data-model-form>
                     @await Html.PartialAsync("Components/_Picker", new PickerModel(key, $"connectionIds[{id}]", "Provider", current?.ConnectionId.ToString() ?? "", options, "None"))
                     @await Html.PartialAsync("Components/_Picker", new PickerModel($"{key}-model", $"modelIds[{id}]", "Model", current?.ModelId, current?.ModelId is { Length: > 0 } model ? [new(model, model)] : [], "Choose a model", Source: "", AllowCustom: true))

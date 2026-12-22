@@ -6,13 +6,14 @@
             <p class="muted">Pick up where you left off.</p>
         </div>
         <form asp-antiforgery="true" method="post" action="/chats">
-            <button type="submit" class="button primary">Start a chat</button>
+            <button type="submit" class="button primary"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>Start a chat</span></button>
         </form>
     </div>
     <div data-live-topic="@Model.Topic" data-live-url="/chats">
         @if (Model.Chats.Count == 0)
         {
             <div class="empty-state">
+                <span class="empty-icon"><svg class="icon" aria-hidden="true"><use href="#i-message"/></svg></span>
                 <h2>No conversations yet</h2>
                 <p class="muted">Choose a bot to start your first chat.</p>
                 <a href="/" class="button">Browse bots</a>
@@ -20,11 +21,12 @@
         }
         else
         {
-            <ul class="bot-list">
+            <ul class="bot-list chat-list">
                 @foreach (var chat in Model.Chats)
                 {
                     <li class="conversation-row" data-chat-id="@chat.Thread.Id" data-chat-title="@chat.Thread.Title" data-bot-id="@chat.Thread.BotId">
                         <a href="/chats/@chat.Thread.Id" class="bot-row">
+                            <span class="row-icon" aria-hidden="true"><svg class="icon"><use href="#i-message"/></svg></span>
                             <span class="bot-text">
                                 <span class="bot-name">@(string.IsNullOrWhiteSpace(chat.Thread.Title) ? chat.BotName : chat.Thread.Title)</span>
                                 <span class="muted">@(chat.Thread.Preview.Length > 0 ? chat.Thread.Preview : "No messages yet")</span>

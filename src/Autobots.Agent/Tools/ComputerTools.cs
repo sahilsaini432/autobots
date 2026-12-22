@@ -70,6 +70,17 @@ public sealed class ShellTool(SandboxHost host) : ComputerTool(host)
             environment["TRACEPARENT"] = span.Id!;
         }
 
+        // A program with a window opens on the screen of the bot. The image default display :1 does not run in these computers.
+        if (computer.Provider is IScreenProvider screens)
+        {
+            var screen = (await screens.ListScreensAsync(computer.Handle, cancellationToken)).FirstOrDefault(s => s.BotId == context.BotId);
+            if (screen is not null)
+            {
+                environment ??= [];
+                environment["DISPLAY"] = $":{screen.Display}";
+            }
+        }
+
         var cwd = (string?)arguments["cwd"];
         // The folder goes in as $1, not in the script, so no quoting problem can occur.
         string[] argv = string.IsNullOrWhiteSpace(cwd)

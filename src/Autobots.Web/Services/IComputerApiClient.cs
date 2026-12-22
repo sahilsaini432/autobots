@@ -17,4 +17,11 @@ public interface IComputerApiClient
 
     /// <summary>Deletes the computer of a bot. The files in its home folder stay.</summary>
     Task<ComputerResult> DeleteAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken);
+
+    /// <summary>Returns true when the computer of a bot runs. Null when the bot has no computer or the API cannot answer.</summary>
+    Task<bool?> IsRunningAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken);
+
+    Task<ComputerResult> StartAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken);
+
+    Task<ComputerResult> StopAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken);
 }

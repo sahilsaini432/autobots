@@ -6,6 +6,7 @@
   const tools = area.querySelector(".chat-tools");
   const host = area.querySelector(".terminal-pane .shell");
   const screenPane = area.querySelector(".screen-pane");
+  const power = area.querySelector("[data-computer-power]");
   const composer = document.querySelector("#composer textarea");
   const token = document.querySelector("input[name=__RequestVerificationToken]")?.value ?? "";
   const renewUrl = `/bots/${area.dataset.botId}/screen/renew`;
@@ -32,7 +33,7 @@
 
   const setTool = (name, on) => {
     area.dataset[name] = on ? "on" : "off";
-    area.querySelector(`[data-tool-toggle="${name}"]`).setAttribute("aria-pressed", String(on));
+    area.querySelectorAll(`[data-tool-toggle="${name}"]`).forEach((toggle) => toggle.setAttribute("aria-pressed", String(on)));
     if (name === "terminal") {
       if (on) {
         if (!shell) {
@@ -40,6 +41,8 @@
             onStart: () => {
               held = true;
               startHeartbeat();
+              // A shell starts a stopped computer, so the power control must show it.
+              if (power) htmx.trigger(power, "chat:computer");
               // The panel shows the control holder, so it must follow a new takeover.
               if (area.dataset.screen === "on") htmx.trigger(screenPane, "chat:screen");
               release();
@@ -70,6 +73,52 @@
       setTool(name, area.dataset[name] !== "on");
     });
   });
+
+  // The sidebar shows the bot as offline when its computer is stopped, so it follows each new state of the power card.
+  power?.addEventListener("htmx:afterSwap", () => {
+    const running = power.querySelector(".computer-state")?.dataset.running;
+    const presence = document.querySelector(`.bot-entry[data-bot-id="${area.dataset.botId}"] .bot-presence`);
+    if (!running || !presence) return;
+    const label = running === "true" ? "Online" : "Offline";
+    presence.dataset.online = running;
+    const status = presence.querySelector(".bot-status");
+    status.title = label;
+    status.querySelector(".visually-hidden").textContent = label;
+  });
+
+  // The terminal and the screen need a computer that runs, so a stop closes them.
+  area.addEventListener("computer:stopped", () => {
+    setTool("terminal", false);
+    setTool("screen", false);
+  });
+
+  // The rail lists the files and pages of the messages. It reads the links that the server rendered, so it has no state of its own.
+  const railBox = area.querySelector("[data-rail-files]");
+  const railList = area.querySelector("[data-rail-list]");
+  const messages = document.getElementById("messages");
+  const renderRail = () => {
+    if (!railBox || !railList || !messages) return;
+    const seen = new Set();
+    const items = [];
+    for (const link of messages.querySelectorAll("a.attachment, a.page-card")) {
+      if (seen.has(link.href)) continue;
+      seen.add(link.href);
+      const chip = document.createElement("a");
+      chip.className = "chip";
+      chip.href = link.href;
+      if (link.hasAttribute("download")) chip.setAttribute("download", "");
+      const label = link.querySelector(".attachment-name, strong")?.textContent.trim();
+      chip.textContent = label || "File";
+      chip.title = chip.textContent;
+      const item = document.createElement("li");
+      item.append(chip);
+      items.push(item);
+    }
+    railList.replaceChildren(...items);
+    railBox.hidden = items.length === 0;
+  };
+  renderRail();
+  messages?.addEventListener("live:updated", renderRail);
 
   // Capture phase: the shortcut must act before xterm reads the key.
   window.addEventListener(

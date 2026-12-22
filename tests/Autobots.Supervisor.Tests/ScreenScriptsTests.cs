@@ -11,10 +11,13 @@ public class ScreenScriptsTests
 
         Assert.Contains("Xvfb :2 -screen 0 1280x800x24", script);
         Assert.Contains("fluxbox -rc /tmp/fluxbox-home-2/.fluxbox/init", script);
-        Assert.Contains("--user-data-dir=\"$PROFILE\"", script);
         Assert.Contains("PROFILE='/home/autobots/.browser-profiles/bot-1'", script);
-        // The browser is only started when it is not already running, so a page survives a second ensure.
-        Assert.Contains("if ! pgrep -f -- \"user-data-dir=$PROFILE\"", script);
+        // The browser starts only when no browser window shows, so a page survives a second ensure.
+        Assert.Contains("printf '%s\\n' \"$PROFILE\" >/tmp/autobots/browser-profile-2", script);
+        Assert.Contains("env DISPLAY=:2 AUTOBOTS_BROWSER_PROFILE=\"$PROFILE\" nohup /usr/local/bin/autobots-browser about:blank", script);
+        Assert.Contains("DISPLAY=:2 wmctrl -lx", script);
+        Assert.Contains("pkill -f -- '[u]ser-data-dir=/home/autobots/.browser-profiles/bot-1'", script);
+        Assert.DoesNotContain("for b in chromium", script);
     }
 
     [Fact]

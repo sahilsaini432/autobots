@@ -57,13 +57,14 @@ public sealed class ChatsController(IApiClient api, IBotApiClient bots, IChatApi
             return NotFound();
         }
 
-        var name = NameOf(await BotNamesAsync(space, cancellationToken), thread.Thread.BotId);
+        var bot = (await bots.ListAsync(space, cancellationToken)).FirstOrDefault(b => b.Id == thread.Thread.BotId);
+        var name = bot?.Name ?? "Chat";
         var run = await chats.GetRunAsync(space, id, cancellationToken);
         ViewData["SignedIn"] = true;
         ViewData["Title"] = name;
         // The page view shows the chat below the page in a frame, without the bar of the app.
         ViewData["Embed"] = embed;
-        return View(new ChatPage(id, name, new MessageListModel(id, name, messages, run), $"thread:{id:D}", thread.Thread.Title, thread.Thread.BotId));
+        return View(new ChatPage(id, name, new MessageListModel(id, name, messages, run), $"thread:{id:D}", thread.Thread.Title, thread.Thread.BotId, bot?.Color, bot?.Description ?? ""));
     }
 
     /// <summary>The message list as an HTML fragment. The page reads it again after each signal.</summary>
