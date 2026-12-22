@@ -85,4 +85,9 @@ static async Task<int> Run(Func<Task<int>> action)
         await Console.Error.WriteLineAsync($"The server cannot be reached: {e.Message}");
         return 1;
     }
+    catch (TaskCanceledException e) when (e.InnerException is TimeoutException)
+    {
+        await Console.Error.WriteLineAsync("The server did not answer in time.");
+        return 1;
+    }
 }

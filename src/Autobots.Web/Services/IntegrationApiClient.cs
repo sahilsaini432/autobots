@@ -2,6 +2,7 @@ using System.Net;
 using Autobots.Serialization;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using Polly.Timeout;
 
 namespace Autobots.Web.Services;
 
@@ -123,8 +124,19 @@ public sealed class IntegrationApiClient(HttpClient http, IHttpContextAccessor a
 
     public async Task<IntegrationTestInfo?> TestAsync(Guid spaceId, Guid integrationId, CancellationToken cancellationToken)
     {
-        var result = await ReadAsync<TestDto>(HttpMethod.Post, $"{Path(spaceId)}/{integrationId}/test", cancellationToken);
-        return result is null ? null : new IntegrationTestInfo(result.Status, result.AuthorizationUrl, result.Tools ?? [], result.Error);
+        try
+        {
+            var result = await ReadAsync<TestDto>(HttpMethod.Post, $"{Path(spaceId)}/{integrationId}/test", cancellationToken);
+            return result is null ? null : new IntegrationTestInfo(result.Status, result.AuthorizationUrl, result.Tools ?? [], result.Error);
+        }
+        catch (TimeoutRejectedException)
+        {
+            return new IntegrationTestInfo("error", null, [], "The server did not answer in time.");
+        }
+        catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return new IntegrationTestInfo("error", null, [], "The server did not answer in time.");
+        }
     }
 
     public Task<IntegrationResult> CompleteOAuthAsync(Guid spaceId, Guid integrationId, string code, CancellationToken cancellationToken) =>

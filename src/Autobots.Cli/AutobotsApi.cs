@@ -28,7 +28,7 @@ public sealed class AutobotsApi : IDisposable
     {
         Server = NormalizeServer(server);
         // The device token request waits for up to 50 seconds on the server.
-        _http = new HttpClient(handler ?? new SocketsHttpHandler(), disposeHandler: handler is null) { BaseAddress = new Uri(Server + "/"), Timeout = TimeSpan.FromSeconds(90) };
+        _http = new HttpClient(handler ?? new SocketsHttpHandler(), disposeHandler: handler is null) { BaseAddress = new Uri(Server + "/"), Timeout = TimeSpan.FromMinutes(5) };
         if (apiKey is not null)
         {
             _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
