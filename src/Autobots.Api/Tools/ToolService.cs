@@ -21,14 +21,14 @@ internal sealed class ToolService(AutobotsDbContext db, ToolRegistry registry, I
         var usesComputer = await RequireBotAsync(spaceId, botId, ct);
         var asking = await db.BotToolSettings.Where(t => t.BotId == botId && t.AskFirst).Select(t => t.ToolName).ToListAsync(ct);
         // The tools of the integrations come after the tools of the process. A server that is down gives no tools.
-        var integrationTools = (await registry.ForBotAsync(botId, usesComputer, ct)).OfType<McpTool>();
+        var integrationTools = (await registry.ForBotAsync(botId, usesComputer, false, ct)).Where(t => t is McpTool or ComputerMcpTool);
         return [.. registry.All.Where(t => usesComputer || t is not IComputerTool).Concat(integrationTools).Select(t => new ToolDto(t.Definition.Name, t.Definition.Description, t.IsAvailable, asking.Contains(t.Definition.Name)))];
     }
 
     public async Task<ToolDto> SetAsync(Guid spaceId, Guid botId, string name, ToolSettingRequest request, CancellationToken ct)
     {
         var usesComputer = await RequireBotAsync(spaceId, botId, ct);
-        var tool = registry.All.Concat((await registry.ForBotAsync(botId, usesComputer, ct)).OfType<McpTool>()).FirstOrDefault(t => t.Definition.Name == name)
+        var tool = registry.All.Concat((await registry.ForBotAsync(botId, usesComputer, false, ct)).Where(t => t is McpTool or ComputerMcpTool)).FirstOrDefault(t => t.Definition.Name == name)
             ?? throw new NotFoundException("This tool does not exist.");
         if (request.AskFirst is not { } askFirst)
         {

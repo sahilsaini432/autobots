@@ -11,7 +11,7 @@ namespace Autobots.Agent.Tools;
 /// <summary>Gives <c>load_skill</c> to a bot with attached skills. A bot without skills does not see the tool.</summary>
 public sealed class SkillToolSource(IServiceScopeFactory scopes) : IBotToolSource
 {
-    public async Task<IReadOnlyList<ITool>> ToolsAsync(Guid botId, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<ITool>> ToolsAsync(Guid botId, bool forRun, CancellationToken cancellationToken)
     {
         await using var scope = scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AutobotsDbContext>();

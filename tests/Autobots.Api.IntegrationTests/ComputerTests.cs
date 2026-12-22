@@ -293,8 +293,8 @@ public sealed class ComputerTests(ApiFixture api)
         await using var scope = api.Services.CreateAsyncScope();
 
         var registry = scope.ServiceProvider.GetRequiredService<ToolRegistry>();
-        Assert.Contains(await registry.ForBotAsync(botId, true, default), t => t is ShellTool);
-        Assert.DoesNotContain(await registry.ForBotAsync(botId, false, default), t => t is IComputerTool);
+        Assert.Contains(await registry.ForBotAsync(botId, true, false, default), t => t is ShellTool);
+        Assert.DoesNotContain(await registry.ForBotAsync(botId, false, false, default), t => t is IComputerTool);
 
         var refusal = await Assert.ThrowsAsync<ToolInputException>(() => scope.ServiceProvider.GetRequiredService<ComputerService>().OpenAsync(botId, default));
         Assert.Equal("This bot has no computer.", refusal.Message);

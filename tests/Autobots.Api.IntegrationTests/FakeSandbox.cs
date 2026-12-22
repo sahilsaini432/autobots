@@ -31,6 +31,27 @@ internal sealed class FakeSandbox : ISandboxProvider, IScreenProvider
     /// <summary>When true, the setup script fails on <c>apply</c>.</summary>
     public bool SetupApplyFails { get; set; }
 
+    /// <summary>The tools that the bridge returns for <c>list</c>.</summary>
+    public JsonArray McpTools { get; set; } = [];
+
+    /// <summary>The bridge answers for <c>call</c>, by tool name.</summary>
+    public Dictionary<string, JsonObject> McpAnswers { get; set; } = [];
+
+    /// <summary>When true, the bridge fails on <c>list</c>.</summary>
+    public bool McpListFails { get; set; }
+
+    /// <summary>The error text that the bridge gives when <c>list</c> fails.</summary>
+    public string McpListError { get; set; } = "The server stopped at its start.";
+
+    /// <summary>The bridge kinds that ran, in order: <c>list</c> or <c>call</c>.</summary>
+    public List<string> McpCommands { get; } = [];
+
+    /// <summary>The request files that the bridge read, in order.</summary>
+    public List<JsonObject> McpRequests { get; } = [];
+
+    /// <summary>The environment of each bridge command, in order.</summary>
+    public List<Dictionary<string, string>> McpEnvironments { get; } = [];
+
     /// <summary>The bytes the screenshot tool gives. A tiny valid PNG.</summary>
     public byte[] Screenshot { get; set; } = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==");
 
@@ -63,6 +84,13 @@ internal sealed class FakeSandbox : ISandboxProvider, IScreenProvider
             _setupServers.Clear();
             SetupConflictOnce.Clear();
             SetupApplyFails = false;
+            McpTools = [];
+            McpAnswers.Clear();
+            McpListFails = false;
+            McpListError = "The server stopped at its start.";
+            McpCommands.Clear();
+            McpRequests.Clear();
+            McpEnvironments.Clear();
             _nextDisplay = 2;
             Ensured.Clear();
             Stopped.Clear();
@@ -164,6 +192,12 @@ internal sealed class FakeSandbox : ISandboxProvider, IScreenProvider
 
     private ExecResult Run(IReadOnlyList<string> command, IReadOnlyDictionary<string, string>? environment)
     {
+        // mcp-bridge.py: python3 -I -c <script> list | call <request path>
+        if (command[0] == "python3" && command.Count >= 6 && command[1] == "-I" && command[2] == "-c" && command[4] is "list" or "call")
+        {
+            return Bridge(command[4], command[5], environment);
+        }
+
         // computer-setup.py: python3 -I -c <script> state | apply <spec path>
         if (command[0] == "python3" && command.Count >= 5 && command[1] == "-I" && command[2] == "-c")
         {
@@ -239,6 +273,39 @@ internal sealed class FakeSandbox : ISandboxProvider, IScreenProvider
 
         return new ExecResult(127, "", "not found\n");
     }
+
+    private ExecResult Bridge(string kind, string requestPath, IReadOnlyDictionary<string, string>? environment)
+    {
+        McpCommands.Add(kind);
+        McpEnvironments.Add(environment is null ? [] : new Dictionary<string, string>(environment));
+        if (!_files.TryGetValue(requestPath, out var requestBytes))
+        {
+            return BridgeError("The request file does not exist.");
+        }
+
+        JsonObject request;
+        try
+        {
+            request = JsonNode.Parse(Encoding.UTF8.GetString(requestBytes))!.AsObject();
+        }
+        catch (JsonException)
+        {
+            return BridgeError("The request file is not valid JSON.");
+        }
+
+        McpRequests.Add(request.DeepClone().AsObject());
+        if (kind == "list")
+        {
+            return McpListFails ? BridgeError(McpListError) : new ExecResult(0, new JsonObject { ["tools"] = McpTools.DeepClone() }.ToJsonString() + "\n", "");
+        }
+
+        var tool = request["tool"]?.GetValue<string>() ?? "";
+        return McpAnswers.TryGetValue(tool, out var answer)
+            ? new ExecResult(0, answer.DeepClone().ToJsonString() + "\n", "")
+            : BridgeError($"The tool {tool} does not exist.");
+    }
+
+    private static ExecResult BridgeError(string text) => new(1, new JsonObject { ["error"] = text }.ToJsonString() + "\n", "");
 
     private ExecResult SetupState()
     {

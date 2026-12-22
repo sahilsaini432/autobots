@@ -39,7 +39,8 @@ public interface IComputerTool : ITool;
 /// <summary>Gives tools that depend on the bot, for example the tools of its integrations.</summary>
 public interface IBotToolSource
 {
-    Task<IReadOnlyList<ITool>> ToolsAsync(Guid botId, CancellationToken cancellationToken);
+    /// <param name="forRun">True for a run. A page view passes false, so a source never starts work for a page view.</param>
+    Task<IReadOnlyList<ITool>> ToolsAsync(Guid botId, bool forRun, CancellationToken cancellationToken);
 }
 
 /// <summary>All tools of the process.</summary>
@@ -52,12 +53,12 @@ public sealed class ToolRegistry(IEnumerable<ITool> tools, IEnumerable<IBotToolS
     /// The tools that the model can use for one bot: the tools of the process and the tools of its integrations.
     /// A bot without a computer gets no computer tools.
     /// </summary>
-    public async Task<IReadOnlyList<ITool>> ForBotAsync(Guid botId, bool usesComputer, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<ITool>> ForBotAsync(Guid botId, bool usesComputer, bool forRun, CancellationToken cancellationToken)
     {
         List<ITool> all = [.. Available.Where(t => usesComputer || t is not IComputerTool)];
         foreach (var source in _sources)
         {
-            all.AddRange(await source.ToolsAsync(botId, cancellationToken));
+            all.AddRange(await source.ToolsAsync(botId, forRun, cancellationToken));
         }
 
         return all;

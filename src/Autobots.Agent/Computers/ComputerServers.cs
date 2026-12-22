@@ -223,6 +223,6 @@ public sealed class ComputerServers(AutobotsDbContext db, SecretProtector protec
         return text.ToString();
     }
 
-    private static string StampOf(Integration integration) =>
+    public static string StampOf(Integration integration) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(integration.EncryptedConfig ?? ""))).ToLowerInvariant()[..16];
 }

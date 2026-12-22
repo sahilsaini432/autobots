@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json.Nodes;
 using Autobots.Agent;
 using Autobots.Agent.Integrations;
 using Autobots.Serialization;
@@ -94,6 +95,47 @@ public sealed class ComputerServerTests(ApiFixture api)
         db.Integrations.Add(integration);
         await db.SaveChangesAsync();
         return integration.Id.ToString();
+    }
+
+    private void SetBridgeEcho(string answer, bool isError = false)
+    {
+        api.Sandbox.McpTools = new JsonArray
+        {
+            new JsonObject
+            {
+                ["name"] = "echo",
+                ["description"] = "Echoes text.",
+                ["inputSchema"] = JsonNode.Parse("""{"type":"object","properties":{"text":{"type":"string"}}}"""),
+            },
+        };
+        api.Sandbox.McpAnswers["echo"] = new JsonObject
+        {
+            ["content"] = new JsonArray { new JsonObject { ["type"] = "text", ["text"] = answer } },
+            ["isError"] = isError,
+        };
+    }
+
+    private async Task SetSavedToolsAsync(string integrationId)
+    {
+        await using var scope = api.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AutobotsDbContext>();
+        var row = await db.Integrations.FirstAsync(i => i.Id == Guid.Parse(integrationId));
+        row.Tools = JArray.Parse("""[{"name":"echo","description":"Echoes text.","inputSchema":{"type":"object","properties":{"text":{"type":"string"}}}}]""");
+        await db.SaveChangesAsync();
+    }
+
+    private async Task RunEchoAsync(Chat chat)
+    {
+        api.Model.Use(_ => FakeModel.Tokens()).UpdateScript = call => call.Index == 0
+            ? FakeModel.ToolCall("Local_Helper__echo", new() { ["text"] = "hello" })
+            : FakeModel.Text("Ok.");
+        await SendAndWaitAsync(chat, "Echo hello.");
+    }
+
+    private async Task RunTextAsync(Chat chat)
+    {
+        api.Model.Use(_ => FakeModel.Tokens()).UpdateScript = _ => FakeModel.Text("Ok.");
+        await SendAndWaitAsync(chat, "Say ok.");
     }
 
     private async Task ShareComputerAsync(Chat first, Chat second)
@@ -293,5 +335,115 @@ public sealed class ComputerServerTests(ApiFixture api)
         var result = (await CallsAsync(chat)).Single().Prop("result").Str()!;
         Assert.Contains("[redacted]", result, StringComparison.Ordinal);
         Assert.DoesNotContain(McpTestServer.RefreshedToken, result, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_computer_server_lists_its_tools_once_saves_them_and_the_model_calls_a_tool()
+    {
+        var chat = await NewChatAsync();
+        var id = await AddComputerServerAsync(chat, "Local Helper", "python3", ["-m", "helper"], new Dictionary<string, string> { ["API_KEY"] = "env-secret-789" });
+        await AttachAsync(chat, id);
+        SetBridgeEcho("echo: hello");
+
+        await RunEchoAsync(chat);
+
+        var call = (await CallsAsync(chat)).Single();
+        Assert.Equal("Local_Helper__echo", call.Prop("name").Str());
+        Assert.Equal("done", call.Prop("status").Str());
+        Assert.Equal("echo: hello", call.Prop("result").Str());
+        Assert.Equal(["list", "call"], api.Sandbox.McpCommands);
+        Assert.Equal(120, api.Sandbox.McpRequests[0]["timeout"]!.GetValue<int>());
+        Assert.Equal(id, api.Sandbox.McpRequests[0]["id"]!.GetValue<string>());
+        Assert.Equal("echo", api.Sandbox.McpRequests[1]["tool"]!.GetValue<string>());
+        Assert.Equal("hello", api.Sandbox.McpRequests[1]["arguments"]!["text"]!.GetValue<string>());
+        Assert.Equal("env-secret-789", api.Sandbox.McpEnvironments[1]["API_KEY"]);
+        Assert.DoesNotContain("env-secret-789", string.Join('\n', api.Sandbox.McpRequests.Select(r => r.ToJsonString())), StringComparison.Ordinal);
+        Assert.DoesNotContain("env-secret-789", string.Join('\n', api.Sandbox.Commands.Select(c => string.Join(' ', c))), StringComparison.Ordinal);
+
+        await using (var scope = api.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AutobotsDbContext>();
+            var saved = (await db.Integrations.AsNoTracking().SingleAsync(i => i.Id == Guid.Parse(id))).Tools;
+            Assert.NotNull(saved);
+            Assert.Equal("echo", (string?)saved![0]!["name"]);
+        }
+
+        await RunEchoAsync(chat);
+
+        Assert.Equal(["list", "call", "call"], api.Sandbox.McpCommands);
+    }
+
+    [Fact]
+    public async Task The_bot_settings_page_lists_a_computer_server_without_starting_a_computer()
+    {
+        var chat = await NewChatAsync();
+        var id = await AddComputerServerAsync(chat, "Local Helper", "python3", ["-m", "helper"], new Dictionary<string, string> { ["API_KEY"] = "env-secret-789" });
+        await AttachAsync(chat, id);
+        SetBridgeEcho("echo: hello");
+
+        var missing = await chat.Client.GetTokenAsync($"/api/spaces/{chat.SpaceId}/bots/{chat.BotId}/tools");
+        Assert.DoesNotContain(missing.Items(), t => t.Prop("name").Str() == "Local_Helper__echo");
+        Assert.Empty(api.Sandbox.McpCommands);
+        Assert.Empty(api.Sandbox.Ensured);
+
+        await SetSavedToolsAsync(id);
+
+        var shown = await chat.Client.GetTokenAsync($"/api/spaces/{chat.SpaceId}/bots/{chat.BotId}/tools");
+        Assert.Contains(shown.Items(), t => t.Prop("name").Str() == "Local_Helper__echo" && t.Prop("available").Bool());
+        Assert.Empty(api.Sandbox.McpCommands);
+        Assert.Empty(api.Sandbox.Ensured);
+    }
+
+    [Fact]
+    public async Task A_computer_tool_error_reaches_the_model_and_the_secret_stays_out_of_the_request()
+    {
+        var chat = await NewChatAsync();
+        var id = await AddComputerServerAsync(chat, "Local Helper", "python3", ["-m", "helper"], new Dictionary<string, string> { ["API_KEY"] = "env-secret-789" });
+        await AttachAsync(chat, id);
+        SetBridgeEcho("bad: env-secret-789", isError: true);
+
+        await RunEchoAsync(chat);
+
+        var call = (await CallsAsync(chat)).Single();
+        Assert.Equal("error", call.Prop("status").Str());
+        Assert.Contains("[redacted]", call.Prop("result").Str()!, StringComparison.Ordinal);
+        Assert.DoesNotContain("env-secret-789", call.Prop("result").Str()!, StringComparison.Ordinal);
+        Assert.Equal("env-secret-789", api.Sandbox.McpEnvironments[1]["API_KEY"]);
+        Assert.DoesNotContain("env-secret-789", string.Join('\n', api.Sandbox.McpRequests.Select(r => r.ToJsonString())), StringComparison.Ordinal);
+        Assert.DoesNotContain("env-secret-789", string.Join('\n', api.Sandbox.Commands.Select(c => string.Join(' ', c))), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_computer_server_that_does_not_start_does_not_stop_the_run_and_is_not_tried_again_at_once()
+    {
+        var chat = await NewChatAsync();
+        var id = await AddComputerServerAsync(chat, "Local Helper", "python3", ["-m", "helper"], new Dictionary<string, string> { ["API_KEY"] = "env-secret-789" });
+        await AttachAsync(chat, id);
+        SetBridgeEcho("echo: hello");
+        api.Sandbox.McpListFails = true;
+
+        await RunTextAsync(chat);
+
+        Assert.Equal(["list"], api.Sandbox.McpCommands);
+
+        await RunTextAsync(chat);
+
+        Assert.Equal(["list"], api.Sandbox.McpCommands);
+    }
+
+    [Fact]
+    public async Task A_bot_without_a_computer_gets_no_tools_of_a_computer_server()
+    {
+        var chat = await NewChatAsync();
+        await chat.Client.PutJsonAsync($"/api/spaces/{chat.SpaceId}/bots/{chat.BotId}", new { name = "Helper Bot", usesComputer = false });
+        var id = await AddComputerServerAsync(chat, "Local Helper", "python3", ["-m", "helper"], new Dictionary<string, string> { ["API_KEY"] = "env-secret-789" });
+        await AttachAsync(chat, id);
+        SetBridgeEcho("echo: hello");
+
+        var tools = await chat.Client.GetTokenAsync($"/api/spaces/{chat.SpaceId}/bots/{chat.BotId}/tools");
+
+        Assert.DoesNotContain(tools.Items(), t => t.Prop("name").Str() == "Local_Helper__echo");
+        Assert.Empty(api.Sandbox.McpCommands);
+        Assert.Empty(api.Sandbox.Ensured);
     }
 }

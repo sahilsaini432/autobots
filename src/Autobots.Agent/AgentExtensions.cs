@@ -80,6 +80,8 @@ public static class AgentExtensions
         services.TryAddScoped<ComputerSetup>();
         services.TryAddScoped<ComputerServers>();
         services.TryAddScoped<ComputerService>();
+        services.TryAddScoped<ComputerMcp>();
+        services.AddSingleton<IBotToolSource, ComputerMcpToolSource>();
         services.AddSingleton<ITool, ShellTool>();
         services.AddSingleton<ITool, ReadFileTool>();
         services.AddSingleton<ITool, WriteFileTool>();
