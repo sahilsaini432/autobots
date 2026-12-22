@@ -85,7 +85,7 @@ public sealed class ComputerMcp(AutobotsDbContext db, SecretProtector protector)
         };
         Dictionary<string, string>? environment = config.Env.Count == 0 ? null : new Dictionary<string, string>(config.Env, StringComparer.Ordinal);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(TimeSpan.FromSeconds(TimeoutSeconds));
+        timeout.CancelAfter(TimeSpan.FromSeconds(TimeoutSeconds + 15));
         try
         {
             await SandboxFiles.WriteBytesAsync(computer.Provider, computer.Handle, requestPath, Encoding.UTF8.GetBytes(request.ToString(Formatting.None)), timeout.Token);

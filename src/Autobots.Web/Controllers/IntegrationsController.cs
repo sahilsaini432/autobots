@@ -110,7 +110,7 @@ public sealed class IntegrationsController(IApiClient api, IBotApiClient bots, I
             var computerResult = await integrations.CreateAsync(space, computerInput, cancellationToken);
             return computerResult.Succeeded
                 ? Redirect("/integrations")
-                : Form(computerInput with { Env = null }, computerResult.Error);
+                : Form(draft, computerResult.Error);
         }
 
         var input = new IntegrationInput(catalogId, (name ?? "").Trim(), (url ?? "").Trim(), accessToken, authMode, headerName, headerValue, oauthClientId, oauthClientSecret, Kind(type));

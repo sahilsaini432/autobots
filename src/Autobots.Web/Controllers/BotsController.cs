@@ -290,8 +290,7 @@ public sealed class BotsController(IApiClient api, IBotApiClient bots, IComputer
             return null;
         }
 
-        var list = await integrations.ListAsync(spaceInfo.Id, cancellationToken);
-        return list.Count > 0 ? list : null;
+        return await integrations.ListAsync(spaceInfo.Id, cancellationToken);
     }
 
     /// <summary>Shows the form with the model choices of the person, so every path that shows it carries them.</summary>

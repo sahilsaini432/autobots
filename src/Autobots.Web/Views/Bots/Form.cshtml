@@ -200,7 +200,7 @@
     @if (!isNew)
     {
         <ul class="settings-group">
-            @if (Model.Integrations is { Count: > 0 })
+            @if (Model.Integrations is not null)
             {
                 <li class="settings-row"><a href="/integrations" class="nav-link">Add an integration</a></li>
             }

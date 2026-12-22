@@ -106,6 +106,23 @@ public sealed partial class BotIntegrationPagesTests : IDisposable
     }
 
     [Fact]
+    public async Task An_admin_in_a_space_without_integrations_sees_the_add_link_but_no_switches()
+    {
+        _api.Spaces = [new SpaceInfo(_api.Spaces[0].Id, "Home", "personal", "admin")];
+
+        using var response = await Client().GetAsync($"/bots/{_botId}", TestContext.Current.CancellationToken);
+
+        var body = await BodyAsync(response);
+        Assert.Contains("href=\"/integrations\"", body, StringComparison.Ordinal);
+        Assert.Contains("Add an integration", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("integrationIds", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("integrationsShown", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("MCP servers", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("<h2>Integrations</h2>", body, StringComparison.Ordinal);
+        Assert.Equal(1, _integrations.ListCalls);
+    }
+
+    [Fact]
     public async Task A_member_sees_no_block_and_the_integration_api_is_not_called()
     {
         _api.Spaces = [new SpaceInfo(_api.Spaces[0].Id, "Home", "personal", "member")];
@@ -117,6 +134,7 @@ public sealed partial class BotIntegrationPagesTests : IDisposable
         Assert.DoesNotContain("integrationIds", body, StringComparison.Ordinal);
         Assert.DoesNotContain("integrationsShown", body, StringComparison.Ordinal);
         Assert.DoesNotContain("MCP servers", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("Add an integration", body, StringComparison.Ordinal);
         Assert.Equal(0, _integrations.ListCalls);
     }
 

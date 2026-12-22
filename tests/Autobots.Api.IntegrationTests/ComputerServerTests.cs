@@ -435,6 +435,21 @@ public sealed class ComputerServerTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task A_computer_start_that_ends_with_a_cancellation_does_not_stop_the_run()
+    {
+        var chat = await NewChatAsync();
+        var id = await AddComputerServerAsync(chat, "Local Helper", "python3", ["-m", "helper"], new Dictionary<string, string> { ["API_KEY"] = "env-secret-789" });
+        await AttachAsync(chat, id);
+        SetBridgeEcho("echo: hello");
+        api.Sandbox.EnsureRunningCancels = true;
+
+        await RunTextAsync(chat);
+
+        Assert.Empty(api.Sandbox.McpCommands);
+        Assert.NotEmpty(api.Model.Calls);
+    }
+
+    [Fact]
     public async Task A_bot_without_a_computer_gets_no_tools_of_a_computer_server()
     {
         var chat = await NewChatAsync();

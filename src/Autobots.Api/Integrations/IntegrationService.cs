@@ -150,7 +150,7 @@ internal sealed class IntegrationService(AutobotsDbContext db, SecretProtector p
             var tools = await computerMcp.ListAsync(computer, integration, ct);
             return new TestResultDto("ok", null, [.. tools.OfType<JObject>().Select(t => (string?)t["name"] ?? "").Where(name => name.Length > 0)], null);
         }
-        catch (Exception e) when (e is not OperationCanceledException)
+        catch (Exception e) when (!ct.IsCancellationRequested)
         {
             return new TestResultDto("error", null, [], e.Message);
         }
@@ -165,16 +165,6 @@ internal sealed class IntegrationService(AutobotsDbContext db, SecretProtector p
         }
 
         connections.CompleteOAuth(integrationId, request.Code);
-        var botIds = await db.BotIntegrations.AsNoTracking()
-            .Where(b => b.IntegrationId == integrationId)
-            .Join(db.Bots, b => b.BotId, bot => bot.Id, (_, bot) => bot)
-            .Where(bot => bot.SpaceId == spaceId && bot.ArchivedAt == null)
-            .Select(bot => bot.Id)
-            .ToListAsync(ct);
-        foreach (var bot in botIds)
-        {
-            await SetupQuietlyAsync(bot, ct);
-        }
     }
 
     public async Task<List<BotIntegrationDto>> ForBotAsync(Guid spaceId, Guid botId, CancellationToken ct)
@@ -198,25 +188,14 @@ internal sealed class IntegrationService(AutobotsDbContext db, SecretProtector p
 
         await db.Database.ExecuteSqlInterpolatedAsync(
             $"INSERT INTO bot_integrations (bot_id, integration_id) VALUES ({botId}, {integrationId}) ON CONFLICT DO NOTHING", ct);
-        await SetupQuietlyAsync(botId, ct);
+        await computers.SetupIfRunningAsync(botId, ct);
     }
 
     public async Task DetachAsync(Guid spaceId, Guid botId, Guid integrationId, CancellationToken ct)
     {
         await RequireBotAsync(spaceId, botId, ct);
         await db.BotIntegrations.Where(b => b.BotId == botId && b.IntegrationId == integrationId).ExecuteDeleteAsync(ct);
-        await SetupQuietlyAsync(botId, ct);
-    }
-
-    private async Task SetupQuietlyAsync(Guid botId, CancellationToken ct)
-    {
-        try
-        {
-            await computers.SetupIfRunningAsync(botId, ct);
-        }
-        catch (Exception e) when (e is not OperationCanceledException)
-        {
-        }
+        await computers.SetupIfRunningAsync(botId, ct);
     }
 
     private async Task<Integration> FindAsync(Guid spaceId, Guid integrationId, CancellationToken ct) =>

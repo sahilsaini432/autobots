@@ -71,7 +71,7 @@ public sealed partial class ComputerMcpToolSource(IServiceScopeFactory scopes, S
                 {
                     toolList = await ListAsync(botId, id, cancellationToken);
                 }
-                catch (Exception e) when (e is not OperationCanceledException)
+                catch (Exception e) when (!cancellationToken.IsCancellationRequested)
                 {
                     LogUnavailable(logger, id, e);
                     MarkFailed(id);

@@ -170,7 +170,7 @@ public sealed partial class IntegrationPagesTests : IDisposable
         var page = await BodyAsync(ok);
         Assert.Contains("Skills added: greeter", page, StringComparison.Ordinal);
         Assert.Contains("Servers added: remote", page, StringComparison.Ordinal);
-        Assert.Contains("Only remote servers can be imported.", page, StringComparison.Ordinal);
+        Assert.Contains("The server local has no address and no command.", page, StringComparison.Ordinal);
         Assert.Contains("import acme/kit", _integrations.Calls);
 
         using var bad = await PostFormAsync("/integrations/import", new KeyValuePair<string, string>("source", "bad/repo"));
@@ -269,7 +269,7 @@ public sealed partial class IntegrationPagesTests : IDisposable
         var body = await BodyAsync(failed);
         Assert.Contains("name exists", body, StringComparison.Ordinal);
         Assert.Contains("Keep me", body, StringComparison.Ordinal);
-        Assert.Contains("npx -y @playwright/mcp@latest", body, StringComparison.Ordinal);
+        Assert.Contains("value=\"npx -y @playwright/mcp@latest\"", body, StringComparison.Ordinal);
         Assert.DoesNotContain("top-secret", body, StringComparison.Ordinal);
     }
 

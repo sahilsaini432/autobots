@@ -243,7 +243,7 @@ internal sealed partial class GitHubImport(IHttpClientFactory http, GitHubImport
 
             if (value is not JObject server)
             {
-                skipped.Add($"The server {name} runs a local program. Only remote servers can be imported.");
+                skipped.Add($"The server {name} has no address and no command.");
                 continue;
             }
 
@@ -266,7 +266,7 @@ internal sealed partial class GitHubImport(IHttpClientFactory http, GitHubImport
 
             if ((string?)server["command"] is not { Length: > 0 } command)
             {
-                skipped.Add($"The server {name} runs a local program. Only remote servers can be imported.");
+                skipped.Add($"The server {name} has no address and no command.");
                 continue;
             }
 
@@ -285,7 +285,7 @@ internal sealed partial class GitHubImport(IHttpClientFactory http, GitHubImport
             }
             catch (ClientException e)
             {
-                skipped.Add(e.Message == "Computers are off on this server." ? e.Message : $"The server {name} was left out. {e.Message}");
+                skipped.Add($"The server {name} was left out. {e.Message}");
             }
         }
 

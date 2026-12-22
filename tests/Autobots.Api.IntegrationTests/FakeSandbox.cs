@@ -37,6 +37,9 @@ internal sealed class FakeSandbox : ISandboxProvider, IScreenProvider
     /// <summary>The bridge answers for <c>call</c>, by tool name.</summary>
     public Dictionary<string, JsonObject> McpAnswers { get; set; } = [];
 
+    /// <summary>When true, the start of a computer ends with an <see cref="OperationCanceledException"/>.</summary>
+    public bool EnsureRunningCancels { get; set; }
+
     /// <summary>When true, the bridge fails on <c>list</c>.</summary>
     public bool McpListFails { get; set; }
 
@@ -84,6 +87,7 @@ internal sealed class FakeSandbox : ISandboxProvider, IScreenProvider
             _setupServers.Clear();
             SetupConflictOnce.Clear();
             SetupApplyFails = false;
+            EnsureRunningCancels = false;
             McpTools = [];
             McpAnswers.Clear();
             McpListFails = false;
@@ -104,6 +108,11 @@ internal sealed class FakeSandbox : ISandboxProvider, IScreenProvider
 
     public Task<string> EnsureRunningAsync(SandboxSpec spec, CancellationToken cancellationToken)
     {
+        if (EnsureRunningCancels)
+        {
+            throw new OperationCanceledException();
+        }
+
         lock (_lock)
         {
             Ensured.Add(spec);
