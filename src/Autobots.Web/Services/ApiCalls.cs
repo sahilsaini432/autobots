@@ -7,10 +7,15 @@ namespace Autobots.Web.Services;
 /// <summary>Sends a request to the API with the cookie session of the current browser request, and reads its error.</summary>
 public static class ApiCalls
 {
+    /// <summary>Sends a request. A prepared body, such as a multipart form, is sent as it is; any other body is written as JSON.</summary>
     public static Task<HttpResponseMessage> SendAsync(HttpClient http, IHttpContextAccessor accessor, HttpMethod method, string path, object? body, CancellationToken cancellationToken)
     {
         var request = new HttpRequestMessage(method, path);
-        if (body is not null)
+        if (body is HttpContent content)
+        {
+            request.Content = content;
+        }
+        else if (body is not null)
         {
             request.Content = HttpJson.Content(body);
         }

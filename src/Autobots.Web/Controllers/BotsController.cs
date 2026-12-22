@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Autobots.Web.Controllers;
 
-public sealed class BotsController(IApiClient api, IBotApiClient bots, IComputerApiClient computers, IModelApiClient models) : Controller
+public sealed class BotsController(IApiClient api, IBotApiClient bots, IComputerApiClient computers, IModelApiClient models, IKnowledgeApiClient knowledge) : Controller
 {
     [HttpGet("/bots/new")]
     public async Task<IActionResult> New(string? template, CancellationToken cancellationToken)
@@ -54,6 +54,7 @@ public sealed class BotsController(IApiClient api, IBotApiClient bots, IComputer
                 Tools = await bots.ListToolsAsync(space, id, cancellationToken),
                 ComputersOffered = await ComputersOfferedAsync(space, cancellationToken),
                 Secrets = bot.UsesComputer ? await bots.ListSecretsAsync(space, id, cancellationToken) : null,
+                Skills = await knowledge.ListSkillsAsync(space, cancellationToken),
             }, cancellationToken)
             : NotFound();
     }
@@ -61,7 +62,7 @@ public sealed class BotsController(IApiClient api, IBotApiClient bots, IComputer
     [HttpPost("/bots/{id:guid}")]
     public async Task<IActionResult> Save(
         Guid id, string? name, string? description, string? instructions, string? color, bool? usesComputer,
-        Guid? modelConnectionId, string? modelId, string[]? askFirst, bool toolsShown, CancellationToken cancellationToken)
+        Guid? modelConnectionId, string? modelId, string[]? askFirst, bool toolsShown, Guid[]? skillIds, bool skillsShown, CancellationToken cancellationToken)
     {
         if (await CurrentSpaceAsync(cancellationToken) is not { } space)
         {
@@ -91,6 +92,19 @@ public sealed class BotsController(IApiClient api, IBotApiClient bots, IComputer
                 if (wanted != tool.AskFirst)
                 {
                     await bots.SetAskFirstAsync(space, id, tool.Name, wanted, cancellationToken);
+                }
+            }
+        }
+
+        // The Skills block lists each skill of the space with a switch. The switch marks the bots that use the skill.
+        if (skillsShown)
+        {
+            foreach (var skill in await knowledge.ListSkillsAsync(space, cancellationToken))
+            {
+                var wanted = skillIds?.Contains(skill.Id) == true;
+                if (wanted != skill.BotIds.Contains(id))
+                {
+                    await knowledge.SetSkillAttachedAsync(space, id, skill.Id, wanted, cancellationToken);
                 }
             }
         }
@@ -190,6 +204,22 @@ public sealed class BotsController(IApiClient api, IBotApiClient bots, IComputer
         return error is null ? Redirect($"/bots/{id}") : await ErrorFormAsync(space, id, error, cancellationToken);
     }
 
+    /// <summary>Adds a skill to the bot from a zip file, a folder or a GitHub repository. The bot gets the new skills.</summary>
+    [HttpPost("/bots/{id:guid}/skills")]
+    [RequestSizeLimit(8L * 1024 * 1024)]
+    [RequestFormLimits(ValueCountLimit = 10_000)]
+    public async Task<IActionResult> AddSkill(Guid id, IFormFile? zip, List<IFormFile>? folder, string? source, CancellationToken cancellationToken)
+    {
+        if (await CurrentSpaceAsync(cancellationToken) is not { } space)
+        {
+            return SignIn();
+        }
+
+        var outcome = await SkillUpload.InstallAsync(knowledge, space, id, zip, folder, source, cancellationToken);
+        var message = outcome.Error ?? (outcome.Skipped.Count > 0 ? string.Join(" ", outcome.Skipped) : null);
+        return message is null ? Redirect($"/bots/{id}") : await ErrorFormAsync(space, id, message, cancellationToken);
+    }
+
     /// <summary>Shows the settings of the bot with the error of an action that failed.</summary>
     private async Task<IActionResult> ErrorFormAsync(Guid space, Guid id, string? error, CancellationToken cancellationToken)
     {
@@ -201,6 +231,7 @@ public sealed class BotsController(IApiClient api, IBotApiClient bots, IComputer
                 Tools = await bots.ListToolsAsync(space, id, cancellationToken),
                 ComputersOffered = await ComputersOfferedAsync(space, cancellationToken),
                 Secrets = await bots.ListSecretsAsync(space, id, cancellationToken),
+                Skills = await knowledge.ListSkillsAsync(space, cancellationToken),
             }, cancellationToken)
             : NotFound();
     }

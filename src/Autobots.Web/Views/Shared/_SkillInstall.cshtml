@@ -1,0 +1,13 @@
+@model string
+<form asp-antiforgery="true" method="post" action="@Model" enctype="multipart/form-data" class="stack">
+    <label>Zip file
+        <input type="file" name="zip" accept=".zip,application/zip" />
+    </label>
+    <label>Folder
+        <input type="file" name="folder" webkitdirectory multiple />
+    </label>
+    <label>GitHub repository
+        <input type="text" name="source" placeholder="owner/repo or owner/repo/folder" maxlength="300" />
+    </label>
+    <button type="submit" class="button primary">Add skill</button>
+</form>

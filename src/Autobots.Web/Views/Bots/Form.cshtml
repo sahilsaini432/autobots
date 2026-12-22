@@ -120,8 +120,37 @@
                 </ul>
             </div>
         }
+        @if (Model.Skills is { Count: > 0 } skills)
+        {
+            <div class="settings-block">
+                <h2>Skills</h2>
+                <input type="hidden" name="skillsShown" value="true" />
+                <ul class="settings-group">
+                    @foreach (var skill in skills)
+                    {
+                        <li class="settings-row">
+                            <label class="settings-row-text" for="skill-@skill.Id">
+                                <strong>@skill.Name</strong>
+                                @if (skill.Description.Length > 0)
+                                {
+                                    <span class="settings-row-hint">@skill.Description</span>
+                                }
+                            </label>
+                            <input type="checkbox" role="switch" class="switch" id="skill-@skill.Id" name="skillIds" value="@skill.Id" checked="@(Model.BotId is { } botId && skill.BotIds.Contains(botId))" />
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
         <button type="submit" class="button primary">@(isNew ? "Create bot" : "Save")</button>
     </form>
+    @if (!isNew)
+    {
+        <div class="settings-block">
+            <h2>Add a skill</h2>
+            @await Html.PartialAsync("_SkillInstall", $"/bots/{Model.BotId}/skills")
+        </div>
+    }
     @if (!isNew && Model.UsesComputer && Model.ComputersOffered)
     {
         <div class="settings-block">

@@ -11,6 +11,7 @@ internal static class ShellFakes
         services.AddScoped<IBotApiClient>(_ => new FakeBotApiClient());
         services.AddScoped<IChatApiClient>(_ => new FakeChatApiClient());
         services.AddScoped<IComputerApiClient>(_ => new FakeComputerApiClient());
+        services.AddScoped<IKnowledgeApiClient>(_ => new FakeKnowledgeApiClient());
         services.AddScoped<IModelApiClient>(_ => new FakeModels());
         services.AddScoped<INotificationApiClient>(_ => new FakeNotificationApiClient());
         return services;
