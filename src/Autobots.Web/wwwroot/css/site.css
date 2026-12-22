@@ -224,7 +224,7 @@ h2 { font-weight: 600; }
 .bar form { margin: 0; }
 .brand { color: var(--foreground); font-weight: 600; text-decoration: none; }
 .spacer { flex: 1; }
-.space-name { color: var(--muted-foreground); }
+.greeting { min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 1.25rem/1.4 Georgia, "Times New Roman", serif; }
 
 main { padding: 1.5rem 1rem calc(1.5rem + env(safe-area-inset-bottom)); }
 .panel { max-width: 24rem; margin: 0 auto; }
@@ -727,7 +727,7 @@ dialog.confirm form { display: flex; justify-content: flex-end; gap: 0.5rem; mar
 
 @media (max-width: 35rem) {
   .workspace-bar { gap: 0.4rem; padding-inline: 0.65rem; }
-  .workspace-bar .space-name { max-width: 5.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .workspace-bar .greeting { font-size: 1rem; }
   .page-heading { align-items: flex-start; }
   .page-heading > form { flex: none; }
   .page-heading .button { padding-inline: 0.7rem; }

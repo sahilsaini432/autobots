@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Autobots.Web.ViewComponents;
 
-public sealed record SpaceSwitcherModel(IReadOnlyList<SpaceInfo> Spaces, Guid? CurrentId);
+public sealed record SpaceSwitcherModel(IReadOnlyList<SpaceInfo> Spaces, Guid? CurrentId, string Name);
 
 public sealed class SpaceSwitcherViewComponent(IApiClient api) : ViewComponent
 {
@@ -12,6 +12,7 @@ public sealed class SpaceSwitcherViewComponent(IApiClient api) : ViewComponent
     {
         var spaces = await api.GetSpacesAsync(HttpContext.RequestAborted);
         var current = BotSpaces.Pick(spaces, Request);
-        return View(new SpaceSwitcherModel(spaces, current));
+        var account = await api.GetMeAsync(HttpContext.RequestAborted);
+        return View(new SpaceSwitcherModel(spaces, current, account?.Name ?? ""));
     }
 }
