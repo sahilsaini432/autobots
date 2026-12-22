@@ -16,7 +16,7 @@
         var bot = entry.Bot;
         var color = Autobots.Web.Services.BotColors.CssClass(bot.Color);
         var style = Autobots.Web.Services.BotColors.CssStyle(bot.Color);
-        <div class="bot-entry @color" data-bot-id="@bot.Id" style="@style">
+        <div class="bot-entry @color" data-bot-id="@bot.Id" style="@style" data-computer="@(bot.ComputerRunning is { } running ? running ? "running" : "stopped" : "")">
             <details class="bot-tree" open="@entry.Open">
                 <summary class="nav-link bot-link @Active($"/bots/{bot.Id}")">
                     <svg class="icon bot-chevron" aria-hidden="true"><use href="#i-chevron-right"/></svg>

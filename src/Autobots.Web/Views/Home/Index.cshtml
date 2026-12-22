@@ -27,7 +27,7 @@
         <ul class="bot-grid">
             @foreach (var bot in Model.Bots)
             {
-                <li class="bot-card" data-bot-id="@bot.Id">
+                <li class="bot-card" data-bot-id="@bot.Id" data-computer="@(bot.ComputerRunning is { } running ? running ? "running" : "stopped" : "")">
                     <a href="/bots/@bot.Id" class="bot-card-link">
                         <span class="avatar lg @Autobots.Web.Services.BotColors.CssClass(bot.Color)" style="@Autobots.Web.Services.BotColors.CssStyle(bot.Color)" aria-hidden="true">@char.ToUpperInvariant(bot.Name[0])</span>
                         <span class="bot-card-text">

@@ -1,5 +1,5 @@
 // The menu of a chat: right-click a chat, or use the button in the chat header. It renames, exports and deletes.
-// Right-click a bot to chat with it, open its settings or delete it.
+// Right-click a bot to chat with it, open its settings, start or stop its computer or delete it.
 const menu = document.getElementById("chat-menu");
 const renameDialog = document.getElementById("rename-dialog");
 if (menu && renameDialog) {
@@ -23,6 +23,16 @@ if (menu && renameDialog) {
     if (isBot) {
       settings.href = `/bots/${botId}`;
       removeBot.action = `/bots/${botId}/delete`;
+    }
+    // A bot without a computer has no state, so it gets no power item.
+    const state = isBot ? element.dataset.computer : "";
+    const power = menu.querySelector("[data-bot-power]");
+    power.hidden = !state;
+    if (state) {
+      const running = state === "running";
+      power.action = `/bots/${botId}/computer/${running ? "stop" : "start"}`;
+      power.querySelector("[name=returnUrl]").value = back();
+      power.querySelector("span").textContent = running ? "Stop computer" : "Start computer";
     }
     if (hasChat) {
       menu.querySelector("[data-chat-export]").href = `/chats/${current.id}/export`;

@@ -145,15 +145,16 @@ public sealed class BotsController(IApiClient api, IBotApiClient bots, IComputer
     }
 
     [HttpPost("/bots/{id:guid}/computer/start")]
-    public Task<IActionResult> StartComputer(Guid id, CancellationToken cancellationToken) =>
-        PowerAsync(id, true, cancellationToken);
+    public Task<IActionResult> StartComputer(Guid id, string? returnUrl, CancellationToken cancellationToken) =>
+        PowerAsync(id, true, returnUrl, cancellationToken);
 
     /// <summary>Stops the computer of the bot. The page closes its terminal and screen, which need a computer that runs.</summary>
     [HttpPost("/bots/{id:guid}/computer/stop")]
-    public Task<IActionResult> StopComputer(Guid id, CancellationToken cancellationToken) =>
-        PowerAsync(id, false, cancellationToken);
+    public Task<IActionResult> StopComputer(Guid id, string? returnUrl, CancellationToken cancellationToken) =>
+        PowerAsync(id, false, returnUrl, cancellationToken);
 
-    private async Task<IActionResult> PowerAsync(Guid id, bool start, CancellationToken cancellationToken)
+    /// <summary>The bot menu sends <paramref name="returnUrl"/> and gets that page again. The power card sends none and gets the card.</summary>
+    private async Task<IActionResult> PowerAsync(Guid id, bool start, string? returnUrl, CancellationToken cancellationToken)
     {
         if (await CurrentSpaceAsync(cancellationToken) is not { } space)
         {
@@ -161,6 +162,13 @@ public sealed class BotsController(IApiClient api, IBotApiClient bots, IComputer
         }
 
         var result = start ? await computers.StartAsync(space, id, cancellationToken) : await computers.StopAsync(space, id, cancellationToken);
+        if (returnUrl is not null)
+        {
+            return result.Succeeded
+                ? LocalRedirect(Url.IsLocalUrl(returnUrl) ? returnUrl : "/")
+                : await ErrorFormAsync(space, id, result.Error, cancellationToken);
+        }
+
         if (result.Succeeded && !start)
         {
             Response.Headers["HX-Trigger"] = "computer:stopped";
@@ -179,11 +187,12 @@ public sealed class BotsController(IApiClient api, IBotApiClient bots, IComputer
         }
 
         var error = await bots.SetSecretAsync(space, id, (name ?? "").Trim(), value ?? "", cancellationToken);
-        if (error is null)
-        {
-            return Redirect($"/bots/{id}");
-        }
+        return error is null ? Redirect($"/bots/{id}") : await ErrorFormAsync(space, id, error, cancellationToken);
+    }
 
+    /// <summary>Shows the settings of the bot with the error of an action that failed.</summary>
+    private async Task<IActionResult> ErrorFormAsync(Guid space, Guid id, string? error, CancellationToken cancellationToken)
+    {
         var result = await bots.GetAsync(space, id, cancellationToken);
         return result.Bot is { } bot
             ? await Form(BotForm.From(bot) with

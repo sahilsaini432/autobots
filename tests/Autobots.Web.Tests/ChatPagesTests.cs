@@ -55,7 +55,7 @@ public sealed partial class ChatPagesTests : IDisposable
 
         var page = await BodyAsync(await Client().SendAsync(request, TestContext.Current.CancellationToken));
 
-        static bool Open(string page, Guid bot) => Regex.IsMatch(page, $"data-bot-id=\"{bot}\">\\s*<details class=\"bot-tree\" open=");
+        static bool Open(string page, Guid bot) => Regex.IsMatch(page, $"data-bot-id=\"{bot}\"[^>]*>\\s*<details class=\"bot-tree\" open=");
         Assert.True(Open(page, helper.Id));
         Assert.True(Open(page, coder.Id));
         Assert.False(Open(page, tester.Id));
@@ -63,7 +63,7 @@ public sealed partial class ChatPagesTests : IDisposable
         Assert.Contains("data-bot-settings", page, StringComparison.Ordinal);
 
         // A bot whose computer is stopped shows as offline. A bot without a computer is always online.
-        static bool Online(string page, Guid bot) => Regex.IsMatch(page, $"data-bot-id=\"{bot}\">(?:(?!bot-entry).)*?data-online=\"true\"", RegexOptions.Singleline);
+        static bool Online(string page, Guid bot) => Regex.IsMatch(page, $"data-bot-id=\"{bot}\"[^>]*>(?:(?!bot-entry).)*?data-online=\"true\"", RegexOptions.Singleline);
         Assert.True(Online(page, helper.Id));
         Assert.False(Online(page, tester.Id));
     }

@@ -105,6 +105,20 @@ public sealed partial class BotPagesTests : IDisposable
         Assert.Contains("Keep me", body, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task The_bot_menu_gets_the_computer_state_and_returns_to_its_page()
+    {
+        var bot = new BotInfo(Guid.NewGuid(), "Helper", "", "", "blue", UsesComputer: true, ComputerRunning: false);
+        _bots.Bots.Add(bot);
+        var home = await BodyAsync(await Client().GetAsync("/", TestContext.Current.CancellationToken));
+        Assert.Contains($"class=\"bot-card\" data-bot-id=\"{bot.Id}\" data-computer=\"stopped\"", home, StringComparison.Ordinal);
+
+        using var started = await PostFormAsync("/bots/new", $"/bots/{bot.Id}/computer/start", new() { ["returnUrl"] = "/pages" });
+
+        Assert.Equal(HttpStatusCode.Redirect, started.StatusCode);
+        Assert.Equal("/pages", started.Headers.Location?.OriginalString);
+    }
+
     [Theory]
     [InlineData("#aa33ff", "#aa33ff")]
     [InlineData("#aa33ff;x:y", "slate")]
