@@ -1,23 +1,30 @@
 using System.Text;
 using System.Text.Json.Nodes;
+using Anthropic;
 using Microsoft.Extensions.AI;
 
 namespace Autobots.Models;
 
 public sealed class ClaudeSubscriptionProvider : IModelProvider
 {
-    public ModelProviderInfo Info { get; } = new(SubscriptionOAuth.Claude, "Claude Pro/Max", false, null, [], SignIn: new("auth-url", "Sign in with Claude", "Claude Pro/Max"));
+    public ModelProviderInfo Info { get; } = new(SubscriptionOAuth.Claude, "Claude Pro/Max", false, SignIn: new("auth-url", "Sign in with Claude", "Claude Pro/Max"));
 
+    // A subscription has its own fixed address, so the endpoint carries only the token.
     public IChatClient CreateClient(ModelEndpoint endpoint, string modelId, HttpClient http) =>
-        new AnthropicProvider().CreateClient(endpoint, modelId, SubscriptionHttp.Create(http, claude: true));
+        new AnthropicClient { ApiKey = endpoint.ApiKey, HttpClient = SubscriptionHttp.Create(http, claude: true), MaxRetries = 0 }.AsIChatClient(modelId);
 
     public Task<IReadOnlyList<string>> ListModelsAsync(ModelEndpoint endpoint, HttpClient http, CancellationToken ct) =>
-        new AnthropicProvider().ListModelsAsync(endpoint, http, ct);
+        ModelList.FetchAsync(http, "https://api.anthropic.com/v1/models?limit=1000",
+        [
+            ("Authorization", $"Bearer {endpoint.ApiKey}"),
+            ("anthropic-version", "2023-06-01"),
+            ("anthropic-beta", "oauth-2025-04-20"),
+        ], ct);
 }
 
 public sealed class CopilotSubscriptionProvider : IModelProvider
 {
-    public ModelProviderInfo Info { get; } = new(SubscriptionOAuth.Copilot, "GitHub Copilot", false, null, [], SignIn: new("device-code", "Sign in with GitHub Copilot", "Copilot"));
+    public ModelProviderInfo Info { get; } = new(SubscriptionOAuth.Copilot, "GitHub Copilot", false, SignIn: new("device-code", "Sign in with GitHub Copilot", "Copilot", EnterpriseDomain: true));
 
     public IChatClient CreateClient(ModelEndpoint endpoint, string modelId, HttpClient http) =>
         new OpenAiCompatibleProvider().CreateClient(endpoint, modelId, SubscriptionHttp.Create(http, claude: false));

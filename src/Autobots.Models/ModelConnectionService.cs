@@ -70,6 +70,13 @@ public sealed class ModelConnectionService(AutobotsDbContext db, SecretProtector
     public async Task<ModelListDto> ListModelsAsync(Guid accountId, Guid id, CancellationToken ct)
     {
         var connection = await FindAsync(accountId, id, ct);
+        // A stored row can name a provider that the server no longer offers.
+        var provider = providers.Find(connection.Kind);
+        if (provider is null)
+        {
+            return new([], "This provider is not supported.");
+        }
+
         var resolved = await ToResolvedAsync(connection, null, ct);
         var key = $"models:{id}:{resolved.Endpoint.BaseUrl}:{connection.EncryptedApiKey?.GetHashCode(StringComparison.Ordinal)}";
         if (cache.TryGetValue(key, out IReadOnlyList<string>? cached) && cached is not null)
@@ -81,7 +88,7 @@ public sealed class ModelConnectionService(AutobotsDbContext db, SecretProtector
         timeout.CancelAfter(TimeSpan.FromSeconds(15));
         try
         {
-            var models = await providers.Find(connection.Kind)!.ListModelsAsync(resolved.Endpoint, httpFactory.CreateClient(ConnectionTester.HttpClientName), timeout.Token);
+            var models = await provider.ListModelsAsync(resolved.Endpoint, httpFactory.CreateClient(ConnectionTester.HttpClientName), timeout.Token);
             cache.Set(key, models, TimeSpan.FromMinutes(5));
             return new(models, null);
         }
@@ -198,14 +205,8 @@ public sealed class ModelConnectionService(AutobotsDbContext db, SecretProtector
 
     private void Apply(ModelConnection connection, ConnectionRequest request, bool isNew)
     {
-        var name = request.Name?.Trim();
-        if (string.IsNullOrEmpty(name) || name.Length > MaxName)
-        {
-            throw new InvalidRequestException($"A connection needs a name of up to {MaxName} characters.");
-        }
-
         var kind = isNew ? request.Kind?.Trim() : connection.Kind;
-        if (providers.Describe(kind) is not { } provider || providers.Find(kind) is null)
+        if (providers.Find(kind) is not { } provider)
         {
             throw new InvalidRequestException("Choose a supported provider.");
         }
@@ -222,20 +223,31 @@ public sealed class ModelConnectionService(AutobotsDbContext db, SecretProtector
             baseUrl = null;
         }
 
-        // A provider with its own address ignores the one in the request.
-        if (!provider.BaseUrlRequired && provider.DefaultBaseUrl is not null)
-        {
-            baseUrl = null;
-        }
-
-        if (baseUrl is null ? provider.BaseUrlRequired : !IsHttpUrl(baseUrl))
+        if (baseUrl is null ? provider.Info.BaseUrlRequired : !IsHttpUrl(baseUrl))
         {
             throw new InvalidRequestException("Enter a web address that starts with http:// or https://.");
         }
 
-        if (baseUrl?.Contains('{', StringComparison.Ordinal) == true)
+        var name = request.Name?.Trim();
+        if (name is { Length: > MaxName })
         {
-            throw new InvalidRequestException("Replace the part of the web address in braces with your own value.");
+            throw new InvalidRequestException($"A connection needs a name of up to {MaxName} characters.");
+        }
+
+        if (string.IsNullOrEmpty(name))
+        {
+            if (!provider.Info.BaseUrlRequired)
+            {
+                // A subscription connection has no address, so no host can be the name.
+                throw new InvalidRequestException($"A connection needs a name of up to {MaxName} characters.");
+            }
+
+            // An empty name takes the host of the address, for example openrouter.ai.
+            name = new Uri(baseUrl!).Host;
+            if (name.Length > MaxName)
+            {
+                name = name[..MaxName];
+            }
         }
 
         connection.Name = name;
@@ -255,7 +267,7 @@ public sealed class ModelConnectionService(AutobotsDbContext db, SecretProtector
     {
         var endpoint = c.Kind is SubscriptionOAuth.Claude or SubscriptionOAuth.Copilot
             ? await subscriptions.ResolveAsync(c, ct)
-            : new ModelEndpoint(c.BaseUrl ?? providers.Describe(c.Kind)?.DefaultBaseUrl, c.EncryptedApiKey is null ? null : secrets.Unprotect(c.EncryptedApiKey));
+            : new ModelEndpoint(c.BaseUrl, c.EncryptedApiKey is null ? null : secrets.Unprotect(c.EncryptedApiKey));
         return new(c.Kind, endpoint, modelId ?? "", c.Id);
     }
 
