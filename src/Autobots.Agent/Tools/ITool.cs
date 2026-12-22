@@ -14,7 +14,8 @@ public sealed record ToolContext(IServiceProvider Services, Guid SpaceId, Guid B
 /// An image stays in the call block of the run, so the model reads it as image content beside the text.
 /// </summary>
 /// <param name="Images">The images of the result, or null. A screenshot is PNG bytes.</param>
-public sealed record ToolOutput(string Text, IReadOnlyList<byte[]>? Images = null)
+/// <param name="ToolsChanged">True when the call changed the tools of the bot. The executor reads the tools again.</param>
+public sealed record ToolOutput(string Text, IReadOnlyList<byte[]>? Images = null, bool ToolsChanged = false)
 {
     public static implicit operator ToolOutput(string text) => new(text);
 }
@@ -26,6 +27,12 @@ public interface ITool
 
     /// <summary>False when the tool needs a setup that is missing. The model does not see such a tool.</summary>
     bool IsAvailable { get; }
+
+    /// <summary>True when a person decides before each call. A setting for the bot can turn this off.</summary>
+    bool AsksFirst => false;
+
+    /// <summary>The time limit of one call. Null uses the default of the run.</summary>
+    TimeSpan? Timeout => null;
 
     Task<ToolOutput> RunAsync(JObject arguments, ToolContext context, CancellationToken cancellationToken);
 }

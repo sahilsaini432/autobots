@@ -55,6 +55,9 @@ public sealed partial class ShellTool(SandboxHost host, ILogger<ShellTool> logge
 
     public override ToolDefinition Definition => ShellDefinition.Value;
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1822", Justification = "The timeout is a property of the tool interface.")]
+    public TimeSpan? Timeout => TimeSpan.FromSeconds(MaxSeconds + 10);
+
     protected override async Task<ToolOutput> RunAsync(JObject arguments, OpenComputer computer, ToolContext context, CancellationToken cancellationToken)
     {
         var command = Required(arguments, "command");
