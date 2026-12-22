@@ -32,6 +32,13 @@ The api and the worker reach it with `SupervisorSandboxProvider`, an HTTP client
 The supervisor makes each computer from the computer image in `infra/sandboxes/computer`. The AppHost builds that image
 and gives the reference it built to the supervisor as `Sandbox:Image`.
 
+## Programs
+
+The image has Claude Code, the GitHub Copilot CLI, OpenCode, Node.js with `npx` and uv with `uvx`. The
+Dockerfile pins each version and checks its sha256. Their self-update is off, so change the version in
+the Dockerfile to update one. `npm install -g` and `uv tool install` write to `~/.local`, which stays
+when the computer is made again.
+
 ## Screens
 
 A bot can have a screen on its computer: one X display, one window manager and one browser profile. The screen starts
