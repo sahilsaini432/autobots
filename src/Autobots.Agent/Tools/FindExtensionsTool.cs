@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Autobots.Agent.Extensions;
 using Microsoft.Extensions.DependencyInjection;
@@ -60,9 +61,9 @@ public sealed class FindExtensionsTool : ITool
             {
                 text.AppendLine("   This bot has it already.");
             }
-            else if (result.InstallEndpoint.Length > 0)
+            else if (result.InstallTool.Length > 0)
             {
-                text.Append("   Install: ").Append(Clean(result.InstallEndpoint)).Append(' ')
+                text.Append("   Install: ").Append(Clean(result.InstallTool)).Append(' ')
                     .AppendLine(Clean(result.InstallArguments.ToString(Formatting.None)));
             }
             else if (result.Source == "library")
@@ -101,7 +102,7 @@ public sealed class FindExtensionsTool : ITool
         var space = false;
         foreach (var c in text)
         {
-            if (char.IsControl(c))
+            if (char.IsControl(c) || char.GetUnicodeCategory(c) == UnicodeCategory.Format)
             {
                 if (!space && builder.Length > 0)
                 {

@@ -3,6 +3,7 @@ using Autobots.Agent;
 using Autobots.Agent.Extensions;
 using Autobots.Agent.Integrations;
 using Autobots.Agent.Skills;
+using Autobots.Agent.Tools;
 using Autobots.Data.Entities;
 using Autobots.Data.Persistence;
 using Autobots.Serialization;
@@ -69,6 +70,7 @@ public sealed class ExtensionTests(ApiFixture api)
                     {"truncated":false,"tree":[
                       {"path":"skills/demo/SKILL.md","type":"blob","mode":"100644","size":10},
                       {"path":"skills/demo/notes.md","type":"blob","mode":"100644","size":10},
+                      {"path":"skills/demo-link/SKILL.md","type":"blob","mode":"120000","size":10},
                       {"path":"skills/other/SKILL.md","type":"blob","mode":"100644","size":10}
                     ]}
                     """, "application/json");
@@ -154,7 +156,10 @@ public sealed class ExtensionTests(ApiFixture api)
         var skills = await FindAsync(spaceId, botId, "skill", "greeter");
         Assert.Equal(2, skills.Results.Count);
         Assert.True(skills.Results.Single(r => r.Name == "Attached Greeter").HasIt);
-        Assert.False(skills.Results.Single(r => r.Name == "Free Greeter").HasIt);
+        var free = skills.Results.Single(r => r.Name == "Free Greeter");
+        Assert.False(free.HasIt);
+        Assert.Equal("install_skill", free.InstallTool);
+        Assert.Equal("Free Greeter", (string?)free.InstallArguments["library_name"]);
 
         var servers = await FindAsync(spaceId, botId, "server", "secret");
         var server = Assert.Single(servers.Results);
@@ -162,7 +167,8 @@ public sealed class ExtensionTests(ApiFixture api)
         Assert.Equal("", server.Description);
         Assert.Equal("library", server.Source);
         Assert.True(server.HasIt);
-        Assert.Empty(server.InstallArguments);
+        Assert.Equal("install_mcp_server", server.InstallTool);
+        Assert.Equal("Secret Server", (string?)server.InstallArguments["library_name"]);
     }
 
     [Fact]
@@ -184,8 +190,14 @@ public sealed class ExtensionTests(ApiFixture api)
             Assert.Equal(["Slack Clone", "Slack", "Slack Registry"], found.Results.Select(r => r.Name));
             Assert.Equal(["library", "catalog", "https://github.com/acme/slack"], found.Results.Select(r => r.Source));
             var library = Assert.Single(found.Results, r => r.Name == "Slack Clone");
+            Assert.Equal("install_mcp_server", library.InstallTool);
+            Assert.Equal("Slack Clone", (string?)library.InstallArguments["library_name"]);
             Assert.DoesNotContain("https://secret.example/mcp", library.InstallArguments.ToString(), StringComparison.Ordinal);
             Assert.DoesNotContain("should-not-leak", library.InstallArguments.ToString(), StringComparison.Ordinal);
+            var catalog = Assert.Single(found.Results, r => r.Name == "Slack");
+            Assert.Equal("install_mcp_server", catalog.InstallTool);
+            Assert.Equal("slack", (string?)catalog.InstallArguments["catalog_id"]);
+            Assert.Equal("install_mcp_server", found.Results[2].InstallTool);
         }
         finally
         {
@@ -217,12 +229,17 @@ public sealed class ExtensionTests(ApiFixture api)
 
             Assert.Equal(2, found.Results.Count);
             var remote = found.Results[0];
-            Assert.Equal("http", (string?)remote.InstallArguments["transport"]);
+            Assert.Equal("install_mcp_server", remote.InstallTool);
+            Assert.Equal("Demo Remote", (string?)remote.InstallArguments["name"]);
             Assert.Equal("https://example.com/mcp", (string?)remote.InstallArguments["url"]);
+            Assert.Null(remote.InstallArguments["transport"]);
             Assert.Equal(["X-Key"], remote.RequiredHeaders);
             var npm = found.Results[1];
+            Assert.Equal("install_mcp_server", npm.InstallTool);
+            Assert.Equal("Demo Npm", (string?)npm.InstallArguments["name"]);
             Assert.Equal("npx", (string?)npm.InstallArguments["command"]);
             Assert.Equal(["-y", "@acme/demo@1.2.3"], npm.InstallArguments["args"]!.Select(a => (string)a!));
+            Assert.Null(npm.InstallArguments["transport"]);
             Assert.Equal(["DEMO_KEY"], npm.RequiredVariables);
         }
         finally
@@ -325,8 +342,8 @@ public sealed class ExtensionTests(ApiFixture api)
             var result = Assert.Single(found.Results);
             Assert.Equal("demo", result.Name);
             Assert.Equal($"https://github.com/anthropics/skills/tree/{Sha}/skills/demo", result.Source);
-            Assert.Equal(result.Source, (string?)result.InstallArguments["source"]);
-            Assert.Equal(botId.ToString(), (string?)result.InstallArguments["botId"]);
+            Assert.Equal("install_skill", result.InstallTool);
+            Assert.Equal(result.Source, (string?)result.InstallArguments["github"]);
             Assert.DoesNotContain(fake.Seen, s => s.StartsWith("/search/repositories", StringComparison.Ordinal));
             Assert.All(fake.Seen, s => Assert.DoesNotContain(spaceId.ToString(), s, StringComparison.Ordinal));
             Assert.All(fake.Seen, s => Assert.DoesNotContain(botId.ToString(), s, StringComparison.Ordinal));
@@ -355,6 +372,8 @@ public sealed class ExtensionTests(ApiFixture api)
 
             var result = Assert.Single(found.Results);
             Assert.Equal("acme/zzskill", result.Name);
+            Assert.Equal("install_skill", result.InstallTool);
+            Assert.Equal("acme/zzskill", (string?)result.InstallArguments["github"]);
             Assert.Equal(42, result.Stars);
             var searches = fake.Seen.Where(s => s.StartsWith("/search/repositories", StringComparison.Ordinal)).ToList();
             Assert.Equal(2, searches.Count);
@@ -399,6 +418,87 @@ public sealed class ExtensionTests(ApiFixture api)
             var result = call.Prop("result").Str()!;
             Assert.Contains("Slack", result, StringComparison.Ordinal);
             Assert.Contains("MCP Registry did not answer.", result, StringComparison.Ordinal);
+        }
+        finally
+        {
+            Restore(mcp, skills, github);
+        }
+    }
+
+    [Fact]
+    public async Task A_registry_name_uses_the_part_after_the_last_slash_and_at_most_80_characters()
+    {
+        await using var fake = await FakePublicServer.StartAsync();
+        var longPart = new string('a', 100);
+        fake.RegistryBody = new JObject
+        {
+            ["servers"] = new JArray
+            {
+                new JObject
+                {
+                    ["server"] = new JObject
+                    {
+                        ["name"] = "io.github.owner/" + longPart,
+                        ["description"] = "Long demo.",
+                        ["repository"] = new JObject { ["url"] = "https://github.com/acme/long" },
+                        ["remotes"] = new JArray { new JObject { ["type"] = "streamable-http", ["url"] = "https://example.com/mcp" } },
+                        ["packages"] = new JArray(),
+                    },
+                },
+            },
+        }.ToString();
+        var (mcp, skills, github) = Options();
+        mcp.RegistryUrl = fake.Address;
+        try
+        {
+            var (_, spaceId, botId) = await NewSpaceBotAsync();
+            var found = await FindAsync(spaceId, botId, "server", "zzlong");
+            var result = Assert.Single(found.Results);
+            Assert.Equal(new string('a', 80), result.Name);
+            Assert.Equal("install_mcp_server", result.InstallTool);
+            Assert.Equal(new string('a', 80), (string?)result.InstallArguments["name"]);
+            Assert.Equal("https://example.com/mcp", (string?)result.InstallArguments["url"]);
+        }
+        finally
+        {
+            Restore(mcp, skills, github);
+        }
+    }
+
+    [Fact]
+    public async Task The_tool_removes_format_characters_from_public_text()
+    {
+        await using var fake = await FakePublicServer.StartAsync();
+        var format = "\u202E";
+        fake.RegistryBody = new JObject
+        {
+            ["servers"] = new JArray
+            {
+                new JObject
+                {
+                    ["server"] = new JObject
+                    {
+                        ["name"] = "Demo" + format + "Server",
+                        ["description"] = "Hidden" + format + "text",
+                        ["remotes"] = new JArray { new JObject { ["type"] = "streamable-http", ["url"] = "https://example.com/mcp" } },
+                        ["packages"] = new JArray(),
+                    },
+                },
+            },
+        }.ToString();
+        var (mcp, skills, github) = Options();
+        mcp.RegistryUrl = fake.Address;
+        try
+        {
+            var (_, spaceId, botId) = await NewSpaceBotAsync();
+            await using var scope = api.Services.CreateAsyncScope();
+            var tool = scope.ServiceProvider.GetServices<ITool>().Single(t => t.Definition.Name == "find_extensions");
+            var context = new ToolContext(scope.ServiceProvider, spaceId, botId, Guid.NewGuid(), Guid.NewGuid());
+            var output = await tool.RunAsync(new JObject { ["kind"] = "server", ["query"] = "demo" }, context, CancellationToken.None);
+            Assert.DoesNotContain(format, output.Text, StringComparison.Ordinal);
+            Assert.Contains("Demo Server", output.Text, StringComparison.Ordinal);
+            Assert.Contains("Hidden text", output.Text, StringComparison.Ordinal);
+            Assert.Contains("Install: install_mcp_server", output.Text, StringComparison.Ordinal);
         }
         finally
         {

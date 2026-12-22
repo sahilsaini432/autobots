@@ -14,7 +14,6 @@ public sealed class InstallMcpServerTool : ITool
 
     public bool AsksFirst => true;
 
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1822", Justification = "The timeout is a property of the tool interface.")]
     public TimeSpan? Timeout => TimeSpan.FromSeconds(240);
 
     public async Task<ToolOutput> RunAsync(JObject arguments, ToolContext context, CancellationToken cancellationToken)

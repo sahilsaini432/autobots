@@ -11,6 +11,7 @@ using Newtonsoft.Json.Linq;
 
 namespace Autobots.Agent.Extensions;
 
+/// <param name="InstallTool">The name of the install tool for this result.</param>
 /// <param name="RequiredHeaders">The names of the required headers of a remote server. The values stay unknown.</param>
 /// <param name="RequiredVariables">The names of the required environment variables of a package. The values stay unknown.</param>
 /// <param name="Stars">The number of stars of a GitHub repository. Null for other sources.</param>
@@ -18,7 +19,7 @@ public sealed record ExtensionResult(
     string Name,
     string Description,
     string Source,
-    string InstallEndpoint,
+    string InstallTool,
     JObject InstallArguments,
     bool HasIt = false,
     IReadOnlyList<string>? RequiredHeaders = null,
@@ -34,6 +35,7 @@ public sealed partial class ExtensionFinder(AutobotsDbContext db, McpOptions mcp
     public const int MaxResults = 10;
     private const int MaxDescription = 200;
     private const int MaxBytes = 1_000_000;
+    private const int MaxName = 80;
 
     [GeneratedRegex(@"^[@A-Za-z0-9][A-Za-z0-9._/@+-]{0,200}$")]
     private static partial Regex Identifier();
@@ -70,12 +72,12 @@ public sealed partial class ExtensionFinder(AutobotsDbContext db, McpOptions mcp
         }
         else if (skills.PublicSearch)
         {
-            var catalog = await CatalogSkillsAsync(botId, text, ct);
+            var catalog = await CatalogSkillsAsync(text, ct);
             results.AddRange(catalog.Results);
             failed.AddRange(catalog.Failed);
             if (results.Count == 0)
             {
-                var search = await GitHubAsync(botId, text, ct);
+                var search = await GitHubAsync(text, ct);
                 results.AddRange(search.Results);
                 failed.AddRange(search.Failed);
             }
@@ -97,8 +99,8 @@ public sealed partial class ExtensionFinder(AutobotsDbContext db, McpOptions mcp
             .ToListAsync(ct);
         return [.. rows.Select(s => new ExtensionResult(
             s.Name, Cut(s.Description), "library",
-            "PUT /api/spaces/{spaceId}/bots/{botId}/skills/{skillId}",
-            new JObject { ["skillId"] = s.Id.ToString() },
+            InstallSkillDefinition.Value.Name,
+            new JObject { ["library_name"] = s.Name },
             HasIt: attached.Contains(s.Id)))];
     }
 
@@ -115,7 +117,10 @@ public sealed partial class ExtensionFinder(AutobotsDbContext db, McpOptions mcp
             .ToListAsync(ct);
         // Only the name leaves this method. An address or a configuration can hold secrets.
         return [.. rows.Select(i => new ExtensionResult(
-            i.Name, "", "library", "", new JObject(), HasIt: attached.Contains(i.Id)))];
+            i.Name, "", "library",
+            InstallMcpServerDefinition.Value.Name,
+            new JObject { ["library_name"] = i.Name },
+            HasIt: attached.Contains(i.Id)))];
     }
 
     private List<ExtensionResult> CatalogResults(string query) =>
@@ -126,8 +131,8 @@ public sealed partial class ExtensionFinder(AutobotsDbContext db, McpOptions mcp
                     || c.Description.Contains(query, StringComparison.OrdinalIgnoreCase)))
             .Select(c => new ExtensionResult(
                 c.Name, Cut(c.Description), "catalog",
-                "POST /api/spaces/{spaceId}/integrations",
-                new JObject { ["catalogId"] = c.Id }))];
+                InstallMcpServerDefinition.Value.Name,
+                new JObject { ["catalog_id"] = c.Id }))];
 
     private async Task<(List<ExtensionResult> Results, List<string> Failed)> RegistryAsync(string query, CancellationToken ct)
     {
@@ -155,7 +160,7 @@ public sealed partial class ExtensionFinder(AutobotsDbContext db, McpOptions mcp
                     continue;
                 }
 
-                var name = Text(server["name"]);
+                var name = Text(server["name"]) is { } registryName ? RegistryName(registryName) : null;
                 if (string.IsNullOrEmpty(name))
                 {
                     continue;
@@ -180,8 +185,8 @@ public sealed partial class ExtensionFinder(AutobotsDbContext db, McpOptions mcp
 
                         results.Add(new ExtensionResult(
                             name, description, source,
-                            "POST /api/spaces/{spaceId}/integrations",
-                            new JObject { ["name"] = name, ["transport"] = "http", ["url"] = remoteUrl },
+                            InstallMcpServerDefinition.Value.Name,
+                            new JObject { ["name"] = name, ["url"] = remoteUrl },
                             RequiredHeaders: RequiredNames(remoteObject["headers"], "name")));
                     }
                 }
@@ -211,8 +216,8 @@ public sealed partial class ExtensionFinder(AutobotsDbContext db, McpOptions mcp
                             : ("uvx", new JArray($"{identifier}=={version}"));
                         results.Add(new ExtensionResult(
                             name, description, source,
-                            "POST /api/spaces/{spaceId}/integrations",
-                            new JObject { ["name"] = name, ["transport"] = "stdio", ["command"] = command, ["args"] = args },
+                            InstallMcpServerDefinition.Value.Name,
+                            new JObject { ["name"] = name, ["command"] = command, ["args"] = args },
                             RequiredVariables: RequiredNames(packageObject["environmentVariables"], "name")));
                     }
                 }
@@ -220,32 +225,30 @@ public sealed partial class ExtensionFinder(AutobotsDbContext db, McpOptions mcp
 
             return (results, []);
         }
-        catch (HttpRequestException)
-        {
-            return ([], ["MCP Registry"]);
-        }
-        catch (JsonException)
-        {
-            return ([], ["MCP Registry"]);
-        }
-        catch (InvalidOperationException)
-        {
-            return ([], ["MCP Registry"]);
-        }
-        catch (TaskCanceledException) when (!ct.IsCancellationRequested)
+        catch (Exception e) when (IsSourceFailure(e, ct))
         {
             return ([], ["MCP Registry"]);
         }
     }
 
-    private async Task<(List<ExtensionResult> Results, List<string> Failed)> CatalogSkillsAsync(Guid botId, string query, CancellationToken ct)
+    private static bool IsSourceFailure(Exception e, CancellationToken ct) =>
+        e is HttpRequestException or JsonException or InvalidOperationException
+        || e is TaskCanceledException && !ct.IsCancellationRequested;
+
+    private static string RegistryName(string name)
     {
-        var tasks = SkillCatalog.All.Select(entry => CatalogRepositoryAsync(botId, entry, query, ct)).ToArray();
+        var shortName = name[(name.LastIndexOf('/') + 1)..];
+        return shortName.Length <= MaxName ? shortName : shortName[..MaxName];
+    }
+
+    private async Task<(List<ExtensionResult> Results, List<string> Failed)> CatalogSkillsAsync(string query, CancellationToken ct)
+    {
+        var tasks = SkillCatalog.All.Select(entry => CatalogRepositoryAsync(entry, query, ct)).ToArray();
         var done = await Task.WhenAll(tasks);
         return ([.. done.SelectMany(d => d.Results)], [.. done.SelectMany(d => d.Failed)]);
     }
 
-    private async Task<(List<ExtensionResult> Results, List<string> Failed)> CatalogRepositoryAsync(Guid botId, SkillCatalogEntry entry, string query, CancellationToken ct)
+    private async Task<(List<ExtensionResult> Results, List<string> Failed)> CatalogRepositoryAsync(SkillCatalogEntry entry, string query, CancellationToken ct)
     {
         var failed = new List<string> { $"skill catalog ({entry.Owner}/{entry.Repo})" };
         try
@@ -270,8 +273,17 @@ public sealed partial class ExtensionFinder(AutobotsDbContext db, McpOptions mcp
                 return ([], failed);
             }
 
+            var files = new Dictionary<string, long>(StringComparer.Ordinal);
+            foreach (var entryObject in entries.OfType<JObject>())
+            {
+                if (Text(entryObject["type"]) == "blob" && Text(entryObject["mode"]) != "120000" && Text(entryObject["path"]) is { } path)
+                {
+                    files.TryAdd(path, 0);
+                }
+            }
+
             var results = new List<ExtensionResult>();
-            foreach (var folder in SkillFolders(entries))
+            foreach (var folder in GitHubImport.FindSkillFolders(files))
             {
                 var folderName = folder.Length == 0 ? entry.Repo : folder.TrimEnd('/').Split('/')[^1];
                 if (!folderName.Contains(query, StringComparison.OrdinalIgnoreCase))
@@ -284,104 +296,37 @@ public sealed partial class ExtensionFinder(AutobotsDbContext db, McpOptions mcp
                     : $"https://github.com/{entry.Owner}/{entry.Repo}/tree/{sha}/{folder.TrimEnd('/')}";
                 results.Add(new ExtensionResult(
                     folderName, "", source,
-                    "POST /api/spaces/{spaceId}/skills/github",
-                    new JObject { ["source"] = source, ["botId"] = botId.ToString() }));
+                    InstallSkillDefinition.Value.Name,
+                    new JObject { ["github"] = source }));
             }
 
             return (results, []);
         }
-        catch (HttpRequestException)
-        {
-            return ([], failed);
-        }
-        catch (JsonException)
-        {
-            return ([], failed);
-        }
-        catch (InvalidOperationException)
-        {
-            return ([], failed);
-        }
-        catch (TaskCanceledException) when (!ct.IsCancellationRequested)
+        catch (Exception e) when (IsSourceFailure(e, ct))
         {
             return ([], failed);
         }
     }
 
-    private static List<string> SkillFolders(JArray entries)
-    {
-        var paths = entries.OfType<JObject>()
-            .Where(e => Text(e["type"]) == "blob")
-            .Select(e => Text(e["path"]))
-            .Where(p => p is not null)
-            .Select(p => p!)
-            .ToList();
-        if (paths.Contains(SkillPackage.SkillFileName, StringComparer.Ordinal))
-        {
-            return [""];
-        }
-
-        var folders = new List<string>();
-        foreach (var path in paths.OrderBy(p => p, StringComparer.Ordinal))
-        {
-            if (!path.EndsWith("/" + SkillPackage.SkillFileName, StringComparison.Ordinal))
-            {
-                continue;
-            }
-
-            var folder = path[..^SkillPackage.SkillFileName.Length];
-            if (IsAllowedFolder(folder))
-            {
-                folders.Add(folder);
-            }
-        }
-
-        return folders;
-    }
-
-    private static bool IsAllowedFolder(string folder)
-    {
-        var segments = folder.TrimEnd('/').Split('/');
-        return segments.Length switch
-        {
-            1 => true,
-            2 => segments[0] == "skills",
-            3 => segments[1] == "skills",
-            _ => false,
-        };
-    }
-
-    private async Task<(List<ExtensionResult> Results, List<string> Failed)> GitHubAsync(Guid botId, string query, CancellationToken ct)
+    private async Task<(List<ExtensionResult> Results, List<string> Failed)> GitHubAsync(string query, CancellationToken ct)
     {
         try
         {
-            var first = await GitHubSearchAsync(botId, $"{Uri.EscapeDataString(query)}+topic:claude-skills", ct);
+            var first = await GitHubSearchAsync($"{Uri.EscapeDataString(query)}+topic:claude-skills", ct);
             if (first.Count > 0)
             {
                 return (first, []);
             }
 
-            return (await GitHubSearchAsync(botId, $"{Uri.EscapeDataString(query)}+skill+in:name,description", ct), []);
+            return (await GitHubSearchAsync($"{Uri.EscapeDataString(query)}+skill+in:name,description", ct), []);
         }
-        catch (HttpRequestException)
-        {
-            return ([], ["GitHub"]);
-        }
-        catch (JsonException)
-        {
-            return ([], ["GitHub"]);
-        }
-        catch (InvalidOperationException)
-        {
-            return ([], ["GitHub"]);
-        }
-        catch (TaskCanceledException) when (!ct.IsCancellationRequested)
+        catch (Exception e) when (IsSourceFailure(e, ct))
         {
             return ([], ["GitHub"]);
         }
     }
 
-    private async Task<List<ExtensionResult>> GitHubSearchAsync(Guid botId, string queryValue, CancellationToken ct)
+    private async Task<List<ExtensionResult>> GitHubSearchAsync(string queryValue, CancellationToken ct)
     {
         var url = $"{github.ApiUrl.TrimEnd('/')}/search/repositories?q={queryValue}&per_page=5";
         var document = JObject.Parse(await GetJsonAsync(url, ct));
@@ -400,8 +345,8 @@ public sealed partial class ExtensionFinder(AutobotsDbContext db, McpOptions mcp
 
             results.Add(new ExtensionResult(
                 fullName, Cut(Text(itemObject["description"]) ?? ""), fullName,
-                "POST /api/spaces/{spaceId}/skills/github",
-                new JObject { ["source"] = fullName, ["botId"] = botId.ToString() },
+                InstallSkillDefinition.Value.Name,
+                new JObject { ["github"] = fullName },
                 Stars: IntOf(itemObject["stargazers_count"])));
         }
 

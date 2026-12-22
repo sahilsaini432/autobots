@@ -163,7 +163,7 @@ public sealed partial class GitHubImport(IHttpClientFactory http, GitHubImportOp
         return (packages, skipped);
     }
 
-    private static List<string> FindSkillFolders(Dictionary<string, long> files)
+    internal static List<string> FindSkillFolders(Dictionary<string, long> files)
     {
         // A SKILL.md in the root means one skill and all files belong to it.
         if (files.ContainsKey(SkillPackage.SkillFileName))
@@ -189,7 +189,7 @@ public sealed partial class GitHubImport(IHttpClientFactory http, GitHubImportOp
         return folders;
     }
 
-    private static bool IsAllowedFolder(string folder)
+    internal static bool IsAllowedFolder(string folder)
     {
         var segments = folder.TrimEnd('/').Split('/');
         return segments.Length switch

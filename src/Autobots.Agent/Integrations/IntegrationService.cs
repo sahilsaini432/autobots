@@ -7,6 +7,7 @@ using Autobots.Data.Entities;
 using Autobots.Data.Persistence;
 using Autobots.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Newtonsoft.Json.Linq;
 
 namespace Autobots.Agent.Integrations;
@@ -36,13 +37,11 @@ public sealed record TestResultDto(string Status, string? AuthorizationUrl, IRea
 
 public sealed record OAuthCompleteRequest(string? Code);
 
-public sealed partial class IntegrationService(AutobotsDbContext db, SecretProtector protector, McpConnections connections, ApiSources apiSources, McpOptions options, SandboxHost host, ComputerService computers, ComputerMcp computerMcp, WebToolOptions web)
+public sealed partial class IntegrationService(AutobotsDbContext db, SecretProtector protector, McpConnections connections, ApiSources apiSources, McpOptions options, SandboxHost host, ComputerService computers, ComputerMcp computerMcp, WebToolOptions web, ILogger<IntegrationService> logger)
 {
     public const int MaxName = 80;
     public const int MaxPairs = 20;
     public const int MaxValue = 2000;
-
-    private static readonly string[] ReservedSecretNames = ["PATH", "HOME", "USER", "SHELL", "PWD", "OLDPWD", "LANG", "TERM", "HOSTNAME", "TRACEPARENT"];
 
     [GeneratedRegex("^[A-Z][A-Z0-9_]{0,63}$")]
     private static partial Regex SecretName();
@@ -132,12 +131,12 @@ public sealed partial class IntegrationService(AutobotsDbContext db, SecretProte
         var catalogId = Text(arguments["catalog_id"]);
         var url = Text(arguments["url"]);
         var command = Text(arguments["command"]);
-        if (new[] { libraryName, catalogId, url, command }.Count(v => v is { Length: > 0 }) != 1)
+        if (new[] { libraryName, catalogId, url, command }.Count(v => v is not null) != 1)
         {
             throw new InvalidRequestException("Give exactly one of library_name, catalog_id, url, or command.");
         }
 
-        if (libraryName is { Length: > 0 })
+        if (libraryName is not null)
         {
             return await InstallLibraryAsync(spaceId, botId, libraryName, ct);
         }
@@ -145,26 +144,26 @@ public sealed partial class IntegrationService(AutobotsDbContext db, SecretProte
         var headersRaw = ObjectPairs(arguments["headers"], "headers");
         var envRaw = ObjectPairs(arguments["env"], "environment variables");
         var args = TextList(arguments["args"]);
-        var catalog = catalogId is { Length: > 0 }
+        var catalog = catalogId is not null
             ? IntegrationCatalog.Find(catalogId) ?? throw new InvalidRequestException("This integration is not in the catalog.")
             : null;
-        var isComputer = command is { Length: > 0 } || catalog?.Transport == IntegrationCatalog.Stdio;
-        if (headersRaw.Count > 0 && url is not { Length: > 0 } && catalog?.Transport != IntegrationCatalog.Http)
+        var isComputer = command is not null || catalog?.Transport == IntegrationCatalog.Stdio;
+        if (headersRaw.Count > 0 && url is null && catalog?.Transport != IntegrationCatalog.Http)
         {
             throw new InvalidRequestException("Headers need a url or a catalog_id of a remote server.");
         }
 
-        if (envRaw.Count > 0 && command is not { Length: > 0 } && catalog?.Command is not { Length: > 0 })
+        if (envRaw.Count > 0 && command is null && catalog?.Command is null)
         {
             throw new InvalidRequestException("Environment variables need a command.");
         }
 
-        if (args is not null && command is not { Length: > 0 } && catalog?.Command is not { Length: > 0 })
+        if (args is not null && command is null && catalog?.Command is null)
         {
             throw new InvalidRequestException("Arguments need a command.");
         }
 
-        if (url is { Length: > 0 })
+        if (url is not null)
         {
             ValidateHttpsUrl(url);
         }
@@ -177,7 +176,7 @@ public sealed partial class IntegrationService(AutobotsDbContext db, SecretProte
             foreach (var (header, raw) in headersRaw)
             {
                 var parts = raw.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries);
-                if (parts.Length == 0)
+                if (parts.Length is not (1 or 2) || (parts.Length == 2 && (parts[0].Length is 0 or > 20 || parts[0].Any(c => !char.IsLetter(c)))))
                 {
                     throw new InvalidRequestException("Give the name of a secret, not its value.");
                 }
@@ -203,11 +202,11 @@ public sealed partial class IntegrationService(AutobotsDbContext db, SecretProte
             request = new(null, Text(arguments["name"]) ?? catalog.Name, IntegrationCatalog.Computer, null,
                 command ?? catalog.Command, args ?? [.. catalog.Args ?? []], env, null);
         }
-        else if (url is { Length: > 0 })
+        else if (url is not null)
         {
             request = new(null, Text(arguments["name"]), IntegrationCatalog.Http, url, null, null, null, headers.Count > 0 ? headers : null);
         }
-        else if (command is { Length: > 0 })
+        else if (command is not null)
         {
             request = new(null, Text(arguments["name"]), IntegrationCatalog.Computer, null, command, args ?? [], env, null);
         }
@@ -246,6 +245,8 @@ public sealed partial class IntegrationService(AutobotsDbContext db, SecretProte
                     tools = result.Tools ?? [];
                 }
             }
+
+            await AttachAsync(spaceId, botId, integrationId, ct);
         }
         catch (OperationCanceledException)
         {
@@ -255,13 +256,16 @@ public sealed partial class IntegrationService(AutobotsDbContext db, SecretProte
         catch (Exception e) when (e is not OutOfMemoryException)
         {
             await RemoveFailedInstallAsync(spaceId, integrationId);
-            throw new InvalidRequestException(e.Message);
+            if (e is ClientException or ToolInputException)
+            {
+                throw new InvalidRequestException(e.Message);
+            }
+
+            logger.LogError(e, "The install of an MCP server failed.");
+            throw new InvalidRequestException("The server did not start.");
         }
 
-        await AttachAsync(spaceId, botId, integrationId, ct);
-        return needsAuth
-            ? $"Open /integrations/{created.Id} to allow the access."
-            : FormatInstalled(created.Name, tools, await UsesComputerAsync(botId, ct));
+        return FormatResult(created.Name, attached: false, needsAuth, created.Id, tools, created.Transport, needsAuth ? false : await UsesComputerAsync(botId, ct));
     }
 
     private async Task<string> InstallLibraryAsync(Guid spaceId, Guid botId, string name, CancellationToken ct)
@@ -271,10 +275,7 @@ public sealed partial class IntegrationService(AutobotsDbContext db, SecretProte
             .FirstOrDefaultAsync(ct)
             ?? throw new InvalidRequestException($"The space has no integration with the name {name}.");
         await AttachAsync(spaceId, botId, integration.Id, ct);
-        var text = $"Attached: {integration.Name}. The tools are ready now.";
-        return await UsesComputerAsync(botId, ct)
-            ? text + "\nThe coding CLIs on the computer have the server."
-            : text;
+        return FormatResult(integration.Name, attached: true, needsAuth: false, integration.Id.ToString(), [], integration.Transport, false);
     }
 
     private async Task RemoveFailedInstallAsync(Guid spaceId, Guid integrationId)
@@ -305,20 +306,24 @@ public sealed partial class IntegrationService(AutobotsDbContext db, SecretProte
 
     private static string ResolveSecret(string secretName, Dictionary<string, string> values, Guid botId)
     {
-        if (!SecretName().IsMatch(secretName) || ReservedSecretNames.Contains(secretName) || secretName.StartsWith("LD_", StringComparison.Ordinal))
+        if (!SecretName().IsMatch(secretName))
         {
             throw new InvalidRequestException("Give the name of a secret, not its value.");
         }
 
         if (!values.TryGetValue(secretName, out var value))
         {
-            throw new InvalidRequestException($"The bot has no secret with the name {secretName}. Ask the person to add it in the settings of the bot: /bots/{botId}. Do not ask for the value in the chat.");
+            throw new InvalidRequestException($"The bot has no secret with this name. Ask the person to add it in the settings of the bot: /bots/{botId}. Do not ask for the value in the chat.");
         }
 
         return value;
     }
 
-    private static string? Text(JToken? token) => token is JValue { Type: JTokenType.String } value ? value.Value?.ToString()?.Trim() : null;
+    private static string? Text(JToken? token)
+    {
+        var text = token is JValue { Type: JTokenType.String } value ? value.Value?.ToString()?.Trim() : null;
+        return string.IsNullOrEmpty(text) ? null : text;
+    }
 
     private static Dictionary<string, string> ObjectPairs(JToken? token, string label)
     {
@@ -372,17 +377,28 @@ public sealed partial class IntegrationService(AutobotsDbContext db, SecretProte
         return values;
     }
 
-    private static string FormatInstalled(string name, IReadOnlyList<string> tools, bool usesComputer)
+    private static string FormatResult(string name, bool attached, bool needsAuth, string integrationId, IReadOnlyList<string> tools, string? transport, bool usesComputer)
     {
+        if (attached)
+        {
+            return $"Attached: {name}.";
+        }
+
         var text = new StringBuilder();
-        text.AppendLine($"Installed: {name}.");
+        text.AppendLine(needsAuth ? $"Installed: {name}. It needs a sign-in." : $"Installed: {name}.");
+        if (needsAuth)
+        {
+            text.AppendLine($"Open /integrations/{integrationId} to allow the access.");
+            return text.ToString().Trim();
+        }
+
         if (tools.Count > 0)
         {
             text.AppendLine($"Tools: {string.Join(", ", tools.Take(30))}.");
         }
 
         text.AppendLine("The tools are ready now.");
-        if (usesComputer)
+        if (usesComputer && transport is IntegrationCatalog.Http or IntegrationCatalog.Computer)
         {
             text.AppendLine("The coding CLIs on the computer have the server.");
         }

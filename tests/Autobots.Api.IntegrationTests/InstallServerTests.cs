@@ -209,7 +209,63 @@ public sealed class InstallServerTests(ApiFixture api)
         });
 
         Assert.Equal("error", call.Prop("status").Str());
-        Assert.Contains($"The bot has no secret with the name MISSING_KEY. Ask the person to add it in the settings of the bot: /bots/{chat.BotId}. Do not ask for the value in the chat.", call.Prop("result").Str(), StringComparison.Ordinal);
+        Assert.Contains($"The bot has no secret with this name. Ask the person to add it in the settings of the bot: /bots/{chat.BotId}. Do not ask for the value in the chat.", call.Prop("result").Str(), StringComparison.Ordinal);
+        Assert.DoesNotContain("MISSING_KEY", call.Prop("result").Str(), StringComparison.Ordinal);
+        Assert.Empty((await chat.Client.GetTokenAsync($"/api/spaces/{chat.SpaceId}/integrations")).Items());
+    }
+
+    [Fact]
+    public async Task A_key_like_secret_name_is_not_repeated_in_the_result()
+    {
+        await using var server = await McpTestServer.StartAsync();
+        var chat = await NewChatAsync();
+        var call = await InstallAsync(chat, new()
+        {
+            ["name"] = "Keyed",
+            ["url"] = server.Url,
+            ["headers"] = new Dictionary<string, string> { ["X-Key"] = "AKIAIOSFODNN7EXAMPLE" },
+        });
+
+        Assert.Equal("error", call.Prop("status").Str());
+        Assert.Contains($"The bot has no secret with this name. Ask the person to add it in the settings of the bot: /bots/{chat.BotId}. Do not ask for the value in the chat.", call.Prop("result").Str(), StringComparison.Ordinal);
+        Assert.DoesNotContain("AKIAIOSFODNN7EXAMPLE", call.Prop("result").Str(), StringComparison.Ordinal);
+        Assert.Empty((await chat.Client.GetTokenAsync($"/api/spaces/{chat.SpaceId}/integrations")).Items());
+    }
+
+    [Fact]
+    public async Task A_header_with_three_parts_is_refused()
+    {
+        await using var server = await McpTestServer.StartAsync();
+        var chat = await NewChatAsync();
+        await SetSecretAsync(chat, "DEMO_KEY", "header-secret-123");
+        var call = await InstallAsync(chat, new()
+        {
+            ["name"] = "Keyed",
+            ["url"] = server.Url,
+            ["headers"] = new Dictionary<string, string> { ["Authorization"] = "Bearer extra DEMO_KEY" },
+        });
+
+        Assert.Equal("error", call.Prop("status").Str());
+        Assert.Contains("Give the name of a secret, not its value.", call.Prop("result").Str(), StringComparison.Ordinal);
+        Assert.DoesNotContain("header-secret-123", call.Prop("result").Str(), StringComparison.Ordinal);
+        Assert.Empty((await chat.Client.GetTokenAsync($"/api/spaces/{chat.SpaceId}/integrations")).Items());
+    }
+
+    [Fact]
+    public async Task A_header_with_a_prefix_that_has_a_digit_is_refused()
+    {
+        await using var server = await McpTestServer.StartAsync();
+        var chat = await NewChatAsync();
+        await SetSecretAsync(chat, "DEMO_KEY", "header-secret-123");
+        var call = await InstallAsync(chat, new()
+        {
+            ["name"] = "Keyed",
+            ["url"] = server.Url,
+            ["headers"] = new Dictionary<string, string> { ["Authorization"] = "Bearer1 DEMO_KEY" },
+        });
+
+        Assert.Equal("error", call.Prop("status").Str());
+        Assert.Contains("Give the name of a secret, not its value.", call.Prop("result").Str(), StringComparison.Ordinal);
         Assert.Empty((await chat.Client.GetTokenAsync($"/api/spaces/{chat.SpaceId}/integrations")).Items());
     }
 
@@ -260,7 +316,9 @@ public sealed class InstallServerTests(ApiFixture api)
         Assert.Equal("done", call.Prop("status").Str());
         var integration = (await chat.Client.GetTokenAsync($"/api/spaces/{chat.SpaceId}/integrations")).Items().Single();
         var id = integration.Prop("id").Str()!;
-        Assert.Equal($"Open /integrations/{id} to allow the access.", call.Prop("result").Str());
+        Assert.Contains("Installed: Secure. It needs a sign-in.", call.Prop("result").Str(), StringComparison.Ordinal);
+        Assert.Contains($"Open /integrations/{id} to allow the access.", call.Prop("result").Str(), StringComparison.Ordinal);
+        Assert.True(call.Prop("result").Str()!.IndexOf("Installed: Secure. It needs a sign-in.", StringComparison.Ordinal) < call.Prop("result").Str()!.IndexOf($"Open /integrations/{id}", StringComparison.Ordinal));
         Assert.DoesNotContain(server.Url, call.Prop("result").Str(), StringComparison.Ordinal);
         Assert.Equal([chat.BotId], integration.Prop("botIds").Items().Select(i => i.Str()));
     }
@@ -309,11 +367,49 @@ public sealed class InstallServerTests(ApiFixture api)
         var call = await InstallAsync(chat, new() { ["library_name"] = "Library Server" });
 
         Assert.Equal("done", call.Prop("status").Str());
-        Assert.Contains("Library Server", call.Prop("result").Str(), StringComparison.Ordinal);
-        Assert.Contains("ready now", call.Prop("result").Str(), StringComparison.Ordinal);
+        Assert.Equal("Attached: Library Server.", call.Prop("result").Str());
+        Assert.DoesNotContain("ready now", call.Prop("result").Str(), StringComparison.Ordinal);
         var integrations = (await chat.Client.GetTokenAsync($"/api/spaces/{chat.SpaceId}/integrations")).Items().ToList();
         Assert.Single(integrations);
         Assert.Equal([chat.BotId], integrations[0].Prop("botIds").Items().Select(i => i.Str()));
+    }
+
+    [Fact]
+    public async Task A_library_server_with_openapi_does_not_name_the_coding_clis()
+    {
+        var chat = await NewChatAsync(usesComputer: true);
+        var created = await chat.Client.PostJsonAsync($"/api/spaces/{chat.SpaceId}/integrations", new { name = "Api Library Server", transport = "openapi", url = "https://example.com/openapi.json" });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+
+        var call = await InstallAsync(chat, new() { ["library_name"] = "Api Library Server" });
+
+        Assert.Equal("done", call.Prop("status").Str());
+        Assert.Equal("Attached: Api Library Server.", call.Prop("result").Str());
+        Assert.DoesNotContain("coding CLIs", call.Prop("result").Str(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_empty_command_beside_a_catalog_id_uses_the_catalog_command()
+    {
+        var chat = await NewChatAsync(usesComputer: true);
+        var catalog = (await chat.Client.GetTokenAsync($"/api/spaces/{chat.SpaceId}/integrations/catalog")).Items().ToList();
+        var entry = catalog.FirstOrDefault(c => c.Prop("transport").Str() == "stdio");
+        Assert.SkipUnless(entry is not null, "No catalog row has the stdio transport.");
+        SetBridgeEcho("echo: hello");
+
+        var call = await InstallAsync(chat, new()
+        {
+            ["catalog_id"] = entry!.Prop("id").Str(),
+            ["command"] = "",
+            ["name"] = "",
+        });
+
+        Assert.Equal("done", call.Prop("status").Str());
+        var integration = (await chat.Client.GetTokenAsync($"/api/spaces/{chat.SpaceId}/integrations")).Items().Single();
+        Assert.Equal("computer", integration.Prop("transport").Str());
+        Assert.NotNull(integration.Prop("command").Str());
+        Assert.NotEmpty(integration.Prop("command").Str()!);
+        Assert.Contains("list", api.Sandbox.McpCommands);
     }
 
     [Fact]
