@@ -65,8 +65,10 @@ public sealed partial class ExtensionFinder(AutobotsDbContext db, McpOptions mcp
 
         if (kindText == "server")
         {
-            results.AddRange(CatalogResults(text));
-            var registry = await RegistryAsync(text, ct);
+            // A stdio server runs on the computer of the bot, so a bot without a computer never sees it.
+            var usesComputer = await db.Bots.AsNoTracking().Where(b => b.Id == botId).Select(b => b.UsesComputer).FirstOrDefaultAsync(ct);
+            results.AddRange(CatalogResults(text, usesComputer));
+            var registry = await RegistryAsync(text, usesComputer, ct);
             results.AddRange(registry.Results);
             failed.AddRange(registry.Failed);
         }
@@ -123,9 +125,9 @@ public sealed partial class ExtensionFinder(AutobotsDbContext db, McpOptions mcp
             HasIt: attached.Contains(i.Id)))];
     }
 
-    private List<ExtensionResult> CatalogResults(string query) =>
+    private static List<ExtensionResult> CatalogResults(string query, bool usesComputer) =>
         [.. IntegrationCatalog.All
-            .Where(c => (mcp.AllowStdio || c.Transport != IntegrationCatalog.Stdio)
+            .Where(c => (usesComputer || c.Transport != IntegrationCatalog.Stdio)
                 && (c.Id.Contains(query, StringComparison.OrdinalIgnoreCase)
                     || c.Name.Contains(query, StringComparison.OrdinalIgnoreCase)
                     || c.Description.Contains(query, StringComparison.OrdinalIgnoreCase)))
@@ -134,7 +136,7 @@ public sealed partial class ExtensionFinder(AutobotsDbContext db, McpOptions mcp
                 InstallMcpServerDefinition.Value.Name,
                 new JObject { ["catalog_id"] = c.Id }))];
 
-    private async Task<(List<ExtensionResult> Results, List<string> Failed)> RegistryAsync(string query, CancellationToken ct)
+    private async Task<(List<ExtensionResult> Results, List<string> Failed)> RegistryAsync(string query, bool usesComputer, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(mcp.RegistryUrl)
             || !Uri.TryCreate(mcp.RegistryUrl.Trim(), UriKind.Absolute, out var baseUri)
@@ -191,7 +193,8 @@ public sealed partial class ExtensionFinder(AutobotsDbContext db, McpOptions mcp
                     }
                 }
 
-                if (server["packages"] is JArray packages)
+                // A package result has a command, and the install refuses it for a bot without a computer.
+                if (usesComputer && server["packages"] is JArray packages)
                 {
                     foreach (var package in packages)
                     {

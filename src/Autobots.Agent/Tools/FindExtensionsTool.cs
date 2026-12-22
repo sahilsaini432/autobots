@@ -61,14 +61,10 @@ public sealed class FindExtensionsTool : ITool
             {
                 text.AppendLine("   This bot has it already.");
             }
-            else if (result.InstallTool.Length > 0)
+            else
             {
                 text.Append("   Install: ").Append(Clean(result.InstallTool)).Append(' ')
                     .AppendLine(Clean(result.InstallArguments.ToString(Formatting.None)));
-            }
-            else if (result.Source == "library")
-            {
-                text.AppendLine("   Already in the space.");
             }
 
             if (result.RequiredHeaders is { Count: > 0 } headers)

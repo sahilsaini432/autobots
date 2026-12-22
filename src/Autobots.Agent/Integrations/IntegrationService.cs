@@ -265,7 +265,7 @@ public sealed partial class IntegrationService(AutobotsDbContext db, SecretProte
             throw new InvalidRequestException("The server did not start.");
         }
 
-        return FormatResult(created.Name, attached: false, needsAuth, created.Id, tools, created.Transport, needsAuth ? false : await UsesComputerAsync(botId, ct));
+        return FormatResult(created.Name, needsAuth, created.Id, tools, created.Transport, needsAuth ? false : await UsesComputerAsync(botId, ct));
     }
 
     private async Task<string> InstallLibraryAsync(Guid spaceId, Guid botId, string name, CancellationToken ct)
@@ -275,7 +275,7 @@ public sealed partial class IntegrationService(AutobotsDbContext db, SecretProte
             .FirstOrDefaultAsync(ct)
             ?? throw new InvalidRequestException($"The space has no integration with the name {name}.");
         await AttachAsync(spaceId, botId, integration.Id, ct);
-        return FormatResult(integration.Name, attached: true, needsAuth: false, integration.Id.ToString(), [], integration.Transport, false);
+        return $"Attached: {integration.Name}.";
     }
 
     private async Task RemoveFailedInstallAsync(Guid spaceId, Guid integrationId)
@@ -377,13 +377,8 @@ public sealed partial class IntegrationService(AutobotsDbContext db, SecretProte
         return values;
     }
 
-    private static string FormatResult(string name, bool attached, bool needsAuth, string integrationId, IReadOnlyList<string> tools, string? transport, bool usesComputer)
+    private static string FormatResult(string name, bool needsAuth, string integrationId, IReadOnlyList<string> tools, string? transport, bool usesComputer)
     {
-        if (attached)
-        {
-            return $"Attached: {name}.";
-        }
-
         var text = new StringBuilder();
         text.AppendLine(needsAuth ? $"Installed: {name}. It needs a sign-in." : $"Installed: {name}.");
         if (needsAuth)

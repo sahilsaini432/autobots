@@ -89,11 +89,11 @@ public sealed class ExtensionTests(ApiFixture api)
         public async ValueTask DisposeAsync() => await _app.DisposeAsync();
     }
 
-    private async Task<(HttpClient Client, Guid SpaceId, Guid BotId)> NewSpaceBotAsync()
+    private async Task<(HttpClient Client, Guid SpaceId, Guid BotId)> NewSpaceBotAsync(bool usesComputer = false)
     {
         var (client, _, _) = await TestAccounts.SignUpAsync(api);
         var spaceId = Guid.Parse((await client.GetTokenAsync("/api/spaces")).Items().First().Prop("id").Str()!);
-        var bot = await client.PostJsonAsync($"/api/spaces/{spaceId}/bots", new { name = "Helper", instructions = "Be brief.", color = "blue" });
+        var bot = await client.PostJsonAsync($"/api/spaces/{spaceId}/bots", new { name = "Helper", instructions = "Be brief.", color = "blue", usesComputer });
         var botId = Guid.Parse((await bot.Content.ReadTokenAsync()).Prop("id").Str()!);
         return (client, spaceId, botId);
     }
@@ -223,7 +223,7 @@ public sealed class ExtensionTests(ApiFixture api)
         mcp.RegistryUrl = fake.Address;
         try
         {
-            var (_, spaceId, botId) = await NewSpaceBotAsync();
+            var (_, spaceId, botId) = await NewSpaceBotAsync(usesComputer: true);
 
             var found = await FindAsync(spaceId, botId, "server", "demo");
 
@@ -244,6 +244,39 @@ public sealed class ExtensionTests(ApiFixture api)
         }
         finally
         {
+            Restore(mcp, skills, github);
+        }
+    }
+
+    [Fact]
+    public async Task The_stdio_catalog_row_and_the_package_results_need_a_bot_with_a_computer()
+    {
+        await using var fake = await FakePublicServer.StartAsync();
+        fake.RegistryBody = """
+            {"servers":[{"server":{"name":"Demo Npm","description":"Npm demo server.","remotes":[],"packages":[{"registryType":"npm","identifier":"@acme/demo","version":"1.2.3","transport":{"type":"stdio"}}]}}]}
+            """;
+        var (mcp, skills, github) = Options();
+        var allowStdio = mcp.AllowStdio;
+        mcp.RegistryUrl = fake.Address;
+        mcp.AllowStdio = false;
+        try
+        {
+            var (_, spaceId, botId) = await NewSpaceBotAsync(usesComputer: true);
+
+            var catalog = Assert.Single((await FindAsync(spaceId, botId, "server", "everything")).Results, r => r.Source == "catalog");
+            Assert.Equal("Everything (test server)", catalog.Name);
+            Assert.Equal("everything", (string?)catalog.InstallArguments["catalog_id"]);
+
+            var npm = Assert.Single((await FindAsync(spaceId, botId, "server", "demo")).Results);
+            Assert.Equal("npx", (string?)npm.InstallArguments["command"]);
+
+            var (__, _, plainBotId) = await NewSpaceBotAsync();
+            Assert.Empty((await FindAsync(spaceId, plainBotId, "server", "everything")).Results);
+            Assert.Empty((await FindAsync(spaceId, plainBotId, "server", "demo")).Results);
+        }
+        finally
+        {
+            mcp.AllowStdio = allowStdio;
             Restore(mcp, skills, github);
         }
     }
