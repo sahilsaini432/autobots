@@ -14,6 +14,11 @@ public sealed class CopilotModelsTests
         {"id":"resp_1","object":"response","created_at":1,"status":"completed","model":"m","output":[{"type":"message","id":"msg_1","status":"completed","role":"assistant","content":[{"type":"output_text","text":"OK","annotations":[]}]}],"usage":{"input_tokens":1,"output_tokens":1,"total_tokens":2}}
         """;
 
+    // A first reply with a reasoning item and a function call.
+    private const string ResponsesWithReasoning = """
+        {"id":"resp_1","object":"response","created_at":1,"status":"completed","model":"m","output":[{"type":"reasoning","id":"rs_1","summary":[],"encrypted_content":"cipher"},{"type":"function_call","id":"fc_1","call_id":"call_1","name":"look","arguments":"{}","status":"completed"}],"usage":{"input_tokens":1,"output_tokens":1,"total_tokens":2}}
+        """;
+
     private const string ChatOk = """
         {"id":"c1","object":"chat.completion","created":1,"model":"m","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","content":"OK"}}],"usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":2}}
         """;
@@ -111,6 +116,8 @@ public sealed class CopilotModelsTests
             Assert.Equal("user", request.Headers.GetValues("X-Initiator").Single());
             using var body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(ct));
             Assert.False(body.RootElement.GetProperty("store").GetBoolean());
+            Assert.Equal(["reasoning.encrypted_content"], body.RootElement.GetProperty("include").EnumerateArray()
+                .Select(item => item.GetString()).ToArray());
             return Json(ResponsesOk);
         });
 
@@ -120,6 +127,51 @@ public sealed class CopilotModelsTests
 
         Assert.Equal("OK", reply.Text);
         Assert.Equal(["/models", "/responses"], paths);
+    }
+
+    [Fact]
+    public async Task A_reasoning_item_goes_back_with_its_encrypted_content()
+    {
+        var posts = 0;
+        var secondInput = string.Empty;
+        var handler = new Handler(async (request, ct) =>
+        {
+            if (request.Method == HttpMethod.Get)
+            {
+                return Json("""{"data":[{"id":"m","supported_endpoints":["/responses"]}]}""");
+            }
+
+            Assert.Equal("/responses", request.RequestUri!.AbsolutePath);
+            posts++;
+            if (posts == 1)
+            {
+                return Json(ResponsesWithReasoning);
+            }
+
+            using var body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(ct));
+            secondInput = body.RootElement.GetProperty("input").GetRawText();
+            return Json(ResponsesOk);
+        });
+
+        using var http = new HttpClient(handler, disposeHandler: false);
+        using var client = new CopilotSubscriptionProvider().CreateClient(new(BaseUrl, "test-token"), "m", http);
+        var reply = await client.GetResponseAsync("First.", null, default);
+
+        // The computer-use loop sends the assistant contents and the tool result back.
+        List<ChatMessage> messages =
+        [
+            new(ChatRole.User, "First."),
+            new(ChatRole.Assistant, [.. reply.Messages.SelectMany(m => m.Contents)]),
+            new(ChatRole.Tool, [new FunctionResultContent("call_1", "done")]),
+        ];
+        await client.GetResponseAsync(messages, null, default);
+
+        using var input = JsonDocument.Parse(secondInput);
+        var items = input.RootElement.EnumerateArray().ToList();
+        Assert.Contains(items, item => item.GetProperty("type").GetString() == "reasoning"
+            && item.GetProperty("encrypted_content").GetString() == "cipher");
+        Assert.Contains(items, item => item.GetProperty("type").GetString() == "function_call_output"
+            && item.GetProperty("call_id").GetString() == "call_1");
     }
 
     [Fact]

@@ -129,7 +129,17 @@ internal static class SubscriptionHttp
                 if (input is not null)
                 {
                     // Our database holds the history, so the server must not store it.
+                    // The reply then carries the reasoning, so the next request can send it back.
                     json!["store"] = false;
+                    if (json!["include"] is not JsonArray include)
+                    {
+                        include = [];
+                        json!["include"] = include;
+                    }
+                    if (!include.Any(item => item is JsonValue value && value.GetValue<string>() == "reasoning.encrypted_content"))
+                    {
+                        include.Add("reasoning.encrypted_content");
+                    }
                     request.Content = new StringContent(json!.ToJsonString(), Encoding.UTF8, "application/json");
                 }
             }
