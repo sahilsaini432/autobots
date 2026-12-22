@@ -158,6 +158,13 @@ def cmd_apply(home, spec_path):
         fail("bad spec")
 
     take_lock(home)
+    # Delete temporary folders that an earlier run left behind.
+    skills_root = os.path.join(home, SKILLS_DIR)
+    if os.path.isdir(skills_root):
+        for name in os.listdir(skills_root):
+            match = re.fullmatch(r"\.(.+)\.tmp-[0-9]+", name)
+            if match and SLUG_RE.fullmatch(match.group(1)):
+                remove(os.path.join(skills_root, name))
     skills = read_manifest(home)["skills"]
     conflicts = []
     wanted = set()
@@ -183,21 +190,23 @@ def cmd_apply(home, spec_path):
         files = read_package(package)
         # Write into a temporary folder first, so a half-written skill is never visible.
         tmp = os.path.join(home, SKILLS_DIR, ".%s.tmp-%d" % (slug, os.getpid()))
+        if os.path.lexists(tmp):
+            remove(tmp)
         os.makedirs(tmp)
         for rel, data in files:
             write_file(os.path.join(tmp, rel), data)
         if os.path.lexists(final):
-            if slug in skills:
-                remove(final)
-            else:
+            if slug not in skills:
                 # The folder is not in the manifest, so it is not ours. Keep it.
                 remove(tmp)
                 conflicts.append(slug)
                 continue
-        os.rename(tmp, final)
+            remove(final)
+        # Save the manifest before the rename. A stop between these two steps leaves
+        # no folder, and the caller sends the skill again.
         skills[slug] = entry.get("id")
-        # Save after each skill, so a stop in the middle loses nothing.
         save_manifest(home, skills)
+        os.rename(tmp, final)
         managed.append(slug)
 
     for slug in managed:

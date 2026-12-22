@@ -1,6 +1,9 @@
 # Tests for computer-setup.py. Each test uses a new temporary home folder and starts the
 # script as a subprocess, in the same way as the .NET code: python3 -I -c <text> <command>.
 # Run: python3 test_computer_setup.py
+# Run from the repo root on each system with Docker. On Windows, use Git Bash, because
+# fcntl does not work there:
+#   tar -cf - -C src/Autobots.Agent/Computers computer-setup.py test_computer_setup.py | docker run --rm -i -e LD_PRELOAD= --entrypoint sh <computer image> -c "mkdir /tmp/t && cd /tmp/t && tar -xf - && python3 test_computer_setup.py"
 import base64
 import json
 import os
@@ -153,6 +156,33 @@ class ComputerSetupTest(unittest.TestCase):
         with open(old, encoding="utf-8") as f:
             self.assertEqual(f.read(), "# New\n")
         self.assertEqual(self.manifest(), {"skills": {"pdf-report": "0194bbb"}})
+
+    def test_manifest_entry_without_folder_reinstalls_without_conflict(self):
+        # A stop after the manifest save but before the rename leaves an entry
+        # without a folder. The next apply installs the skill again.
+        os.makedirs(os.path.join(self.home, ".autobots"))
+        with open(os.path.join(self.home, ".autobots", "setup.json"), "w", encoding="utf-8") as f:
+            json.dump({"skills": {"pdf-report": "0193aaa"}}, f)
+        proc = self.run_script("state")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(json.loads(proc.stdout), {"skills": {}})
+
+        proc = self.install()
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(json.loads(proc.stdout), {"conflicts": []})
+        self.assertTrue(os.path.isfile(os.path.join(self.skill_dir("pdf-report"), "SKILL.md")))
+        self.assertEqual(self.manifest(), {"skills": {"pdf-report": "0193aaa"}})
+
+    def test_apply_removes_temporary_folders_that_an_earlier_run_left(self):
+        leftover = os.path.join(self.home, ".agents", "skills", ".demo.tmp-123")
+        self.write_text(os.path.join(leftover, "x"), "stale")
+        person = self.write_text(
+            os.path.join(self.home, ".agents", "skills", ".mine", "MINE.txt"), "mine")
+        proc = self.install(slug="demo", sid="1")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(json.loads(proc.stdout), {"conflicts": []})
+        self.assertFalse(os.path.exists(leftover))
+        self.assertTrue(os.path.isfile(person))
 
     def test_removal_deletes_folder_and_link(self):
         self.assertEqual(self.install().returncode, 0)
