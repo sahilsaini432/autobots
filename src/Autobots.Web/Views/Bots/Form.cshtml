@@ -3,6 +3,15 @@
     var isNew = Model.BotId is null;
     var templates = Autobots.Web.Models.BotTemplates.All;
     var fromTemplate = Model.TemplateId is not null;
+    var connections = Model.Connections ?? [];
+    var showModel = connections.Count > 0 || Model.ModelConnectionId is not null;
+    var modelOptions = new List<Autobots.Web.Models.PickerOption> { new("", "Use the main model") };
+    modelOptions.AddRange(connections.Select(c => new Autobots.Web.Models.PickerOption(c.Id.ToString(), c.Name)));
+    // A bot may keep the connection of another member. Offer it again so a save keeps it.
+    if (Model.ModelConnectionId is { } chosen && connections.All(c => c.Id != chosen))
+    {
+        modelOptions.Add(new Autobots.Web.Models.PickerOption(chosen.ToString(), "Connection of another member"));
+    }
 }
 <section class="page-content narrow bot-form">
     <div class="page-heading">
@@ -65,6 +74,16 @@
                     }
                 </div>
             </li>
+            @if (showModel)
+            {
+                <li class="settings-row">
+                    <span class="settings-row-text">Model</span>
+                    @await Html.PartialAsync("Components/_ModelChoice", new Autobots.Web.Models.ModelChoiceModel(
+                        "model", "modelConnectionId", "modelId",
+                        Model.ModelConnectionId, Model.ModelId, modelOptions, "Use the main model",
+                        connections.Where(c => c.DefaultModelId is not null).ToDictionary(c => c.Id.ToString(), c => c.DefaultModelId!)))
+                </li>
+            }
             @if (Model.ComputersOffered)
             {
                 <li class="settings-row">
@@ -146,4 +165,8 @@
         </ul>
     }
     <p><a href="/" class="button ghost sm"><svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg><span>Back to bots</span></a></p>
+    @if (showModel)
+    {
+        <script src="/js/model-connections.js" defer></script>
+    }
 </section>

@@ -8,7 +8,7 @@ namespace Autobots.Web.Services;
 /// <summary>Calls the bot API with the cookie session of the current browser request.</summary>
 public sealed class BotApiClient(HttpClient http, IHttpContextAccessor accessor) : IBotApiClient
 {
-    /// <summary>The bot as the API sends it. The model fields are not shown in the form, but an update must send them back.</summary>
+    /// <summary>The bot as the API sends it. The thinking level and the computer id are not in the form, but an update must send them back.</summary>
     private sealed record BotDto(
         Guid Id, string Name, string? Description, string? Instructions, string? Color,
         Guid? ModelConnectionId = null, string? ModelId = null, string? ThinkingLevel = null, Guid? ComputerId = null, bool UsesComputer = false, bool? ComputerRunning = null);
@@ -41,7 +41,7 @@ public sealed class BotApiClient(HttpClient http, IHttpContextAccessor accessor)
 
     public async Task<BotResult> UpdateAsync(Guid spaceId, Guid botId, BotInput input, CancellationToken cancellationToken)
     {
-        // The API replaces all fields on save, so read the current bot and send back the fields that the form does not show.
+        // The API replaces all fields on save, so read the current bot and send back the thinking level and the computer id that the form does not show.
         using var current = await SendAsync(HttpMethod.Get, Path(spaceId, botId), null, cancellationToken);
         if (!current.IsSuccessStatusCode)
         {
@@ -55,8 +55,8 @@ public sealed class BotApiClient(HttpClient http, IHttpContextAccessor accessor)
             input.Description,
             input.Instructions,
             input.Color,
-            bot?.ModelConnectionId,
-            bot?.ModelId,
+            input.ModelConnectionId,
+            input.ModelId,
             bot?.ThinkingLevel,
             bot?.ComputerId,
             input.UsesComputer,
@@ -117,7 +117,7 @@ public sealed class BotApiClient(HttpClient http, IHttpContextAccessor accessor)
 
     private static string Path(Guid spaceId, Guid? botId = null) => $"/api/spaces/{spaceId}/bots" + (botId is { } id ? $"/{id}" : "");
 
-    private static BotInfo ToInfo(BotDto b) => new(b.Id, b.Name, b.Description ?? "", b.Instructions ?? "", b.Color ?? "", b.UsesComputer, b.ComputerRunning);
+    private static BotInfo ToInfo(BotDto b) => new(b.Id, b.Name, b.Description ?? "", b.Instructions ?? "", b.Color ?? "", b.UsesComputer, b.ComputerRunning, b.ModelConnectionId, b.ModelId);
 
     private Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, object? body, CancellationToken cancellationToken)
     {

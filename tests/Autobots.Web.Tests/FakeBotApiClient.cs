@@ -25,7 +25,8 @@ internal sealed class FakeBotApiClient : IBotApiClient
             return Task.FromResult(new BotResult(false, CreateError));
         }
 
-        var bot = new BotInfo(Guid.NewGuid(), input.Name, input.Description, input.Instructions, input.Color, input.UsesComputer == true);
+        var bot = new BotInfo(Guid.NewGuid(), input.Name, input.Description, input.Instructions, input.Color, input.UsesComputer == true,
+            ModelConnectionId: input.ModelConnectionId, ModelId: input.ModelId);
         Bots.Add(bot);
         return Task.FromResult(new BotResult(true, null, bot));
     }
@@ -39,7 +40,8 @@ internal sealed class FakeBotApiClient : IBotApiClient
             return Task.FromResult(Missing());
         }
 
-        Bots[index] = new BotInfo(botId, input.Name, input.Description, input.Instructions, input.Color, input.UsesComputer ?? Bots[index].UsesComputer);
+        Bots[index] = new BotInfo(botId, input.Name, input.Description, input.Instructions, input.Color, input.UsesComputer ?? Bots[index].UsesComputer,
+            ModelConnectionId: input.ModelConnectionId, ModelId: input.ModelId);
         return Task.FromResult(new BotResult(true, null, Bots[index]));
     }
 

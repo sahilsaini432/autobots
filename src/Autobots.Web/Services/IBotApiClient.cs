@@ -3,11 +3,15 @@ namespace Autobots.Web.Services;
 /// <param name="Color">An avatar color name from <see cref="BotColors"/>. It can be empty.</param>
 /// <param name="UsesComputer">True when the bot gets a computer of its own on its first computer tool call.</param>
 /// <param name="ComputerRunning">True when the computer of the bot runs. Null when the bot has no computer.</param>
-public sealed record BotInfo(Guid Id, string Name, string Description, string Instructions, string Color, bool UsesComputer = false, bool? ComputerRunning = null);
+/// <param name="ModelConnectionId">The connection whose model the bot uses. Null means the main model of the account.</param>
+/// <param name="ModelId">The model the bot uses. The API sends it only with a connection.</param>
+public sealed record BotInfo(Guid Id, string Name, string Description, string Instructions, string Color, bool UsesComputer = false, bool? ComputerRunning = null, Guid? ModelConnectionId = null, string? ModelId = null);
 
 /// <summary>The settings that the bot form edits. The API replaces all settings of a bot on save.</summary>
 /// <param name="UsesComputer">Null keeps the current choice of the bot. A new bot has no computer then.</param>
-public sealed record BotInput(string Name, string Description, string Instructions, string Color, bool? UsesComputer = null);
+/// <param name="ModelConnectionId">The connection whose model the bot uses. Null means the main model of the account.</param>
+/// <param name="ModelId">The model the bot uses with this connection. Null means the main model of the account.</param>
+public sealed record BotInput(string Name, string Description, string Instructions, string Color, bool? UsesComputer = null, Guid? ModelConnectionId = null, string? ModelId = null);
 
 /// <summary>The outcome of a bot call. <see cref="Missing"/> is true when the bot or the access is gone.</summary>
 public sealed record BotResult(bool Succeeded, string? Error, BotInfo? Bot = null, bool Missing = false);

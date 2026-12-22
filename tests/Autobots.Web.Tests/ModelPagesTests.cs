@@ -190,23 +190,24 @@ public sealed partial class ModelPagesTests
     }
 
     [Fact]
-    public async Task A_bot_save_sends_back_the_model_fields_that_the_form_does_not_show()
+    public async Task A_bot_save_sends_the_model_of_the_input_and_sends_back_the_thinking_level()
     {
         var botId = Guid.NewGuid();
-        var connectionId = Guid.NewGuid();
+        var currentConnectionId = Guid.NewGuid();
+        var inputConnectionId = Guid.NewGuid();
         var handler = new FakeHandler((request, _) => request.Method == HttpMethod.Get
-            ? Json($$"""{"id":"{{botId}}","name":"Old","description":"","instructions":"","color":"blue","modelConnectionId":"{{connectionId}}","modelId":"m1","thinkingLevel":"high","computerId":null}""")
+            ? Json($$"""{"id":"{{botId}}","name":"Old","description":"","instructions":"","color":"blue","modelConnectionId":"{{currentConnectionId}}","modelId":"m1","thinkingLevel":"high","computerId":null}""")
             : Json($$"""{"id":"{{botId}}","name":"New","description":"","instructions":"","color":"blue"}"""));
         var client = new BotApiClient(new HttpClient(handler) { BaseAddress = new Uri("http://api") }, new HttpContextAccessor());
 
-        var result = await client.UpdateAsync(Guid.NewGuid(), botId, new BotInput("New", "", "", "blue"), TestContext.Current.CancellationToken);
+        var result = await client.UpdateAsync(Guid.NewGuid(), botId, new BotInput("New", "", "", "blue", ModelConnectionId: inputConnectionId, ModelId: "m2"), TestContext.Current.CancellationToken);
 
         Assert.True(result.Succeeded);
         var put = Assert.Single(handler.Calls, c => c.Method == HttpMethod.Put);
         var sent = Autobots.Serialization.Json.Parse(put.Body);
         Assert.Equal("New", (string?)sent["name"]);
-        Assert.Equal(connectionId.ToString(), (string?)sent["modelConnectionId"]);
-        Assert.Equal("m1", (string?)sent["modelId"]);
+        Assert.Equal(inputConnectionId.ToString(), (string?)sent["modelConnectionId"]);
+        Assert.Equal("m2", (string?)sent["modelId"]);
         Assert.Equal("high", (string?)sent["thinkingLevel"]);
     }
 

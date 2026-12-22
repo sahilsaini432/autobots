@@ -17,6 +17,7 @@ public sealed partial class BotPagesTests : IDisposable
 
     private readonly FakeBotApiClient _bots = new();
     private readonly FakeComputerApiClient _computers = new();
+    private readonly FakeModels _models = new();
     private readonly WebApplicationFactory<Program> _factory;
 
     public BotPagesTests()
@@ -28,6 +29,7 @@ public sealed partial class BotPagesTests : IDisposable
                 services.AddScoped<IApiClient>(_ => _api);
                 services.AddScoped<IComputerApiClient>(_ => _computers);
                 services.AddScoped<IBotApiClient>(_ => _bots);
+                services.AddScoped<IModelApiClient>(_ => _models);
             }));
     }
 
@@ -117,6 +119,128 @@ public sealed partial class BotPagesTests : IDisposable
         using var saved = await PostFormAsync($"/bots/{bot.Id}", $"/bots/{bot.Id}", new() { ["name"] = "Renamed", ["color"] = "blue" });
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
         Assert.Equal("Renamed", Assert.Single(_bots.Bots).Name);
+    }
+
+    [Fact]
+    public async Task The_model_row_stays_absent_when_the_person_has_no_connection_and_the_bot_has_none()
+    {
+        using var response = await Client().GetAsync("/bots/new", TestContext.Current.CancellationToken);
+
+        var body = await BodyAsync(response);
+        Assert.DoesNotContain("name=\"modelConnectionId\"", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("Use the main model", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_model_row_shows_the_connection_name_and_the_main_model_choice()
+    {
+        var connection = new ModelConnectionInfo(Guid.NewGuid(), "My Claude", "anthropic-subscription", null, "m-one", true);
+        _models.Connections = [connection];
+
+        using var response = await Client().GetAsync("/bots/new", TestContext.Current.CancellationToken);
+
+        var body = await BodyAsync(response);
+        Assert.Contains("name=\"modelConnectionId\"", body, StringComparison.Ordinal);
+        Assert.Contains("My Claude", body, StringComparison.Ordinal);
+        Assert.Contains("Use the main model", body, StringComparison.Ordinal);
+        Assert.Contains("data-defaults=", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_create_sends_the_chosen_connection_and_model()
+    {
+        var connection = new ModelConnectionInfo(Guid.NewGuid(), "My Claude", "anthropic-subscription", null, "m-one", true);
+        _models.Connections = [connection];
+
+        using var response = await PostFormAsync("/bots/new", "/bots", new()
+        {
+            ["name"] = "Helper",
+            ["modelConnectionId"] = connection.Id.ToString(),
+            ["modelId"] = "m-one",
+        });
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        var created = Assert.Single(_bots.Bots);
+        Assert.Equal(connection.Id, created.ModelConnectionId);
+        Assert.Equal("m-one", created.ModelId);
+    }
+
+    [Fact]
+    public async Task A_save_sends_the_chosen_connection_and_model()
+    {
+        var connection = new ModelConnectionInfo(Guid.NewGuid(), "My Claude", "anthropic-subscription", null, "m-one", true);
+        _models.Connections = [connection];
+        var bot = new BotInfo(Guid.NewGuid(), "Helper", "", "", "blue");
+        _bots.Bots.Add(bot);
+
+        using var response = await PostFormAsync($"/bots/{bot.Id}", $"/bots/{bot.Id}", new()
+        {
+            ["name"] = "Helper",
+            ["modelConnectionId"] = connection.Id.ToString(),
+            ["modelId"] = "m-one",
+        });
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        var saved = Assert.Single(_bots.Bots);
+        Assert.Equal(connection.Id, saved.ModelConnectionId);
+        Assert.Equal("m-one", saved.ModelId);
+    }
+
+    [Fact]
+    public async Task The_main_model_choice_clears_the_connection_and_the_model()
+    {
+        var connection = new ModelConnectionInfo(Guid.NewGuid(), "My Claude", "anthropic-subscription", null, "m-one", true);
+        _models.Connections = [connection];
+        var bot = new BotInfo(Guid.NewGuid(), "Helper", "", "", "blue", ModelConnectionId: connection.Id, ModelId: "m-one");
+        _bots.Bots.Add(bot);
+
+        using var response = await PostFormAsync($"/bots/{bot.Id}", $"/bots/{bot.Id}", new()
+        {
+            ["name"] = "Helper",
+            ["modelConnectionId"] = "",
+            ["modelId"] = "old-model",
+        });
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        var saved = Assert.Single(_bots.Bots);
+        Assert.Null(saved.ModelConnectionId);
+        Assert.Null(saved.ModelId);
+    }
+
+    [Fact]
+    public async Task A_failed_create_keeps_the_chosen_connection_and_model()
+    {
+        var connection = new ModelConnectionInfo(Guid.NewGuid(), "My Claude", "anthropic-subscription", null, "m-one", true);
+        _models.Connections = [connection];
+        _bots.CreateError = "A bot needs a name.";
+
+        using var response = await PostFormAsync("/bots/new", "/bots", new()
+        {
+            ["name"] = "",
+            ["modelConnectionId"] = connection.Id.ToString(),
+            ["modelId"] = "m-one",
+        });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await BodyAsync(response);
+        Assert.Contains("A bot needs a name.", body, StringComparison.Ordinal);
+        Assert.Contains($"name=\"modelConnectionId\" value=\"{connection.Id}\"", body, StringComparison.Ordinal);
+        Assert.Contains("My Claude", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_bot_with_an_unknown_connection_shows_it_as_another_member_and_never_shows_the_id()
+    {
+        var other = Guid.NewGuid();
+        var bot = new BotInfo(Guid.NewGuid(), "Helper", "", "", "blue", ModelConnectionId: other, ModelId: "m-one");
+        _bots.Bots.Add(bot);
+
+        using var response = await Client().GetAsync($"/bots/{bot.Id}", TestContext.Current.CancellationToken);
+
+        var body = await BodyAsync(response);
+        Assert.Contains("Connection of another member", body, StringComparison.Ordinal);
+        Assert.Contains($"name=\"modelConnectionId\" value=\"{other}\"", body, StringComparison.Ordinal);
+        Assert.DoesNotContain($">{other}<", body, StringComparison.Ordinal);
     }
 
     [Fact]
