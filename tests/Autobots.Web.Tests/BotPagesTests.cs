@@ -105,6 +105,16 @@ public sealed partial class BotPagesTests : IDisposable
         Assert.Contains("Keep me", body, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("#aa33ff", "#aa33ff")]
+    [InlineData("#aa33ff;x:y", "slate")]
+    public async Task A_custom_color_is_kept_only_as_a_hex_value(string posted, string stored)
+    {
+        using var response = await PostFormAsync("/bots/new", "/bots", new() { ["name"] = "Helper", ["color"] = posted });
+
+        Assert.Equal(stored, Assert.Single(_bots.Bots).Color);
+    }
+
     [Fact]
     public async Task Settings_page_shows_the_saved_values_and_saving_updates_the_bot()
     {

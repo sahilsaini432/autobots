@@ -72,6 +72,14 @@
                             <span class="avatar sm c-@color"></span>
                         </label>
                     }
+                    @{
+                        var custom = Autobots.Web.Services.BotColors.IsCustom(Model.Color) ? Model.Color : "#7c3aed";
+                    }
+                    <label class="swatch-custom" title="Custom color">
+                        <input type="radio" name="color" value="@custom" checked="@(custom == Model.Color)" aria-label="custom" />
+                        <span class="avatar sm c-custom" style="@Autobots.Web.Services.BotColors.CssStyle(custom)"></span>
+                        <input type="color" value="@custom" aria-label="Custom color" />
+                    </label>
                 </div>
             </li>
             @if (showModel)

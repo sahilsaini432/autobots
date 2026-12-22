@@ -1,6 +1,6 @@
 namespace Autobots.Web.Services;
 
-/// <param name="Color">An avatar color name from <see cref="BotColors"/>. It can be empty.</param>
+/// <param name="Color">A color name from <see cref="BotColors"/> or a custom <c>#rrggbb</c> value. It can be empty.</param>
 /// <param name="UsesComputer">True when the bot gets a computer of its own on its first computer tool call.</param>
 /// <param name="ComputerRunning">True when the computer of the bot runs. Null when the bot has no computer.</param>
 /// <param name="ModelConnectionId">The connection whose model the bot uses. Null means the main model of the account.</param>
@@ -25,6 +25,27 @@ public sealed record SecretInfo(string Name, DateTimeOffset CreatedAt);
 public static class BotColors
 {
     public static readonly IReadOnlyList<string> All = ["slate", "red", "orange", "green", "teal", "blue", "violet", "pink"];
+
+    /// <summary>Returns true for a <c>#rrggbb</c> value. Only such a value can go into a style attribute.</summary>
+    public static bool IsCustom(string? color) => color is ['#', .. var hex] && hex.Length == 6 && hex.All(char.IsAsciiHexDigit);
+
+    public static bool IsValid(string? color) => IsCustom(color) || All.Contains(color ?? "");
+
+    /// <summary>The CSS class of a bot color. An empty or unknown color shows as the first color.</summary>
+    public static string CssClass(string? color) => IsCustom(color) ? "c-custom" : "c-" + (IsValid(color) ? color : All[0]);
+
+    /// <summary>The CSS variables of a custom color, or null. A light color gets dark text so the letter stays readable.</summary>
+    public static string? CssStyle(string? color)
+    {
+        if (!IsCustom(color))
+        {
+            return null;
+        }
+
+        var rgb = Convert.FromHexString(color.AsSpan(1));
+        var light = (0.299 * rgb[0]) + (0.587 * rgb[1]) + (0.114 * rgb[2]) > 150;
+        return $"--bot: {color}; --bot-ink: {(light ? "#111" : "#fff")}";
+    }
 }
 
 /// <summary>The web reaches the bot API only through this interface, so tests can use a fake.</summary>

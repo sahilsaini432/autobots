@@ -41,7 +41,7 @@
     {
         <aside class="chat-rail" aria-label="About this chat">
             <section class="rail-card rail-bot">
-                <span class="avatar lg c-@(string.IsNullOrEmpty(Model.BotColor) ? "slate" : Model.BotColor)" aria-hidden="true">@char.ToUpperInvariant(Model.BotName[0])</span>
+                <span class="avatar lg @Autobots.Web.Services.BotColors.CssClass(Model.BotColor)" style="@Autobots.Web.Services.BotColors.CssStyle(Model.BotColor)" aria-hidden="true">@char.ToUpperInvariant(Model.BotName[0])</span>
                 <h2>@Model.BotName</h2>
                 @if (Model.BotDescription.Length > 0)
                 {

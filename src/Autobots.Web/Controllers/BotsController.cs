@@ -227,7 +227,7 @@ public sealed class BotsController(IApiClient api, IBotApiClient bots, IComputer
 
     /// <summary>The main model choice sends no connection and no model, even when the browser posts an old model id.</summary>
     private static BotInput ToInput(string? name, string? description, string? instructions, string? color, bool? usesComputer, Guid? modelConnectionId, string? modelId) =>
-        new((name ?? "").Trim(), (description ?? "").Trim(), (instructions ?? "").Trim(), BotColors.All.Contains(color ?? "") ? color! : BotColors.All[0], usesComputer,
+        new((name ?? "").Trim(), (description ?? "").Trim(), (instructions ?? "").Trim(), BotColors.IsValid(color) ? color! : BotColors.All[0], usesComputer,
             modelConnectionId, modelConnectionId is null ? null : modelId);
 }
 
