@@ -28,14 +28,23 @@ public sealed class SubscriptionCredentials(AutobotsDbContext db, SecretProtecto
             {
                 refreshed ??= locked.Kind == SubscriptionOAuth.Claude
                     ? await oauth.RefreshClaudeAsync(credential.Refresh, token)
-                    : await oauth.RefreshCopilotAsync(credential.Refresh, token);
+                    : await oauth.RefreshCopilotAsync(credential.Refresh, credential.EnterpriseDomain, token);
                 credential = refreshed;
                 locked.EncryptedApiKey = secrets.Protect(JsonSerializer.Serialize(credential));
                 await db.SaveChangesAsync(token);
             }
 
             await tx.CommitAsync(token);
-            return new ModelEndpoint(locked.Kind == SubscriptionOAuth.Copilot ? CopilotBaseUrl(credential.Access) : null, credential.Access);
+            string? baseUrl = null;
+            if (locked.Kind == SubscriptionOAuth.Copilot)
+            {
+                // An enterprise domain has its own API host; without one the token names the host.
+                baseUrl = credential.EnterpriseDomain is { } domain
+                    ? $"https://copilot-api.{domain}"
+                    : CopilotBaseUrl(credential.Access);
+            }
+
+            return new ModelEndpoint(baseUrl, credential.Access);
         }, ct);
     }
 

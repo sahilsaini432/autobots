@@ -198,4 +198,82 @@ public sealed class ModelSubscriptionTests
         Assert.Equal(2, polls);
         await worker.StopAsync(default);
     }
+
+    [Fact]
+    public async Task Expired_enterprise_credential_refreshes_at_the_company_host()
+    {
+        await using var postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
+        await postgres.StartAsync();
+        var options = RetryingOptions(postgres.GetConnectionString());
+        await using var db = new AutobotsDbContext(options);
+        await db.Database.MigrateAsync();
+        var owner = new Account { UserName = "owner" };
+        db.Users.Add(owner);
+        await db.SaveChangesAsync();
+        var secrets = new SecretProtector(new EphemeralDataProtectionProvider());
+        var credential = new SubscriptionCredential("old-secret", "github-secret", DateTimeOffset.UtcNow.AddMinutes(-1), "company.ghe.com");
+        var connection = new ModelConnection
+        {
+            AccountId = owner.Id,
+            Name = "Copilot",
+            Kind = SubscriptionOAuth.Copilot,
+            EncryptedApiKey = secrets.Protect(System.Text.Json.JsonSerializer.Serialize(credential)),
+        };
+        db.ModelConnections.Add(connection);
+        await db.SaveChangesAsync();
+
+        string? host = null;
+        var oauth = new SubscriptionOAuth(new Factory(new Handler(request =>
+        {
+            host = request.RequestUri!.Host;
+            return Task.FromResult(Json($$"""{"token":"enterprise-secret","expires_at":{{DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds()}}}"""));
+        })));
+
+        await using var context = new AutobotsDbContext(options);
+        var row = await context.ModelConnections.SingleAsync(c => c.Id == connection.Id);
+        var endpoint = await new SubscriptionCredentials(context, secrets, oauth).ResolveAsync(row, default);
+        Assert.Equal("api.company.ghe.com", host);
+        Assert.Equal("https://copilot-api.company.ghe.com", endpoint.BaseUrl);
+        Assert.Equal("enterprise-secret", endpoint.ApiKey);
+
+        // The refresh keeps the company address so the next refresh also uses it.
+        await using var fresh = new AutobotsDbContext(options);
+        var saved = await fresh.ModelConnections.AsNoTracking().SingleAsync(c => c.Id == connection.Id);
+        var stored = System.Text.Json.JsonSerializer.Deserialize<SubscriptionCredential>(secrets.Unprotect(saved.EncryptedApiKey!))!;
+        Assert.Equal("company.ghe.com", stored.EnterpriseDomain);
+        Assert.Equal("enterprise-secret", stored.Access);
+    }
+
+    [Fact]
+    public async Task Sign_in_without_a_name_uses_the_provider_label()
+    {
+        await using var postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
+        await postgres.StartAsync();
+        var options = RetryingOptions(postgres.GetConnectionString());
+        await using var db = new AutobotsDbContext(options);
+        await db.Database.MigrateAsync();
+        var owner = new Account { UserName = "owner" };
+        db.Users.Add(owner);
+        await db.SaveChangesAsync();
+
+        var oauth = new SubscriptionOAuth(new Factory(new Handler(request =>
+            Task.FromResult(request.RequestUri!.AbsolutePath == "/login/device/code"
+                ? Json("""{"device_code":"device-secret","user_code":"ABCD-1234","interval":1,"expires_in":900}""")
+                : throw new InvalidOperationException()))));
+        var secrets = new SecretProtector(new EphemeralDataProtectionProvider());
+        using var root = new ServiceCollection().BuildServiceProvider();
+        using var worker = new ModelSignInWorker(root.GetRequiredService<IServiceScopeFactory>(), NullLogger<ModelSignInWorker>.Instance);
+        var service = new ModelSignInService(db, secrets, oauth, worker);
+
+        await service.StartAsync(owner.Id, new(SubscriptionOAuth.Claude, null, null), default);
+        await service.StartAsync(owner.Id, new(SubscriptionOAuth.Copilot, null, null), default);
+        await service.StartAsync(owner.Id, new(SubscriptionOAuth.Copilot, null, null, "company.ghe.com"), default);
+
+        var rows = await db.ModelSignIns.AsNoTracking().ToListAsync();
+        Assert.Equal(SubscriptionOAuth.ClaudeLabel, rows.Single(r => r.Provider == SubscriptionOAuth.Claude).Name);
+        var plain = rows.Single(r => r.VerificationUri == "https://github.com/login/device");
+        Assert.Equal(SubscriptionOAuth.CopilotLabel, plain.Name);
+        var enterprise = rows.Single(r => r.VerificationUri == "https://company.ghe.com/login/device");
+        Assert.Equal("GitHub Copilot (company.ghe.com)", enterprise.Name);
+    }
 }
