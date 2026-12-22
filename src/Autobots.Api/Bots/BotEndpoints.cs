@@ -1,6 +1,7 @@
 using Autobots.Serialization;
 using Autobots.Auth;
 using Autobots.Auth.Spaces;
+using System.Security.Claims;
 
 namespace Autobots.Api.Bots;
 
@@ -16,15 +17,15 @@ public static class BotExtensions
             .AddEndpointFilter(ClientErrors);
         bots.MapGet("/", async (Guid id, BotService service, CancellationToken ct) =>
             Reply.Ok(await service.ListAsync(id, ct)));
-        bots.MapPost("/", async (Guid id, Body<BotRequest> request, BotService service, CancellationToken ct) =>
+        bots.MapPost("/", async (Guid id, ClaimsPrincipal user, Body<BotRequest> request, BotService service, CancellationToken ct) =>
         {
-            var bot = await service.CreateAsync(id, request, ct);
+            var bot = await service.CreateAsync(id, AccountId(user), request, ct);
             return Reply.Created($"/api/spaces/{id}/bots/{bot.Id}", bot);
         });
         bots.MapGet("/{botId:guid}", async (Guid id, Guid botId, BotService service, CancellationToken ct) =>
             Reply.Ok(await service.GetAsync(id, botId, ct)));
-        bots.MapPut("/{botId:guid}", async (Guid id, Guid botId, Body<BotRequest> request, BotService service, CancellationToken ct) =>
-            Reply.Ok(await service.UpdateAsync(id, botId, request, ct)));
+        bots.MapPut("/{botId:guid}", async (Guid id, Guid botId, ClaimsPrincipal user, Body<BotRequest> request, BotService service, CancellationToken ct) =>
+            Reply.Ok(await service.UpdateAsync(id, AccountId(user), botId, request, ct)));
         bots.MapGet("/{botId:guid}/secrets", async (Guid id, Guid botId, BotSecretService service, CancellationToken ct) =>
             Reply.Ok(await service.ListAsync(id, botId, ct)));
         bots.MapPut("/{botId:guid}/secrets/{name}", async (Guid id, Guid botId, string name, Body<BotSecretRequest> request, BotSecretService service, CancellationToken ct) =>
@@ -42,6 +43,8 @@ public static class BotExtensions
         }).RequireAuthorization(SpacePolicies.Admin);
         return app;
     }
+
+    private static Guid AccountId(ClaimsPrincipal user) => Guid.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
     private static async ValueTask<object?> ClientErrors(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {

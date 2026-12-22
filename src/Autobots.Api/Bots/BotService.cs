@@ -61,21 +61,21 @@ internal sealed class BotService(AutobotsDbContext db, ComputerService computers
     public async Task<BotDto> GetAsync(Guid spaceId, Guid botId, CancellationToken ct) =>
         ToDto(await FindAsync(spaceId, botId, ct), await RunningComputersAsync(spaceId, ct));
 
-    public async Task<BotDto> CreateAsync(Guid spaceId, BotRequest request, CancellationToken ct)
+    public async Task<BotDto> CreateAsync(Guid spaceId, Guid accountId, BotRequest request, CancellationToken ct)
     {
         var bot = new Bot { SpaceId = spaceId, Name = ValidName(request.Name), UsesComputer = request.UsesComputer ?? false };
-        await ApplyAsync(bot, request, ct);
+        await ApplyAsync(bot, accountId, request, ct);
         db.Bots.Add(bot);
         await db.SaveChangesAsync(ct);
         return ToDto(bot, await RunningComputersAsync(spaceId, ct));
     }
 
-    public async Task<BotDto> UpdateAsync(Guid spaceId, Guid botId, BotRequest request, CancellationToken ct)
+    public async Task<BotDto> UpdateAsync(Guid spaceId, Guid accountId, Guid botId, BotRequest request, CancellationToken ct)
     {
         var bot = await FindAsync(spaceId, botId, ct);
         bot.Name = ValidName(request.Name);
         bot.UsesComputer = request.UsesComputer ?? bot.UsesComputer;
-        await ApplyAsync(bot, request, ct);
+        await ApplyAsync(bot, accountId, request, ct);
         bot.UpdatedAt = DateTimeOffset.UtcNow;
         await db.SaveChangesAsync(ct);
         return ToDto(bot, await RunningComputersAsync(spaceId, ct));
@@ -115,7 +115,7 @@ internal sealed class BotService(AutobotsDbContext db, ComputerService computers
         await db.Bots.FirstOrDefaultAsync(b => b.Id == botId && b.SpaceId == spaceId && b.ArchivedAt == null, ct)
         ?? throw new NotFoundException("This bot does not exist.");
 
-    private async Task ApplyAsync(Bot bot, BotRequest request, CancellationToken ct)
+    private async Task ApplyAsync(Bot bot, Guid accountId, BotRequest request, CancellationToken ct)
     {
         bot.Description = Limited(request.Description, MaxDescription, "The description");
         bot.Instructions = Limited(request.Instructions, MaxInstructions, "The instructions");
@@ -127,11 +127,18 @@ internal sealed class BotService(AutobotsDbContext db, ComputerService computers
             throw new InvalidRequestException("The thinking level must be low, medium or high.");
         }
 
-        if (request.ModelConnectionId is { } connectionId
+        // A member may only pick a connection of the space or of their own account. The bot may keep an old choice
+        // when another member saves the bot without touching the model fields.
+        if (request.ModelConnectionId is { } connectionId && connectionId != bot.ModelConnectionId
             && !await db.ModelConnections.AnyAsync(c => c.Id == connectionId
-                && (c.SpaceId == bot.SpaceId || db.SpaceMembers.Any(m => m.SpaceId == bot.SpaceId && m.AccountId == c.AccountId)), ct))
+                && (c.AccountId == accountId || c.SpaceId == bot.SpaceId), ct))
         {
-            throw new InvalidRequestException("This model connection is not in the space.");
+            throw new InvalidRequestException("Choose one of your own model connections.");
+        }
+
+        if (request.ModelConnectionId is not null && string.IsNullOrWhiteSpace(request.ModelId))
+        {
+            throw new InvalidRequestException("Choose a model for this bot.");
         }
 
         if (request.ComputerId is { } computerId
@@ -141,7 +148,7 @@ internal sealed class BotService(AutobotsDbContext db, ComputerService computers
         }
 
         bot.ModelConnectionId = request.ModelConnectionId;
-        bot.ModelId = string.IsNullOrWhiteSpace(request.ModelId) ? null : request.ModelId.Trim();
+        bot.ModelId = request.ModelConnectionId is null ? null : request.ModelId!.Trim();
         bot.ThinkingLevel = string.IsNullOrEmpty(level) ? null : level;
         bot.ComputerId = request.ComputerId;
     }

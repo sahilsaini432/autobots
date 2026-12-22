@@ -83,7 +83,7 @@ public sealed partial class RunExecutor
         ModelClient? made;
         try
         {
-            made = await clients.CreateAsync(a.SpaceId, a.AccountId, ModelRoles.ComputerUse, pin, a.Token);
+            made = await clients.CreateAsync(a.SpaceId, a.AccountId, a.BotId, ModelRoles.ComputerUse, pin, a.Token);
         }
         catch (PermanentRunException)
         {
@@ -114,7 +114,7 @@ public sealed partial class RunExecutor
     private async Task<ModelClient> OpenMainAsync(Attempt a)
     {
         var pin = PinOf(a.Checkpoint, ModelRoles.Main);
-        var made = await clients.CreateAsync(a.SpaceId, a.AccountId, ModelRoles.Main, pin, a.Token)
+        var made = await clients.CreateAsync(a.SpaceId, a.AccountId, a.BotId, ModelRoles.Main, pin, a.Token)
             ?? throw new PermanentRunException("No model is set for the main role. Choose one in the model settings.");
         if (pin is null)
         {
@@ -524,7 +524,7 @@ public sealed partial class RunExecutor
         ModelClient? judge;
         try
         {
-            judge = await clients.CreateAsync(a.SpaceId, a.AccountId, ModelRoles.Approval, PinOf(a.Checkpoint, ModelRoles.Approval), a.Token);
+            judge = await clients.CreateAsync(a.SpaceId, a.AccountId, a.BotId, ModelRoles.Approval, PinOf(a.Checkpoint, ModelRoles.Approval), a.Token);
         }
         catch (PermanentRunException)
         {

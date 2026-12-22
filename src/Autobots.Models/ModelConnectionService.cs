@@ -131,11 +131,21 @@ public sealed class ModelConnectionService(AutobotsDbContext db, SecretProtector
         ClearRoleAsync(a => a.SpaceId == spaceId && a.Role == ValidRole(role), ct);
 
     /// <summary>
-    /// Finds the model for a role. A space override beats the account default of <paramref name="accountId"/>.
-    /// Returns null when neither exists.
+    /// Finds the model for a role. For the main role the model of the bot wins when it is set and its connection is still usable
+    /// in the space. Otherwise a space override beats the account default of <paramref name="accountId"/>.
+    /// Returns null when no source has a model.
     /// </summary>
-    public async Task<ResolvedModel?> ResolveAsync(Guid spaceId, Guid accountId, string role, CancellationToken ct)
+    public async Task<ResolvedModel?> ResolveAsync(Guid spaceId, Guid accountId, Guid? botId, string role, CancellationToken ct)
     {
+        if (role == ModelRoles.Main && botId is { } id)
+        {
+            var resolved = await BotModelAsync(spaceId, id, ct);
+            if (resolved is not null)
+            {
+                return resolved;
+            }
+        }
+
         var assignment = await db.ModelRoleAssignments.FirstOrDefaultAsync(a => a.SpaceId == spaceId && a.Role == role, ct)
             ?? await db.ModelRoleAssignments.FirstOrDefaultAsync(a => a.AccountId == accountId && a.SpaceId == null && a.Role == role, ct);
         if (assignment is null)
@@ -145,6 +155,34 @@ public sealed class ModelConnectionService(AutobotsDbContext db, SecretProtector
 
         var connection = await db.ModelConnections.FirstAsync(c => c.Id == assignment.ModelConnectionId, ct);
         return await ToResolvedAsync(connection, assignment.ModelId, ct);
+    }
+
+    /// <summary>
+    /// The model of a bot for the main role. Returns null when the bot has no model or the connection of the bot is gone
+    /// or the owner of the connection is no longer a member of the space.
+    /// </summary>
+    private async Task<ResolvedModel?> BotModelAsync(Guid spaceId, Guid botId, CancellationToken ct)
+    {
+        var bot = await db.Bots.FirstOrDefaultAsync(b => b.Id == botId && b.SpaceId == spaceId, ct);
+        if (bot is not { ModelConnectionId: { } connectionId, ModelId: { } modelId })
+        {
+            return null;
+        }
+
+        var connection = await db.ModelConnections.FirstOrDefaultAsync(c => c.Id == connectionId, ct);
+        if (connection is null)
+        {
+            return null;
+        }
+
+        // A connection of the space is always usable. An account connection is usable while its owner stays a member.
+        if (connection.SpaceId == spaceId
+            || connection.AccountId is { } owner && await db.SpaceMembers.AnyAsync(m => m.SpaceId == spaceId && m.AccountId == owner, ct))
+        {
+            return await ToResolvedAsync(connection, modelId, ct);
+        }
+
+        return null;
     }
 
     /// <summary>Finds a model that a run pinned in its checkpoint. Returns null when the connection is gone.</summary>

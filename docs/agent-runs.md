@@ -64,6 +64,7 @@ Why this way:
 
 A model role with no model is a permanent failure. The run ends at once with a message in `runs.error`.
 The chat page shows it.
+A run takes its model in this order: the model pinned in the run, the model of the bot (main role only), the space override, then the account default.
 
 ## Handover and recovery
 

@@ -77,7 +77,7 @@ public sealed class FakeModel : IChatClientFactory, IChatClient
         }
     }
 
-    public Task<ModelClient?> CreateAsync(Guid spaceId, Guid accountId, string role, ModelPin? pin, CancellationToken cancellationToken)
+    public Task<ModelClient?> CreateAsync(Guid spaceId, Guid accountId, Guid botId, string role, ModelPin? pin, CancellationToken cancellationToken)
     {
         lock (Requests)
         {
