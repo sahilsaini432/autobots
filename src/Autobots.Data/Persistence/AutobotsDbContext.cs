@@ -17,6 +17,8 @@ public sealed class AutobotsDbContext(DbContextOptions<AutobotsDbContext> option
     public DbSet<BotSecret> BotSecrets => Set<BotSecret>();
     public DbSet<Skill> Skills => Set<Skill>();
     public DbSet<BotSkill> BotSkills => Set<BotSkill>();
+    public DbSet<BotGroup> BotGroups => Set<BotGroup>();
+    public DbSet<BotGroupMember> BotGroupMembers => Set<BotGroupMember>();
     public DbSet<BotToolSetting> BotToolSettings => Set<BotToolSetting>();
     public DbSet<MemoryEntry> MemoryEntries => Set<MemoryEntry>();
     public DbSet<Integration> Integrations => Set<Integration>();
@@ -124,6 +126,20 @@ public sealed class AutobotsDbContext(DbContextOptions<AutobotsDbContext> option
             e.HasOne<Skill>().WithMany().HasForeignKey(s => s.SkillId).OnDelete(DeleteBehavior.Cascade);
         });
 
+        builder.Entity<BotGroup>(e =>
+        {
+            e.HasOne<Space>().WithMany().HasForeignKey(g => g.SpaceId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Bot>().WithMany().HasForeignKey(g => g.LeadBotId).OnDelete(DeleteBehavior.SetNull);
+            e.HasIndex(g => new { g.SpaceId, g.Name }).IsUnique();
+        });
+
+        builder.Entity<BotGroupMember>(e =>
+        {
+            e.HasKey(m => new { m.GroupId, m.BotId });
+            e.HasOne<BotGroup>().WithMany().HasForeignKey(m => m.GroupId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Bot>().WithMany().HasForeignKey(m => m.BotId).OnDelete(DeleteBehavior.Cascade);
+        });
+
         builder.Entity<BotToolSetting>(e =>
         {
             e.HasKey(t => new { t.BotId, t.ToolName });
@@ -170,6 +186,7 @@ public sealed class AutobotsDbContext(DbContextOptions<AutobotsDbContext> option
             e.ToTable("threads");
             e.HasOne<Space>().WithMany().HasForeignKey(t => t.SpaceId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Bot>().WithMany().HasForeignKey(t => t.BotId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<BotGroup>().WithMany().HasForeignKey(t => t.GroupId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Account>().WithMany().HasForeignKey(t => t.AccountId).OnDelete(DeleteBehavior.Cascade);
             e.HasIndex(t => new { t.SpaceId, t.AccountId });
         });
@@ -195,6 +212,9 @@ public sealed class AutobotsDbContext(DbContextOptions<AutobotsDbContext> option
             e.HasOne<Bot>().WithMany().HasForeignKey(r => r.BotId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<ChatThread>().WithMany().HasForeignKey(r => r.ThreadId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Routine>().WithMany().HasForeignKey(r => r.RoutineId).OnDelete(DeleteBehavior.SetNull);
+            // Both defaults keep the previous release working while it inserts runs during a deploy.
+            e.Property(r => r.Nudged).HasDefaultValue(false);
+            e.Property(r => r.AskedBy).HasColumnType("uuid[]").HasDefaultValueSql("'{}'");
             e.Property(r => r.Checkpoint).HasJsonColumn();
             e.HasIndex(r => new { r.SpaceId, r.ClientNonce }).IsUnique();
             e.HasIndex(r => new { r.Status, r.WakeAt });

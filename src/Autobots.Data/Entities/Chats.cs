@@ -7,6 +7,8 @@ public sealed class ChatThread
     public Guid Id { get; set; } = Ids.New();
     public Guid SpaceId { get; set; }
     public Guid? BotId { get; set; }
+    /// <summary>A group chat has a group and no bot.</summary>
+    public Guid? GroupId { get; set; }
     public Guid AccountId { get; set; }
     /// <summary>A name that the person chose. Null means the chat shows the start of its last message.</summary>
     public string? Title { get; set; }
@@ -61,6 +63,10 @@ public sealed class Run
     public DateTimeOffset? LeaseExpiresAt { get; set; }
     public DateTimeOffset? WakeAt { get; set; }
     public Guid? RoutineId { get; set; }
+    /// <summary>New work arrived for this run while it was active. The run does one more turn before it ends. Only group chats use it.</summary>
+    public bool Nudged { get; set; }
+    /// <summary>The bots that tagged this bot and still wait for its answer. Only group chats use it.</summary>
+    public List<Guid> AskedBy { get; set; } = [];
     public string? ClientNonce { get; set; }
     /// <summary>
     /// The models that the run uses, by role: <c>{ "main": { "connectionId": "...", "modelId": "..." }, "approval": ... }</c>.
