@@ -1,7 +1,10 @@
 namespace Autobots.Web.Services;
 
+/// <summary>One value that a messaging app needs. The name, label and secret flag come from the server.</summary>
+public sealed record MessagingFieldInfo(string Name, string Label, bool Secret);
+
 /// <summary>The labels come from the server, so the web holds no list of messaging apps.</summary>
-public sealed record MessagingAppInfo(string Id, string Label, string CredentialLabel, string Help);
+public sealed record MessagingAppInfo(string Id, string Label, string Help, IReadOnlyList<MessagingFieldInfo> Fields);
 
 /// <summary>A bot that is connected to an app. The credential never comes back from the API.</summary>
 public sealed record MessagingConnectionInfo(string Provider, string Label, string ExternalName);
@@ -15,7 +18,7 @@ public interface IMessagingApiClient
 
     Task<IReadOnlyList<MessagingConnectionInfo>> ConnectionsAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken);
 
-    Task<MessagingResult> ConnectAsync(Guid spaceId, Guid botId, string provider, string credential, CancellationToken cancellationToken);
+    Task<MessagingResult> ConnectAsync(Guid spaceId, Guid botId, string provider, IReadOnlyDictionary<string, string> fields, CancellationToken cancellationToken);
 
     Task<MessagingResult> DisconnectAsync(Guid spaceId, Guid botId, string provider, CancellationToken cancellationToken);
 }

@@ -17,9 +17,20 @@
         }
 
         <form asp-antiforgery="true" method="post" action="/bots/@Model.BotId/messaging/@app.Id" class="stack">
-            <label>@app.CredentialLabel
-                <input type="password" name="credential" autocomplete="off" required />
-            </label>
+            @foreach (var field in app.Fields ?? [])
+            {
+                var preserved = Model.FailedProvider == app.Id && Model.PreservedFields is not null && Model.PreservedFields.TryGetValue(field.Name, out var preservedValue) ? preservedValue : null;
+                <label>@field.Label
+                    @if (field.Secret)
+                    {
+                        <input type="password" name="fields[@field.Name]" autocomplete="off" required />
+                    }
+                    else
+                    {
+                        <input type="text" name="fields[@field.Name]" value="@preserved" autocomplete="off" spellcheck="false" required />
+                    }
+                </label>
+            }
             <p class="muted">@app.Help</p>
             <button type="submit" class="button primary">@(connection is null ? "Connect" : "Replace")</button>
         </form>

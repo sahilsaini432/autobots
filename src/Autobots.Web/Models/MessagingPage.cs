@@ -7,4 +7,6 @@ public sealed record MessagingPage(
     string BotName,
     IReadOnlyList<MessagingAppInfo> Apps,
     IReadOnlyList<MessagingConnectionInfo> Connections,
-    string? Error = null);
+    string? Error = null,
+    string? FailedProvider = null,
+    IReadOnlyDictionary<string, string>? PreservedFields = null);
