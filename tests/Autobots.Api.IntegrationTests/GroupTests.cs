@@ -90,6 +90,13 @@ public sealed class GroupTests(ApiFixture api)
             CreatedAt = createdAt ?? DateTimeOffset.UtcNow,
         };
         db.Runs.Add(run);
+        if (status == RunStatus.Running)
+        {
+            // A running run without a lease looks dead to RunSweeper, so the sweeper would start it again.
+            // The lease keeps the seeded run from being started by the sweeper.
+            db.Leases.Add(new Lease { Key = $"run:{run.Id}", Fence = 1, ExpiresAt = DateTimeOffset.UtcNow.AddHours(1) });
+        }
+
         await db.SaveChangesAsync();
         return run.Id;
     }

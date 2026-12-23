@@ -17,13 +17,14 @@ internal sealed class GroupService(AutobotsDbContext db, AttachmentStore files, 
     public async Task<List<GroupDto>> ListAsync(Guid spaceId, CancellationToken ct)
     {
         var groups = await db.BotGroups.Where(g => g.SpaceId == spaceId).OrderBy(g => g.Name).ThenBy(g => g.CreatedAt).ToListAsync(ct);
-        var dtos = new List<GroupDto>();
-        foreach (var group in groups)
-        {
-            dtos.Add(await ToDtoAsync(group, ct));
-        }
-
-        return dtos;
+        var groupIds = groups.Select(g => g.Id).ToList();
+        var members = await (from m in db.BotGroupMembers
+                             join b in db.Bots on m.BotId equals b.Id
+                             where groupIds.Contains(m.GroupId) && b.ArchivedAt == null
+                             orderby b.Name
+                             select new { m.GroupId, m.BotId }).ToListAsync(ct);
+        var byGroup = members.ToLookup(m => m.GroupId, m => m.BotId.ToString());
+        return groups.Select(g => ToDto(g, byGroup[g.Id].ToList())).ToList();
     }
 
     public async Task<GroupDto> GetAsync(Guid spaceId, Guid groupId, CancellationToken ct) =>
@@ -91,8 +92,11 @@ internal sealed class GroupService(AutobotsDbContext db, AttachmentStore files, 
                             where m.GroupId == botGroup.Id && b.ArchivedAt == null
                             orderby b.Name
                             select b.Id.ToString()).ToListAsync(ct);
-        return new GroupDto(botGroup.Id.ToString(), botGroup.Name, botGroup.LeadBotId?.ToString(), botIds, botGroup.CreatedAt);
+        return ToDto(botGroup, botIds);
     }
+
+    private static GroupDto ToDto(BotGroup group, IReadOnlyList<string> botIds) =>
+        new(group.Id.ToString(), group.Name, group.LeadBotId?.ToString(), botIds, group.CreatedAt);
 
     private async Task<(string Name, List<Guid> BotIds)> ValidateAsync(Guid spaceId, GroupRequest request, Guid? excludeGroupId, CancellationToken ct)
     {

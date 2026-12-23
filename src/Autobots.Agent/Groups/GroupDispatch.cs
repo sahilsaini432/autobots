@@ -108,7 +108,7 @@ public static class GroupDispatch
         if (!active)
         {
             // Old work does not come back after a new message from a person.
-            var runs = await db.Runs.Where(r => r.ThreadId == thread.Id).ToListAsync(cancellationToken);
+            var runs = await db.Runs.Where(r => r.ThreadId == thread.Id && r.AskedBy.Count > 0).ToListAsync(cancellationToken);
             foreach (var run in runs)
             {
                 run.AskedBy = [];

@@ -94,7 +94,6 @@ public sealed class BotSkill
     public Guid SkillId { get; set; }
 }
 
-/// <summary>Marks a tool of a bot as "ask first". A tool without a row runs without a question.</summary>
 /// <summary>A set of bots of one space that share chats. The bots tag each other in a group chat.</summary>
 public sealed class BotGroup
 {
@@ -112,6 +111,7 @@ public sealed class BotGroupMember
     public Guid BotId { get; set; }
 }
 
+/// <summary>Marks a tool of a bot as "ask first". A tool without a row runs without a question.</summary>
 public sealed class BotToolSetting
 {
     public Guid BotId { get; set; }

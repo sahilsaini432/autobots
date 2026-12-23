@@ -79,7 +79,7 @@ public static class RunDispatch
 
         var inherited = new List<Guid>();
         var oldRuns = await db.Runs
-            .Where(r => r.ThreadId == thread.Id && r.BotId == botId
+            .Where(r => r.ThreadId == thread.Id && r.BotId == botId && r.AskedBy.Count > 0
                 && r.Status != RunStatus.Queued && r.Status != RunStatus.Running && r.Status != RunStatus.Waiting)
             .OrderBy(r => r.CreatedAt).ThenBy(r => r.Id)
             .ToListAsync(cancellationToken);
@@ -145,21 +145,13 @@ public static class RunDispatch
             await db.RunJobs.Where(j => ids.Contains(j.RunId)).ExecuteDeleteAsync(cancellationToken);
         }
 
-        var runs = await db.Runs.Where(r => r.ThreadId == thread.Id).ToListAsync(cancellationToken);
-        var changed = false;
+        var runs = await db.Runs.Where(r => r.ThreadId == thread.Id && r.AskedBy.Count > 0).ToListAsync(cancellationToken);
         foreach (var run in runs)
         {
-            if (run.AskedBy.Count > 0)
-            {
-                run.AskedBy = [];
-                changed = true;
-            }
+            run.AskedBy = [];
         }
 
-        if (changed)
-        {
-            await db.SaveChangesAsync(cancellationToken);
-        }
+        await db.SaveChangesAsync(cancellationToken);
 
         if (ids.Count == 0)
         {
