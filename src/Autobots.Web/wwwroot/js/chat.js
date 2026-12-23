@@ -168,10 +168,120 @@
     }
   });
 
+  // A group chat tags a bot with "@". The names come from a JSON script element on the page. The list sits outside the message list, so a refresh leaves the draft and the list alone.
+  const tagScript = document.getElementById("group-bots");
+  let tagNames = [];
+  if (tagScript) {
+    try {
+      tagNames = JSON.parse(tagScript.textContent || "[]");
+    } catch {
+      tagNames = [];
+    }
+  }
+  const composerBox = form.querySelector(".composer-box");
+  const tagList = document.createElement("div");
+  tagList.id = "tag-list";
+  tagList.className = "tag-list";
+  tagList.setAttribute("role", "listbox");
+  tagList.hidden = true;
+  if (composerBox && tagNames.length) composerBox.before(tagList);
+  let tagOpen = false;
+  let tagActive = 0;
+  let tagStart = 0;
+  let tagMatches = [];
+  const closeTagList = () => {
+    tagOpen = false;
+    tagMatches = [];
+    tagList.hidden = true;
+    tagList.replaceChildren();
+    text.removeAttribute("aria-activedescendant");
+    text.setAttribute("aria-expanded", "false");
+  };
+  const setTagActive = (index) => {
+    if (!tagMatches.length) return;
+    tagActive = ((index % tagMatches.length) + tagMatches.length) % tagMatches.length;
+    tagList.querySelectorAll('[role="option"]').forEach((option, i) => {
+      option.classList.toggle("active", i === tagActive);
+      option.setAttribute("aria-selected", String(i === tagActive));
+    });
+    text.setAttribute("aria-activedescendant", `tag-option-${tagActive}`);
+  };
+  const renderTagList = () => {
+    tagList.replaceChildren();
+    tagMatches.forEach((name, i) => {
+      const option = document.createElement("div");
+      option.className = i === tagActive ? "tag-option active" : "tag-option";
+      option.id = `tag-option-${i}`;
+      option.setAttribute("role", "option");
+      option.setAttribute("aria-selected", String(i === tagActive));
+      option.textContent = name;
+      option.addEventListener("click", () => pickTag(name));
+      tagList.append(option);
+    });
+    tagList.hidden = tagMatches.length === 0;
+    tagOpen = tagMatches.length > 0;
+    text.setAttribute("aria-expanded", String(tagOpen));
+    if (tagOpen) text.setAttribute("aria-activedescendant", `tag-option-${tagActive}`);
+    else text.removeAttribute("aria-activedescendant");
+  };
+  const pickTag = (name) => {
+    const end = text.selectionStart ?? text.value.length;
+    const inserted = `@${name} `;
+    text.value = text.value.slice(0, tagStart) + inserted + text.value.slice(end);
+    const cursor = tagStart + inserted.length;
+    text.setSelectionRange(cursor, cursor);
+    closeTagList();
+    text.dispatchEvent(new Event("input", { bubbles: true }));
+    text.focus();
+  };
+  const updateTagList = () => {
+    if (!tagNames.length) return;
+    const cursor = text.selectionStart ?? text.value.length;
+    const before = text.value.slice(0, cursor);
+    const match = before.match(/(?:^|\s)@([^\n]*)$/);
+    if (!match) {
+      if (tagOpen) closeTagList();
+      return;
+    }
+    tagStart = cursor - match[1].length - 1;
+    const query = match[1].toLowerCase();
+    tagMatches = tagNames.filter((name) => name.toLowerCase().includes(query));
+    tagActive = 0;
+    renderTagList();
+  };
+  if (tagNames.length) {
+    tagList.addEventListener("mousedown", (event) => event.preventDefault());
+    text.addEventListener("input", updateTagList);
+    text.addEventListener("blur", () => setTimeout(closeTagList, 0));
+  }
+
   files.addEventListener("change", () => {
     fileNote.textContent = Array.from(files.files, (f) => f.name).join(", ");
   });
   text.addEventListener("keydown", (event) => {
+    if (tagOpen && tagMatches.length) {
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        setTagActive(tagActive + 1);
+        return;
+      }
+      if (event.key === "ArrowUp") {
+        event.preventDefault();
+        setTagActive(tagActive - 1);
+        return;
+      }
+      if (event.key === "Enter" || event.key === "Tab") {
+        event.preventDefault();
+        pickTag(tagMatches[tagActive]);
+        return;
+      }
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        closeTagList();
+        return;
+      }
+    }
     if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
       event.preventDefault();
       form.requestSubmit();

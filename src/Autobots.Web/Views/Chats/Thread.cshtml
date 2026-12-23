@@ -1,5 +1,7 @@
 @model Autobots.Web.Models.ChatPage
 @{ var tools = ViewData["Embed"] is not true && Model.BotId is not null; }
+@{ var isGroup = Model.GroupId is not null; }
+@{ var showRail = ViewData["Embed"] is not true && (Model.BotId is not null || isGroup); }
 <div class="chat-workspace @Autobots.Web.Services.BotColors.CssClass(Model.BotColor)" style="@Autobots.Web.Services.BotColors.CssStyle(Model.BotColor)" data-bot-id="@Model.BotId" data-terminal="off" data-screen="off">
     <section class="page-content chat">
         <div class="chat-heading" data-chat-id="@Model.ThreadId" data-chat-title="@Model.Title" data-bot-id="@Model.BotId">
@@ -25,7 +27,14 @@
         <form id="composer" asp-antiforgery="true" method="post" action="/chats/@Model.ThreadId/messages" enctype="multipart/form-data" class="composer">
             <p id="composer-error" class="notice" role="alert" hidden></p>
             <div class="composer-box">
-                <textarea name="text" rows="2" maxlength="20000" placeholder="Message" aria-label="Message" autofocus></textarea>
+                @if (isGroup)
+                {
+                    <textarea id="composer-text" name="text" rows="2" maxlength="20000" placeholder="Message the group, @@ to tag a bot" aria-label="Message" aria-haspopup="listbox" aria-expanded="false" aria-controls="tag-list" autofocus></textarea>
+                }
+                else
+                {
+                    <textarea name="text" rows="2" maxlength="20000" placeholder="Message" aria-label="Message" autofocus></textarea>
+                }
                 <div class="composer-actions">
                     <label class="button ghost sm file-button" title="Attach files"><svg class="icon" aria-hidden="true"><use href="#i-paperclip"/></svg><span class="visually-hidden">Attach files</span>
                         <input type="file" name="files" multiple hidden />
@@ -69,7 +78,39 @@
             <div class="tool-pane screen-pane" hx-get="/bots/@Model.BotId/screen/panel" hx-trigger="chat:screen" aria-label="The computer of the bot"></div>
         </div>
     }
+    @if (showRail && isGroup)
+    {
+        <aside class="chat-rail" aria-label="About this chat">
+            <section class="rail-card rail-group">
+                <h2>@Model.BotName</h2>
+                <ul class="rail-bots">
+                    @foreach (var groupBot in Model.GroupBots ?? [])
+                    {
+                        <li>
+                            <a href="/bots/@groupBot.Id" class="rail-bot-link">
+                                <span class="avatar sm @Autobots.Web.Services.BotColors.CssClass(groupBot.Color)" style="@Autobots.Web.Services.BotColors.CssStyle(groupBot.Color)" aria-hidden="true">@char.ToUpperInvariant(groupBot.Name[0])</span>
+                                <span class="bot-name">@groupBot.Name</span>
+                                @if (Model.LeadBotId == groupBot.Id)
+                                {
+                                    <span class="pill">Lead</span>
+                                }
+                            </a>
+                        </li>
+                    }
+                </ul>
+                <a href="/groups/@Model.GroupId" class="button sm"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg><span>Group settings</span></a>
+            </section>
+            <section class="rail-card" data-rail-files hidden>
+                <h2 class="rail-label">In this chat</h2>
+                <ul class="rail-files" data-rail-list></ul>
+            </section>
+        </aside>
+    }
 </div>
+@if (isGroup)
+{
+    <script type="application/json" id="group-bots">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GroupBots?.Select(b => b.Name).ToArray() ?? []))</script>
+}
 <script src="/js/signalr.min.js" defer></script>
 <script src="/js/chat.js" defer></script>
 @if (tools)
@@ -78,5 +119,9 @@
     <script src="/lib/xterm/xterm.js" defer></script>
     <script src="/lib/xterm/addon-fit.js" defer></script>
     <script src="/js/shell.js" defer></script>
+    <script src="/js/chat-tools.js" defer></script>
+}
+else if (showRail && isGroup)
+{
     <script src="/js/chat-tools.js" defer></script>
 }

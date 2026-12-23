@@ -1,7 +1,37 @@
 // The work area of the chat page: the terminal and the screen panes, their dividers and the control lease.
 (() => {
   const area = document.querySelector(".chat-workspace");
-  if (!area || !area.querySelector(".chat-tools")) return;
+  if (!area) return;
+
+  // The rail lists the files and pages of the messages. It reads the links that the server rendered, so it has no state of its own. A group chat has no tools, so this part runs before the tool check.
+  const railBox = area.querySelector("[data-rail-files]");
+  const railList = area.querySelector("[data-rail-list]");
+  const messages = document.getElementById("messages");
+  const renderRail = () => {
+    if (!railBox || !railList || !messages) return;
+    const seen = new Set();
+    const items = [];
+    for (const link of messages.querySelectorAll("a.attachment, a.page-card")) {
+      if (seen.has(link.href)) continue;
+      seen.add(link.href);
+      const chip = document.createElement("a");
+      chip.className = "chip";
+      chip.href = link.href;
+      if (link.hasAttribute("download")) chip.setAttribute("download", "");
+      const label = link.querySelector(".attachment-name, strong")?.textContent.trim();
+      chip.textContent = label || "File";
+      chip.title = chip.textContent;
+      const item = document.createElement("li");
+      item.append(chip);
+      items.push(item);
+    }
+    railList.replaceChildren(...items);
+    railBox.hidden = items.length === 0;
+  };
+  renderRail();
+  messages?.addEventListener("live:updated", renderRail);
+
+  if (!area.querySelector(".chat-tools")) return;
 
   const tools = area.querySelector(".chat-tools");
   const host = area.querySelector(".terminal-pane .shell");
@@ -91,34 +121,6 @@
     setTool("terminal", false);
     setTool("screen", false);
   });
-
-  // The rail lists the files and pages of the messages. It reads the links that the server rendered, so it has no state of its own.
-  const railBox = area.querySelector("[data-rail-files]");
-  const railList = area.querySelector("[data-rail-list]");
-  const messages = document.getElementById("messages");
-  const renderRail = () => {
-    if (!railBox || !railList || !messages) return;
-    const seen = new Set();
-    const items = [];
-    for (const link of messages.querySelectorAll("a.attachment, a.page-card")) {
-      if (seen.has(link.href)) continue;
-      seen.add(link.href);
-      const chip = document.createElement("a");
-      chip.className = "chip";
-      chip.href = link.href;
-      if (link.hasAttribute("download")) chip.setAttribute("download", "");
-      const label = link.querySelector(".attachment-name, strong")?.textContent.trim();
-      chip.textContent = label || "File";
-      chip.title = chip.textContent;
-      const item = document.createElement("li");
-      item.append(chip);
-      items.push(item);
-    }
-    railList.replaceChildren(...items);
-    railBox.hidden = items.length === 0;
-  };
-  renderRail();
-  messages?.addEventListener("live:updated", renderRail);
 
   // Capture phase: the shortcut must act before xterm reads the key.
   window.addEventListener(

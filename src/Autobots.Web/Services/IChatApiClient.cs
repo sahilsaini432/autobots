@@ -20,7 +20,8 @@ public sealed record BlockInfo(
     string CallName = "", string CallStatus = "", string CallArguments = "", string CallResult = "", Guid? ApprovalId = null, string CallArgumentsJson = "");
 
 /// <param name="Role">"user", "bot" or "system".</param>
-public sealed record MessageInfo(Guid Id, int Seq, string Role, IReadOnlyList<BlockInfo> Blocks, DateTimeOffset CreatedAt);
+/// <param name="BotId">The bot that wrote the message, or null for a person.</param>
+public sealed record MessageInfo(Guid Id, int Seq, string Role, IReadOnlyList<BlockInfo> Blocks, DateTimeOffset CreatedAt, Guid? BotId = null);
 
 /// <summary>A file that a person picked in the composer.</summary>
 public sealed record UploadFile(string FileName, string ContentType, Stream Content);
@@ -32,12 +33,16 @@ public sealed record ChatResult(bool Succeeded, string? Error, ThreadInfo? Threa
 public sealed record AttachmentFile(string FileName, string ContentType, Stream Content);
 
 /// <param name="Status">One of <c>idle</c>, <c>queued</c>, <c>running</c>, <c>completed</c>, <c>failed</c>, <c>cancelled</c>.</param>
-public sealed record RunInfo(string Status, string? Error)
+/// <param name="Bots">The newest run of each bot in a group chat, or null for a chat with one bot.</param>
+public sealed record RunInfo(string Status, string? Error, IReadOnlyList<RunBotInfo>? Bots = null)
 {
     public static RunInfo Idle { get; } = new("idle", null);
 
     public bool Active => Status is "queued" or "running" or "waiting";
 }
+
+/// <param name="Status">One of <c>idle</c>, <c>queued</c>, <c>running</c>, <c>waiting</c>, <c>completed</c>, <c>failed</c>, <c>cancelled</c>.</param>
+public sealed record RunBotInfo(Guid BotId, string Status, string? Error);
 
 /// <summary>The web reaches the chat API only through this interface, so tests can use a fake.</summary>
 public interface IChatApiClient

@@ -5,84 +5,115 @@
 }
 @foreach (var message in Model.Messages)
 {
-    <article class="message @message.Role">
-        <header class="message-meta">
-            @if (message.Role != "user")
+    if (message.Role == "system")
+    {
+        <p class="system-note muted">@SystemText(message)</p>
+    }
+    else
+    {
+        <article class="message @message.Role">
+            <header class="message-meta">
+                @if (message.Role != "user")
+                {
+                    <span class="avatar sm message-avatar @AvatarColorClass(Model, message)" style="@AvatarStyle(Model, message)" aria-hidden="true">@(AuthorName(Model, message).Length > 0 ? char.ToUpperInvariant(AuthorName(Model, message)[0]) : 'B')</span>
+                }
+                <span class="message-author">@AuthorName(Model, message)</span>
+                <time datetime="@message.CreatedAt.UtcDateTime.ToString("o")">@message.CreatedAt.UtcDateTime.ToString("u")</time>
+                @if (message.Blocks.Any(b => b.Type == "text"))
+                {
+                    <button type="button" class="button ghost xs message-copy" data-copy aria-label="Copy message"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button>
+                }
+            </header>
+            @foreach (var block in message.Blocks)
             {
-                <span class="avatar sm message-avatar" aria-hidden="true">@(Model.BotName.Length > 0 ? char.ToUpperInvariant(Model.BotName[0]) : 'B')</span>
-            }
-            <span class="message-author">@(message.Role == "user" ? "You" : Model.BotName)</span>
-            <time datetime="@message.CreatedAt.UtcDateTime.ToString("o")">@message.CreatedAt.UtcDateTime.ToString("u")</time>
-            @if (message.Blocks.Any(b => b.Type == "text"))
-            {
-                <button type="button" class="button ghost xs message-copy" data-copy aria-label="Copy message"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button>
-            }
-        </header>
-        @foreach (var block in message.Blocks)
-        {
-            if (block.Type == "text")
-            {
-                <div class="markdown">@Html.Raw(Autobots.Web.Services.ChatMarkdown.ToHtml(block.Text))</div>
-            }
-            else if (block is { Type: "tool_call", CallStatus: "done" } && Autobots.Web.Services.PageMarkdown.PageIdOf(block.CallName, block.CallResult) is { } pageId)
-            {
-                <a class="page-card" href="/pages/@pageId" target="_top">
-                    <svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>
-                    <span class="muted">Page</span>
-                    <strong>@block.CallResult[(block.CallResult.IndexOf("): ", StringComparison.Ordinal) + 3)..]</strong>
-                    <span class="button sm">Open<svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right"/></svg></span>
-                </a>
-            }
-            else if (block.Type == "tool_call")
-            {
-                var installTitle = block is { CallStatus: "awaiting" } && block.ApprovalId is not null && Model.Run is { Status: "waiting" }
-                    ? Autobots.Web.Services.ApprovalCard.Title(block.CallName)
-                    : null;
-                <div class="tool-call" data-call-status="@block.CallStatus">
-                    <p class="tool-call-title"><strong>@block.CallName</strong> <span class="pill @PillClass(block.CallStatus)">@PillLabel(block.CallStatus)</span>@if (installTitle is null)
-                        {
-                            <span class="muted">@block.CallArguments</span>
-                        }</p>
-                    @if (block is { CallStatus: "awaiting", ApprovalId: { } approvalId } && Model.Run is { Status: "waiting" })
-                    {
-                        @if (installTitle is { } title)
-                        {
-                            <p>@title</p>
-                            @foreach (var line in Autobots.Web.Services.ApprovalCard.Lines(block.CallName, block.CallArgumentsJson))
+                if (block.Type == "text")
+                {
+                    <div class="markdown">@Html.Raw(Autobots.Web.Services.ChatMarkdown.ToHtml(block.Text))</div>
+                }
+                else if (block is { Type: "tool_call", CallStatus: "done" } && Autobots.Web.Services.PageMarkdown.PageIdOf(block.CallName, block.CallResult) is { } pageId)
+                {
+                    <a class="page-card" href="/pages/@pageId" target="_top">
+                        <svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>
+                        <span class="muted">Page</span>
+                        <strong>@block.CallResult[(block.CallResult.IndexOf("): ", StringComparison.Ordinal) + 3)..]</strong>
+                        <span class="button sm">Open<svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right"/></svg></span>
+                    </a>
+                }
+                else if (block.Type == "tool_call")
+                {
+                    var installTitle = block is { CallStatus: "awaiting" } && block.ApprovalId is not null && WaitsForApproval(Model, message)
+                        ? Autobots.Web.Services.ApprovalCard.Title(block.CallName)
+                        : null;
+                    <div class="tool-call" data-call-status="@block.CallStatus">
+                        <p class="tool-call-title"><strong>@block.CallName</strong> <span class="pill @PillClass(block.CallStatus)">@PillLabel(block.CallStatus)</span>@if (installTitle is null)
                             {
-                                <p class="muted">@line</p>
-                            }
-                        }
-                        else
+                                <span class="muted">@block.CallArguments</span>
+                            }</p>
+                        @if (block is { CallStatus: "awaiting", ApprovalId: { } approvalId } && WaitsForApproval(Model, message))
                         {
-                            <p>The bot asks to use this tool.</p>
+                            @if (installTitle is { } title)
+                            {
+                                <p>@title</p>
+                                @foreach (var line in Autobots.Web.Services.ApprovalCard.Lines(block.CallName, block.CallArgumentsJson))
+                                {
+                                    <p class="muted">@line</p>
+                                }
+                            }
+                            else
+                            {
+                                <p>The bot asks to use this tool.</p>
+                            }
+                            <p class="row">
+                                <button type="button" class="button primary" data-decide="/chats/@Model.ThreadId/approvals/@approvalId/approve">Approve</button>
+                                <button type="button" class="button" data-decide="/chats/@Model.ThreadId/approvals/@approvalId/deny">Deny</button>
+                            </p>
                         }
-                        <p class="row">
-                            <button type="button" class="button primary" data-decide="/chats/@Model.ThreadId/approvals/@approvalId/approve">Approve</button>
-                            <button type="button" class="button" data-decide="/chats/@Model.ThreadId/approvals/@approvalId/deny">Deny</button>
-                        </p>
-                    }
-                    else if (block.CallStatus == "error")
-                    {
-                        <p class="muted">@block.CallResult</p>
-                    }
-                    else if (block.CallResult.Length > 0)
-                    {
-                        <details>
-                            <summary class="muted">Result</summary>
-                            <pre>@block.CallResult</pre>
-                        </details>
-                    }
-                </div>
+                        else if (block.CallStatus == "error")
+                        {
+                            <p class="muted">@block.CallResult</p>
+                        }
+                        else if (block.CallResult.Length > 0)
+                        {
+                            <details>
+                                <summary class="muted">Result</summary>
+                                <pre>@block.CallResult</pre>
+                            </details>
+                        }
+                    </div>
+                }
+                else if (block.AttachmentId is { } fileId)
+                {
+                    <a class="attachment chip" href="/chats/@Model.ThreadId/files/@fileId" download><svg class="icon" aria-hidden="true"><use href="#i-paperclip"/></svg><span class="attachment-name">@block.FileName</span> <span class="muted">@FormatSize(block.SizeBytes)</span></a>
+                }
             }
-            else if (block.AttachmentId is { } fileId)
-            {
-                <a class="attachment chip" href="/chats/@Model.ThreadId/files/@fileId" download><svg class="icon" aria-hidden="true"><use href="#i-paperclip"/></svg><span class="attachment-name">@block.FileName</span> <span class="muted">@FormatSize(block.SizeBytes)</span></a>
-            }
-        }
-    </article>
+        </article>
+    }
 }
-@if (Model.Run is { Active: true })
+@if (Model.Run is { Bots: not null } groupRun)
+{
+    var replying = groupRun.Bots.Where(b => b.Status is "queued" or "running").Select(b => BotNameForId(Model, b.BotId)).ToList();
+    var waiting = groupRun.Bots.Where(b => b.Status == "waiting").Select(b => BotNameForId(Model, b.BotId)).ToList();
+    var failed = groupRun.Bots.Where(b => b.Status == "failed").ToList();
+    if (replying.Count > 0 || waiting.Count > 0)
+    {
+        <p class="run-state muted" data-run-state="@Model.Run.Status" data-stop-run="/chats/@Model.ThreadId/run/stop">
+            @if (replying.Count > 0)
+            {
+                <span>@(JoinNames(replying) + (replying.Count == 1 ? " is replying..." : " are replying..."))</span>
+            }
+            @if (waiting.Count > 0)
+            {
+                <span>@(JoinNames(waiting) + (waiting.Count == 1 ? " waits for your answer..." : " wait for your answer..."))</span>
+            }
+            <span><kbd>Esc</kbd> to stop</span>
+        </p>
+    }
+    foreach (var bot in failed)
+    {
+        <p class="run-state notice" role="alert" data-run-state="failed">The reply of @BotNameForId(Model, bot.BotId) failed.@(string.IsNullOrWhiteSpace(bot.Error) ? "" : " " + bot.Error)</p>
+    }
+}
+else if (Model.Run is { Active: true })
 {
     <p class="run-state muted" data-run-state="@Model.Run.Status" data-stop-run="/chats/@Model.ThreadId/run/stop">
         <span>@(Model.Run.Status switch { "queued" => "Starting...", "waiting" => "Waiting for your answer...", _ => "Replying..." })</span>
@@ -94,6 +125,53 @@ else if (Model.Run is { Status: "failed" })
     <p class="run-state notice" role="alert" data-run-state="failed">The reply failed. @Model.Run.Error</p>
 }
 @functions {
+    private static string SystemText(Autobots.Web.Services.MessageInfo message) => string.Join(" ", message.Blocks.Where(b => b.Type == "text").Select(b => b.Text.Trim()).Where(t => t.Length > 0));
+
+    private static Autobots.Web.Services.BotInfo? FindBot(Autobots.Web.Models.MessageListModel model, Autobots.Web.Services.MessageInfo message) =>
+        message.BotId is { } botId && model.Bots is not null && model.Bots.TryGetValue(botId, out var bot) ? bot : null;
+
+    private static string AuthorName(Autobots.Web.Models.MessageListModel model, Autobots.Web.Services.MessageInfo message)
+    {
+        if (message.Role == "user")
+        {
+            return "You";
+        }
+
+        if (FindBot(model, message) is { } bot)
+        {
+            return bot.Name;
+        }
+
+        return message.BotId is not null && model.Bots is not null ? "Deleted bot" : model.BotName;
+    }
+
+    private static string AvatarColorClass(Autobots.Web.Models.MessageListModel model, Autobots.Web.Services.MessageInfo message) =>
+        FindBot(model, message) is { } bot ? Autobots.Web.Services.BotColors.CssClass(bot.Color) : "";
+
+    private static string? AvatarStyle(Autobots.Web.Models.MessageListModel model, Autobots.Web.Services.MessageInfo message) =>
+        FindBot(model, message) is { } bot ? Autobots.Web.Services.BotColors.CssStyle(bot.Color) : null;
+
+    private static string BotNameForId(Autobots.Web.Models.MessageListModel model, Guid botId) =>
+        model.Bots is not null && model.Bots.TryGetValue(botId, out var bot) ? bot.Name : "Deleted bot";
+
+    private static bool WaitsForApproval(Autobots.Web.Models.MessageListModel model, Autobots.Web.Services.MessageInfo message)
+    {
+        if (model.Run is null)
+        {
+            return false;
+        }
+
+        if (model.Run.Bots is not null)
+        {
+            return message.BotId is { } botId && model.Run.Bots.Any(b => b.BotId == botId && b.Status == "waiting");
+        }
+
+        return model.Run.Status == "waiting";
+    }
+
+    private static string JoinNames(IReadOnlyList<string> names) =>
+        names.Count == 1 ? names[0] : string.Join(", ", names.Take(names.Count - 1)) + " and " + names[names.Count - 1];
+
     private static string FormatSize(long bytes) => bytes switch
     {
         < 1024 => $"{bytes} B",
