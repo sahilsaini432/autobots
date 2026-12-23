@@ -24,7 +24,7 @@ Each bot has its own Discord bot or its own Teams bot. There are no webhooks.
 2. The host (worker) hears the notification. It takes the lease `messaging:{connection id}`, then opens the connection.
    One process holds one connection. The interval of the host (10 s) is only a safety net.
    If the open fails, the host waits and tries again. The wait doubles after each failure, from 10 s to at most 5 min.
-   A replaced credential starts the wait again.
+   After a replaced credential, the host tries at once, and the wait starts again from 10 s.
    If the session is lost, or the stored credential differs from the open one, the host closes the connection and opens it again.
 3. A message for the bot reaches `MessagingRelay.ReceiveAsync`. It finds or makes the thread of the conversation,
    adds the user message (nonce `{provider}:{message id}`, so a repeat is ignored) and calls `RunDispatch.AttachAsync`.
@@ -86,7 +86,7 @@ Each Autobots bot needs its own Teams app.
 - **Host in the worker only:** the API only stores the credential and notifies. The connection is a long-lived connection, so it fits the worker.
 - **Lease per connection:** reuses `LeaseStore`. A second worker takes over when the first one stops.
 - **Delivery is at least once:** a crash between the send and the save of `delivered_seq` sends the reply again.
-- **Owner of the thread:** the account that connected the bot. All Discord users who talk to the bot share that account in Autobots.
+- **Owner of the thread:** the account that connected the bot. All Discord and Teams users who talk to the bot share that account in Autobots.
 - **Group messages:** the text starts with the sender name, so the model can tell people apart.
 - **Files:** the text names the file and its URL. The files stay in Discord, because attachment storage is local to the API.
 - **Credential:** `ConnectRequest` is the only place a credential enters. The API never returns it. Only space admins can change a connection.

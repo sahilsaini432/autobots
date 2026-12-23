@@ -12,7 +12,7 @@ _Branch: messaging-apps · 2026-12-23_
 - **Conversation rules:** a personal chat is one conversation; in a group chat or a channel the bot answers on a mention; each channel thread is one conversation; replies split at 20,000 characters
 
 **Out of scope**
-- Group chats in Teams.
+- Autobots groups do not show in Teams or Discord.
 - Files from Teams. The bot does not read files from Teams.
 - Socket mode for an existing bot. Only a new bot can use it.
 
