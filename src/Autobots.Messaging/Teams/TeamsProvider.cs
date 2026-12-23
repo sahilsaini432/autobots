@@ -29,45 +29,25 @@ public sealed partial class TeamsProvider(IHttpClientFactory httpFactory, ILogge
     public async Task<string> VerifyAsync(string credential, CancellationToken cancellationToken)
     {
         var values = ParseCredential(credential);
-        using var tokenTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        tokenTimeout.CancelAfter(OpenTimeout);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(OpenTimeout);
         try
         {
-            await RequestTokenAsync(values, tokenTimeout.Token);
+            await RequestTokenAsync(values, timeout.Token);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
             throw new InvalidRequestException("Microsoft did not answer. Try again.");
         }
 
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(OpenTimeout);
-        IHost? host = null;
         try
         {
-            (host, var app) = CreateHost(values);
-            app.OnMessage((_, _) => Task.CompletedTask);
-            await host.StartAsync(timeout.Token);
-            await WaitReadyAsync(app, timeout.Token);
+            await using var session = await OpenSessionAsync(values, null, timeout.Token);
             return "Teams bot";
         }
         catch (Exception) when (!cancellationToken.IsCancellationRequested)
         {
-            if (host is not null)
-            {
-                await DisposeHostAsync(host);
-            }
-
             throw new InvalidRequestException("Teams did not open the connection. Make sure that the bot uses socket mode.");
-        }
-        catch
-        {
-            if (host is not null)
-            {
-                await DisposeHostAsync(host);
-            }
-
-            throw;
         }
     }
 
@@ -76,39 +56,62 @@ public sealed partial class TeamsProvider(IHttpClientFactory httpFactory, ILogge
         var values = ParseCredential(credential);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(OpenTimeout);
-        IHost? host = null;
         try
         {
             await RequestTokenAsync(values, timeout.Token);
+            return await OpenSessionAsync(values, onMessage, timeout.Token);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new TimeoutException("Teams did not open the connection in time.");
+        }
+    }
+
+    private async Task<TeamsSession> OpenSessionAsync(TeamsCredential values, Func<InboundMessage, Task>? onMessage, CancellationToken cancellationToken)
+    {
+        IHost? host = null;
+        try
+        {
             (host, var app) = CreateHost(values);
             var session = new TeamsSession(host, app);
             var socketMode = app.SocketMode ?? throw new InvalidOperationException("The Teams socket mode is not set up.");
+            var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            socketMode.Events.Ready += (_, _) => ready.TrySetResult();
             socketMode.Events.Disconnected += (_, args) =>
             {
                 if (args.Terminal)
                 {
                     session.MarkLost();
+                    ready.TrySetException(new InvalidOperationException("The Teams socket disconnected before it was ready."));
                 }
             };
-            app.OnMessage(async (context, ct) =>
+            if (onMessage is null)
             {
-                if (context.Activity is MessageActivity activity)
+                app.OnMessage((_, _) => Task.CompletedTask);
+            }
+            else
+            {
+                app.OnMessage(async (context, ct) =>
                 {
-                    await HandleAsync(activity, onMessage);
-                }
-            });
-            await host.StartAsync(timeout.Token);
-            await WaitReadyAsync(app, timeout.Token);
-            return session;
-        }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
-        {
-            if (host is not null)
-            {
-                await DisposeHostAsync(host);
+                    if (context.Activity is MessageActivity activity)
+                    {
+                        await HandleAsync(activity, onMessage);
+                    }
+                });
             }
 
-            throw new TimeoutException("Teams did not open the connection in time.");
+            await host.StartAsync(cancellationToken);
+            if (socketMode.Status == SocketModeStatus.Ready)
+            {
+                ready.TrySetResult();
+            }
+            else if (socketMode.Status == SocketModeStatus.Stopped)
+            {
+                ready.TrySetException(new InvalidOperationException("The Teams socket stopped before it was ready."));
+            }
+
+            await ready.Task.WaitAsync(cancellationToken);
+            return session;
         }
         catch
         {
@@ -206,20 +209,6 @@ public sealed partial class TeamsProvider(IHttpClientFactory httpFactory, ILogge
         return (host, app);
     }
 
-    private static async Task WaitReadyAsync(TeamsBotApplication app, CancellationToken cancellationToken)
-    {
-        var socketMode = app.SocketMode ?? throw new InvalidOperationException("The Teams socket mode is not set up.");
-        while (socketMode.Status != SocketModeStatus.Ready)
-        {
-            if (socketMode.Status == SocketModeStatus.Stopped)
-            {
-                throw new InvalidOperationException("The Teams socket stopped before it was ready.");
-            }
-
-            await Task.Delay(TimeSpan.FromMilliseconds(100), cancellationToken);
-        }
-    }
-
     private static async Task DisposeHostAsync(IHost host)
     {
         try
@@ -262,12 +251,12 @@ public sealed partial class TeamsProvider(IHttpClientFactory httpFactory, ILogge
             // The checks below report the missing values.
         }
 
-        if (!Guid.TryParse(clientId, out _))
+        if (!Guid.TryParse(clientId, out var clientGuid))
         {
             throw new InvalidRequestException("The client ID is not valid.");
         }
 
-        if (!Guid.TryParse(tenantId, out _))
+        if (!Guid.TryParse(tenantId, out var tenantGuid))
         {
             throw new InvalidRequestException("The tenant ID is not valid.");
         }
@@ -277,7 +266,7 @@ public sealed partial class TeamsProvider(IHttpClientFactory httpFactory, ILogge
             throw new InvalidRequestException("The client secret is not valid.");
         }
 
-        return new TeamsCredential(clientId!, clientSecret, tenantId!);
+        return new TeamsCredential(clientGuid.ToString("D"), clientSecret, tenantGuid.ToString("D"));
     }
 
     private static string? Text(JsonElement root, string name) =>
@@ -311,9 +300,6 @@ public sealed partial class TeamsProvider(IHttpClientFactory httpFactory, ILogge
     private sealed class NoLifetime : IHostLifetime
     {
         public Task WaitForStartAsync(CancellationToken cancellationToken) => Task.CompletedTask;
-
-        public static Task WaitForShutdownAsync(CancellationToken cancellationToken = default) =>
-            Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
 
         public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     }

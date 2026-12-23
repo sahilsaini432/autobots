@@ -1,4 +1,5 @@
 #pragma warning disable CS0618 // Tests build inbound activities, which the package marks obsolete for construction.
+using System.Net;
 using Autobots.Auth;
 using Autobots.Messaging;
 using Autobots.Messaging.Teams;
@@ -145,6 +146,35 @@ public sealed class TeamsProviderTests
     public void An_https_reply_address_is_accepted()
     {
         Assert.Equal(new Uri(ServiceUrl), TeamsProvider.ParseServiceUrl(ServiceUrl));
+    }
+
+    [Fact]
+    public async Task Verify_strips_braces_from_guid_values_before_the_token_request()
+    {
+        var handler = new RecordingHandler();
+        var provider = new TeamsProvider(new RecordingFactory(handler), NullLogger<TeamsProvider>.Instance);
+        var credential = """{"clientId":"{11111111-1111-1111-1111-111111111111}","clientSecret":"secret","tenantId":"{22222222-2222-2222-2222-222222222222}"}""";
+
+        var error = await Assert.ThrowsAsync<InvalidRequestException>(() => provider.VerifyAsync(credential, CancellationToken.None));
+
+        Assert.Equal("Microsoft did not accept these values. Check the client ID, the client secret and the tenant ID.", error.Message);
+        Assert.Equal(new Uri("https://login.microsoftonline.com/22222222-2222-2222-2222-222222222222/oauth2/v2.0/token"), handler.RequestUri);
+    }
+
+    private sealed class RecordingHandler : HttpMessageHandler
+    {
+        public Uri? RequestUri { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            RequestUri = request.RequestUri;
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.BadRequest));
+        }
+    }
+
+    private sealed class RecordingFactory(RecordingHandler handler) : IHttpClientFactory
+    {
+        public HttpClient CreateClient(string? name) => new(handler, disposeHandler: false);
     }
 
     private sealed class FailingFactory : IHttpClientFactory
