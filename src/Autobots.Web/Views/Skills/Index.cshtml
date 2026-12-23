@@ -1,5 +1,5 @@
 @model Autobots.Web.Models.SkillsPage
-<section class="panel wide">
+<section class="page-content">
     <div class="row">
         <h1>Skills</h1>
         <span class="spacer"></span>
@@ -52,12 +52,10 @@
             }
         </ul>
     }
-</section>
-<section class="panel">
+
     <h2>Add a skill</h2>
     @await Html.PartialAsync("_SkillInstall", "/skills/install")
-</section>
-<section class="panel">
+
     <h2>Write a skill</h2>
     <form asp-antiforgery="true" method="post" action="/skills" class="stack">
         <label>Name

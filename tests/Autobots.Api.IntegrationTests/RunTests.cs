@@ -135,6 +135,20 @@ public sealed class RunTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task A_chat_without_a_name_gets_one_after_the_first_reply()
+    {
+        var chat = await NewChatAsync();
+        api.Model.Use(_ => FakeModel.Tokens("Sure."));
+
+        await SendAsync(chat, "Plan my trip");
+        await api.Services.GetRequiredService<RunHost>().WhenIdleAsync();
+
+        using var scope = api.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AutobotsDbContext>();
+        Assert.Equal("A short chat name", (await db.Threads.SingleAsync(t => t.Id == chat.ThreadId, TestContext.Current.CancellationToken)).Title);
+    }
+
+    [Fact]
     public async Task A_message_sent_during_a_run_steers_that_run()
     {
         var chat = await NewChatAsync();

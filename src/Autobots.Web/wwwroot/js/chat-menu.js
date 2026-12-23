@@ -1,5 +1,5 @@
 // The menu of a chat: right-click a chat, or use the button in the chat header. It renames, exports and deletes.
-// Right-click a bot to chat with it, open its settings, start or stop its computer or delete it.
+// Right-click a bot in the navigation bar to chat with it, open its settings, start or stop its computer or delete it.
 const menu = document.getElementById("chat-menu");
 const renameDialog = document.getElementById("rename-dialog");
 if (menu && renameDialog) {
@@ -50,10 +50,11 @@ if (menu && renameDialog) {
   };
 
   document.addEventListener("contextmenu", (event) => {
-    const element = event.target instanceof Element ? event.target.closest("[data-chat-id], [data-bot-id]") : null;
-    if (!element || event.target.closest("input, textarea")) return;
+    // Only a chat, or a bot's own row in the navigation bar, has this menu. All other places keep the browser menu.
+    const target = event.target instanceof Element ? event.target.closest("[data-chat-id], .bot-tree > summary") : null;
+    if (!target || event.target.closest("input, textarea")) return;
     event.preventDefault();
-    open(element, event.clientX, event.clientY);
+    open(target.closest("[data-chat-id], .bot-entry"), event.clientX, event.clientY);
   });
 
   document.addEventListener("click", (event) => {

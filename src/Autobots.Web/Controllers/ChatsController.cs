@@ -87,6 +87,11 @@ public sealed class ChatsController(IApiClient api, IBotApiClient bots, IChatApi
         var name = NameOf(await BotNamesAsync(space, cancellationToken), thread.Thread.BotId);
         var run = await chats.GetRunAsync(space, id, cancellationToken);
         Response.Headers.CacheControl = "no-store";
+        // The name can arrive after the reply. The page shows it from this header, without a new load.
+        if (thread.Thread.Title is { Length: > 0 } title)
+        {
+            Response.Headers["X-Chat-Title"] = Uri.EscapeDataString(title);
+        }
         return PartialView("_Messages", new MessageListModel(id, name, messages, run));
     }
 

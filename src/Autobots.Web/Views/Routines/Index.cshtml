@@ -8,7 +8,7 @@
     </div>
     @if (Model.Routines.Count == 0)
     {
-        <div class="empty-state">
+        <div class="empty-state wide">
             <h2>No routines yet</h2>
             <p class="muted">Add one below. The bot runs the task at each time of the schedule.</p>
         </div>
@@ -39,10 +39,8 @@
             }
         </ul>
     }
-</section>
-@if (Model.Bots.Count > 0)
-{
-    <section class="page-content narrow">
+    @if (Model.Bots.Count > 0)
+    {
         <h2>New routine</h2>
         <form asp-antiforgery="true" method="post" action="/routines" class="stack">
             @if (Model.Error is not null)
@@ -68,5 +66,5 @@
             </label>
             <button type="submit" class="button primary">Create routine</button>
         </form>
-    </section>
-}
+    }
+</section>

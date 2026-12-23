@@ -115,6 +115,7 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
                 if (await TryCompleteAsync(a, context.LastUserSeq))
                 {
                     await NotifyAsync(a, approval: false);
+                    await TitleAsync(a, main.Client);
                     return RunOutcome.Completed;
                 }
             }
