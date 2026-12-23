@@ -138,13 +138,13 @@ public sealed partial class WebShellTests : IDisposable
     }
 
     [Fact]
-    public async Task Switcher_falls_back_to_a_label_when_the_api_has_no_spaces()
+    public async Task The_top_bar_greets_the_person_and_shows_no_picker_without_spaces()
     {
         _api.Me = new AccountInfo(Guid.NewGuid(), "a@example.com", "Ada");
         using var response = await Client().GetAsync("/", TestContext.Current.CancellationToken);
 
         var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-        Assert.Contains("Personal", body, StringComparison.Ordinal);
+        Assert.Contains("Hello Ada, your autobots are ready to rollout", body, StringComparison.Ordinal);
         Assert.DoesNotContain("<select", body, StringComparison.Ordinal);
     }
 

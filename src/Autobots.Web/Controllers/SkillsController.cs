@@ -7,9 +7,6 @@ namespace Autobots.Web.Controllers;
 /// <summary>Lists the skills of the space. A person adds a skill with its files and picks the bots that use it.</summary>
 public sealed class SkillsController(IApiClient api, IBotApiClient bots, IKnowledgeApiClient knowledge) : Controller
 {
-    /// <summary>The most bytes of one uploaded skill file. The API refuses longer text.</summary>
-    public const int MaxFileBytes = 100_000;
-
     [HttpGet("/skills")]
     public async Task<IActionResult> Index(CancellationToken cancellationToken) =>
         await BotSpaces.CurrentAsync(api, Request, cancellationToken) is { } space
@@ -18,28 +15,32 @@ public sealed class SkillsController(IApiClient api, IBotApiClient bots, IKnowle
 
     [HttpPost("/skills")]
     [RequestSizeLimit(4_000_000)]
-    public async Task<IActionResult> Create(string? name, string? description, string? instructions, List<IFormFile>? files, CancellationToken cancellationToken)
+    public async Task<IActionResult> Create(string? name, string? description, string? instructions, CancellationToken cancellationToken)
     {
         if (await BotSpaces.CurrentAsync(api, Request, cancellationToken) is not { } space)
         {
             return Redirect("/sign-in");
         }
 
-        var draft = new SkillInput((name ?? "").Trim(), (description ?? "").Trim(), (instructions ?? "").Trim(), []);
-        List<SkillFileInput> read = [];
-        foreach (var file in files ?? [])
-        {
-            if (file.Length > MaxFileBytes)
-            {
-                return await PageAsync(space, draft, $"The file {file.FileName} is too large. A skill file can have at most 100 KB of text.", cancellationToken);
-            }
+        var draft = new SkillInput((name ?? "").Trim(), (description ?? "").Trim(), (instructions ?? "").Trim());
+        var error = await knowledge.CreateSkillAsync(space, draft, cancellationToken);
+        return error is null ? Redirect("/skills") : await PageAsync(space, draft, error, cancellationToken);
+    }
 
-            using var reader = new StreamReader(file.OpenReadStream());
-            read.Add(new SkillFileInput(Path.GetFileName(file.FileName), await reader.ReadToEndAsync(cancellationToken)));
+    /// <summary>Adds skills to the space from a zip file, a folder or a GitHub repository. The skills are not attached to a bot yet.</summary>
+    [HttpPost("/skills/install")]
+    [RequestSizeLimit(8L * 1024 * 1024)]
+    [RequestFormLimits(ValueCountLimit = 10_000)]
+    public async Task<IActionResult> Install(IFormFile? zip, List<IFormFile>? folder, string? source, CancellationToken cancellationToken)
+    {
+        if (await BotSpaces.CurrentAsync(api, Request, cancellationToken) is not { } space)
+        {
+            return Redirect("/sign-in");
         }
 
-        var error = await knowledge.CreateSkillAsync(space, draft with { Files = read }, cancellationToken);
-        return error is null ? Redirect("/skills") : await PageAsync(space, draft, error, cancellationToken);
+        var outcome = await SkillUpload.InstallAsync(knowledge, space, null, zip, folder, source, cancellationToken);
+        var message = outcome.Error ?? (outcome.Skipped.Count > 0 ? string.Join(" ", outcome.Skipped) : null);
+        return message is null ? Redirect("/skills") : await PageAsync(space, null, message, cancellationToken);
     }
 
     [HttpPost("/skills/{id:guid}/delete")]

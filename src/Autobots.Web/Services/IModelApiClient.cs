@@ -1,17 +1,11 @@
 namespace Autobots.Web.Services;
 
 /// <param name="Mode"><c>auth-url</c> or <c>device-code</c>.</param>
-public sealed record ProviderSignIn(string Mode, string LoginLabel, string Hint);
+/// <param name="EnterpriseDomain">True when the provider accepts a company address.</param>
+public sealed record ProviderSignIn(string Mode, string LoginLabel, string Hint, bool EnterpriseDomain = false);
 
-/// <summary>The labels and defaults come from the server, so the web holds no list of providers. The server sends them in the order to show.</summary>
-public sealed record ProviderInfo(
-    string Id,
-    string Label,
-    bool BaseUrlRequired,
-    string? DefaultBaseUrl,
-    int? Popular = null,
-    string? RecommendedModel = null,
-    ProviderSignIn? SignIn = null);
+/// <summary>The labels come from the server, so the web holds no list of providers. The server sends them in the order to show.</summary>
+public sealed record ProviderInfo(string Id, string Label, bool BaseUrlRequired, ProviderSignIn? SignIn = null);
 
 /// <param name="Error">Why the list is empty. The page then lets the person type a model.</param>
 public sealed record ModelListInfo(IReadOnlyList<string> Models, string? Error);
@@ -28,6 +22,9 @@ public sealed record ModelTestResult(bool Ok, string Message);
 
 /// <summary>The outcome of a write. <see cref="Error"/> is the message to show when it failed.</summary>
 public sealed record ModelWriteResult(bool Succeeded, string? Error);
+
+/// <summary>The outcome of a create. <see cref="Id"/> is the id of the new connection, when it exists.</summary>
+public sealed record ModelCreateResult(bool Succeeded, Guid? Id, string? Error);
 
 public sealed record ModelOAuthSessionInfo(
     Guid LoginId,
@@ -52,15 +49,15 @@ public interface IModelApiClient
 
     Task<IReadOnlyList<ModelConnectionInfo>> ConnectionsAsync(CancellationToken cancellationToken);
 
-    Task<ModelWriteResult> CreateConnectionAsync(ConnectionInput input, CancellationToken cancellationToken);
+    Task<ModelCreateResult> CreateConnectionAsync(ConnectionInput input, CancellationToken cancellationToken);
 
-    Task<ModelOAuthStartResult> StartOAuthAsync(string provider, string name, string? defaultModelId, CancellationToken cancellationToken);
+    Task<ModelOAuthStartResult> StartOAuthAsync(string provider, string? enterpriseDomain, CancellationToken cancellationToken);
 
     Task<ModelOAuthStatusResult> OAuthStatusAsync(Guid loginId, CancellationToken cancellationToken);
 
     Task<ModelOAuthCompleteResult> CompleteOAuthAsync(Guid loginId, string code, CancellationToken cancellationToken);
 
-    /// <summary>Changes the name and the default model. The input carries the address that the connection has now.</summary>
+    /// <summary>Saves the connection. An empty <c>ApiKey</c> keeps the stored key.</summary>
     Task<ModelWriteResult> UpdateConnectionAsync(Guid id, ConnectionInput input, CancellationToken cancellationToken);
 
     Task<ModelListInfo> ModelsAsync(Guid id, CancellationToken cancellationToken);

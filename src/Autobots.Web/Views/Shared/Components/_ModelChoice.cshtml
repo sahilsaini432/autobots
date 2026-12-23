@@ -1,0 +1,11 @@
+@using Autobots.Web.Models
+@model Autobots.Web.Models.ModelChoiceModel
+@{
+    var defaults = System.Text.Json.JsonSerializer.Serialize(Model.Defaults);
+}
+<div class="row" data-model-form data-defaults="@defaults">
+    @await Html.PartialAsync("Components/_Picker", new PickerModel(Model.Id, Model.ConnectionName, "Provider", Model.ConnectionId?.ToString() ?? "", Model.Providers, Model.ProviderPlaceholder))
+    <div data-model-field hidden="@(Model.ConnectionId is null)">
+        @await Html.PartialAsync("Components/_Picker", new PickerModel($"{Model.Id}-model", Model.ModelName, "Model", Model.ModelId, Model.ModelId is { Length: > 0 } model ? [new(model, model)] : [], "Choose a model", Source: "", AllowCustom: true))
+    </div>
+</div>

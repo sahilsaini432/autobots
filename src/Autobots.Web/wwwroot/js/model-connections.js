@@ -5,10 +5,11 @@
   // Razor writes a data- attribute even when its value is null, so every picker has data-picker-source.
   // Only a picker with a source has a status line.
   const modelPicker = "[data-picker]:has([data-picker-status])";
+  const connectionId = /^[0-9a-f-]{36}$/i;
 
   const connectionOf = (form) => {
     const value = form.querySelector(`[data-picker]:not(${modelPicker}) [data-picker-value]`)?.value ?? "";
-    return /^[0-9a-f-]{36}$/i.test(value) ? value : "";
+    return connectionId.test(value) ? value : "";
   };
 
   const sourceOf = (picker) => {
@@ -73,11 +74,13 @@
     picker.querySelector("[data-picker-search]")?.dispatchEvent(new Event("input", { bubbles: true }));
   }, true);
 
-  // A new connection brings its default model, and its own list.
+  // A new connection brings its default model, and its own list. The model picker shows only while a connection is chosen.
   document.addEventListener("change", (event) => {
     const input = event.target;
     const form = input instanceof Element ? input.closest("[data-model-form]") : null;
     if (!form || !input.matches("[data-picker-value]") || input.closest(modelPicker)) return;
+    const field = form.querySelector("[data-model-field]");
+    if (field) field.hidden = !connectionId.test(input.value);
     const picker = form.querySelector(modelPicker);
     if (!picker) return;
     const model = JSON.parse(form.closest("[data-defaults]")?.dataset.defaults ?? "{}")[input.value] ?? "";
@@ -86,4 +89,28 @@
     delete picker.dataset.loaded;
     fill(picker, []);
   });
+
+  // The connection page lists the models that the connection offers. The page never waits for the provider.
+  const modelList = document.querySelector("[data-model-list]");
+  if (modelList) {
+    const status = modelList.querySelector("[data-model-status]");
+    const count = modelList.querySelector("[data-model-count]");
+    const items = modelList.querySelector("ul");
+    fetchModels(modelList.dataset.modelList).then((result) => {
+      const models = result.models ?? [];
+      for (const model of models) {
+        const row = document.createElement("li");
+        row.className = "settings-row";
+        row.textContent = model;
+        items.append(row);
+      }
+      if (models.length > 0) {
+        count.textContent = String(models.length);
+        status.hidden = true;
+        items.hidden = false;
+      } else {
+        status.textContent = result.error ?? "No models found.";
+      }
+    });
+  }
 })();

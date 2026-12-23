@@ -3,20 +3,23 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Autobots.Auth;
 using Microsoft.AspNetCore.WebUtilities;
 
 namespace Autobots.Models;
 
-public sealed record SubscriptionCredential(string Access, string Refresh, DateTimeOffset ExpiresAt);
+public sealed record SubscriptionCredential(string Access, string Refresh, DateTimeOffset ExpiresAt, string? EnterpriseDomain = null);
 public sealed record DeviceAuthorization(string DeviceCode, string UserCode, int Interval, int ExpiresIn);
 public sealed record DeviceTokenResult(string? AccessToken, string? Error, int? Interval);
 
-public sealed class SubscriptionOAuth(IHttpClientFactory factory)
+public sealed partial class SubscriptionOAuth(IHttpClientFactory factory)
 {
     public const string HttpClientName = "model-subscription-oauth";
     public const string Claude = "anthropic-subscription";
     public const string Copilot = "github-copilot";
+    public const string ClaudeLabel = "Claude Pro/Max";
+    public const string CopilotLabel = "GitHub Copilot";
     private const string ClaudeClient = "9d1c250a-e61b-44d9-88ed-5944d1962f5e";
     private const string GitHubClient = "Iv1.b507a08c87ecfe98";
     private const string Redirect = "https://platform.claude.com/oauth/code/callback";
@@ -105,9 +108,45 @@ public sealed class SubscriptionOAuth(IHttpClientFactory factory)
         return new(access, refresh, DateTimeOffset.UtcNow.AddSeconds(seconds.Value));
     }
 
-    public async Task<DeviceAuthorization> StartDeviceAsync(CancellationToken ct)
+    /// <summary>
+    /// Reads the company GitHub address as a host in lower case. <c>github.com</c> and an empty
+    /// address give null. The server sends requests and tokens to this host, so a free host is not
+    /// safe: only one label before <c>.ghe.com</c> passes.
+    /// </summary>
+    public static string? ParseEnterpriseDomain(string? input)
     {
-        using var request = Form("https://github.com/login/device/code", new() { ["client_id"] = GitHubClient, ["scope"] = "read:user" });
+        if (string.IsNullOrWhiteSpace(input))
+        {
+            return null;
+        }
+
+        var value = input.Trim();
+        if (Uri.TryCreate(value, UriKind.Absolute, out var uri))
+        {
+            value = uri.Host;
+        }
+
+        value = value.ToLowerInvariant();
+        if (value == "github.com")
+        {
+            return null;
+        }
+
+        if (!EnterpriseHostPattern().IsMatch(value))
+        {
+            throw new InvalidRequestException("Enter the GitHub address of your company, such as company.ghe.com.");
+        }
+
+        return value;
+    }
+
+    [GeneratedRegex(@"^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.ghe\.com$")]
+    private static partial Regex EnterpriseHostPattern();
+
+    public async Task<DeviceAuthorization> StartDeviceAsync(string? enterpriseDomain, CancellationToken ct)
+    {
+        var domain = enterpriseDomain ?? "github.com";
+        using var request = Form($"https://{domain}/login/device/code", new() { ["client_id"] = GitHubClient, ["scope"] = "read:user" });
         using var response = await SendAsync(request, ct);
         using var body = await ReadAsync(response, ct);
         var root = body.RootElement;
@@ -123,9 +162,10 @@ public sealed class SubscriptionOAuth(IHttpClientFactory factory)
         return new(device, code, interval, expires.Value);
     }
 
-    public async Task<DeviceTokenResult> PollDeviceAsync(string deviceCode, CancellationToken ct)
+    public async Task<DeviceTokenResult> PollDeviceAsync(string deviceCode, string? enterpriseDomain, CancellationToken ct)
     {
-        using var request = Form("https://github.com/login/oauth/access_token", new()
+        var domain = enterpriseDomain ?? "github.com";
+        using var request = Form($"https://{domain}/login/oauth/access_token", new()
         {
             ["client_id"] = GitHubClient,
             ["device_code"] = deviceCode,
@@ -136,9 +176,10 @@ public sealed class SubscriptionOAuth(IHttpClientFactory factory)
         return new(Text(body.RootElement, "access_token"), Text(body.RootElement, "error"), Number(body.RootElement, "interval"));
     }
 
-    public async Task<SubscriptionCredential> RefreshCopilotAsync(string githubToken, CancellationToken ct)
+    public async Task<SubscriptionCredential> RefreshCopilotAsync(string githubToken, string? enterpriseDomain, CancellationToken ct)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, "https://api.github.com/copilot_internal/v2/token");
+        var domain = enterpriseDomain ?? "github.com";
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"https://api.{domain}/copilot_internal/v2/token");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", githubToken);
         AddCopilotHeaders(request);
         using var response = await SendAsync(request, ct);
@@ -152,7 +193,7 @@ public sealed class SubscriptionOAuth(IHttpClientFactory factory)
             throw Failure();
         }
 
-        return new(token, githubToken, DateTimeOffset.FromUnixTimeSeconds(unix));
+        return new(token, githubToken, DateTimeOffset.FromUnixTimeSeconds(unix), enterpriseDomain);
     }
 
     public static void AddCopilotHeaders(HttpRequestMessage request)

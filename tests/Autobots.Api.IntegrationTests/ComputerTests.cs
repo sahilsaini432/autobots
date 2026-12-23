@@ -293,8 +293,8 @@ public sealed class ComputerTests(ApiFixture api)
         await using var scope = api.Services.CreateAsyncScope();
 
         var registry = scope.ServiceProvider.GetRequiredService<ToolRegistry>();
-        Assert.Contains(await registry.ForBotAsync(botId, true, default), t => t is ShellTool);
-        Assert.DoesNotContain(await registry.ForBotAsync(botId, false, default), t => t is IComputerTool);
+        Assert.Contains(await registry.ForBotAsync(botId, true, false, default), t => t is ShellTool);
+        Assert.DoesNotContain(await registry.ForBotAsync(botId, false, false, default), t => t is IComputerTool);
 
         var refusal = await Assert.ThrowsAsync<ToolInputException>(() => scope.ServiceProvider.GetRequiredService<ComputerService>().OpenAsync(botId, default));
         Assert.Equal("This bot has no computer.", refusal.Message);
@@ -304,8 +304,8 @@ public sealed class ComputerTests(ApiFixture api)
     [Fact]
     public async Task The_tools_are_off_when_the_host_has_no_provider()
     {
-        Assert.False(new ShellTool(new SandboxHost(null)).IsAvailable);
-        Assert.True(new ShellTool(new SandboxHost(new FakeSandbox())).IsAvailable);
+        Assert.False(new ShellTool(new SandboxHost(null), NullLogger<ShellTool>.Instance).IsAvailable);
+        Assert.True(new ShellTool(new SandboxHost(new FakeSandbox()), NullLogger<ShellTool>.Instance).IsAvailable);
         await Task.CompletedTask;
     }
 

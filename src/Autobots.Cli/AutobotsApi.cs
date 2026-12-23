@@ -11,6 +11,14 @@ public sealed record BotInfo(Guid Id, string Name, string? Description);
 
 public sealed record DeviceStart(string DeviceCode, string UserCode, string VerificationPath, int ExpiresIn);
 
+public sealed record SkillInfo(Guid Id, string Name, string Description);
+
+public sealed record SkillInstallResult(IReadOnlyList<string> Added, IReadOnlyList<string> Skipped);
+
+public sealed record IntegrationInfo(Guid Id, string Name, string Transport, string? Url, string? Command);
+
+public sealed record IntegrationTestResult(string Status, string? AuthorizationUrl, IReadOnlyList<string> Tools, string? Error);
+
 /// <summary>The calls of the CLI. The server is the address of the web app, which forwards <c>/api</c> to the API.</summary>
 public sealed class AutobotsApi : IDisposable
 {
@@ -20,7 +28,7 @@ public sealed class AutobotsApi : IDisposable
     {
         Server = NormalizeServer(server);
         // The device token request waits for up to 50 seconds on the server.
-        _http = new HttpClient(handler ?? new SocketsHttpHandler(), disposeHandler: handler is null) { BaseAddress = new Uri(Server + "/"), Timeout = TimeSpan.FromSeconds(90) };
+        _http = new HttpClient(handler ?? new SocketsHttpHandler(), disposeHandler: handler is null) { BaseAddress = new Uri(Server + "/"), Timeout = TimeSpan.FromMinutes(5) };
         if (apiKey is not null)
         {
             _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
@@ -69,6 +77,41 @@ public sealed class AutobotsApi : IDisposable
     public Task StopRunAsync(Guid spaceId, Guid threadId, CancellationToken ct) =>
         SendAsync(HttpMethod.Post, $"api/spaces/{spaceId}/threads/{threadId}/run/stop", null, ct);
 
+    public async Task<IReadOnlyList<SkillInfo>> SkillsAsync(Guid spaceId, CancellationToken ct) =>
+        (await GetAsync($"api/spaces/{spaceId}/skills", ct)).Select(s => new SkillInfo(Guid.Parse((string)s["id"]!), (string?)s["name"] ?? "", (string?)s["description"] ?? "")).ToList();
+
+    public async Task<SkillInstallResult> UploadSkillPackageAsync(Guid spaceId, Guid? botId, Stream zip, CancellationToken ct)
+    {
+        using var form = new MultipartFormDataContent();
+        var file = new StreamContent(zip);
+        file.Headers.ContentType = new MediaTypeHeaderValue("application/zip");
+        form.Add(file, "file", "skill.zip");
+        var path = $"api/spaces/{spaceId}/skills/package" + (botId is { } bot ? $"?botId={bot}" : "");
+        using var response = await _http.PostAsync(path, form, ct);
+        return InstallResult(await ReadAsync(response, ct));
+    }
+
+    public async Task<SkillInstallResult> ImportSkillsFromGitHubAsync(Guid spaceId, Guid? botId, string source, CancellationToken ct) =>
+        InstallResult(await SendAsync(HttpMethod.Post, $"api/spaces/{spaceId}/skills/github", new { source, botId }, ct));
+
+    public async Task<IReadOnlyList<IntegrationInfo>> IntegrationsAsync(Guid spaceId, CancellationToken ct) =>
+        (await GetAsync($"api/spaces/{spaceId}/integrations", ct)).Select(i => new IntegrationInfo(Guid.Parse((string)i["id"]!), (string?)i["name"] ?? "", (string?)i["transport"] ?? "", (string?)i["url"], (string?)i["command"])).ToList();
+
+    public async Task<IntegrationInfo> CreateIntegrationAsync(Guid spaceId, string name, string transport, string? url, string? command, IReadOnlyList<string>? args, IReadOnlyDictionary<string, string>? env, IReadOnlyDictionary<string, string>? headers, CancellationToken ct)
+    {
+        var created = await SendAsync(HttpMethod.Post, $"api/spaces/{spaceId}/integrations", new { name, transport, url, command, args, env, headers }, ct);
+        return new IntegrationInfo(Guid.Parse((string)created["id"]!), (string?)created["name"] ?? name, (string?)created["transport"] ?? transport, (string?)created["url"], (string?)created["command"]);
+    }
+
+    public Task AttachIntegrationAsync(Guid spaceId, Guid botId, Guid integrationId, CancellationToken ct) =>
+        SendAsync(HttpMethod.Put, $"api/spaces/{spaceId}/bots/{botId}/integrations/{integrationId}", null, ct);
+
+    public async Task<IntegrationTestResult> TestIntegrationAsync(Guid spaceId, Guid integrationId, CancellationToken ct)
+    {
+        var result = await SendAsync(HttpMethod.Post, $"api/spaces/{spaceId}/integrations/{integrationId}/test", null, ct);
+        return new IntegrationTestResult((string?)result["status"] ?? "error", (string?)result["authorizationUrl"], Strings(result["tools"]), (string?)result["error"]);
+    }
+
     public async Task<DeviceStart> StartDeviceLoginAsync(CancellationToken ct) =>
         (await SendAsync(HttpMethod.Post, "api/auth/device/start", null, ct)).ToObject<DeviceStart>()!;
 
@@ -85,6 +128,56 @@ public sealed class AutobotsApi : IDisposable
     }
 
     public void Dispose() => _http.Dispose();
+
+    /// <summary>Finds a bot by its name, without case, in the spaces of the account, or in one space.</summary>
+    public static async Task<(Guid SpaceId, Guid BotId)> FindBotAsync(AutobotsApi api, string botName, string? spaceName, CancellationToken cancellationToken)
+    {
+        var spaces = (await api.SpacesAsync(cancellationToken))
+            .Where(s => spaceName is null || string.Equals(s.Name, spaceName, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        if (spaceName is not null && spaces.Count == 0)
+        {
+            throw new CliException($"No space is named \"{spaceName}\".");
+        }
+
+        var matches = new List<(Guid SpaceId, Guid BotId)>();
+        foreach (var space in spaces)
+        {
+            matches.AddRange((await api.BotsAsync(space.Id, cancellationToken))
+                .Where(b => string.Equals(b.Name, botName, StringComparison.OrdinalIgnoreCase))
+                .Select(b => (space.Id, b.Id)));
+        }
+
+        return matches switch
+        {
+            [var one] => one,
+            [] => throw new CliException($"No bot is named \"{botName}\". Run: autobots bots"),
+            _ => throw new CliException($"More than one space has a bot named \"{botName}\". Add --space <name>."),
+        };
+    }
+
+    /// <summary>Uses the named space, or the only space of the account.</summary>
+    public static async Task<SpaceInfo> ResolveSpaceAsync(AutobotsApi api, string? spaceName, CancellationToken cancellationToken)
+    {
+        var spaces = await api.SpacesAsync(cancellationToken);
+        if (spaceName is not null)
+        {
+            return spaces.FirstOrDefault(s => string.Equals(s.Name, spaceName, StringComparison.OrdinalIgnoreCase))
+                ?? throw new CliException($"No space is named \"{spaceName}\".");
+        }
+
+        return spaces switch
+        {
+            [var one] => one,
+            [] => throw new CliException("You have no spaces."),
+            _ => throw new CliException($"You have more than one space: {string.Join(", ", spaces.Select(s => s.Name))}. Add --space <name>."),
+        };
+    }
+
+    private static SkillInstallResult InstallResult(JToken result) => new(Strings(result["added"]), Strings(result["skipped"]));
+
+    private static IReadOnlyList<string> Strings(JToken? token) =>
+        token as JArray is { } array ? [.. array.Select(item => (string?)item ?? "")] : [];
 
     private async Task<JToken> GetAsync(string path, CancellationToken ct)
     {

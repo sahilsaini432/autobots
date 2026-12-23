@@ -224,7 +224,7 @@ h2 { font-weight: 600; }
 .bar form { margin: 0; }
 .brand { color: var(--foreground); font-weight: 600; text-decoration: none; }
 .spacer { flex: 1; }
-.space-name { color: var(--muted-foreground); }
+.greeting { min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 1.25rem/1.4 Georgia, "Times New Roman", serif; }
 
 main { padding: 1.5rem 1rem calc(1.5rem + env(safe-area-inset-bottom)); }
 .panel { max-width: 24rem; margin: 0 auto; }
@@ -368,6 +368,8 @@ textarea {
 .c-blue { --bot: #2563eb; }
 .c-violet { --bot: #7c3aed; }
 .c-pink { --bot: #db2777; }
+/* A custom color sets --bot and --bot-ink in the style attribute of the element. */
+.avatar.c-custom { background: var(--bot); color: var(--bot-ink); }
 .avatar:is(.c-red, .c-orange, .c-green, .c-teal, .c-blue, .c-violet, .c-pink) { background: var(--bot); }
 
 /* Chat */
@@ -520,6 +522,7 @@ form.row > label > input[type="search"] { width: 100%; }
 /* A link or action row fills the whole row, so hover paints the full row. */
 .settings-row:has(> a.nav-link, > form > .nav-link) { padding: 0; }
 .settings-row > form:has(> .nav-link) { flex: 1; }
+.settings-row > a.nav-link > .settings-row-text { flex: 1; }
 .settings-row > a.nav-link, .settings-row > form > .nav-link { min-height: var(--row-height); padding: 0.5rem 1rem; border-radius: 0; color: var(--foreground); }
 .settings-row > a.nav-link:hover, .settings-row > form > .nav-link:hover { background: color-mix(in srgb, var(--primary) 14%, transparent); }
 .settings-row .nav-link.destructive { color: var(--destructive); }
@@ -537,6 +540,8 @@ input[type="checkbox"], input[type="radio"] { min-height: 0; width: 1.125rem; he
 .settings-row:not(:has(> .settings-row-text)) > form.row > .field input { width: 100%; }
 .settings-row .picker { min-width: 12rem; }
 .settings-row input[type="text"], .settings-row input[type="url"] { min-width: 10rem; }
+/* The model list of a connection scrolls, so a long list does not push the rest of the page away. */
+.model-list { max-height: 24rem; overflow-y: auto; }
 
 .catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 0.5rem; margin: 0.75rem 0 0; padding: 0; list-style: none; }
 .catalog-tile { display: flex; align-items: center; gap: 0.75rem; padding: 0.65rem 0.75rem; border: 1px solid var(--surface-border); border-radius: var(--radius-row); background: var(--surface-1); box-shadow: var(--surface-highlight); transition: border-color 160ms ease-out; }
@@ -662,6 +667,13 @@ dialog.confirm form { display: flex; justify-content: flex-end; gap: 0.5rem; mar
 .chat-workspace.dragging { user-select: none; }
 .chat-workspace.dragging iframe { pointer-events: none; }
 .chat-rail { display: none; }
+/* The chat takes the color of its bot. A slate bot keeps the default look. */
+.chat-workspace:not(.c-slate) { --chat-background: color-mix(in srgb, var(--bot) 10%, var(--background)); background: var(--chat-background); }
+.chat-workspace:not(.c-slate) .composer { background: linear-gradient(transparent, var(--chat-background) 40%); }
+.chat-workspace:not(.c-slate) .composer-box:focus-within { border-color: var(--bot); box-shadow: var(--surface-highlight), 0 0 0 1px color-mix(in srgb, var(--bot) 40%, transparent); }
+.chat-workspace:not(.c-slate) .message.user { border-color: color-mix(in srgb, var(--bot) 40%, transparent); background: color-mix(in srgb, var(--bot) 20%, var(--card)); }
+.chat-workspace:not(.c-slate) .send-button:not(:disabled) { background: var(--bot); color: var(--bot-ink, #fff); }
+.chat-workspace:not(.c-slate) .rail-bot { background: radial-gradient(18rem 10rem at 50% 0%, color-mix(in srgb, var(--bot) 26%, transparent), transparent 70%), var(--surface-1); }
 @media (min-width: 80rem) {
   .chat-workspace:has(> .chat-rail):not([data-terminal="on"], [data-screen="on"]) { grid-template-columns: minmax(0, 1fr) 20rem; }
   .chat-workspace:not([data-terminal="on"], [data-screen="on"]) > .chat-rail { display: flex; flex-direction: column; gap: 0.75rem; min-height: 0; padding: 1rem 1rem 1rem 0; overflow-y: auto; scrollbar-width: thin; }
@@ -716,7 +728,7 @@ dialog.confirm form { display: flex; justify-content: flex-end; gap: 0.5rem; mar
 
 @media (max-width: 35rem) {
   .workspace-bar { gap: 0.4rem; padding-inline: 0.65rem; }
-  .workspace-bar .space-name { max-width: 5.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .workspace-bar .greeting { font-size: 1rem; }
   .page-heading { align-items: flex-start; }
   .page-heading > form { flex: none; }
   .page-heading .button { padding-inline: 0.7rem; }
@@ -772,6 +784,10 @@ dialog.confirm form input[type="text"] { flex: 1; }
 .swatches .avatar { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px transparent; }
 .swatches input:checked + .avatar { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--foreground); }
 .swatches input:focus-visible + .avatar { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ring); }
+.swatches input[type="color"] { padding: 0; border: 0; }
+.swatches .avatar:has(+ input:focus-visible) { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ring); }
+/* The custom swatch shows all hues until the person selects it. */
+.swatch-custom input:not(:checked) + .avatar { background: conic-gradient(red, yellow, lime, aqua, blue, magenta, red); }
 
 input.switch { appearance: none; flex: none; position: relative; width: 2.5rem; min-height: 0; height: 1.5rem; padding: 0; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--foreground) 28%, transparent); cursor: pointer; transition: background 0.15s; }
 input.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 1.25rem; height: 1.25rem; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px #0005; transition: transform 0.15s; }

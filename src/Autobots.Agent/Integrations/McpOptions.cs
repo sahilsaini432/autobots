@@ -15,6 +15,9 @@ public sealed class McpOptions
     /// <summary>The address of a catalog that finds the integrations of a domain. Empty turns search by domain off.</summary>
     public string? CatalogUrl { get; set; }
 
+    /// <summary>The address of the MCP Registry. Empty turns registry search off.</summary>
+    public string RegistryUrl { get; set; } = "https://registry.modelcontextprotocol.io";
+
     /// <summary>How long a connection stays open after the last use.</summary>
     public TimeSpan IdleTimeout { get; set; } = TimeSpan.FromMinutes(10);
 

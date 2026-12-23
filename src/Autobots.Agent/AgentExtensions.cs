@@ -2,6 +2,7 @@ using Autobots.Agent.Computers;
 using Autobots.Agent.Integrations;
 using Autobots.Agent.Pages;
 using Autobots.Agent.Push;
+using Autobots.Agent.Skills;
 using Autobots.Agent.Tools;
 using Autobots.Data.Storage;
 using Microsoft.Extensions.Configuration;
@@ -43,6 +44,7 @@ public static class AgentExtensions
         services.AddSingleton<ITool, MemoryWriteTool>();
         services.AddSingleton<ITool, MemoryForgetTool>();
         services.AddSingleton<IBotToolSource, SkillToolSource>();
+        services.TryAddScoped<SkillLibrary>();
         services.AddObjectStore();
         services.AddSingleton<ITool, PageCreateTool>();
         services.AddSingleton<ITool, PageUpdateTool>();
@@ -50,6 +52,11 @@ public static class AgentExtensions
         services.AddSingleton<ITool, PagePictureTool>();
         services.AddComputers();
         services.AddIntegrations();
+        services.TryAddSingleton(sp => sp.GetRequiredService<IConfiguration>().GetSection("Skills").Get<SkillOptions>() ?? new SkillOptions());
+        services.TryAddScoped<Extensions.ExtensionFinder>();
+        services.AddSingleton<ITool, FindExtensionsTool>();
+        services.AddSingleton<ITool, InstallSkillTool>();
+        services.AddSingleton<ITool, InstallMcpServerTool>();
         services.TryAddSingleton<ToolRegistry>();
         return services;
     }
@@ -63,6 +70,12 @@ public static class AgentExtensions
         services.TryAddSingleton<WebToolOptions>();
         services.TryAddSingleton<ApiSources>();
         services.AddSingleton<IBotToolSource, ApiToolSource>();
+        services.AddHttpClient(GitHubImport.HttpClientName)
+            .ConfigureHttpClient(c => c.DefaultRequestHeaders.UserAgent.ParseAdd("Autobots/1.0"))
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+        services.TryAddSingleton<GitHubImportOptions>();
+        services.TryAddScoped<GitHubImport>();
+        services.TryAddScoped<IntegrationService>();
         return services;
     }
 
@@ -75,7 +88,11 @@ public static class AgentExtensions
     {
         services.TryAddSingleton<ComputerOptions>();
         services.TryAddSingleton(sp => HostFromConfiguration(sp.GetRequiredService<IConfiguration>()));
+        services.TryAddScoped<ComputerSetup>();
+        services.TryAddScoped<ComputerServers>();
         services.TryAddScoped<ComputerService>();
+        services.TryAddScoped<ComputerMcp>();
+        services.AddSingleton<IBotToolSource, ComputerMcpToolSource>();
         services.AddSingleton<ITool, ShellTool>();
         services.AddSingleton<ITool, ReadFileTool>();
         services.AddSingleton<ITool, WriteFileTool>();

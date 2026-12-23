@@ -13,17 +13,35 @@ public sealed class ModelApiClient(HttpClient http, IHttpContextAccessor accesso
     public async Task<IReadOnlyList<ModelConnectionInfo>> ConnectionsAsync(CancellationToken cancellationToken) =>
         await ReadAsync<List<ModelConnectionInfo>>(HttpMethod.Get, "/api/model-connections", cancellationToken) ?? [];
 
-    public Task<ModelWriteResult> CreateConnectionAsync(ConnectionInput input, CancellationToken cancellationToken) =>
-        WriteAsync(HttpMethod.Post, "/api/model-connections", input, cancellationToken);
+    public async Task<ModelCreateResult> CreateConnectionAsync(ConnectionInput input, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var response = await SendAsync(HttpMethod.Post, "/api/model-connections", input, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+            {
+                return new ModelCreateResult(false, null, await ReadErrorAsync(response, cancellationToken));
+            }
 
-    public async Task<ModelOAuthStartResult> StartOAuthAsync(string provider, string name, string? defaultModelId, CancellationToken cancellationToken)
+            var created = await response.Content.ReadJsonAsync<ModelConnectionInfo>(cancellationToken);
+            return created is null
+                ? new ModelCreateResult(false, null, "Something went wrong. Try again.")
+                : new ModelCreateResult(true, created.Id, null);
+        }
+        catch (Exception e) when (e is HttpRequestException or JsonException)
+        {
+            return new ModelCreateResult(false, null, "Something went wrong. Try again.");
+        }
+    }
+
+    public async Task<ModelOAuthStartResult> StartOAuthAsync(string provider, string? enterpriseDomain, CancellationToken cancellationToken)
     {
         try
         {
             using var response = await SendAsync(
                 HttpMethod.Post,
                 "/api/model-connections/oauth/start",
-                new { provider, name, defaultModelId },
+                new { provider, enterpriseDomain },
                 cancellationToken);
             if (!response.IsSuccessStatusCode)
             {

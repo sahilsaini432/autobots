@@ -35,7 +35,7 @@ public sealed class ConnectionTesterTests
         new(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
 
     private static ConnectionTester Tester(FakeHandler handler) =>
-        new(new ModelProviders([new OpenAiCompatibleProvider(), new AnthropicProvider()]), new FakeFactory(handler));
+        new(new ModelProviders([new OpenAiCompatibleProvider(), new ClaudeSubscriptionProvider()]), new FakeFactory(handler));
 
     [Fact]
     public async Task An_OpenAI_compatible_server_that_answers_passes()
@@ -49,11 +49,11 @@ public sealed class ConnectionTesterTests
     }
 
     [Fact]
-    public async Task An_Anthropic_key_that_works_passes()
+    public async Task A_Claude_subscription_token_that_works_passes()
     {
         var handler = new FakeHandler(_ => Json(HttpStatusCode.OK, AnthropicOk));
 
-        var result = await Tester(handler).TestAsync(AnthropicProvider.Kind, new(null, Key), "claude-test", default);
+        var result = await Tester(handler).TestAsync(SubscriptionOAuth.Claude, new(null, Key), "claude-test", default);
 
         Assert.True(result.Ok, result.Message);
         Assert.Equal($"Bearer {Key}", handler.Requests[0].Headers.Authorization?.ToString());
@@ -61,7 +61,7 @@ public sealed class ConnectionTesterTests
 
     [Theory]
     [InlineData(OpenAiCompatibleProvider.Kind, "https://api.openai.test/v1")]
-    [InlineData(AnthropicProvider.Kind, null)]
+    [InlineData(SubscriptionOAuth.Claude, null)]
     public async Task A_wrong_key_gives_a_clear_error_that_does_not_repeat_the_key(string kind, string? baseUrl)
     {
         var handler = new FakeHandler(_ => Json(HttpStatusCode.Unauthorized, """{"error":{"message":"Incorrect API key sk-secret-test-key","type":"authentication_error"},"type":"error"}"""));
@@ -75,7 +75,7 @@ public sealed class ConnectionTesterTests
 
     [Theory]
     [InlineData(OpenAiCompatibleProvider.Kind, "http://ollama.test:11434/v1")]
-    [InlineData(AnthropicProvider.Kind, null)]
+    [InlineData(SubscriptionOAuth.Claude, null)]
     public async Task An_unreachable_server_gives_a_clear_error(string kind, string? baseUrl)
     {
         var handler = new FakeHandler(_ => throw new HttpRequestException("connection refused"));
@@ -91,7 +91,7 @@ public sealed class ConnectionTesterTests
     {
         var handler = new FakeHandler(_ => Json(HttpStatusCode.OK, OpenAiOk));
 
-        var result = await Tester(handler).TestAsync(AnthropicProvider.Kind, new(null, Key), " ", default);
+        var result = await Tester(handler).TestAsync(SubscriptionOAuth.Claude, new(null, Key), " ", default);
 
         Assert.False(result.Ok);
         Assert.Empty(handler.Requests);

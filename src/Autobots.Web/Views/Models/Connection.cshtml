@@ -13,6 +13,17 @@
 <form asp-antiforgery="true" method="post" action="/settings/models/connections/@connection.Id/update" class="settings-block" data-model-form>
     <ul class="settings-group">
         <li class="settings-row"><span class="settings-row-text">Provider</span><span class="muted">@Model.ProviderLabel</span></li>
+        @if (Model.BaseUrlRequired)
+        {
+            <li class="settings-row">
+                <label for="connection-base-url">Web address</label>
+                <input id="connection-base-url" type="url" name="baseUrl" value="@connection.BaseUrl" required />
+            </li>
+            <li class="settings-row">
+                <label for="connection-api-key">API key</label>
+                <input id="connection-api-key" type="password" name="apiKey" autocomplete="new-password" placeholder="@(connection.HasApiKey ? "Saved" : null)" />
+            </li>
+        }
         <li class="settings-row">
             <label for="connection-name">Name</label>
             <input id="connection-name" type="text" name="name" maxlength="80" value="@connection.Name" required />
@@ -26,6 +37,11 @@
     </ul>
     <p><button type="submit" class="button primary">Save</button></p>
 </form>
+<div class="settings-block" data-model-list="/settings/models/connections/@connection.Id/models">
+    <h2>Available models <span data-model-count></span></h2>
+    <p class="muted" role="status" data-model-status>Loading models…</p>
+    <ul class="settings-group model-list" hidden></ul>
+</div>
 <ul class="settings-group">
     <li class="settings-row">
         <span class="settings-row-text">

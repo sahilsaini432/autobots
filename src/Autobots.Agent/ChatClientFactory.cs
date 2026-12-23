@@ -18,9 +18,10 @@ public interface IChatClientFactory
 {
     /// <summary>
     /// Returns a client for a role. When <paramref name="pin"/> is set, the client uses the pinned model and ignores the role settings.
+    /// For the main role, the model of the bot wins when the bot has one.
     /// Returns null when the role has no model and no pin. The caller disposes the client.
     /// </summary>
-    Task<ModelClient?> CreateAsync(Guid spaceId, Guid accountId, string role, ModelPin? pin, CancellationToken cancellationToken);
+    Task<ModelClient?> CreateAsync(Guid spaceId, Guid accountId, Guid botId, string role, ModelPin? pin, CancellationToken cancellationToken);
 }
 
 /// <summary>Resolves a role of the space and builds a client with the provider of its connection.</summary>
@@ -32,7 +33,7 @@ public sealed class ModelChatClientFactory(IServiceScopeFactory scopes, ModelPro
         Timeout = System.Threading.Timeout.InfiniteTimeSpan,
     };
 
-    public async Task<ModelClient?> CreateAsync(Guid spaceId, Guid accountId, string role, ModelPin? pin, CancellationToken cancellationToken)
+    public async Task<ModelClient?> CreateAsync(Guid spaceId, Guid accountId, Guid botId, string role, ModelPin? pin, CancellationToken cancellationToken)
     {
         await using var scope = scopes.CreateAsyncScope();
         var service = scope.ServiceProvider.GetRequiredService<ModelConnectionService>();
@@ -44,7 +45,7 @@ public sealed class ModelChatClientFactory(IServiceScopeFactory scopes, ModelPro
         }
         else
         {
-            resolved = await service.ResolveAsync(spaceId, accountId, role, cancellationToken);
+            resolved = await service.ResolveAsync(spaceId, accountId, botId, role, cancellationToken);
         }
 
         if (resolved is null)

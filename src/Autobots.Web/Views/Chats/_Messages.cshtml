@@ -35,11 +35,28 @@
             }
             else if (block.Type == "tool_call")
             {
+                var installTitle = block is { CallStatus: "awaiting" } && block.ApprovalId is not null && Model.Run is { Status: "waiting" }
+                    ? Autobots.Web.Services.ApprovalCard.Title(block.CallName)
+                    : null;
                 <div class="tool-call" data-call-status="@block.CallStatus">
-                    <p class="tool-call-title"><strong>@block.CallName</strong> <span class="pill @PillClass(block.CallStatus)">@PillLabel(block.CallStatus)</span> <span class="muted">@block.CallArguments</span></p>
+                    <p class="tool-call-title"><strong>@block.CallName</strong> <span class="pill @PillClass(block.CallStatus)">@PillLabel(block.CallStatus)</span>@if (installTitle is null)
+                        {
+                            <span class="muted">@block.CallArguments</span>
+                        }</p>
                     @if (block is { CallStatus: "awaiting", ApprovalId: { } approvalId } && Model.Run is { Status: "waiting" })
                     {
-                        <p>The bot asks to use this tool.</p>
+                        @if (installTitle is { } title)
+                        {
+                            <p>@title</p>
+                            @foreach (var line in Autobots.Web.Services.ApprovalCard.Lines(block.CallName, block.CallArgumentsJson))
+                            {
+                                <p class="muted">@line</p>
+                            }
+                        }
+                        else
+                        {
+                            <p>The bot asks to use this tool.</p>
+                        }
                         <p class="row">
                             <button type="button" class="button primary" data-decide="/chats/@Model.ThreadId/approvals/@approvalId/approve">Approve</button>
                             <button type="button" class="button" data-decide="/chats/@Model.ThreadId/approvals/@approvalId/deny">Deny</button>

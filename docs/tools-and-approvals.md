@@ -16,6 +16,9 @@ The code is in `src/Autobots.Agent` (`Tools/`, `RunExecutor.Tools.cs`, `Approval
 | `memory_read`, `memory_write` | A first version. They read and add rows of `memory_entries` for the bot. |
 | `shell`, `read_file`, `write_file`, `list_files` | The Docker computer of the bot. See [computers](computers.md). Off until `Sandbox:Provider` is `docker`. |
 | `<integration>__<tool>` | The tools of the MCP servers that are attached to the bot. See [MCP integrations](mcp-integrations.md). |
+| `find_extensions` | Finds skills and MCP servers by name. It reads only and never installs. |
+| `install_skill` | Installs a skill from one of four sources and attaches it to the bot. `AsksFirst` is true, `Timeout` is 180 seconds and `ToolsChanged` is true. |
+| `install_mcp_server` | Installs an MCP server and attaches it to the bot. `AsksFirst` is true, `Timeout` is 240 seconds and `ToolsChanged` is true. |
 
 ## Tool call state
 
@@ -31,14 +34,22 @@ A run can do at most `RunOptions.MaxToolRounds` turns with calls in one attempt.
 1. The bot setting "ask first" for a tool is a row in `bot_tool_settings`. A tool without a row runs at once.
    Set it with `PUT /api/spaces/{id}/bots/{botId}/tools/{name}` and `{ "askFirst": true }`, or in the bot form.
 2. A call to such a tool adds an `approvals` row and sets the block to `awaiting`.
-3. If the `approval` model role has a model, it answers `APPROVE`, `DENY` or `ASK` once for each call.
-   `ASK`, an error or no model means a person decides.
+3. If the `approval` model role has a model, it answers `APPROVE`, `DENY` or `ASK` once for each call of a tool
+   without `AsksFirst`. `ASK`, an error or no model means a person decides.
 4. For a person, the run goes to `waiting`. The backup job is deleted and the lease is released, so no process holds the run.
    The chat page shows an approval card with Approve and Deny.
 5. `POST /api/spaces/{id}/approvals/{approvalId}/approve` or `/deny` records the decision. It locks the run row,
    sets the run to `queued`, adds a backup job and wakes the run at once. Only the owner of the chat can decide.
    The same decision twice is safe. The opposite decision is a 409.
 6. The executor locks the run row before it sets `waiting`, so a decision cannot arrive between its check and its wait.
+
+- `AsksFirst` is a property of a tool. The default is false. `install_skill` and `install_mcp_server` set it to true.
+  A row in `bot_tool_settings` overrides the default for a chat in the app. A messaging chat always asks for a tool
+  with `AsksFirst` set to true. A row cannot turn it off there.
+- The approval model does not decide on a tool with `AsksFirst` set to true. A person decides such a call.
+- `Timeout` is a property of a tool. Null uses `RunOptions.ToolTimeout` (60 seconds).
+- `ToolsChanged` is a flag of `ToolOutput`. The executor reads the tools of the bot again after a call with the flag set.
+  Both install tools set it, because an install adds tools.
 
 ## Checkpoint
 

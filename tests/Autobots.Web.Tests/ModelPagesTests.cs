@@ -37,7 +37,7 @@ public sealed partial class ModelPagesTests
     [Fact]
     public async Task The_models_page_lists_connections_and_providers_by_label_and_never_shows_an_id_or_key()
     {
-        var connection = new ModelConnectionInfo(Guid.NewGuid(), "My Claude", "anthropic", null, "m", true);
+        var connection = new ModelConnectionInfo(Guid.NewGuid(), "My Claude", "anthropic-subscription", null, "m", true);
         using var factory = Factory(new FakeModels { Connections = [connection] });
 
         using var response = await Client(factory).GetAsync("/settings/models", TestContext.Current.CancellationToken);
@@ -47,9 +47,23 @@ public sealed partial class ModelPagesTests
         Assert.Contains("My Claude", body, StringComparison.Ordinal);
         Assert.Contains($"href=\"/settings/models/connections/{connection.Id}\"", body, StringComparison.Ordinal);
         Assert.Contains("Main model", body, StringComparison.Ordinal);
-        Assert.Contains("data-value=\"openrouter\"", body, StringComparison.Ordinal);
-        Assert.Contains("data-value=\"new:ollama\"", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("href=\"/settings/models/new/anthropic-subscription\"", body, StringComparison.Ordinal);
+        Assert.Contains("href=\"/settings/models/new/github-copilot\"", body, StringComparison.Ordinal);
+        Assert.Contains("href=\"/settings/models/new/openai-compatible\"", body, StringComparison.Ordinal);
         Assert.DoesNotContain($">{connection.Id}<", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_person_with_a_server_connection_can_connect_one_more()
+    {
+        var connection = new ModelConnectionInfo(Guid.NewGuid(), "Local", "openai-compatible", "http://host/v1", "m", false);
+        using var factory = Factory(new FakeModels { Connections = [connection] });
+
+        using var response = await Client(factory).GetAsync("/settings/models", TestContext.Current.CancellationToken);
+
+        var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Contains("href=\"/settings/models/new/openai-compatible\"", body, StringComparison.Ordinal);
+        Assert.Contains("data-value=\"new:openai-compatible\"", body, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -58,17 +72,19 @@ public sealed partial class ModelPagesTests
         using var factory = Factory(new FakeModels());
         var client = Client(factory);
 
-        var signIn = await (await client.GetAsync("/settings/models/new/github-copilot", TestContext.Current.CancellationToken)).Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-        Assert.Contains("Sign in with GitHub Copilot", signIn, StringComparison.Ordinal);
-        Assert.DoesNotContain("name=\"apiKey\"", signIn, StringComparison.Ordinal);
+        var copilot = await (await client.GetAsync("/settings/models/new/github-copilot", TestContext.Current.CancellationToken)).Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Contains("Sign in with GitHub Copilot", copilot, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"apiKey\"", copilot, StringComparison.Ordinal);
+        Assert.Contains("name=\"enterpriseDomain\"", copilot, StringComparison.Ordinal);
 
-        var key = await (await client.GetAsync("/settings/models/new/ollama", TestContext.Current.CancellationToken)).Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-        Assert.Contains("name=\"apiKey\"", key, StringComparison.Ordinal);
-        Assert.Contains("value=\"http://localhost:11434/v1\"", key, StringComparison.Ordinal);
+        var claude = await (await client.GetAsync("/settings/models/new/anthropic-subscription", TestContext.Current.CancellationToken)).Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Contains("Sign in with Claude", claude, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"enterpriseDomain\"", claude, StringComparison.Ordinal);
 
-        var recommended = await (await client.GetAsync("/settings/models/new/anthropic", TestContext.Current.CancellationToken)).Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-        Assert.Contains("value=\"claude-haiku-5-5\"", recommended, StringComparison.Ordinal);
-        Assert.DoesNotContain("name=\"baseUrl\"", recommended, StringComparison.Ordinal);
+        var address = await (await client.GetAsync("/settings/models/new/openai-compatible", TestContext.Current.CancellationToken)).Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Contains("name=\"baseUrl\"", address, StringComparison.Ordinal);
+        Assert.Contains("name=\"apiKey\"", address, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"name\"", address, StringComparison.Ordinal);
 
         using var missing = await client.GetAsync("/settings/models/new/nothing", TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
@@ -77,7 +93,7 @@ public sealed partial class ModelPagesTests
     [Fact]
     public async Task A_connection_page_confirms_a_disconnect_and_a_rename_keeps_the_address()
     {
-        var connection = new ModelConnectionInfo(Guid.NewGuid(), "Local", "ollama", "http://host/v1", "m", false);
+        var connection = new ModelConnectionInfo(Guid.NewGuid(), "Local", "openai-compatible", "http://host/v1", "m", false);
         var fake = new FakeModels { Connections = [connection] };
         using var factory = Factory(fake);
         var client = Client(factory);
@@ -86,16 +102,63 @@ public sealed partial class ModelPagesTests
         Assert.Contains("This removes the connection from every space.", page, StringComparison.Ordinal);
 
         using var saved = await PostFormAsync(client, $"/settings/models/connections/{connection.Id}", $"/settings/models/connections/{connection.Id}/update",
-            new() { ["name"] = "Renamed", ["defaultModelId"] = "m" });
+            new() { ["name"] = "Renamed", ["defaultModelId"] = "m", ["baseUrl"] = "http://host/v1" });
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
-        Assert.Equal([$"update {connection.Id} Renamed http://host/v1"], fake.Calls);
+        Assert.Equal([$"update {connection.Id} Renamed http://host/v1 "], fake.Calls);
+    }
+
+    [Fact]
+    public async Task A_create_redirects_to_the_page_of_the_new_connection()
+    {
+        var fake = new FakeModels();
+        using var factory = Factory(fake);
+        var client = Client(factory);
+
+        using var saved = await PostFormAsync(client, "/settings/models/new/openai-compatible", "/settings/models/connections",
+            new() { ["kind"] = "openai-compatible", ["baseUrl"] = "https://api.example.com/v1", ["apiKey"] = "key" });
+
+        Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
+        Assert.Equal($"/settings/models/connections/{fake.CreatedConnectionId}", saved.Headers.Location!.ToString());
+        Assert.Contains("create openai-compatible https://api.example.com/v1", fake.Calls);
+    }
+
+    [Fact]
+    public async Task The_connection_page_lists_the_models_and_shows_the_address_only_for_an_address_provider()
+    {
+        var address = new ModelConnectionInfo(Guid.NewGuid(), "api.example.com", "openai-compatible", "https://api.example.com/v1", null, false);
+        var signIn = new ModelConnectionInfo(Guid.NewGuid(), "Claude Pro/Max", "anthropic-subscription", null, null, true);
+        using var factory = Factory(new FakeModels { Connections = [address, signIn] });
+        var client = Client(factory);
+
+        var page = await (await client.GetAsync($"/settings/models/connections/{address.Id}", TestContext.Current.CancellationToken)).Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Contains($"data-model-list=\"/settings/models/connections/{address.Id}/models\"", page, StringComparison.Ordinal);
+        Assert.Contains("name=\"baseUrl\"", page, StringComparison.Ordinal);
+        Assert.Contains("name=\"apiKey\"", page, StringComparison.Ordinal);
+
+        var sign = await (await client.GetAsync($"/settings/models/connections/{signIn.Id}", TestContext.Current.CancellationToken)).Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.DoesNotContain("name=\"baseUrl\"", sign, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_update_of_an_address_connection_sends_the_new_address_and_key()
+    {
+        var connection = new ModelConnectionInfo(Guid.NewGuid(), "api.example.com", "openai-compatible", "https://old.example.com/v1", null, true);
+        var fake = new FakeModels { Connections = [connection] };
+        using var factory = Factory(fake);
+        var client = Client(factory);
+
+        using var saved = await PostFormAsync(client, $"/settings/models/connections/{connection.Id}", $"/settings/models/connections/{connection.Id}/update",
+            new() { ["name"] = "api.example.com", ["baseUrl"] = "https://new.example.com/v1", ["apiKey"] = "new-key" });
+
+        Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
+        Assert.Equal([$"update {connection.Id} api.example.com https://new.example.com/v1 new-key"], fake.Calls);
     }
 
     [Fact]
     public async Task A_role_save_that_fails_shows_every_choice_again_and_saves_nothing()
     {
         var claude = new ModelConnectionInfo(Guid.NewGuid(), "Claude Pro/Max", "anthropic-subscription", null, null, true);
-        var local = new ModelConnectionInfo(Guid.NewGuid(), "Local", "ollama", "http://host/v1", null, false);
+        var local = new ModelConnectionInfo(Guid.NewGuid(), "Local", "openai-compatible", "http://host/v1", null, false);
         var fake = new FakeModels { Connections = [claude, local] };
         using var factory = Factory(fake);
 
@@ -125,7 +188,7 @@ public sealed partial class ModelPagesTests
             $$"""{"loginId":"{{loginId}}","provider":"github-copilot","mode":"device-code","verificationUri":"https://github.com/login/device","userCode":"ABCD-EFGH","expiresAt":"2030-01-01T00:00:00+00:00"}"""));
         var models = new ModelApiClient(new HttpClient(handler) { BaseAddress = new Uri("http://api") }, new HttpContextAccessor());
 
-        var result = await models.StartOAuthAsync("github-copilot", "Work Copilot", "gpt-6", TestContext.Current.CancellationToken);
+        var result = await models.StartOAuthAsync("github-copilot", "company.ghe.com", TestContext.Current.CancellationToken);
 
         Assert.True(result.Succeeded);
         Assert.Equal(loginId, result.Session?.LoginId);
@@ -135,29 +198,29 @@ public sealed partial class ModelPagesTests
         Assert.Equal("/api/model-connections/oauth/start", call.Path);
         var body = Autobots.Serialization.Json.Parse(call.Body);
         Assert.Equal("github-copilot", (string?)body["provider"]);
-        Assert.Equal("Work Copilot", (string?)body["name"]);
-        Assert.Equal("gpt-6", (string?)body["defaultModelId"]);
+        Assert.Equal("company.ghe.com", (string?)body["enterpriseDomain"]);
         Assert.DoesNotContain("access_token", call.Body, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
-    public async Task A_bot_save_sends_back_the_model_fields_that_the_form_does_not_show()
+    public async Task A_bot_save_sends_the_model_of_the_input_and_sends_back_the_thinking_level()
     {
         var botId = Guid.NewGuid();
-        var connectionId = Guid.NewGuid();
+        var currentConnectionId = Guid.NewGuid();
+        var inputConnectionId = Guid.NewGuid();
         var handler = new FakeHandler((request, _) => request.Method == HttpMethod.Get
-            ? Json($$"""{"id":"{{botId}}","name":"Old","description":"","instructions":"","color":"blue","modelConnectionId":"{{connectionId}}","modelId":"m1","thinkingLevel":"high","computerId":null}""")
+            ? Json($$"""{"id":"{{botId}}","name":"Old","description":"","instructions":"","color":"blue","modelConnectionId":"{{currentConnectionId}}","modelId":"m1","thinkingLevel":"high","computerId":null}""")
             : Json($$"""{"id":"{{botId}}","name":"New","description":"","instructions":"","color":"blue"}"""));
         var client = new BotApiClient(new HttpClient(handler) { BaseAddress = new Uri("http://api") }, new HttpContextAccessor());
 
-        var result = await client.UpdateAsync(Guid.NewGuid(), botId, new BotInput("New", "", "", "blue"), TestContext.Current.CancellationToken);
+        var result = await client.UpdateAsync(Guid.NewGuid(), botId, new BotInput("New", "", "", "blue", ModelConnectionId: inputConnectionId, ModelId: "m2"), TestContext.Current.CancellationToken);
 
         Assert.True(result.Succeeded);
         var put = Assert.Single(handler.Calls, c => c.Method == HttpMethod.Put);
         var sent = Autobots.Serialization.Json.Parse(put.Body);
         Assert.Equal("New", (string?)sent["name"]);
-        Assert.Equal(connectionId.ToString(), (string?)sent["modelConnectionId"]);
-        Assert.Equal("m1", (string?)sent["modelId"]);
+        Assert.Equal(inputConnectionId.ToString(), (string?)sent["modelConnectionId"]);
+        Assert.Equal("m2", (string?)sent["modelId"]);
         Assert.Equal("high", (string?)sent["thinkingLevel"]);
     }
 

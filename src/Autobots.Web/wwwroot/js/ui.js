@@ -230,3 +230,18 @@ if (palette instanceof HTMLDialogElement) {
     }
   });
 }
+
+// The custom color swatch of the bot form. The color input selects the radio and gives it the chosen color.
+for (const type of ["click", "input"]) {
+  document.addEventListener(type, (event) => {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement) || input.type !== "color") return;
+    const swatch = input.closest(".swatch-custom");
+    const radio = swatch?.querySelector("input[type=radio]");
+    if (!radio) return;
+    radio.value = input.value;
+    radio.checked = true;
+    const mark = swatch.querySelector(".avatar");
+    mark.style.setProperty("--bot", input.value);
+  });
+}

@@ -32,23 +32,14 @@ public sealed class McpTool(McpConnections connections, Guid integrationId, stri
 
         var values = JsonSerializer.Deserialize<Dictionary<string, object?>>(arguments.ToString()) ?? [];
         var result = await session.Client.CallToolAsync(serverToolName, values, cancellationToken: cancellationToken);
-        var text = new StringBuilder();
-        foreach (var block in result.Content)
-        {
-            if (text.Length > 0)
-            {
-                text.Append('\n');
-            }
-
-            text.Append(block is TextContentBlock t ? t.Text : $"[{block.Type} content]");
-        }
+        var text = FormatContent(result.Content.Select(block => (block.Type, block is TextContentBlock t ? t.Text : null)));
 
         if (result.IsError == true)
         {
-            throw new ToolInputException(text.Length > 0 ? text.ToString() : "The tool failed.");
+            throw new ToolInputException(text.Length > 0 ? text : "The tool failed.");
         }
 
-        return text.ToString();
+        return text;
     }
 
     /// <summary>The name that the model sees. It has only letters, digits, <c>_</c> and <c>-</c>, and at most 64 characters.</summary>
@@ -61,6 +52,23 @@ public sealed class McpTool(McpConnections connections, Guid integrationId, stri
         return name.Length <= MaxNameChars ? name : name[..MaxNameChars];
     }
 
+    /// <summary>Joins text blocks with a new line. A block with no text shows as <c>[type content]</c>.</summary>
+    public static string FormatContent(IEnumerable<(string Type, string? Text)> blocks)
+    {
+        var text = new StringBuilder();
+        foreach (var (type, blockText) in blocks)
+        {
+            if (text.Length > 0)
+            {
+                text.Append('\n');
+            }
+
+            text.Append(blockText ?? $"[{type} content]");
+        }
+
+        return text.ToString();
+    }
+
     private static string Sanitize(string text) =>
         new([.. text.Select(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-' ? c : '_')]);
 }
@@ -68,7 +76,7 @@ public sealed class McpTool(McpConnections connections, Guid integrationId, stri
 /// <summary>Gives the MCP tools of the integrations that are attached to a bot.</summary>
 public sealed partial class McpToolSource(IServiceScopeFactory scopes, McpConnections connections, Microsoft.Extensions.Logging.ILogger<McpToolSource> logger) : IBotToolSource
 {
-    public async Task<IReadOnlyList<ITool>> ToolsAsync(Guid botId, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<ITool>> ToolsAsync(Guid botId, bool forRun, CancellationToken cancellationToken)
     {
         List<(Guid Id, string Name)> attached;
         await using (var scope = scopes.CreateAsyncScope())

@@ -24,8 +24,8 @@ else
     var postgres = builder.AddPostgres("postgres").WithDataVolume("autobots-postgres");
     if (!publishing)
     {
-        postgres.WithContainerName("autobots-postgres").WithLifetime(ContainerLifetime.Persistent)
-            .WithPgWeb(pgweb => pgweb.WithContainerName("autobots-pgweb").WithLifetime(ContainerLifetime.Persistent));
+        postgres.WithContainerName("autobots-postgres").WithLifetime(ContainerLifetime.Persistent).WithHostPort(6432)
+            .WithPgWeb(pgweb => pgweb.WithContainerName("autobots-pgweb").WithLifetime(ContainerLifetime.Persistent).WithHostPort(6062));
     }
 
     database = postgres.AddDatabase("autobots");
@@ -39,29 +39,10 @@ var migrator = builder.AddDotnetProject("migrator", "../Autobots.Data.Migrator/A
 // The api and the worker run the tools of a bot in Docker computers. The computers send telemetry to the dashboard.
 var telemetry = publishing ? null : SandboxTelemetry.From(builder.Configuration);
 
-// The computer image. Run mode builds it and reads the exact reference back from the resource model, because Aspire
-// tags a Dockerfile image with a generated tag. A published stack pulls the image that the self-hoster built and
-// pushed: a Dockerfile resource would become a running service in the compose file.
-ReferenceExpression computerImage;
-if (publishing)
-{
-    var image = builder.AddParameter("computer-image", "autobots-computer:latest", publishValueAsDefault: true);
-    computerImage = ReferenceExpression.Create($"{image}");
-}
-else
-{
-    // Aspire also starts a container from the image, which exits at once. A fixed name keeps one such container per
-    // machine; a persistent lifetime lets the next run take it again instead of a clash on the name.
-    var dockerfile = builder.AddDockerfile("computer", "../../infra/sandboxes/computer")
-        .WithContainerName("autobots-computer")
-        .WithLifetime(ContainerLifetime.Persistent);
-    if (!dockerfile.Resource.TryGetContainerImageName(out var reference))
-    {
-        throw new InvalidOperationException("The computer image name could not be resolved.");
-    }
-
-    computerImage = ReferenceExpression.Create($"{reference}");
-}
+// The computer image. The supervisor pulls it when Docker does not have it. To use a local build, set the parameter
+// computer-image to the tag of that build.
+var computerImageName = builder.AddParameter("computer-image", "ghcr.io/sahilsaini432/computer:latest", publishValueAsDefault: true);
+var computerImage = ReferenceExpression.Create($"{computerImageName}");
 
 // Secrets stay out of the published files: there they are parameters that the self-hoster sets.
 var screenProxySecret = Secret(builder, "screen-proxy-secret");
@@ -72,7 +53,7 @@ var supervisor = builder.AddDotnetProject("supervisor", "../Autobots.Supervisor/
     .WithEnvironment("SANDBOX_SUPERVISOR_TOKEN", supervisorToken)
     .WithEnvironment("Sandbox__Image", computerImage)
     .WithSandboxTelemetry(telemetry)
-    .WithKestrelUrl()
+    .WithKestrelUrl(7091)
     .WithHttpHealthCheck("/health", endpointName: "http");
 if (publishing)
 {
@@ -90,14 +71,14 @@ var api = builder.AddDotnetProject("api", "../Autobots.Api/Autobots.Api.csproj",
     .WaitFor(database)
     .WaitForCompletion(migrator)
     .WithEnvironment("SCREEN_PROXY_SECRET", screenProxySecret)
-    .WithKestrelUrl()
+    .WithKestrelUrl(6001)
     .WithHttpHealthCheck("/health", endpointName: "http");
 
 var worker = builder.AddDotnetProject("worker", "../Autobots.Worker/Autobots.Worker.csproj", NoLaunchProfile)
     .WithReference(database)
     .WaitFor(database)
     .WaitForCompletion(migrator)
-    .WithKestrelUrl()
+    .WithKestrelUrl(6051)
     .WithHttpHealthCheck("/health", endpointName: "http");
 
 var web = builder.AddDotnetProject("web", "../Autobots.Web/Autobots.Web.csproj", NoLaunchProfile)
@@ -105,7 +86,7 @@ var web = builder.AddDotnetProject("web", "../Autobots.Web/Autobots.Web.csproj",
     .WaitFor(api)
     .WithExternalHttpEndpoints()
     .WithEnvironment("SCREEN_PROXY_SECRET", screenProxySecret)
-    .WithKestrelUrl()
+    .WithKestrelUrl(6061)
     .WithHttpHealthCheck("/health", endpointName: "http");
 
 foreach (var service in new[] { api, worker })
@@ -197,9 +178,10 @@ internal static class KestrelExtensions
 {
     /// <summary>
     /// Gives the project one HTTP endpoint and tells Kestrel the full URL to bind (Aspire only sets the port). No proxy, so
-    /// Kestrel owns the port. In a container the project listens on every address of port 8080.
+    /// Kestrel owns the port. The port is fixed, so the address stays the same on each run. In a container the project
+    /// listens on every address of port 8080.
     /// </summary>
-    public static IResourceBuilder<T> WithKestrelUrl<T>(this IResourceBuilder<T> builder)
+    public static IResourceBuilder<T> WithKestrelUrl<T>(this IResourceBuilder<T> builder, int port)
         where T : IResourceWithEndpoints, IResourceWithEnvironment
     {
         if (builder.ApplicationBuilder.ExecutionContext.IsPublishMode)
@@ -207,7 +189,7 @@ internal static class KestrelExtensions
             return builder.WithHttpEndpoint(targetPort: 8080, name: "http").WithEnvironment("ASPNETCORE_URLS", "http://+:8080");
         }
 
-        var endpoint = builder.WithHttpEndpoint(env: "PORT", isProxied: false).GetEndpoint("http");
+        var endpoint = builder.WithHttpEndpoint(port: port, env: "PORT", isProxied: false).GetEndpoint("http");
         return builder
             .WithEnvironment("ASPNETCORE_URLS", ReferenceExpression.Create($"http://localhost:{endpoint.Property(EndpointProperty.Port)}"))
             // Visual Studio gives the AppHost a hosting startup assembly that child processes cannot load.

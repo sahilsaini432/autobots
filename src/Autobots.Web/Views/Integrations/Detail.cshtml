@@ -17,7 +17,7 @@
         <ul class="settings-group">
             <li class="settings-row">
                 <span class="settings-row-text">
-                    <span>@(integration.Transport == "stdio" ? "Local program" : integration.Url)</span>
+                    <span>@(integration.Transport == "stdio" ? "Local program" : integration.Transport == "computer" ? "On the computer of the bot" : integration.Url)</span>
                     @if (integration.Authorized)
                     {
                         <span class="settings-row-hint">Access allowed</span>

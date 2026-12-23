@@ -19,21 +19,24 @@
         @foreach (var connection in Model.Connections)
         {
             <li class="settings-row">
-                <a class="settings-row-text nav-link" href="/settings/models/connections/@connection.Id">
-                    <span>@connection.Name</span>
-                    <span class="settings-row-hint">@Model.ProviderLabel(connection.Kind)@(connection.DefaultModelId is null ? "" : " · " + connection.DefaultModelId)</span>
+                <a class="nav-link" href="/settings/models/connections/@connection.Id">
+                    <span class="settings-row-text">
+                        <span>@connection.Name</span>
+                        <span class="settings-row-hint">@Model.ProviderLabel(connection.Kind)@(connection.DefaultModelId is null ? "" : " · " + connection.DefaultModelId)</span>
+                    </span>
+                    <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg>
                 </a>
-                <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg>
             </li>
         }
-        <li class="settings-row">
-            <form method="get" action="/settings/models/new" data-picker-submit>
-                @await Html.PartialAsync("Components/_Picker", new Autobots.Web.Models.PickerModel(
-                    "add-provider", "provider", "Add provider", null,
-                    [.. Model.Providers.Select(p => new Autobots.Web.Models.PickerOption(p.Id, p.Label, "", p.Popular is null ? "All providers" : "Popular"))],
-                    "Choose a provider"))
-            </form>
-        </li>
+        @foreach (var provider in Model.Connectable)
+        {
+            <li class="settings-row">
+                <a class="nav-link" href="/settings/models/new/@provider.Id">
+                    <span class="settings-row-text">Connect @provider.Label</span>
+                    <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>
+                </a>
+            </li>
+        }
     </ul>
 </div>
 

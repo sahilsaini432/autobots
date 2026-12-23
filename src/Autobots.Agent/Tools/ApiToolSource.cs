@@ -8,7 +8,7 @@ namespace Autobots.Agent.Tools;
 /// <summary>Gives the tools of the OpenAPI and GraphQL integrations that are attached to a bot.</summary>
 public sealed partial class ApiToolSource(IServiceScopeFactory scopes, ApiSources sources, Microsoft.Extensions.Logging.ILogger<ApiToolSource> logger) : IBotToolSource
 {
-    public async Task<IReadOnlyList<ITool>> ToolsAsync(Guid botId, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<ITool>> ToolsAsync(Guid botId, bool forRun, CancellationToken cancellationToken)
     {
         List<(Guid Id, string Name)> attached;
         await using (var scope = scopes.CreateAsyncScope())

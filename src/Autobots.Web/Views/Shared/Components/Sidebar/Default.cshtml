@@ -14,14 +14,15 @@
     @foreach (var entry in Model.Bots)
     {
         var bot = entry.Bot;
-        var color = string.IsNullOrEmpty(bot.Color) ? "slate" : bot.Color;
-        <div class="bot-entry c-@color" data-bot-id="@bot.Id">
+        var color = Autobots.Web.Services.BotColors.CssClass(bot.Color);
+        var style = Autobots.Web.Services.BotColors.CssStyle(bot.Color);
+        <div class="bot-entry @color" data-bot-id="@bot.Id" style="@style" data-computer="@(bot.ComputerRunning is { } running ? running ? "running" : "stopped" : "")">
             <details class="bot-tree" open="@entry.Open">
                 <summary class="nav-link bot-link @Active($"/bots/{bot.Id}")">
                     <svg class="icon bot-chevron" aria-hidden="true"><use href="#i-chevron-right"/></svg>
                     @* A bot whose computer is stopped cannot run commands, so it shows as offline. *@
                     <span class="bot-presence" data-online="@(bot.ComputerRunning is false ? "false" : "true")">
-                        <span class="avatar sm c-@color" aria-hidden="true">@char.ToUpperInvariant(bot.Name[0])</span>
+                        <span class="avatar sm @color" style="@style" aria-hidden="true">@char.ToUpperInvariant(bot.Name[0])</span>
                         <span class="bot-status" title="@(bot.ComputerRunning is false ? "Offline" : "Online")"><span class="visually-hidden">@(bot.ComputerRunning is false ? "Offline" : "Online")</span></span>
                     </span>
                     <span>@bot.Name</span>

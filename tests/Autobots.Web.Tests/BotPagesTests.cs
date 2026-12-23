@@ -17,6 +17,7 @@ public sealed partial class BotPagesTests : IDisposable
 
     private readonly FakeBotApiClient _bots = new();
     private readonly FakeComputerApiClient _computers = new();
+    private readonly FakeModels _models = new();
     private readonly WebApplicationFactory<Program> _factory;
 
     public BotPagesTests()
@@ -28,6 +29,7 @@ public sealed partial class BotPagesTests : IDisposable
                 services.AddScoped<IApiClient>(_ => _api);
                 services.AddScoped<IComputerApiClient>(_ => _computers);
                 services.AddScoped<IBotApiClient>(_ => _bots);
+                services.AddScoped<IModelApiClient>(_ => _models);
             }));
     }
 
@@ -104,6 +106,30 @@ public sealed partial class BotPagesTests : IDisposable
     }
 
     [Fact]
+    public async Task The_bot_menu_gets_the_computer_state_and_returns_to_its_page()
+    {
+        var bot = new BotInfo(Guid.NewGuid(), "Helper", "", "", "blue", UsesComputer: true, ComputerRunning: false);
+        _bots.Bots.Add(bot);
+        var home = await BodyAsync(await Client().GetAsync("/", TestContext.Current.CancellationToken));
+        Assert.Contains($"class=\"bot-card\" data-bot-id=\"{bot.Id}\" data-computer=\"stopped\"", home, StringComparison.Ordinal);
+
+        using var started = await PostFormAsync("/bots/new", $"/bots/{bot.Id}/computer/start", new() { ["returnUrl"] = "/pages" });
+
+        Assert.Equal(HttpStatusCode.Redirect, started.StatusCode);
+        Assert.Equal("/pages", started.Headers.Location?.OriginalString);
+    }
+
+    [Theory]
+    [InlineData("#aa33ff", "#aa33ff")]
+    [InlineData("#aa33ff;x:y", "slate")]
+    public async Task A_custom_color_is_kept_only_as_a_hex_value(string posted, string stored)
+    {
+        using var response = await PostFormAsync("/bots/new", "/bots", new() { ["name"] = "Helper", ["color"] = posted });
+
+        Assert.Equal(stored, Assert.Single(_bots.Bots).Color);
+    }
+
+    [Fact]
     public async Task Settings_page_shows_the_saved_values_and_saving_updates_the_bot()
     {
         var bot = new BotInfo(Guid.NewGuid(), "Helper", "", "Be brief.", "blue");
@@ -120,6 +146,128 @@ public sealed partial class BotPagesTests : IDisposable
     }
 
     [Fact]
+    public async Task The_model_row_stays_absent_when_the_person_has_no_connection_and_the_bot_has_none()
+    {
+        using var response = await Client().GetAsync("/bots/new", TestContext.Current.CancellationToken);
+
+        var body = await BodyAsync(response);
+        Assert.DoesNotContain("name=\"modelConnectionId\"", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("Use the main model", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_model_row_shows_the_connection_name_and_the_main_model_choice()
+    {
+        var connection = new ModelConnectionInfo(Guid.NewGuid(), "My Claude", "anthropic-subscription", null, "m-one", true);
+        _models.Connections = [connection];
+
+        using var response = await Client().GetAsync("/bots/new", TestContext.Current.CancellationToken);
+
+        var body = await BodyAsync(response);
+        Assert.Contains("name=\"modelConnectionId\"", body, StringComparison.Ordinal);
+        Assert.Contains("My Claude", body, StringComparison.Ordinal);
+        Assert.Contains("Use the main model", body, StringComparison.Ordinal);
+        Assert.Contains("data-defaults=", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_create_sends_the_chosen_connection_and_model()
+    {
+        var connection = new ModelConnectionInfo(Guid.NewGuid(), "My Claude", "anthropic-subscription", null, "m-one", true);
+        _models.Connections = [connection];
+
+        using var response = await PostFormAsync("/bots/new", "/bots", new()
+        {
+            ["name"] = "Helper",
+            ["modelConnectionId"] = connection.Id.ToString(),
+            ["modelId"] = "m-one",
+        });
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        var created = Assert.Single(_bots.Bots);
+        Assert.Equal(connection.Id, created.ModelConnectionId);
+        Assert.Equal("m-one", created.ModelId);
+    }
+
+    [Fact]
+    public async Task A_save_sends_the_chosen_connection_and_model()
+    {
+        var connection = new ModelConnectionInfo(Guid.NewGuid(), "My Claude", "anthropic-subscription", null, "m-one", true);
+        _models.Connections = [connection];
+        var bot = new BotInfo(Guid.NewGuid(), "Helper", "", "", "blue");
+        _bots.Bots.Add(bot);
+
+        using var response = await PostFormAsync($"/bots/{bot.Id}", $"/bots/{bot.Id}", new()
+        {
+            ["name"] = "Helper",
+            ["modelConnectionId"] = connection.Id.ToString(),
+            ["modelId"] = "m-one",
+        });
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        var saved = Assert.Single(_bots.Bots);
+        Assert.Equal(connection.Id, saved.ModelConnectionId);
+        Assert.Equal("m-one", saved.ModelId);
+    }
+
+    [Fact]
+    public async Task The_main_model_choice_clears_the_connection_and_the_model()
+    {
+        var connection = new ModelConnectionInfo(Guid.NewGuid(), "My Claude", "anthropic-subscription", null, "m-one", true);
+        _models.Connections = [connection];
+        var bot = new BotInfo(Guid.NewGuid(), "Helper", "", "", "blue", ModelConnectionId: connection.Id, ModelId: "m-one");
+        _bots.Bots.Add(bot);
+
+        using var response = await PostFormAsync($"/bots/{bot.Id}", $"/bots/{bot.Id}", new()
+        {
+            ["name"] = "Helper",
+            ["modelConnectionId"] = "",
+            ["modelId"] = "old-model",
+        });
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        var saved = Assert.Single(_bots.Bots);
+        Assert.Null(saved.ModelConnectionId);
+        Assert.Null(saved.ModelId);
+    }
+
+    [Fact]
+    public async Task A_failed_create_keeps_the_chosen_connection_and_model()
+    {
+        var connection = new ModelConnectionInfo(Guid.NewGuid(), "My Claude", "anthropic-subscription", null, "m-one", true);
+        _models.Connections = [connection];
+        _bots.CreateError = "A bot needs a name.";
+
+        using var response = await PostFormAsync("/bots/new", "/bots", new()
+        {
+            ["name"] = "",
+            ["modelConnectionId"] = connection.Id.ToString(),
+            ["modelId"] = "m-one",
+        });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await BodyAsync(response);
+        Assert.Contains("A bot needs a name.", body, StringComparison.Ordinal);
+        Assert.Contains($"name=\"modelConnectionId\" value=\"{connection.Id}\"", body, StringComparison.Ordinal);
+        Assert.Contains("My Claude", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_bot_with_an_unknown_connection_shows_it_as_another_member_and_never_shows_the_id()
+    {
+        var other = Guid.NewGuid();
+        var bot = new BotInfo(Guid.NewGuid(), "Helper", "", "", "blue", ModelConnectionId: other, ModelId: "m-one");
+        _bots.Bots.Add(bot);
+
+        using var response = await Client().GetAsync($"/bots/{bot.Id}", TestContext.Current.CancellationToken);
+
+        var body = await BodyAsync(response);
+        Assert.Contains("Connection of another member", body, StringComparison.Ordinal);
+        Assert.Contains($"name=\"modelConnectionId\" value=\"{other}\"", body, StringComparison.Ordinal);
+        Assert.DoesNotContain($">{other}<", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task The_settings_page_lists_the_tools_that_are_on_and_saving_changes_ask_first()
     {
         var bot = new BotInfo(Guid.NewGuid(), "Helper", "", "", "blue");
@@ -133,6 +281,44 @@ public sealed partial class BotPagesTests : IDisposable
         using var saved = await PostFormAsync($"/bots/{bot.Id}", $"/bots/{bot.Id}", new() { ["name"] = "Helper", ["color"] = "blue", ["toolsShown"] = "true", ["askFirst"] = "web_fetch" });
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
         Assert.True(_bots.Tools.Single(t => t.Name == "web_fetch").AskFirst);
+    }
+
+    [Fact]
+    public async Task The_install_tools_ask_first_by_default_and_a_save_without_a_change_sends_no_request()
+    {
+        var bot = new BotInfo(Guid.NewGuid(), "Helper", "", "", "blue");
+        _bots.Bots.Add(bot);
+        _bots.Tools.Clear();
+        _bots.Tools.Add(new("install_skill", "Install a skill.", true, true));
+        _bots.Tools.Add(new("install_mcp_server", "Install an MCP server.", true, true));
+
+        using var page = await Client().GetAsync($"/bots/{bot.Id}", TestContext.Current.CancellationToken);
+        var body = await BodyAsync(page);
+        Assert.True(Regex.IsMatch(body, "id=\"ask-install_skill\"[^>]*checked", RegexOptions.Singleline));
+        Assert.True(Regex.IsMatch(body, "id=\"ask-install_mcp_server\"[^>]*checked", RegexOptions.Singleline));
+
+        using var saved = await PostFormValuesAsync($"/bots/{bot.Id}", $"/bots/{bot.Id}", new[]
+        {
+            new KeyValuePair<string, string>("name", "Helper"),
+            new KeyValuePair<string, string>("color", "blue"),
+            new KeyValuePair<string, string>("toolsShown", "true"),
+            new KeyValuePair<string, string>("askFirst", "install_skill"),
+            new KeyValuePair<string, string>("askFirst", "install_mcp_server"),
+        });
+        Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
+        Assert.DoesNotContain(_bots.Calls, c => c.StartsWith("ask-first", StringComparison.Ordinal));
+        Assert.All(_bots.Tools, t => Assert.True(t.AskFirst));
+
+        using var turnedOff = await PostFormValuesAsync($"/bots/{bot.Id}", $"/bots/{bot.Id}", new[]
+        {
+            new KeyValuePair<string, string>("name", "Helper"),
+            new KeyValuePair<string, string>("color", "blue"),
+            new KeyValuePair<string, string>("toolsShown", "true"),
+        });
+        Assert.Equal(HttpStatusCode.Redirect, turnedOff.StatusCode);
+        Assert.Contains("ask-first install_skill False", _bots.Calls);
+        Assert.Contains("ask-first install_mcp_server False", _bots.Calls);
+        Assert.All(_bots.Tools, t => Assert.False(t.AskFirst));
     }
 
     [Fact]
@@ -195,6 +381,18 @@ public sealed partial class BotPagesTests : IDisposable
         fields["__RequestVerificationToken"] = TokenPattern().Match(body).Groups[1].Value;
         var cookie = page.Headers.GetValues("Set-Cookie").First(c => c.Contains(".AspNetCore.Antiforgery", StringComparison.Ordinal)).Split(';')[0];
         using var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = new FormUrlEncodedContent(fields) };
+        request.Headers.Add("Cookie", cookie);
+        return await client.SendAsync(request, TestContext.Current.CancellationToken);
+    }
+
+    private async Task<HttpResponseMessage> PostFormValuesAsync(string tokenPage, string path, IEnumerable<KeyValuePair<string, string>> fields)
+    {
+        var client = Client();
+        using var page = await client.GetAsync(tokenPage, TestContext.Current.CancellationToken);
+        var body = await BodyAsync(page);
+        var token = new KeyValuePair<string, string>("__RequestVerificationToken", TokenPattern().Match(body).Groups[1].Value);
+        var cookie = page.Headers.GetValues("Set-Cookie").First(c => c.Contains(".AspNetCore.Antiforgery", StringComparison.Ordinal)).Split(';')[0];
+        using var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = new FormUrlEncodedContent(fields.Append(token)) };
         request.Headers.Add("Cookie", cookie);
         return await client.SendAsync(request, TestContext.Current.CancellationToken);
     }

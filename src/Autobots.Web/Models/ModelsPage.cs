@@ -19,17 +19,18 @@ public sealed record ModelsPage(
         ("computer-use", "Computer-use model", "Clicks and types on the screen of the computer. With none, the main model does it."),
     ];
 
+    /// <summary>The providers that the person can connect now. A sign-in connects one subscription. An address can have more than one server.</summary>
+    public IEnumerable<ProviderInfo> Connectable => Providers.Where(p => p.BaseUrlRequired || Connections.All(c => c.Kind != p.Id));
+
     public string ProviderLabel(string kind) => Providers.FirstOrDefault(p => p.Id == kind)?.Label ?? kind;
 }
 
-/// <summary>The page that connects one provider: a sign-in, or an address and a key.</summary>
-/// <param name="Name">What the form shows in the name field.</param>
+/// <summary>The page that connects one provider: a sign-in, or an address and a key. The entered values show again after an error, never the key.</summary>
 public sealed record ModelProviderPage(
     ProviderInfo Provider,
     Guid AccountId,
-    string Name,
     string? BaseUrl,
-    string? Model,
+    string? EnterpriseDomain,
     string? Error = null,
     ModelOAuthSessionInfo? OAuthSession = null);
 
@@ -37,5 +38,6 @@ public sealed record ModelProviderPage(
 public sealed record ModelConnectionPage(
     ModelConnectionInfo Connection,
     string ProviderLabel,
+    bool BaseUrlRequired,
     ModelTestResult? Tested = null,
     string? Error = null);

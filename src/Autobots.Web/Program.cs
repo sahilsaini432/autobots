@@ -1,6 +1,7 @@
 using Autobots.Web.Services;
 using Microsoft.AspNetCore.StaticFiles;
 using Yarp.ReverseProxy.Configuration;
+using Yarp.ReverseProxy.Forwarder;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
@@ -10,14 +11,14 @@ builder.Services.AddHttpClient<IApiClient, ApiClient>(client => client.BaseAddre
 builder.Services.AddHttpClient<ISecurityApi, SecurityApi>(client => client.BaseAddress = new Uri("https+http://api"));
 builder.Services.AddHttpClient<IBotApiClient, BotApiClient>(client => client.BaseAddress = new Uri("https+http://api"));
 builder.Services.AddHttpClient<IRoutineApiClient, RoutineApiClient>(client => client.BaseAddress = new Uri("https+http://api"));
-builder.Services.AddHttpClient<IIntegrationApiClient, IntegrationApiClient>(client => client.BaseAddress = new Uri("https+http://api"));
+builder.Services.AddHttpClient<IIntegrationApiClient, IntegrationApiClient>(client => client.BaseAddress = new Uri("https+http://api")).AddLongResilienceHandler();
 builder.Services.AddHttpClient<IModelApiClient, ModelApiClient>(client => client.BaseAddress = new Uri("https+http://api"));
 builder.Services.AddHttpClient<IMessagingApiClient, MessagingApiClient>(client => client.BaseAddress = new Uri("https+http://api"));
 builder.Services.AddHttpClient<IDeviceApiClient, DeviceApiClient>(client => client.BaseAddress = new Uri("https+http://api"));
 builder.Services.AddHttpClient<IAdminApiClient, AdminApiClient>(client => client.BaseAddress = new Uri("https+http://api"));
 builder.Services.AddHttpClient<INotificationApiClient, NotificationApiClient>(client => client.BaseAddress = new Uri("https+http://api"));
 builder.Services.AddHttpClient<IPageApiClient, PageApiClient>(client => client.BaseAddress = new Uri("https+http://api"));
-builder.Services.AddHttpClient<IKnowledgeApiClient, KnowledgeApiClient>(client => client.BaseAddress = new Uri("https+http://api"));
+builder.Services.AddHttpClient<IKnowledgeApiClient, KnowledgeApiClient>(client => client.BaseAddress = new Uri("https+http://api")).AddLongResilienceHandler();
 builder.Services.AddHttpClient<IComputerApiClient, ComputerApiClient>(client => client.BaseAddress = new Uri("https+http://api"));
 builder.Services.AddHttpClient<IScreenApiClient, ScreenApiClient>(client => client.BaseAddress = new Uri("https+http://api"));
 builder.Services.AddHttpClient<IScreenTargetApi, ScreenTargetApi>(client => client.BaseAddress = new Uri("https+http://api"));
@@ -43,7 +44,7 @@ builder.Services.AddReverseProxy()
             },
             new RouteConfig { RouteId = "device", ClusterId = "api", Match = new RouteMatch { Path = "/api/auth/device/{action:regex(^(start|token)$)}" }, Transforms = noCookies },
         ],
-        [new ClusterConfig { ClusterId = "api", Destinations = new Dictionary<string, DestinationConfig> { ["api"] = new() { Address = "https+http://api" } } }])
+        [new ClusterConfig { ClusterId = "api", HttpRequest = new ForwarderRequestConfig { ActivityTimeout = TimeSpan.FromMinutes(5) }, Destinations = new Dictionary<string, DestinationConfig> { ["api"] = new() { Address = "https+http://api" } } }])
     .AddServiceDiscoveryDestinationResolver();
 builder.Services.AddHttpClient<IChatApiClient, ChatApiClient>(client => client.BaseAddress = new Uri("https+http://api"));
 

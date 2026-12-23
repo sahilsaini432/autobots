@@ -16,6 +16,8 @@ internal sealed class McpTestServer : IAsyncDisposable
 {
     public const string Token = "good-token";
 
+    public const string RefreshedToken = "refreshed-token";
+
     private static readonly string[] Code = ["code"];
     private static readonly string[] GrantTypes = ["authorization_code", "refresh_token"];
     private static readonly string[] Challenges = ["S256"];
@@ -39,6 +41,9 @@ internal sealed class McpTestServer : IAsyncDisposable
 
     public List<string> Authorizations { get; } = [];
 
+    /// <summary>The grant type of each request to the token endpoint, in order.</summary>
+    public List<string> TokenRequests { get; } = [];
+
     public static async Task<McpTestServer> StartAsync(bool requireOAuth = false)
     {
         var builder = WebApplication.CreateSlimBuilder();
@@ -54,7 +59,7 @@ internal sealed class McpTestServer : IAsyncDisposable
                 server.Authorizations.Add(authorization);
             }
 
-            if (server.RequireOAuth && authorization != $"Bearer {Token}")
+            if (server.RequireOAuth && authorization != $"Bearer {Token}" && authorization != $"Bearer {RefreshedToken}")
             {
                 http.Response.StatusCode = 401;
                 http.Response.Headers.WWWAuthenticate = $"Bearer resource_metadata=\"{server.Base}/.well-known/oauth-protected-resource\"";
@@ -109,7 +114,28 @@ internal sealed class McpTestServer : IAsyncDisposable
             token_endpoint_auth_methods_supported = AuthMethods,
         }));
         app.MapPost("/register", () => Results.Json(new { client_id = "client-1", token_endpoint_auth_method = "none" }, statusCode: 201));
-        app.MapPost("/token", () => Results.Json(new { access_token = Token, token_type = "Bearer", expires_in = 3600, refresh_token = "refresh-1" }));
+        app.MapPost("/token", async (HttpContext http) =>
+        {
+            var body = await new StreamReader(http.Request.Body).ReadToEndAsync();
+            var fields = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var part in body.Split('&', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var split = part.IndexOf('=');
+                if (split > 0)
+                {
+                    fields[Uri.UnescapeDataString(part[..split])] = Uri.UnescapeDataString(part[(split + 1)..]);
+                }
+            }
+
+            lock (server!.TokenRequests)
+            {
+                server.TokenRequests.Add(fields.GetValueOrDefault("grant_type") ?? "");
+            }
+
+            return fields.GetValueOrDefault("grant_type") == "refresh_token"
+                ? Results.Json(new { access_token = RefreshedToken, token_type = "Bearer", expires_in = 3600, refresh_token = "refresh-2" })
+                : Results.Json(new { access_token = Token, token_type = "Bearer", expires_in = 3600, refresh_token = "refresh-1" });
+        });
 
         await app.StartAsync();
         var baseUrl = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First().TrimEnd('/');

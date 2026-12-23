@@ -72,12 +72,82 @@ public sealed class SubscriptionOAuthTests
                     throw new InvalidOperationException();
             }
         })));
-        var device = await oauth.StartDeviceAsync(default);
+        var device = await oauth.StartDeviceAsync(null, default);
         Assert.Equal("ABCD-1234", device.UserCode);
-        Assert.Equal("authorization_pending", (await oauth.PollDeviceAsync(device.DeviceCode, default)).Error);
-        var credential = await oauth.RefreshCopilotAsync("github-token", default);
+        Assert.Equal("authorization_pending", (await oauth.PollDeviceAsync(device.DeviceCode, null, default)).Error);
+        var credential = await oauth.RefreshCopilotAsync("github-token", null, default);
         Assert.Equal("copilot-token", credential.Access);
         Assert.Equal("github-token", credential.Refresh);
+    }
+
+    [Fact]
+    public async Task Copilot_enterprise_sign_in_uses_the_company_address()
+    {
+        var calls = 0;
+        var oauth = new SubscriptionOAuth(new Factory(new Handler(async (request, ct) =>
+        {
+            calls++;
+            switch (calls)
+            {
+                case 1:
+                    Assert.Equal("company.ghe.com", request.RequestUri!.Host);
+                    Assert.Equal("/login/device/code", request.RequestUri.AbsolutePath);
+                    return Json("""{"device_code":"device-secret","user_code":"ABCD-1234","interval":5,"expires_in":900}""");
+                case 2:
+                    Assert.Equal("company.ghe.com", request.RequestUri!.Host);
+                    Assert.Equal("/login/oauth/access_token", request.RequestUri.AbsolutePath);
+                    return Json("""{"error":"authorization_pending"}""");
+                case 3:
+                    Assert.Equal("api.company.ghe.com", request.RequestUri!.Host);
+                    Assert.Equal("/copilot_internal/v2/token", request.RequestUri.AbsolutePath);
+                    return Json($$"""{"token":"copilot-token","expires_at":{{DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds()}}}""");
+                default:
+                    throw new InvalidOperationException();
+            }
+        })));
+        var device = await oauth.StartDeviceAsync("company.ghe.com", default);
+        Assert.Equal("ABCD-1234", device.UserCode);
+        Assert.Equal("authorization_pending", (await oauth.PollDeviceAsync(device.DeviceCode, "company.ghe.com", default)).Error);
+        var credential = await oauth.RefreshCopilotAsync("github-token", "company.ghe.com", default);
+        Assert.Equal("company.ghe.com", credential.EnterpriseDomain);
+        Assert.Equal(3, calls);
+    }
+
+    [Theory]
+    [InlineData("company.ghe.com", "company.ghe.com")]
+    [InlineData("  company.ghe.com  ", "company.ghe.com")]
+    [InlineData("https://company.ghe.com", "company.ghe.com")]
+    [InlineData("https://company.ghe.com/path", "company.ghe.com")]
+    [InlineData("my-company.ghe.com", "my-company.ghe.com")]
+    [InlineData(null, null)]
+    [InlineData("", null)]
+    [InlineData("   ", null)]
+    [InlineData("github.com", null)]
+    [InlineData("https://github.com", null)]
+    public void Parse_enterprise_domain_accepts_hosts_and_urls(string? input, string? expected)
+    {
+        Assert.Equal(expected, SubscriptionOAuth.ParseEnterpriseDomain(input));
+    }
+
+    [Theory]
+    [InlineData("evil.com")]
+    [InlineData("company.ghe.com.evil.com")]
+    [InlineData("ghe.com")]
+    [InlineData("a.b.ghe.com")]
+    [InlineData("127.0.0.1")]
+    [InlineData("company.ghe.com@evil.com")]
+    [InlineData("https://company.ghe.com@evil.com")]
+    public void Parse_enterprise_domain_refuses_other_addresses(string input)
+    {
+        Assert.Throws<Autobots.Auth.InvalidRequestException>(() => SubscriptionOAuth.ParseEnterpriseDomain(input));
+    }
+
+    [Fact]
+    public void Stored_credential_without_an_enterprise_domain_still_deserializes()
+    {
+        var credential = JsonSerializer.Deserialize<SubscriptionCredential>(
+            """{"Access":"a","Refresh":"r","ExpiresAt":"2026-01-01T00:00:00Z"}""")!;
+        Assert.Null(credential.EnterpriseDomain);
     }
 
     [Fact]
@@ -107,6 +177,11 @@ public sealed class SubscriptionOAuthTests
             }
 
             Assert.Equal("conversation-edits", request.Headers.GetValues("Openai-Intent").Single());
+            if (request.RequestUri!.AbsolutePath == "/models")
+            {
+                return Json("""{"data":[{"id":"m","supported_endpoints":["/chat/completions"]}]}""");
+            }
+
             Assert.Equal("user", request.Headers.GetValues("X-Initiator").Single());
             Assert.Equal("/chat/completions", request.RequestUri!.AbsolutePath);
             return Json("""{"id":"c1","object":"chat.completion","created":1,"model":"m","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","content":"OK"}}],"usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":2}}""");

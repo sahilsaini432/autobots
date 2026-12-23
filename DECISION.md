@@ -1,3 +1,48 @@
+## Install from the chat
+_Branch: bot-installs · 2026-12-22_
+
+**Decisions**
+- **Three tools:** `find_extensions` reads only, and `install_skill` and `install_mcp_server` install for the bot
+- **Both installs ask first by default:** `AsksFirst` is true for each, and a messaging chat always asks
+- **The approval card shows the full source:** the card names the source, the address or the command with all arguments, and the secret names, never a cut text
+- **Secrets by name:** `headers` and `env` take secret names of the bot, never values
+- **Test before the install stays:** a failed test removes the new row, and a sign-in need returns the sign-in page
+- **The tool list reloads after an install:** both installs set `ToolsChanged`, so the run sees the new tools at once
+- **Public search stays on by default:** the MCP Registry and GitHub search run until the host turns them off
+
+**Out of scope**
+- Automatic updates of installed skills and servers, and an editor for a saved skill.
+
+## MCP servers on the bot computer
+_Branch: bot-mcp · 2026-12-22_
+
+**Decisions**
+- **A third transport, `computer`:** the server program runs in the computer of a bot; `Mcp:AllowStdio` does not gate it
+- **The bridge is one process per server:** `mcp-bridge.py` runs detached in the computer and stops after 10 minutes without use
+- **The config holds variable names, not values:** each entry reads `AUTOBOTS_MCP_<SERVER>_<KEY>`; only the shell of a bot that has the server gets these variables
+- **Output hides the values:** the bridge and the shell tool redact the env values before the text reaches the model
+- **The tool list lives in `integrations.tools`:** the first run or a test loads it; a page view never starts a computer
+- **Taken names stay taken:** a slug that a person uses goes into `computers.taken_names`; the next slug gets a number
+- **The OpenCode service stops on a config change:** the script runs `opencode service stop` only when one service process runs alone
+
+**Out of scope**
+- Sign-in (OAuth) for these servers, and a way to keep a secret in the command or the args of a server.
+
+## Skills on the bot computer
+_Branch: bot-skills · 2026-12-22_
+
+**Decisions**
+- **The server writes the skills, not the model:** a zip, a folder and a GitHub repo all give the same result
+- **One hash instead of a job queue:** `computers.setup_hash` holds the SHA256 of the wanted skill list
+- **The real folder is `~/.agents/skills`:** the Copilot CLI and OpenCode read it; Claude Code gets a link
+- **The script runs as a command:** a command goes through `ISandboxProvider`, so every provider and old image works
+- **No new storage:** the skill files stay in the `skills.files` JSON column; binary files store as base64
+- **The manifest protects a person's files:** the script changes and removes only the items of `~/.autobots/setup.json`
+- **A skill with an existing name is skipped:** install keeps the old skill; delete it first to replace it
+
+**Out of scope**
+- An editor for a saved skill, private GitHub repositories, and automatic updates.
+
 ## Issue #30 - Remove the TypeScript code
 _Branch: cs-port-v2 · 2026-12-16_
 

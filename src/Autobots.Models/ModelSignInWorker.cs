@@ -89,7 +89,7 @@ public sealed class ModelSignInWorker(IServiceScopeFactory scopes, ILogger<Model
                         break;
                     }
 
-                    result = await oauth.PollDeviceAsync(state.DeviceCode!, _stopping);
+                    result = await oauth.PollDeviceAsync(state.DeviceCode!, state.EnterpriseDomain, _stopping);
                 }
 
                 if (result.AccessToken is not null)
@@ -120,7 +120,7 @@ public sealed class ModelSignInWorker(IServiceScopeFactory scopes, ILogger<Model
                         }
                     }
 
-                    var credential = await oauth.RefreshCopilotAsync(result.AccessToken, _stopping);
+                    var credential = await oauth.RefreshCopilotAsync(result.AccessToken, state.EnterpriseDomain, _stopping);
                     var completed = await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
                     {
                         db.ChangeTracker.Clear();

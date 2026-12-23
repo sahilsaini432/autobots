@@ -70,6 +70,13 @@ public sealed class ModelConnectionService(AutobotsDbContext db, SecretProtector
     public async Task<ModelListDto> ListModelsAsync(Guid accountId, Guid id, CancellationToken ct)
     {
         var connection = await FindAsync(accountId, id, ct);
+        // A stored row can name a provider that the server no longer offers.
+        var provider = providers.Find(connection.Kind);
+        if (provider is null)
+        {
+            return new([], "This provider is not supported.");
+        }
+
         var resolved = await ToResolvedAsync(connection, null, ct);
         var key = $"models:{id}:{resolved.Endpoint.BaseUrl}:{connection.EncryptedApiKey?.GetHashCode(StringComparison.Ordinal)}";
         if (cache.TryGetValue(key, out IReadOnlyList<string>? cached) && cached is not null)
@@ -81,7 +88,7 @@ public sealed class ModelConnectionService(AutobotsDbContext db, SecretProtector
         timeout.CancelAfter(TimeSpan.FromSeconds(15));
         try
         {
-            var models = await providers.Find(connection.Kind)!.ListModelsAsync(resolved.Endpoint, httpFactory.CreateClient(ConnectionTester.HttpClientName), timeout.Token);
+            var models = await provider.ListModelsAsync(resolved.Endpoint, httpFactory.CreateClient(ConnectionTester.HttpClientName), timeout.Token);
             cache.Set(key, models, TimeSpan.FromMinutes(5));
             return new(models, null);
         }
@@ -124,11 +131,21 @@ public sealed class ModelConnectionService(AutobotsDbContext db, SecretProtector
         ClearRoleAsync(a => a.SpaceId == spaceId && a.Role == ValidRole(role), ct);
 
     /// <summary>
-    /// Finds the model for a role. A space override beats the account default of <paramref name="accountId"/>.
-    /// Returns null when neither exists.
+    /// Finds the model for a role. For the main role the model of the bot wins when it is set and its connection is still usable
+    /// in the space. Otherwise a space override beats the account default of <paramref name="accountId"/>.
+    /// Returns null when no source has a model.
     /// </summary>
-    public async Task<ResolvedModel?> ResolveAsync(Guid spaceId, Guid accountId, string role, CancellationToken ct)
+    public async Task<ResolvedModel?> ResolveAsync(Guid spaceId, Guid accountId, Guid? botId, string role, CancellationToken ct)
     {
+        if (role == ModelRoles.Main && botId is { } id)
+        {
+            var resolved = await BotModelAsync(spaceId, id, ct);
+            if (resolved is not null)
+            {
+                return resolved;
+            }
+        }
+
         var assignment = await db.ModelRoleAssignments.FirstOrDefaultAsync(a => a.SpaceId == spaceId && a.Role == role, ct)
             ?? await db.ModelRoleAssignments.FirstOrDefaultAsync(a => a.AccountId == accountId && a.SpaceId == null && a.Role == role, ct);
         if (assignment is null)
@@ -138,6 +155,34 @@ public sealed class ModelConnectionService(AutobotsDbContext db, SecretProtector
 
         var connection = await db.ModelConnections.FirstAsync(c => c.Id == assignment.ModelConnectionId, ct);
         return await ToResolvedAsync(connection, assignment.ModelId, ct);
+    }
+
+    /// <summary>
+    /// The model of a bot for the main role. Returns null when the bot has no model or the connection of the bot is gone
+    /// or the owner of the connection is no longer a member of the space.
+    /// </summary>
+    private async Task<ResolvedModel?> BotModelAsync(Guid spaceId, Guid botId, CancellationToken ct)
+    {
+        var bot = await db.Bots.FirstOrDefaultAsync(b => b.Id == botId && b.SpaceId == spaceId, ct);
+        if (bot is not { ModelConnectionId: { } connectionId, ModelId: { } modelId })
+        {
+            return null;
+        }
+
+        var connection = await db.ModelConnections.FirstOrDefaultAsync(c => c.Id == connectionId, ct);
+        if (connection is null)
+        {
+            return null;
+        }
+
+        // A connection of the space is always usable. An account connection is usable while its owner stays a member.
+        if (connection.SpaceId == spaceId
+            || connection.AccountId is { } owner && await db.SpaceMembers.AnyAsync(m => m.SpaceId == spaceId && m.AccountId == owner, ct))
+        {
+            return await ToResolvedAsync(connection, modelId, ct);
+        }
+
+        return null;
     }
 
     /// <summary>Finds a model that a run pinned in its checkpoint. Returns null when the connection is gone.</summary>
@@ -198,14 +243,8 @@ public sealed class ModelConnectionService(AutobotsDbContext db, SecretProtector
 
     private void Apply(ModelConnection connection, ConnectionRequest request, bool isNew)
     {
-        var name = request.Name?.Trim();
-        if (string.IsNullOrEmpty(name) || name.Length > MaxName)
-        {
-            throw new InvalidRequestException($"A connection needs a name of up to {MaxName} characters.");
-        }
-
         var kind = isNew ? request.Kind?.Trim() : connection.Kind;
-        if (providers.Describe(kind) is not { } provider || providers.Find(kind) is null)
+        if (providers.Find(kind) is not { } provider)
         {
             throw new InvalidRequestException("Choose a supported provider.");
         }
@@ -222,20 +261,31 @@ public sealed class ModelConnectionService(AutobotsDbContext db, SecretProtector
             baseUrl = null;
         }
 
-        // A provider with its own address ignores the one in the request.
-        if (!provider.BaseUrlRequired && provider.DefaultBaseUrl is not null)
-        {
-            baseUrl = null;
-        }
-
-        if (baseUrl is null ? provider.BaseUrlRequired : !IsHttpUrl(baseUrl))
+        if (baseUrl is null ? provider.Info.BaseUrlRequired : !IsHttpUrl(baseUrl))
         {
             throw new InvalidRequestException("Enter a web address that starts with http:// or https://.");
         }
 
-        if (baseUrl?.Contains('{', StringComparison.Ordinal) == true)
+        var name = request.Name?.Trim();
+        if (name is { Length: > MaxName })
         {
-            throw new InvalidRequestException("Replace the part of the web address in braces with your own value.");
+            throw new InvalidRequestException($"A connection needs a name of up to {MaxName} characters.");
+        }
+
+        if (string.IsNullOrEmpty(name))
+        {
+            if (!provider.Info.BaseUrlRequired)
+            {
+                // A subscription connection has no address, so no host can be the name.
+                throw new InvalidRequestException($"A connection needs a name of up to {MaxName} characters.");
+            }
+
+            // An empty name takes the host of the address, for example openrouter.ai.
+            name = new Uri(baseUrl!).Host;
+            if (name.Length > MaxName)
+            {
+                name = name[..MaxName];
+            }
         }
 
         connection.Name = name;
@@ -255,7 +305,7 @@ public sealed class ModelConnectionService(AutobotsDbContext db, SecretProtector
     {
         var endpoint = c.Kind is SubscriptionOAuth.Claude or SubscriptionOAuth.Copilot
             ? await subscriptions.ResolveAsync(c, ct)
-            : new ModelEndpoint(c.BaseUrl ?? providers.Describe(c.Kind)?.DefaultBaseUrl, c.EncryptedApiKey is null ? null : secrets.Unprotect(c.EncryptedApiKey));
+            : new ModelEndpoint(c.BaseUrl, c.EncryptedApiKey is null ? null : secrets.Unprotect(c.EncryptedApiKey));
         return new(c.Kind, endpoint, modelId ?? "", c.Id);
     }
 

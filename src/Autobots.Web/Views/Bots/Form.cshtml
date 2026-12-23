@@ -3,6 +3,15 @@
     var isNew = Model.BotId is null;
     var templates = Autobots.Web.Models.BotTemplates.All;
     var fromTemplate = Model.TemplateId is not null;
+    var connections = Model.Connections ?? [];
+    var showModel = connections.Count > 0 || Model.ModelConnectionId is not null;
+    var modelOptions = new List<Autobots.Web.Models.PickerOption> { new("", "Use the main model") };
+    modelOptions.AddRange(connections.Select(c => new Autobots.Web.Models.PickerOption(c.Id.ToString(), c.Name)));
+    // A bot may keep the connection of another member. Offer it again so a save keeps it.
+    if (Model.ModelConnectionId is { } chosen && connections.All(c => c.Id != chosen))
+    {
+        modelOptions.Add(new Autobots.Web.Models.PickerOption(chosen.ToString(), "Connection of another member"));
+    }
 }
 <section class="page-content narrow bot-form">
     <div class="page-heading">
@@ -63,8 +72,26 @@
                             <span class="avatar sm c-@color"></span>
                         </label>
                     }
+                    @{
+                        var custom = Autobots.Web.Services.BotColors.IsCustom(Model.Color) ? Model.Color : "#7c3aed";
+                    }
+                    <label class="swatch-custom" title="Custom color">
+                        <input type="radio" name="color" value="@custom" checked="@(custom == Model.Color)" aria-label="custom" />
+                        <span class="avatar sm c-custom" style="@Autobots.Web.Services.BotColors.CssStyle(custom)"></span>
+                        <input type="color" value="@custom" aria-label="Custom color" />
+                    </label>
                 </div>
             </li>
+            @if (showModel)
+            {
+                <li class="settings-row">
+                    <span class="settings-row-text">Model</span>
+                    @await Html.PartialAsync("Components/_ModelChoice", new Autobots.Web.Models.ModelChoiceModel(
+                        "model", "modelConnectionId", "modelId",
+                        Model.ModelConnectionId, Model.ModelId, modelOptions, "Use the main model",
+                        connections.Where(c => c.DefaultModelId is not null).ToDictionary(c => c.Id.ToString(), c => c.DefaultModelId!)))
+                </li>
+            }
             @if (Model.ComputersOffered)
             {
                 <li class="settings-row">
@@ -93,8 +120,56 @@
                 </ul>
             </div>
         }
+        @if (Model.Skills is { Count: > 0 } skills)
+        {
+            <div class="settings-block">
+                <h2>Skills</h2>
+                <input type="hidden" name="skillsShown" value="true" />
+                <ul class="settings-group">
+                    @foreach (var skill in skills)
+                    {
+                        <li class="settings-row">
+                            <label class="settings-row-text" for="skill-@skill.Id">
+                                <strong>@skill.Name</strong>
+                                @if (skill.Description.Length > 0)
+                                {
+                                    <span class="settings-row-hint">@skill.Description</span>
+                                }
+                            </label>
+                            <input type="checkbox" role="switch" class="switch" id="skill-@skill.Id" name="skillIds" value="@skill.Id" checked="@(Model.BotId is { } botId && skill.BotIds.Contains(botId))" />
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
+        @if (Model.Integrations is { Count: > 0 } integrations)
+        {
+            <div class="settings-block">
+                <h2>@(integrations.Any(i => i.Transport is "openapi" or "graphql") ? "Integrations" : "MCP servers")</h2>
+                <input type="hidden" name="integrationsShown" value="true" />
+                <ul class="settings-group">
+                    @foreach (var integration in integrations)
+                    {
+                        <li class="settings-row">
+                            <label class="settings-row-text" for="integration-@integration.Id">
+                                <strong>@integration.Name</strong>
+                                <span class="settings-row-hint">@(integration.Transport == "stdio" ? "Local program" : integration.Transport == "computer" ? "On the computer of the bot" : integration.Url)</span>
+                            </label>
+                            <input type="checkbox" role="switch" class="switch" id="integration-@integration.Id" name="integrationIds" value="@integration.Id" checked="@(Model.BotId is { } botId && integration.BotIds.Contains(botId))" />
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
         <button type="submit" class="button primary">@(isNew ? "Create bot" : "Save")</button>
     </form>
+    @if (!isNew)
+    {
+        <div class="settings-block">
+            <h2>Add a skill</h2>
+            @await Html.PartialAsync("_SkillInstall", $"/bots/{Model.BotId}/skills")
+        </div>
+    }
     @if (!isNew && Model.UsesComputer && Model.ComputersOffered)
     {
         <div class="settings-block">
@@ -125,6 +200,10 @@
     @if (!isNew)
     {
         <ul class="settings-group">
+            @if (Model.Integrations is not null)
+            {
+                <li class="settings-row"><a href="/integrations" class="nav-link">Add an integration</a></li>
+            }
             <li class="settings-row"><a href="/bots/@Model.BotId/messaging" class="nav-link">Messaging apps</a></li>
             @if (Model.UsesComputer)
             {
@@ -146,4 +225,8 @@
         </ul>
     }
     <p><a href="/" class="button ghost sm"><svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg><span>Back to bots</span></a></p>
+    @if (showModel)
+    {
+        <script src="/js/model-connections.js" defer></script>
+    }
 </section>

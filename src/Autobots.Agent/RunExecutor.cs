@@ -92,7 +92,7 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
 
             a.HeartbeatTask = HeartbeatAsync(a);
             using var main = await OpenMainAsync(a);
-            var toolOptions = await ToolOptionsAsync(a);
+            await PrepareToolsAsync(a);
             while (true)
             {
                 a.Token.ThrowIfCancellationRequested();
@@ -102,6 +102,8 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
                     return RunOutcome.Waiting;
                 }
 
+                // A tool call can change the tools, so build the options from the current list.
+                var toolOptions = BuildToolOptions(a);
                 var context = await LoadContextAsync(a);
                 await StreamTurnAsync(a, main.Client, toolOptions, context);
                 if (a.Turn.Calls.Count > 0)
@@ -730,6 +732,9 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
         /// the main model. The attempt disposes the client.
         /// </summary>
         public ModelClient? ComputerUse { get; set; }
+
+        /// <summary>True when the attempt already tried to open the computer-use model.</summary>
+        public bool ComputerUseOpened { get; set; }
 
         /// <summary>The tools of the nested computer-mode loop: the screen tools and the end of the mode.</summary>
         public IReadOnlyList<ITool> ComputerModeTools { get; set; } = [];

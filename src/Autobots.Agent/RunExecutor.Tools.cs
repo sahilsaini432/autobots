@@ -36,17 +36,24 @@ public sealed partial class RunExecutor
         Parked,
     }
 
-    private async Task<ChatOptions?> ToolOptionsAsync(Attempt a)
+    private async Task PrepareToolsAsync(Attempt a)
     {
-        await using (var scope = scopes.CreateAsyncScope())
+        if (!a.ComputerUseOpened)
         {
-            // The registry is a singleton. The tools of the integrations depend on the bot, so they are read for each attempt.
-            var db = scope.ServiceProvider.GetRequiredService<AutobotsDbContext>();
-            var usesComputer = await db.Bots.Where(b => b.Id == a.BotId).Select(b => b.UsesComputer).FirstOrDefaultAsync(a.Token);
-            a.Tools = await scope.ServiceProvider.GetRequiredService<ToolRegistry>().ForBotAsync(a.BotId, usesComputer, a.Token);
+            a.ComputerUseOpened = true;
+            a.ComputerUse = await OpenComputerUseAsync(a);
         }
 
-        a.ComputerUse = await OpenComputerUseAsync(a);
+        await LoadToolsAsync(a);
+    }
+
+    private async Task LoadToolsAsync(Attempt a)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        // The registry is a singleton. The tools of the integrations depend on the bot, so they are read for each attempt.
+        var db = scope.ServiceProvider.GetRequiredService<AutobotsDbContext>();
+        var usesComputer = await db.Bots.Where(b => b.Id == a.BotId).Select(b => b.UsesComputer).FirstOrDefaultAsync(a.Token);
+        a.Tools = await scope.ServiceProvider.GetRequiredService<ToolRegistry>().ForBotAsync(a.BotId, usesComputer, true, a.Token);
         a.ComputerModeTools = [.. a.Tools.OfType<ScreenTool>(), new LeaveComputerModeTool()];
 
         var enter = a.Tools.OfType<EnterComputerModeTool>().FirstOrDefault();
@@ -60,18 +67,14 @@ public sealed partial class RunExecutor
             // Without a screen specialist the main model drives the screen with the screen tools.
             a.Tools = [.. a.Tools.Where(t => t is not EnterComputerModeTool)];
         }
+    }
 
-        if (a.Tools.Count == 0)
-        {
-            return null;
-        }
-
-        return new ChatOptions
+    private static ChatOptions? BuildToolOptions(Attempt a) =>
+        a.Tools.Count == 0 ? null : new ChatOptions
         {
             Tools = [.. a.Tools.Select(t => AIFunctionFactory.CreateDeclaration(
                 t.Definition.Name, t.Definition.Description, JsonElement.Parse(t.Definition.ParametersSchema)))],
         };
-    }
 
     /// <summary>
     /// Resolves the computer-use model of this run. Returns null when the role has no model, when the
@@ -83,7 +86,7 @@ public sealed partial class RunExecutor
         ModelClient? made;
         try
         {
-            made = await clients.CreateAsync(a.SpaceId, a.AccountId, ModelRoles.ComputerUse, pin, a.Token);
+            made = await clients.CreateAsync(a.SpaceId, a.AccountId, a.BotId, ModelRoles.ComputerUse, pin, a.Token);
         }
         catch (PermanentRunException)
         {
@@ -114,7 +117,7 @@ public sealed partial class RunExecutor
     private async Task<ModelClient> OpenMainAsync(Attempt a)
     {
         var pin = PinOf(a.Checkpoint, ModelRoles.Main);
-        var made = await clients.CreateAsync(a.SpaceId, a.AccountId, ModelRoles.Main, pin, a.Token)
+        var made = await clients.CreateAsync(a.SpaceId, a.AccountId, a.BotId, ModelRoles.Main, pin, a.Token)
             ?? throw new PermanentRunException("No model is set for the main role. Choose one in the model settings.");
         if (pin is null)
         {
@@ -245,13 +248,13 @@ public sealed partial class RunExecutor
 
             if ((string?)call["status"] == CallPending)
             {
-                if (await AsksFirstAsync(a, name))
+                if (await AsksFirstAsync(a, tool))
                 {
                     await RequestApprovalAsync(a, messageId, callId, name, arguments);
                 }
-                else
+                else if (await RunToolAsync(a, tool, messageId, callId, arguments))
                 {
-                    await RunToolAsync(a, tool, messageId, callId, arguments);
+                    await LoadToolsAsync(a);
                 }
 
                 continue;
@@ -261,14 +264,19 @@ public sealed partial class RunExecutor
             switch (approval.Status)
             {
                 case "approved":
-                    await RunToolAsync(a, tool, messageId, callId, arguments);
+                    if (await RunToolAsync(a, tool, messageId, callId, arguments))
+                    {
+                        await LoadToolsAsync(a);
+                    }
+
                     break;
                 case "denied":
                     await SetCallAsync(a, messageId, callId, c => Finish(c, CallDenied, DeniedResult));
                     break;
                 default:
                     // The approval model gets one try for each call. When it is not sure, a person decides.
-                    if (a.Judged.Add(callId) && await JudgeAsync(a, name, arguments, approval.Id))
+                    // A tool with AsksFirst skips the approval model. A person decides.
+                    if (!tool.AsksFirst && a.Judged.Add(callId) && await JudgeAsync(a, name, arguments, approval.Id))
                     {
                         break;
                     }
@@ -304,11 +312,22 @@ public sealed partial class RunExecutor
         return await db.Approvals.AsNoTracking().FirstAsync(x => x.Id == id, a.Token);
     }
 
-    private async Task<bool> AsksFirstAsync(Attempt a, string toolName)
+    private async Task<bool> AsksFirstAsync(Attempt a, ITool tool)
     {
         await using var scope = scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AutobotsDbContext>();
-        return await db.BotToolSettings.AnyAsync(t => t.BotId == a.BotId && t.ToolName == toolName && t.AskFirst, a.Token);
+        var row = await db.BotToolSettings.AsNoTracking().FirstOrDefaultAsync(t => t.BotId == a.BotId && t.ToolName == tool.Definition.Name, a.Token);
+        if (tool.AsksFirst)
+        {
+            // A messaging thread uses the rights of the account that connected the bot.
+            // Each person in the app writes with those rights, so a tool with AsksFirst always asks there.
+            if (await db.MessagingConversations.AnyAsync(c => c.ThreadId == a.ThreadId, a.Token))
+            {
+                return true;
+            }
+        }
+
+        return row?.AskFirst ?? tool.AsksFirst;
     }
 
     private static void Finish(JObject call, string status, ToolOutput output)
@@ -342,13 +361,13 @@ public sealed partial class RunExecutor
 
     // ----- run a tool -----
 
-    private async Task RunToolAsync(Attempt a, ITool tool, Guid messageId, string callId, JObject arguments)
+    private async Task<bool> RunToolAsync(Attempt a, ITool tool, Guid messageId, string callId, JObject arguments)
     {
         if (tool is EnterComputerModeTool)
         {
             // Computer mode is a nested loop on the computer-use model, not one tool call.
             await RunComputerModeAsync(a, messageId, callId, arguments);
-            return;
+            return false;
         }
 
         string status;
@@ -357,8 +376,7 @@ public sealed partial class RunExecutor
         {
             await using var scope = scopes.CreateAsyncScope();
             using var limit = CancellationTokenSource.CreateLinkedTokenSource(a.Token);
-            // A shell command has its own time limit inside the computer. The call waits a little longer for it to end.
-            limit.CancelAfter(tool is ShellTool ? TimeSpan.FromSeconds(ShellTool.MaxSeconds + 10) : options.ToolTimeout);
+            limit.CancelAfter(tool.Timeout ?? options.ToolTimeout);
             var context = new ToolContext(scope.ServiceProvider, a.SpaceId, a.BotId, a.ThreadId, a.AccountId);
             output = await tool.RunAsync(arguments, context, limit.Token);
             status = CallDone;
@@ -378,6 +396,7 @@ public sealed partial class RunExecutor
         }
 
         await SetCallAsync(a, messageId, callId, c => Finish(c, status, output));
+        return output.ToolsChanged;
     }
 
     // ----- computer mode -----
@@ -445,6 +464,7 @@ public sealed partial class RunExecutor
 
                 var callArguments = call.Arguments is null ? new JObject() : JObject.Parse(JsonSerializer.Serialize(call.Arguments));
                 var (text, image) = await RunNestedToolAsync(a, tool, callArguments);
+
                 List<AIContent> contents = [new TextContent(text)];
                 if (image is not null)
                 {
@@ -478,7 +498,7 @@ public sealed partial class RunExecutor
         {
             await using var scope = scopes.CreateAsyncScope();
             using var limit = CancellationTokenSource.CreateLinkedTokenSource(a.Token);
-            limit.CancelAfter(options.ToolTimeout);
+            limit.CancelAfter(tool.Timeout ?? options.ToolTimeout);
             var context = new ToolContext(scope.ServiceProvider, a.SpaceId, a.BotId, a.ThreadId, a.AccountId);
             var output = await tool.RunAsync(arguments, context, limit.Token);
             return (output.Text, output.Images is { Count: > 0 } ? output.Images[0] : null);
@@ -524,7 +544,7 @@ public sealed partial class RunExecutor
         ModelClient? judge;
         try
         {
-            judge = await clients.CreateAsync(a.SpaceId, a.AccountId, ModelRoles.Approval, PinOf(a.Checkpoint, ModelRoles.Approval), a.Token);
+            judge = await clients.CreateAsync(a.SpaceId, a.AccountId, a.BotId, ModelRoles.Approval, PinOf(a.Checkpoint, ModelRoles.Approval), a.Token);
         }
         catch (PermanentRunException)
         {

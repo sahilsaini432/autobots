@@ -137,7 +137,11 @@ public sealed class AutobotsDbContext(DbContextOptions<AutobotsDbContext> option
             e.HasIndex(m => new { m.SpaceId, m.BotId });
         });
 
-        builder.Entity<Integration>().HasOne<Space>().WithMany().HasForeignKey(i => i.SpaceId).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<Integration>(e =>
+        {
+            e.HasOne<Space>().WithMany().HasForeignKey(i => i.SpaceId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(i => i.Tools).HasJsonColumn();
+        });
 
         builder.Entity<BotIntegration>(e =>
         {
@@ -228,6 +232,7 @@ public sealed class AutobotsDbContext(DbContextOptions<AutobotsDbContext> option
             e.HasOne<Space>().WithMany().HasForeignKey(c => c.SpaceId).OnDelete(DeleteBehavior.Cascade);
             // The container name is the handle, so two computers cannot have the same one.
             e.HasIndex(c => c.ExternalId).IsUnique();
+            e.Property(c => c.TakenNames).HasColumnType("text[]");
         });
 
         builder.Entity<Screen>().HasOne<Computer>().WithMany().HasForeignKey(s => s.ComputerId).OnDelete(DeleteBehavior.Cascade);

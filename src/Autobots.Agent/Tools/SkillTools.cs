@@ -1,4 +1,5 @@
 using System.Text;
+using Autobots.Agent.Computers;
 using Autobots.Data.Entities;
 using Autobots.Data.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -10,7 +11,7 @@ namespace Autobots.Agent.Tools;
 /// <summary>Gives <c>load_skill</c> to a bot with attached skills. A bot without skills does not see the tool.</summary>
 public sealed class SkillToolSource(IServiceScopeFactory scopes) : IBotToolSource
 {
-    public async Task<IReadOnlyList<ITool>> ToolsAsync(Guid botId, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<ITool>> ToolsAsync(Guid botId, bool forRun, CancellationToken cancellationToken)
     {
         await using var scope = scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AutobotsDbContext>();
@@ -46,6 +47,15 @@ public sealed class LoadSkillTool(ToolDefinition definition) : ITool
             .AsNoTracking()
             .FirstOrDefaultAsync(s => EF.Functions.ILike(s.Name, LikePattern.Escape(name)), cancellationToken)
             ?? throw new ToolInputException($"The bot has no skill with the name {name}.");
+        var usesComputer = await db.Bots.AsNoTracking().Where(b => b.Id == context.BotId).Select(b => b.UsesComputer).FirstOrDefaultAsync(cancellationToken);
+        var host = context.Services.GetService<SandboxHost>();
+        if (usesComputer && host?.Provider is not null)
+        {
+            var slugs = await context.Services.GetRequiredService<ComputerSetup>().SlugsForBotAsync(context.BotId, cancellationToken);
+            var slug = slugs.TryGetValue(skill.Id, out var found) ? found : ComputerSetup.Slugs([(skill.Id, skill.Name, skill.CreatedAt)])[skill.Id];
+            return LoadSkillDefinition.ComputerText(skill, slug);
+        }
+
         return TextOf(skill);
     }
 
@@ -57,8 +67,19 @@ public sealed class LoadSkillTool(ToolDefinition definition) : ITool
         foreach (var file in skill.Files.OfType<JObject>())
         {
             var path = (string?)file["path"] ?? "file";
+            if (path == "SKILL.md")
+            {
+                continue;
+            }
+
             var content = (string?)file["content"] ?? "";
             text.AppendLine().Append("## File: ").AppendLine(path);
+            if (file["encoding"] is not null)
+            {
+                text.AppendLine("[binary file, not shown]");
+                continue;
+            }
+
             if (content.Length > budget)
             {
                 text.AppendLine(content[..budget]).AppendLine("[the rest of the files is not shown: they are too long]");

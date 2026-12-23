@@ -21,10 +21,9 @@ public static class ModelExtensions
         services.AddHttpClient(ConnectionTester.HttpClientName);
         services.AddHttpClient(SubscriptionOAuth.HttpClientName)
             .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
-        services.AddSingleton<IModelProvider, OpenAiCompatibleProvider>();
-        services.AddSingleton<IModelProvider, AnthropicProvider>();
         services.AddSingleton<IModelProvider, ClaudeSubscriptionProvider>();
         services.AddSingleton<IModelProvider, CopilotSubscriptionProvider>();
+        services.AddSingleton<IModelProvider, OpenAiCompatibleProvider>();
         services.AddSingleton<ModelProviders>();
         services.AddSingleton<SecretProtector>();
         services.AddScoped<ConnectionTester>();

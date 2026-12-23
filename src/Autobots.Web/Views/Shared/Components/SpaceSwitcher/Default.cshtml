@@ -11,8 +11,7 @@
         </select>
     </form>
 }
-else
+@if (Model.Name.Length > 0)
 {
-    @* The API has no spaces yet, or only one: show the name and no control. *@
-    <span class="space-name">@(Model.Spaces.Count == 1 ? Model.Spaces[0].Name : "Personal")</span>
+    <p class="greeting">Hello @Model.Name, your autobots are ready to rollout</p>
 }

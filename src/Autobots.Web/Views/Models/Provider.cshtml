@@ -51,8 +51,13 @@
     {
         <form asp-antiforgery="true" method="post" action="/settings/models/oauth/start" class="stack">
             <input type="hidden" name="provider" value="@provider.Id" />
-            <input type="hidden" name="name" value="@Model.Name" />
-            <input type="hidden" name="defaultModelId" value="@Model.Model" />
+            @if (signIn.EnterpriseDomain)
+            {
+                <label class="field"><span class="field-label">Enterprise address</span>
+                    <input type="text" name="enterpriseDomain" value="@Model.EnterpriseDomain" placeholder="company.ghe.com" />
+                    <span class="settings-row-hint">Only if your company uses its own ghe.com address</span>
+                </label>
+            }
             <p><button type="submit" class="button primary lg">@signIn.LoginLabel</button></p>
             <span class="settings-row-hint">@signIn.Hint</span>
         </form>
@@ -62,20 +67,12 @@ else
 {
     <form asp-antiforgery="true" method="post" action="/settings/models/connections" class="stack">
         <input type="hidden" name="kind" value="@provider.Id" />
-        <label class="field"><span class="field-label">Name</span>
-            <input type="text" name="name" maxlength="80" value="@Model.Name" required />
+        <label class="field"><span class="field-label">Web address</span>
+            <input type="url" name="baseUrl" value="@Model.BaseUrl" placeholder="https://api.openai.com/v1" required />
         </label>
-        @if (provider.BaseUrlRequired)
-        {
-            <label class="field"><span class="field-label">Web address</span>
-                <input type="url" name="baseUrl" value="@Model.BaseUrl" placeholder="https://..." required />
-            </label>
-        }
         <label class="field"><span class="field-label">API key</span>
             <input type="password" name="apiKey" autocomplete="new-password" />
-        </label>
-        <label class="field"><span class="field-label">Model</span>
-            <input type="text" name="defaultModelId" maxlength="200" value="@Model.Model" />
+            <span class="settings-row-hint">Leave empty if the server needs no key</span>
         </label>
         <p><button type="submit" class="button primary">Connect</button></p>
     </form>

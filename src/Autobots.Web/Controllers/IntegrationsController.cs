@@ -86,11 +86,31 @@ public sealed class IntegrationsController(IApiClient api, IBotApiClient bots, I
     [HttpPost("/integrations")]
     public async Task<IActionResult> Create(
         string? catalogId, string? name, string? url, string? accessToken, string? authMode, string? headerName, string? headerValue,
-        string? oauthClientId, string? oauthClientSecret, string? type, CancellationToken cancellationToken)
+        string? oauthClientId, string? oauthClientSecret, string? type, string? command, string? environment, CancellationToken cancellationToken)
     {
         if (await BotSpaces.CurrentAsync(api, Request, cancellationToken) is not { } space)
         {
             return Redirect("/sign-in");
+        }
+
+        if (Kind(type) == "computer")
+        {
+            var draft = new IntegrationInput(null, (name ?? "").Trim(), "", null, Type: "computer", Command: command ?? "");
+            if (!CommandLine.TrySplit(command, out var program, out var args, out var splitError))
+            {
+                return Form(draft, splitError);
+            }
+
+            if (!CommandLine.TryReadEnvironment(environment, out var env, out var envError))
+            {
+                return Form(draft, envError);
+            }
+
+            var computerInput = new IntegrationInput(null, draft.Name, "", null, Type: "computer", Command: program, Args: args, Env: env);
+            var computerResult = await integrations.CreateAsync(space, computerInput, cancellationToken);
+            return computerResult.Succeeded
+                ? Redirect("/integrations")
+                : Form(draft, computerResult.Error);
         }
 
         var input = new IntegrationInput(catalogId, (name ?? "").Trim(), (url ?? "").Trim(), accessToken, authMode, headerName, headerValue, oauthClientId, oauthClientSecret, Kind(type));
@@ -102,7 +122,7 @@ public sealed class IntegrationsController(IApiClient api, IBotApiClient bots, I
 
         // A secret never goes back into the page.
         return string.IsNullOrEmpty(catalogId)
-            ? Form(input with { AccessToken = null, HeaderValue = null, OAuthClientSecret = null }, result.Error)
+            ? Form(input with { AccessToken = null, HeaderValue = null, OAuthClientSecret = null, Env = null }, result.Error)
             : await ListAsync(space, result.Error, null, cancellationToken);
     }
 
@@ -189,7 +209,7 @@ public sealed class IntegrationsController(IApiClient api, IBotApiClient bots, I
         return Redirect($"/integrations/{id}");
     }
 
-    private static string Kind(string? type) => type is "openapi" or "graphql" ? type : "mcp";
+    private static string Kind(string? type) => type is "openapi" or "graphql" or "computer" ? type : "mcp";
 
     private async Task<IActionResult> ListAsync(Guid space, string? error, string? notice, CancellationToken cancellationToken)
     {
@@ -204,7 +224,7 @@ public sealed class IntegrationsController(IApiClient api, IBotApiClient bots, I
     private ViewResult Form(IntegrationInput? draft, string? error)
     {
         ViewData["SignedIn"] = true;
-        ViewData["Title"] = "Add an MCP server";
+        ViewData["Title"] = draft?.Type == "computer" ? "Add an MCP server for the computer" : "Add an MCP server";
         return View("New", new IntegrationFormPage(draft, error));
     }
 

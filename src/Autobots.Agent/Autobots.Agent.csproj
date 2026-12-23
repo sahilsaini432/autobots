@@ -7,7 +7,13 @@
     <PackageReference Include="SkiaSharp" />
     <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
     <PackageReference Include="ModelContextProtocol" />
+    <PackageReference Include="YamlDotNet" />
     <ProjectReference Include="..\Autobots.Data\Autobots.Data.csproj" />
     <ProjectReference Include="..\Autobots.Models\Autobots.Models.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Computers\computer-setup.py" LogicalName="computer-setup.py" />
+    <EmbeddedResource Include="Computers\mcp-bridge.py" LogicalName="mcp-bridge.py" />
+    <EmbeddedResource Include="Computers\pack-skill.py" LogicalName="pack-skill.py" />
   </ItemGroup>
 </Project>

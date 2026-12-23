@@ -6,19 +6,19 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Autobots.Models;
 
-public sealed record ModelSignInRequest(string? Provider, string? Name, string? DefaultModelId);
+public sealed record ModelSignInRequest(string? Provider, string? Name, string? DefaultModelId, string? EnterpriseDomain = null);
 public sealed record ModelSignInStart(string LoginId, string Provider, string Mode, string VerificationUri, string? UserCode, DateTimeOffset ExpiresAt);
 public sealed record ModelSignInResult(string Status, ConnectionDto? Connection);
 public sealed record ModelSignInComplete(string? Code);
 
-internal sealed record SignInState(string? Verifier = null, string? State = null, string? DeviceCode = null, int Interval = 5, string? GitHubToken = null);
+internal sealed record SignInState(string? Verifier = null, string? State = null, string? DeviceCode = null, int Interval = 5, string? GitHubToken = null, string? EnterpriseDomain = null);
 
 public sealed class ModelSignInService(AutobotsDbContext db, SecretProtector secrets, SubscriptionOAuth oauth, ModelSignInWorker worker)
 {
     public async Task<ModelSignInStart> StartAsync(Guid accountId, ModelSignInRequest request, CancellationToken ct)
     {
-        var name = request.Name?.Trim();
-        if (string.IsNullOrEmpty(name) || name.Length > ModelConnectionService.MaxName)
+        var name = string.IsNullOrWhiteSpace(request.Name) ? null : request.Name.Trim();
+        if (name is not null && name.Length > ModelConnectionService.MaxName)
         {
             throw new InvalidRequestException($"A connection needs a name of up to {ModelConnectionService.MaxName} characters.");
         }
@@ -32,18 +32,27 @@ public sealed class ModelSignInService(AutobotsDbContext db, SecretProtector sec
             state = new(Verifier: SubscriptionOAuth.RandomValue(), State: SubscriptionOAuth.RandomValue());
             uri = SubscriptionOAuth.ClaudeAuthorizationUrl(state.Verifier!, state.State!);
             expires = DateTimeOffset.UtcNow.AddMinutes(10);
+            name ??= SubscriptionOAuth.ClaudeLabel;
         }
         else if (request.Provider == SubscriptionOAuth.Copilot)
         {
-            var device = await oauth.StartDeviceAsync(ct);
-            state = new(DeviceCode: device.DeviceCode, Interval: device.Interval);
-            uri = "https://github.com/login/device";
+            var domain = SubscriptionOAuth.ParseEnterpriseDomain(request.EnterpriseDomain);
+            var device = await oauth.StartDeviceAsync(domain, ct);
+            state = new(DeviceCode: device.DeviceCode, Interval: device.Interval, EnterpriseDomain: domain);
+            uri = $"https://{domain ?? "github.com"}/login/device";
             userCode = device.UserCode;
             expires = DateTimeOffset.UtcNow.AddSeconds(device.ExpiresIn);
+            name ??= domain is null ? SubscriptionOAuth.CopilotLabel : $"GitHub Copilot ({domain})";
         }
         else
         {
             throw new InvalidRequestException("Choose a supported subscription provider.");
+        }
+
+        // A default name is cut to the limit instead of refused.
+        if (name.Length > ModelConnectionService.MaxName)
+        {
+            name = name[..ModelConnectionService.MaxName];
         }
 
         var row = new ModelSignIn

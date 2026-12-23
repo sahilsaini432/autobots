@@ -13,19 +13,14 @@ public sealed class ModelsController(IApiClient api, IModelApiClient models) : C
     public async Task<IActionResult> Index(CancellationToken cancellationToken) =>
         await api.GetMeAsync(cancellationToken) is null ? Redirect("/sign-in") : await IndexAsync(null, cancellationToken);
 
-    /// <summary>The add provider picker sends a GET with the chosen provider.</summary>
-    [HttpGet("/settings/models/new")]
-    public IActionResult Pick(string? provider) =>
-        Redirect(string.IsNullOrWhiteSpace(provider) ? "/settings/models" : $"/settings/models/new/{Uri.EscapeDataString(provider)}");
-
     [HttpGet("/settings/models/new/{providerId}")]
     public async Task<IActionResult> New(string providerId, CancellationToken cancellationToken) =>
         await api.GetMeAsync(cancellationToken) is { } account
-            ? await ProviderAsync(providerId, account.Id, null, null, null, null, null, cancellationToken)
+            ? await ProviderAsync(providerId, account.Id, null, null, null, null, cancellationToken)
             : Redirect("/sign-in");
 
     [HttpPost("/settings/models/connections")]
-    public async Task<IActionResult> Create(string? name, string? kind, string? baseUrl, string? apiKey, string? defaultModelId, CancellationToken cancellationToken)
+    public async Task<IActionResult> Create(string? kind, string? baseUrl, string? apiKey, CancellationToken cancellationToken)
     {
         var account = await api.GetMeAsync(cancellationToken);
         if (account is null)
@@ -33,14 +28,20 @@ public sealed class ModelsController(IApiClient api, IModelApiClient models) : C
             return Redirect("/sign-in");
         }
 
-        var result = await models.CreateConnectionAsync(new ConnectionInput(name ?? "", kind ?? "", baseUrl, apiKey, defaultModelId), cancellationToken);
-        return result.Succeeded
-            ? Redirect("/settings/models")
-            : await ProviderAsync(kind ?? "", account.Id, result.Error, null, name, baseUrl, defaultModelId, cancellationToken);
+        // The form has no name field: an empty name takes the host of the address.
+        var result = await models.CreateConnectionAsync(new ConnectionInput("", kind ?? "", baseUrl, apiKey, ""), cancellationToken);
+        if (!result.Succeeded)
+        {
+            return await ProviderAsync(kind ?? "", account.Id, result.Error, null, baseUrl, null, cancellationToken);
+        }
+
+        return result.Id is { } id
+            ? Redirect($"/settings/models/connections/{id}")
+            : Redirect("/settings/models");
     }
 
     [HttpPost("/settings/models/oauth/start")]
-    public async Task<IActionResult> StartOAuth(string? provider, string? name, string? defaultModelId, CancellationToken cancellationToken)
+    public async Task<IActionResult> StartOAuth(string? provider, string? enterpriseDomain, CancellationToken cancellationToken)
     {
         var account = await api.GetMeAsync(cancellationToken);
         if (account is null)
@@ -48,15 +49,15 @@ public sealed class ModelsController(IApiClient api, IModelApiClient models) : C
             return Redirect("/sign-in");
         }
 
-        if (string.IsNullOrWhiteSpace(provider) || string.IsNullOrWhiteSpace(name) || name.Trim().Length > 80)
+        if (string.IsNullOrWhiteSpace(provider))
         {
-            return await IndexAsync("Choose a provider and enter a connection name of up to 80 characters.", cancellationToken);
+            return await IndexAsync("Choose a provider.", cancellationToken);
         }
 
-        var result = await models.StartOAuthAsync(provider, name.Trim(), defaultModelId, cancellationToken);
+        var result = await models.StartOAuthAsync(provider, enterpriseDomain?.Trim(), cancellationToken);
         return result.Succeeded && result.Session is { } session
-            ? await ProviderAsync(provider, account.Id, null, session, name, null, defaultModelId, cancellationToken)
-            : await ProviderAsync(provider, account.Id, result.Error ?? "Could not start sign-in. Try again.", null, name, null, defaultModelId, cancellationToken);
+            ? await ProviderAsync(provider, account.Id, null, session, null, null, cancellationToken)
+            : await ProviderAsync(provider, account.Id, result.Error ?? "Could not start sign-in. Try again.", null, null, enterpriseDomain, cancellationToken);
     }
 
     [HttpGet("/settings/models/oauth/{loginId:guid}/status")]
@@ -88,16 +89,21 @@ public sealed class ModelsController(IApiClient api, IModelApiClient models) : C
         }
 
         var result = await models.CompleteOAuthAsync(loginId, code.Trim(), cancellationToken);
-        return result.Succeeded
-            ? Redirect("/settings/models")
-            : await IndexAsync(result.Error ?? "Sign-in did not complete. Start again.", cancellationToken);
+        if (!result.Succeeded || result.Status is not { } status)
+        {
+            return await IndexAsync(result.Error ?? "Sign-in did not complete. Start again.", cancellationToken);
+        }
+
+        return status.Connection?.Id is { } id
+            ? Redirect($"/settings/models/connections/{id}")
+            : Redirect("/settings/models");
     }
 
     [HttpGet("/settings/models/connections/{id:guid}")]
     public async Task<IActionResult> Connection(Guid id, CancellationToken cancellationToken) =>
         await api.GetMeAsync(cancellationToken) is null ? Redirect("/sign-in") : await ConnectionAsync(id, null, null, cancellationToken);
 
-    /// <summary>Lists the models of a connection for the model field. The page asks when the field gets focus, not on a timer.</summary>
+    /// <summary>Lists the models of a connection for the model list and the model picker of the page.</summary>
     [HttpGet("/settings/models/connections/{id:guid}/models")]
     public async Task<IActionResult> Models(Guid id, CancellationToken cancellationToken)
     {
@@ -111,7 +117,7 @@ public sealed class ModelsController(IApiClient api, IModelApiClient models) : C
     }
 
     [HttpPost("/settings/models/connections/{id:guid}/update")]
-    public async Task<IActionResult> Update(Guid id, string? name, string? defaultModelId, CancellationToken cancellationToken)
+    public async Task<IActionResult> Update(Guid id, string? name, string? defaultModelId, string? baseUrl, string? apiKey, CancellationToken cancellationToken)
     {
         if (await api.GetMeAsync(cancellationToken) is null)
         {
@@ -124,10 +130,13 @@ public sealed class ModelsController(IApiClient api, IModelApiClient models) : C
             return NotFound();
         }
 
-        var result = await models.UpdateConnectionAsync(id, new ConnectionInput(name ?? "", current.Kind, current.BaseUrl, null, defaultModelId), cancellationToken);
+        // Only a provider that connects with an address takes a new address or key from the form.
+        var byAddress = (await models.ProvidersAsync(cancellationToken)).Any(p => p.Id == current.Kind && p.BaseUrlRequired);
+        var edited = current with { Name = name ?? "", BaseUrl = byAddress ? baseUrl : current.BaseUrl, DefaultModelId = defaultModelId };
+        var result = await models.UpdateConnectionAsync(id, new ConnectionInput(name ?? "", current.Kind, edited.BaseUrl, byAddress ? apiKey : null, defaultModelId), cancellationToken);
         return result.Succeeded
             ? Redirect($"/settings/models/connections/{id}")
-            : await ConnectionAsync(id, null, result.Error, cancellationToken, current with { Name = name ?? "", DefaultModelId = defaultModelId });
+            : await ConnectionAsync(id, null, result.Error, cancellationToken, edited);
     }
 
     [HttpPost("/settings/models/connections/{id:guid}/delete")]
@@ -210,7 +219,7 @@ public sealed class ModelsController(IApiClient api, IModelApiClient models) : C
     }
 
     private async Task<IActionResult> ProviderAsync(
-        string providerId, Guid accountId, string? error, ModelOAuthSessionInfo? session, string? name, string? baseUrl, string? model, CancellationToken cancellationToken)
+        string providerId, Guid accountId, string? error, ModelOAuthSessionInfo? session, string? baseUrl, string? enterpriseDomain, CancellationToken cancellationToken)
     {
         if ((await models.ProvidersAsync(cancellationToken)).FirstOrDefault(p => p.Id == providerId) is not { } provider)
         {
@@ -218,8 +227,7 @@ public sealed class ModelsController(IApiClient api, IModelApiClient models) : C
         }
 
         Prepare();
-        return View("Provider", new ModelProviderPage(
-            provider, accountId, name ?? provider.Label, baseUrl ?? provider.DefaultBaseUrl, model ?? provider.RecommendedModel, error, session));
+        return View("Provider", new ModelProviderPage(provider, accountId, baseUrl, enterpriseDomain, error, session));
     }
 
     /// <param name="edited">What the person entered, to show after a failed save.</param>
@@ -230,9 +238,9 @@ public sealed class ModelsController(IApiClient api, IModelApiClient models) : C
             return NotFound();
         }
 
-        var label = (await models.ProvidersAsync(cancellationToken)).FirstOrDefault(p => p.Id == connection.Kind)?.Label ?? connection.Kind;
+        var provider = (await models.ProvidersAsync(cancellationToken)).FirstOrDefault(p => p.Id == connection.Kind);
         Prepare();
-        return View("Connection", new ModelConnectionPage(connection, label, tested, error));
+        return View("Connection", new ModelConnectionPage(connection, provider?.Label ?? connection.Kind, provider?.BaseUrlRequired ?? false, tested, error));
     }
 
     private void Prepare()

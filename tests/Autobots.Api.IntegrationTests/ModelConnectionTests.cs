@@ -22,7 +22,7 @@ public sealed class ModelConnectionTests(ApiFixture api)
     private static async Task<string> PersonalSpaceAsync(HttpClient client) =>
         (await client.GetTokenAsync("/api/spaces")).Items().First().Prop("id").Str()!;
 
-    private static async Task<string> AddAsync(HttpClient client, string name, string kind = "anthropic", string? baseUrl = null)
+    private static async Task<string> AddAsync(HttpClient client, string name, string kind = "openai-compatible", string? baseUrl = "http://ollama.test/v1")
     {
         var response = await client.PostJsonAsync("/api/model-connections", new { name, kind, baseUrl, apiKey = PlainKey, defaultModelId = "m" });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
@@ -59,7 +59,7 @@ public sealed class ModelConnectionTests(ApiFixture api)
         await using var db = OpenDb();
         var before = (await db.ModelConnections.SingleAsync(c => c.Id == Guid.Parse(id))).EncryptedApiKey;
 
-        var saved = await client.PutJsonAsync($"/api/model-connections/{id}", new { name = "Renamed", kind = "anthropic" });
+        var saved = await client.PutJsonAsync($"/api/model-connections/{id}", new { name = "Renamed", kind = "openai-compatible", baseUrl = "http://local.test/v1" });
         Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
 
         await using var after = OpenDb();
@@ -99,7 +99,7 @@ public sealed class ModelConnectionTests(ApiFixture api)
     {
         var (client, _, _) = await TestAccounts.SignUpAsync(api);
         var spaceId = await PersonalSpaceAsync(client);
-        var account = await AddAsync(client, "Account model", "openai-compatible", "http://ollama.test/v1");
+        var account = await AddAsync(client, "Account model");
         var space = await AddAsync(client, "Space model");
         Assert.Equal(HttpStatusCode.NoContent, (await client.PutJsonAsync("/api/model-roles/main", new { connectionId = account, modelId = "a" })).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await client.PutJsonAsync("/api/model-roles/approval", new { connectionId = account, modelId = "b" })).StatusCode);
@@ -123,7 +123,7 @@ public sealed class ModelConnectionTests(ApiFixture api)
     {
         var (client, _, accountId) = await TestAccounts.SignUpAsync(api);
         var spaceId = Guid.Parse(await PersonalSpaceAsync(client));
-        var account = await AddAsync(client, "Account model", "openai-compatible", "http://ollama.test/v1");
+        var account = await AddAsync(client, "Account model");
         var space = await AddAsync(client, "Space model");
         await client.PutJsonAsync("/api/model-roles/main", new { connectionId = account, modelId = "a" });
         await client.PutJsonAsync($"/api/spaces/{spaceId}/model-roles/main", new { connectionId = space, modelId = "s" });
@@ -132,20 +132,91 @@ public sealed class ModelConnectionTests(ApiFixture api)
         using var scope = api.Services.CreateScope();
         var service = scope.ServiceProvider.GetRequiredService<ModelConnectionService>();
 
-        var main = await service.ResolveAsync(spaceId, Guid.Parse(accountId), ModelRoles.Main, default);
-        var approval = await service.ResolveAsync(spaceId, Guid.Parse(accountId), ModelRoles.Approval, default);
-        var none = await service.ResolveAsync(spaceId, Guid.Parse(accountId), ModelRoles.ComputerUse, default);
+        var main = await service.ResolveAsync(spaceId, Guid.Parse(accountId), null, ModelRoles.Main, default);
+        var approval = await service.ResolveAsync(spaceId, Guid.Parse(accountId), null, ModelRoles.Approval, default);
+        var none = await service.ResolveAsync(spaceId, Guid.Parse(accountId), null, ModelRoles.ComputerUse, default);
 
         Assert.Equal("s", main!.ModelId);
-        Assert.Equal("anthropic", main.Kind);
+        Assert.Equal("openai-compatible", main.Kind);
         Assert.Equal(PlainKey, main.Endpoint.ApiKey);
         Assert.Equal("b", approval!.ModelId);
         Assert.Equal("openai-compatible", approval.Kind);
         Assert.Null(none);
     }
 
+    private static async Task<Guid> AddBotAsync(HttpClient client, Guid spaceId, string connectionId, string modelId)
+    {
+        var created = await client.PostJsonAsync($"/api/spaces/{spaceId}/bots", new { name = "Helper", modelConnectionId = connectionId, modelId });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        return Guid.Parse((await created.Content.ReadTokenAsync()).Prop("id").Str()!);
+    }
+
     [Fact]
-    public async Task A_catalog_row_keeps_its_own_address_and_a_connection_lists_the_models_of_its_server()
+    public async Task The_model_of_the_bot_wins_for_the_main_role_and_only_for_it()
+    {
+        var (client, _, accountId) = await TestAccounts.SignUpAsync(api);
+        var spaceId = Guid.Parse(await PersonalSpaceAsync(client));
+        var account = await AddAsync(client, "Account model");
+        var space = await AddAsync(client, "Space model");
+        await client.PutJsonAsync("/api/model-roles/main", new { connectionId = account, modelId = "a" });
+        await client.PutJsonAsync($"/api/spaces/{spaceId}/model-roles/main", new { connectionId = space, modelId = "s" });
+        await client.PutJsonAsync("/api/model-roles/approval", new { connectionId = account, modelId = "b" });
+
+        var botId = await AddBotAsync(client, spaceId, await AddAsync(client, "Bot model"), "bot-model");
+
+        using var scope = api.Services.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<ModelConnectionService>();
+
+        var main = await service.ResolveAsync(spaceId, Guid.Parse(accountId), botId, ModelRoles.Main, default);
+        Assert.Equal("bot-model", main!.ModelId);
+
+        var approval = await service.ResolveAsync(spaceId, Guid.Parse(accountId), botId, ModelRoles.Approval, default);
+        Assert.Equal("b", approval!.ModelId);
+    }
+
+    [Fact]
+    public async Task A_deleted_bot_connection_falls_back_to_the_space_override()
+    {
+        var (client, _, accountId) = await TestAccounts.SignUpAsync(api);
+        var spaceId = Guid.Parse(await PersonalSpaceAsync(client));
+        var space = await AddAsync(client, "Space model");
+        await client.PutJsonAsync($"/api/spaces/{spaceId}/model-roles/main", new { connectionId = space, modelId = "s" });
+
+        var botConnection = await AddAsync(client, "Bot model");
+        var botId = await AddBotAsync(client, spaceId, botConnection, "bot-model");
+
+        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync($"/api/model-connections/{botConnection}")).StatusCode);
+
+        using var scope = api.Services.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<ModelConnectionService>();
+        var resolved = await service.ResolveAsync(spaceId, Guid.Parse(accountId), botId, ModelRoles.Main, default);
+        Assert.Equal("s", resolved!.ModelId);
+    }
+
+    [Fact]
+    public async Task A_bot_model_stops_working_when_the_owner_of_its_connection_leaves_the_space()
+    {
+        var (client, _, accountId) = await TestAccounts.SignUpAsync(api);
+        var spaceId = Guid.Parse(await PersonalSpaceAsync(client));
+        var account = await AddAsync(client, "Account model");
+        await client.PutJsonAsync("/api/model-roles/main", new { connectionId = account, modelId = "a" });
+
+        var botId = await AddBotAsync(client, spaceId, await AddAsync(client, "Bot model"), "bot-model");
+
+        // The owner leaves the space: the membership row is gone.
+        await using var db = OpenDb();
+        var member = await db.SpaceMembers.SingleAsync(m => m.SpaceId == spaceId && m.AccountId == Guid.Parse(accountId));
+        db.SpaceMembers.Remove(member);
+        await db.SaveChangesAsync();
+
+        using var scope = api.Services.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<ModelConnectionService>();
+        var resolved = await service.ResolveAsync(spaceId, Guid.Parse(accountId), botId, ModelRoles.Main, default);
+        Assert.Equal("a", resolved!.ModelId);
+    }
+
+    [Fact]
+    public async Task A_connection_lists_the_models_of_its_server()
     {
         var (client, _, _) = await TestAccounts.SignUpAsync(api);
         var builder = WebApplication.CreateSlimBuilder();
@@ -155,12 +226,30 @@ public sealed class ModelConnectionTests(ApiFixture api)
         await app.StartAsync();
         var server = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
 
-        var local = await AddAsync(client, "Local", "ollama", $"{server}/v1");
+        var local = await AddAsync(client, "Local", baseUrl: $"{server}/v1");
         var listed = await client.GetTokenAsync($"/api/model-connections/{local}/models");
         Assert.Equal(["m-one", "m-two"], listed.Prop("models").Items().Select(m => m.Str()));
+    }
 
-        var hosted = await AddAsync(client, "Router", "openrouter", "http://ignored.example/v1");
-        var row = (await client.GetTokenAsync("/api/model-connections")).Items().Single(c => c.Prop("id").Str() == hosted);
-        Assert.False(row.Has("baseUrl") && row.Prop("baseUrl").Str() is not null);
+    [Fact]
+    public async Task A_connection_without_a_name_uses_the_host_of_the_address_as_its_name()
+    {
+        var (client, _, _) = await TestAccounts.SignUpAsync(api);
+
+        var created = await client.PostJsonAsync("/api/model-connections", new { name = "", kind = "openai-compatible", baseUrl = "https://example.test/api/v1", defaultModelId = "m" });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        Assert.Equal("example.test", (await created.Content.ReadTokenAsync()).Prop("name").Str());
+    }
+
+    [Fact]
+    public async Task Removed_provider_kinds_are_rejected()
+    {
+        var (client, _, _) = await TestAccounts.SignUpAsync(api);
+
+        var anthropic = await client.PostJsonAsync("/api/model-connections", new { name = "x", kind = "anthropic" });
+        var openrouter = await client.PostJsonAsync("/api/model-connections", new { name = "x", kind = "openrouter", baseUrl = "https://openrouter.test/api/v1" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, anthropic.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, openrouter.StatusCode);
     }
 }
