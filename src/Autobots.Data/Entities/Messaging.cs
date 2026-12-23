@@ -34,5 +34,7 @@ public sealed class MessagingConversation
     /// <summary>Where the app wants the reply, for example a service URL. Null when the external id is enough.</summary>
     public string? ReplyAddress { get; set; }
     public int DeliveredSeq { get; set; } = -1;
+    /// <summary>The <c>updated_at</c> of the last run that caused a notice.</summary>
+    public DateTimeOffset NoticedAt { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 }

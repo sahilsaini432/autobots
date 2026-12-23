@@ -90,6 +90,7 @@ public sealed class MessagingRelay(IServiceScopeFactory scopes, RunOptions runOp
     /// <summary>
     /// Sends every finished bot message that the app did not get yet. A message that is still streaming (<c>partial</c>) waits.
     /// A crash between the send and the save of the position sends the message again, so delivery is at least once.
+    /// It also sends one notice for a newest run that waits for approval or failed for good.
     /// </summary>
     public async Task DeliverAsync(Guid connectionId, IMessagingSession session, CancellationToken cancellationToken)
     {
@@ -125,6 +126,50 @@ public sealed class MessagingRelay(IServiceScopeFactory scopes, RunOptions runOp
                 await db.MessagingConversations.Where(c => c.Id == conversation.Id && c.DeliveredSeq < seq)
                     .ExecuteUpdateAsync(s => s.SetProperty(c => c.DeliveredSeq, seq), cancellationToken);
             }
+        }
+
+        await DeliverNoticesAsync(db, connectionId, session, cancellationToken);
+    }
+
+    private static async Task DeliverNoticesAsync(AutobotsDbContext db, Guid connectionId, IMessagingSession session, CancellationToken cancellationToken)
+    {
+        var notices = await (from c in db.MessagingConversations
+                             where c.ConnectionId == connectionId
+                             let newest = db.Runs.Where(r => r.ThreadId == c.ThreadId)
+                                 .OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id)
+                                 .FirstOrDefault()
+                             where newest != null && newest.UpdatedAt > c.NoticedAt
+                                   && (newest.Status == RunStatus.Waiting || newest.Status == RunStatus.Failed)
+                             select new { Conversation = c, Run = newest! })
+            .ToListAsync(cancellationToken);
+        // The text never names the error or tool arguments. It gives no link or approval action: a shared conversation shares one account, so approval stays in Autobots.
+        foreach (var notice in notices)
+        {
+            string text;
+            if (notice.Run.Status == RunStatus.Waiting)
+            {
+                var tools = await db.Approvals
+                    .Where(a => a.RunId == notice.Run.Id && a.Status == "pending")
+                    .OrderBy(a => a.CreatedAt)
+                    .Select(a => a.ToolName)
+                    .ToListAsync(cancellationToken);
+                var names = tools.Distinct().ToList();
+                if (names.Count == 0)
+                {
+                    continue;
+                }
+
+                text = $"I need your approval to use {string.Join(", ", names.Select(name => $"`{name}`"))}. Open Autobots to decide.";
+            }
+            else
+            {
+                text = "I could not finish the reply. Open Autobots to see the error.";
+            }
+
+            await session.SendAsync(notice.Conversation.ExternalId, notice.Conversation.ReplyAddress, text, cancellationToken);
+            await db.MessagingConversations
+                .Where(c => c.Id == notice.Conversation.Id && c.NoticedAt < notice.Run.UpdatedAt)
+                .ExecuteUpdateAsync(s => s.SetProperty(c => c.NoticedAt, notice.Run.UpdatedAt), cancellationToken);
         }
     }
 

@@ -1017,6 +1017,12 @@ namespace Autobots.Data.Migrations
                         .HasColumnType("text")
                         .HasColumnName("external_id");
 
+                    b.Property<DateTimeOffset>("NoticedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("noticed_at")
+                        .HasDefaultValueSql("now()");
+
                     b.Property<string>("ReplyAddress")
                         .HasColumnType("text")
                         .HasColumnName("reply_address");

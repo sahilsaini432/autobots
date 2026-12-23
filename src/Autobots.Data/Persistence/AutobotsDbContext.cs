@@ -310,6 +310,7 @@ public sealed class AutobotsDbContext(DbContextOptions<AutobotsDbContext> option
         {
             e.HasOne<MessagingConnection>().WithMany().HasForeignKey(c => c.ConnectionId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<ChatThread>().WithMany().HasForeignKey(c => c.ThreadId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(c => c.NoticedAt).HasDefaultValueSql("now()");
             e.HasIndex(c => new { c.ConnectionId, c.ExternalId }).IsUnique();
             e.HasIndex(c => c.ThreadId);
         });

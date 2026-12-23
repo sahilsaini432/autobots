@@ -1,6 +1,7 @@
 using System.Net;
 using Autobots.Agent;
 using Autobots.Auth;
+using Autobots.Data.Entities;
 using Autobots.Data.Persistence;
 using Autobots.Messaging;
 using Autobots.Models;
@@ -151,6 +152,61 @@ public sealed class MessagingTests(ApiFixture api)
 
     private static Task<HttpResponseMessage> ConnectTeamsAsync(Setup s, Dictionary<string, string?>? fields = null) =>
         s.Client.PutJsonAsync(Path(s, "/teams"), new { fields });
+
+    private static RunOptions SlowHeartbeat()
+    {
+        var options = ApiFixture.FastRuns();
+        options.HeartbeatInterval = TimeSpan.FromHours(1);
+        return options;
+    }
+
+    private static RunExecutor NewExecutor(Setup s, FakeModel model) =>
+        new(s.Services.GetRequiredService<IServiceScopeFactory>(), model, SlowHeartbeat(), NullLogger<RunExecutor>.Instance);
+
+    /// <summary>Adds a thread, its conversation and a run, as an inbound message does, without starting the run.</summary>
+    private static async Task<(Guid RunId, Guid ThreadId)> SeedRunAsync(Setup s, string externalId = "dm-1")
+    {
+        Guid threadId;
+        await using (var scope = s.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AutobotsDbContext>();
+            var connection = await db.MessagingConnections.SingleAsync(c => c.BotId == Guid.Parse(s.BotId));
+            var thread = new ChatThread { SpaceId = connection.SpaceId, BotId = connection.BotId, AccountId = connection.AccountId };
+            db.Threads.Add(thread);
+            db.MessagingConversations.Add(new MessagingConversation { ConnectionId = connection.Id, ExternalId = externalId, ThreadId = thread.Id });
+            await db.SaveChangesAsync();
+            threadId = thread.Id;
+        }
+
+        return (await SeedRunOnThreadAsync(s, threadId), threadId);
+    }
+
+    /// <summary>Adds a user message and a run to a thread, without starting the run.</summary>
+    private static async Task<Guid> SeedRunOnThreadAsync(Setup s, Guid threadId)
+    {
+        await using var scope = s.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AutobotsDbContext>();
+        var thread = await db.Threads.SingleAsync(t => t.Id == threadId);
+        Guid? runId = null;
+        await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            await using var transaction = await db.Database.BeginTransactionAsync();
+            db.Messages.Add(new Message { ThreadId = thread.Id, Seq = thread.NextMessageSeq++, Role = "user", Blocks = [new JObject { ["type"] = "text", ["text"] = "Hi" }] });
+            await db.SaveChangesAsync();
+            runId = await RunDispatch.AttachAsync(db, thread, SlowHeartbeat(), CancellationToken.None);
+            await transaction.CommitAsync();
+        });
+        return runId ?? throw new InvalidOperationException("No run was made.");
+    }
+
+    private static async Task FailRunAsync(Setup s, Guid runId)
+    {
+        var model = new FakeModel().Use(_ => throw new InvalidOperationException("secret-boom"));
+        var executor = NewExecutor(s, model);
+        Assert.Equal(RunOutcome.Retry, await executor.ExecuteAsync(runId));
+        Assert.Equal(RunOutcome.Retry, await executor.ExecuteAsync(runId));
+        Assert.Equal(RunOutcome.Failed, await executor.ExecuteAsync(runId));
+    }
 
     [Fact]
     public async Task The_catalog_names_the_apps_and_the_credential()
@@ -473,6 +529,94 @@ public sealed class MessagingTests(ApiFixture api)
         await second.PassAsync(CancellationToken.None);
         Assert.Equal(1, other.Opened);
         await second.CloseAllAsync();
+    }
+
+    [Fact]
+    public async Task A_run_waiting_for_approval_sends_the_approval_line_one_time()
+    {
+        var s = await NewSetupAsync();
+        api.Model.Use(_ => FakeModel.Tokens()).UpdateScript = _ => FakeModel.ToolCall("install_skill", new() { ["chat_file"] = "skill.zip" });
+        await ConnectAsync(s);
+        await s.Host.PassAsync(CancellationToken.None);
+
+        await s.Provider.ReceiveAsync(new InboundMessage("m1", "dm-1", "Ann", "Install it", IsDirect: true, []));
+        await s.Services.GetRequiredService<RunHost>().WhenIdleAsync();
+        await s.Host.PassAsync(CancellationToken.None);
+
+        Assert.Equal([("dm-1", "I need your approval to use `install_skill`. Open Autobots to decide.")], s.Provider.Sent);
+
+        await s.Host.PassAsync(CancellationToken.None);
+        Assert.Single(s.Provider.Sent);
+    }
+
+    [Fact]
+    public async Task A_run_that_fails_for_good_sends_the_failure_line_one_time()
+    {
+        var s = await NewSetupAsync();
+        await ConnectAsync(s);
+        await s.Host.PassAsync(CancellationToken.None);
+        var (runId, _) = await SeedRunAsync(s);
+        await FailRunAsync(s, runId);
+        await using (var scope = s.Services.CreateAsyncScope())
+        {
+            var run = await scope.ServiceProvider.GetRequiredService<AutobotsDbContext>().Runs.SingleAsync(r => r.Id == runId);
+            Assert.Equal("failed", run.Status);
+            Assert.Equal("secret-boom", run.Error);
+        }
+
+        await s.Host.PassAsync(CancellationToken.None);
+
+        Assert.Equal([("dm-1", "I could not finish the reply. Open Autobots to see the error.")], s.Provider.Sent);
+        Assert.All(s.Provider.Sent, sent => Assert.DoesNotContain("secret-boom", sent.Text, StringComparison.Ordinal));
+
+        await s.Host.PassAsync(CancellationToken.None);
+        Assert.Single(s.Provider.Sent);
+    }
+
+    [Fact]
+    public async Task A_failure_older_than_noticed_at_sends_nothing()
+    {
+        var s = await NewSetupAsync();
+        await ConnectAsync(s);
+        await s.Host.PassAsync(CancellationToken.None);
+        var (runId, threadId) = await SeedRunAsync(s);
+        await FailRunAsync(s, runId);
+        await using (var scope = s.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AutobotsDbContext>();
+            var run = await db.Runs.SingleAsync(r => r.Id == runId);
+            var conversation = await db.MessagingConversations.SingleAsync(c => c.ThreadId == threadId);
+            conversation.NoticedAt = run.UpdatedAt.AddMinutes(1);
+            await db.SaveChangesAsync();
+        }
+
+        await s.Host.PassAsync(CancellationToken.None);
+
+        Assert.Empty(s.Provider.Sent);
+    }
+
+    [Fact]
+    public async Task A_failed_run_with_a_newer_completed_run_sends_nothing()
+    {
+        var s = await NewSetupAsync();
+        await ConnectAsync(s);
+        await s.Host.PassAsync(CancellationToken.None);
+        var (firstRunId, threadId) = await SeedRunAsync(s);
+        await FailRunAsync(s, firstRunId);
+        var secondRunId = await SeedRunOnThreadAsync(s, threadId);
+        await using (var scope = s.Services.CreateAsyncScope())
+        {
+            var run = await scope.ServiceProvider.GetRequiredService<AutobotsDbContext>().Runs.SingleAsync(r => r.Id == secondRunId);
+            run.CreatedAt = DateTimeOffset.UtcNow.AddMinutes(1);
+            await scope.ServiceProvider.GetRequiredService<AutobotsDbContext>().SaveChangesAsync();
+        }
+
+        var model = new FakeModel().Use(_ => FakeModel.Tokens("Fine."));
+        Assert.Equal(RunOutcome.Completed, await NewExecutor(s, model).ExecuteAsync(secondRunId));
+
+        await s.Host.PassAsync(CancellationToken.None);
+
+        Assert.Equal([("dm-1", "Fine.")], s.Provider.Sent);
     }
 
     [Theory]
