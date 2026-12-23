@@ -6,7 +6,7 @@
     <div class="page-heading">
         <h1>@(isNew ? "Create a group" : "Group settings")</h1>
     </div>
-    @if (Model.Bots.Count < 2)
+    @if (isNew && Model.Bots.Count < 2)
     {
         <div class="empty-state">
             <span class="empty-icon"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg></span>

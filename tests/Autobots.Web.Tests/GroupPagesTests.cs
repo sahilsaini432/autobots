@@ -183,6 +183,22 @@ public sealed partial class GroupPagesTests : IDisposable
     }
 
     [Fact]
+    public async Task An_existing_group_shows_its_form_and_delete_button_with_one_bot()
+    {
+        var helper = AddBot("Helper", "blue");
+        var group = new GroupInfo(Guid.NewGuid(), "Crew", helper.Id, [helper.Id]);
+        _groups.Groups.Add(group);
+
+        var body = await BodyAsync(await Client().GetAsync($"/groups/{group.Id}", TestContext.Current.CancellationToken));
+
+        Assert.DoesNotContain("A group needs at least two bots.", body, StringComparison.Ordinal);
+        Assert.Contains("value=\"Crew\"", body, StringComparison.Ordinal);
+        Assert.Contains("name=\"botIds\"", body, StringComparison.Ordinal);
+        Assert.Contains("Delete group", body, StringComparison.Ordinal);
+        Assert.Contains($"/groups/{group.Id}/delete", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task The_sidebar_shows_a_group_with_its_chats_and_other_chats_does_not_repeat_it()
     {
         var helper = AddBot("Helper", "blue");
@@ -197,7 +213,7 @@ public sealed partial class GroupPagesTests : IDisposable
 
         var page = await BodyAsync(await Client().SendAsync(request, TestContext.Current.CancellationToken));
 
-        Assert.Matches($"data-group-id=\"{group.Id}\"[^>]*>\\s*<details class=\"group-tree\" open=", page);
+        Assert.Matches($"data-group-id=\"{group.Id}\"[^>]*>\\s*<details class=\"bot-tree\" open=", page);
         Assert.Contains("Groups", page, StringComparison.Ordinal);
         Assert.Contains("Crew", page, StringComparison.Ordinal);
         Assert.Contains("Last words", page, StringComparison.Ordinal);

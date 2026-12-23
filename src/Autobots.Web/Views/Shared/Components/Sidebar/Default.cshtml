@@ -9,7 +9,7 @@
     <a class="nav-link nav-main t-pages @Active("/pages")" href="/pages"><span class="nav-tile" aria-hidden="true"><svg class="icon"><use href="#i-file"/></svg></span><span>Pages</span></a>
     <a class="nav-link nav-main t-routines @Active("/routines")" href="/routines"><span class="nav-tile" aria-hidden="true"><svg class="icon"><use href="#i-clock"/></svg></span><span>Routines</span></a>
 </div>
-<div class="sidebar-group" data-bot-tree="@Autobots.Web.ViewComponents.SidebarViewComponent.OpenCookie">
+<div class="sidebar-group" data-open-tree="@Autobots.Web.ViewComponents.SidebarViewComponent.OpenCookie">
     <p class="sidebar-label">Bots</p>
     @foreach (var entry in Model.Bots)
     {
@@ -48,33 +48,33 @@
 </div>
 @if (Model.ShowGroups)
 {
-    <div class="sidebar-group" data-group-tree="@Autobots.Web.ViewComponents.SidebarViewComponent.OpenCookie">
+    <div class="sidebar-group" data-open-tree="@Autobots.Web.ViewComponents.SidebarViewComponent.OpenCookie">
         <p class="sidebar-label">Groups</p>
         @foreach (var entry in Model.Groups)
         {
             var group = entry.Group;
-            <div class="group-entry" data-group-id="@group.Id" data-open-id="@group.Id">
-                <details class="group-tree" open="@entry.Open">
-                    <summary class="nav-link group-link @Active($"/groups/{group.Id}")">
+            <div class="bot-entry" data-group-id="@group.Id" data-open-id="@group.Id" style="--bot: var(--primary)">
+                <details class="bot-tree" open="@entry.Open">
+                    <summary class="nav-link bot-link @Active($"/groups/{group.Id}")">
                         <svg class="icon bot-chevron" aria-hidden="true"><use href="#i-chevron-right"/></svg>
                         <span class="nav-tile group-tile" aria-hidden="true"><svg class="icon"><use href="#i-users"/></svg></span>
                         <span>@group.Name</span>
                     </summary>
-                    <div class="group-chats">
+                    <div class="bot-chats">
                         @foreach (var chat in entry.Chats)
                         {
                             <a class="nav-link chat-link @ChatActive(chat.Id)" href="/chats/@chat.Id" data-chat-id="@chat.Id" data-chat-title="@chat.Title" data-bot-id="@chat.BotId" data-group-id="@chat.GroupId"><span>@(chat.Label.Length > 0 ? chat.Label : "New chat")</span></a>
                         }
                         @if (entry.Chats.Count == 0)
                         {
-                            <p class="group-chats-empty">No chats yet</p>
+                            <p class="bot-chats-empty">No chats yet</p>
                         }
                         <a class="nav-link group-settings" href="/groups/@group.Id"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg><span>Group settings</span></a>
                     </div>
                 </details>
-                <form asp-antiforgery="true" method="post" action="/chats" class="group-new-chat">
+                <form asp-antiforgery="true" method="post" action="/chats" class="bot-new-chat">
                     <input type="hidden" name="groupId" value="@group.Id" />
-                    <button type="submit" class="group-add" aria-label="New chat with @group.Name" title="New chat"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button>
+                    <button type="submit" class="bot-add" aria-label="New chat with @group.Name" title="New chat"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button>
                 </form>
             </div>
         }

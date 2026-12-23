@@ -55,10 +55,10 @@ if (menu && renameDialog) {
 
   document.addEventListener("contextmenu", (event) => {
     // Only a chat, or a bot's own row in the navigation bar, has this menu. All other places keep the browser menu.
-    const target = event.target instanceof Element ? event.target.closest("[data-chat-id], .bot-tree > summary, .group-tree > summary") : null;
+    const target = event.target instanceof Element ? event.target.closest("[data-chat-id], .bot-tree > summary") : null;
     if (!target || event.target.closest("input, textarea")) return;
     event.preventDefault();
-    open(target.closest("[data-chat-id], .bot-entry, .group-entry"), event.clientX, event.clientY);
+    open(target.closest("[data-chat-id], .bot-entry"), event.clientX, event.clientY);
   });
 
   document.addEventListener("click", (event) => {

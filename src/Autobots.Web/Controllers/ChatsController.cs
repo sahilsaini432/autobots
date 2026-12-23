@@ -70,7 +70,7 @@ public sealed class ChatsController(IApiClient api, IBotApiClient bots, IChatApi
         ViewData["Title"] = name;
         // The page view shows the chat below the page in a frame, without the bar of the app.
         ViewData["Embed"] = embed;
-        return View(new ChatPage(id, name, new MessageListModel(id, name, messages, run, botLookup), $"thread:{id:D}", thread.Thread.Title, thread.Thread.BotId, bot?.Color, bot?.Description ?? "", thread.Thread.GroupId, groupBots, group?.LeadBotId));
+        return View(new ChatPage(id, name, new MessageListModel(id, name, messages, run, thread.Thread.GroupId is not null ? botLookup : null), $"thread:{id:D}", thread.Thread.Title, thread.Thread.BotId, bot?.Color, bot?.Description ?? "", thread.Thread.GroupId, groupBots, group?.LeadBotId));
     }
 
     /// <summary>The message list as an HTML fragment. The page reads it again after each signal.</summary>
@@ -99,7 +99,7 @@ public sealed class ChatsController(IApiClient api, IBotApiClient bots, IChatApi
         {
             Response.Headers["X-Chat-Title"] = Uri.EscapeDataString(title);
         }
-        return PartialView("_Messages", new MessageListModel(id, name, messages, run, botLookup));
+        return PartialView("_Messages", new MessageListModel(id, name, messages, run, thread.Thread.GroupId is not null ? botLookup : null));
     }
 
     /// <summary>Gives a chat a name. The person returns to the page where the menu opened.</summary>
@@ -145,7 +145,7 @@ public sealed class ChatsController(IApiClient api, IBotApiClient bots, IChatApi
         var bot = NameOf(botLookup.ToDictionary(pair => pair.Key, pair => pair.Value.Name), await GroupNamesAsync(here.Space, cancellationToken), thread.Thread);
         var title = thread.Thread.Label is { Length: > 0 } label ? label : bot;
         Response.Headers.XContentTypeOptions = "nosniff";
-        return File(System.Text.Encoding.UTF8.GetBytes(ChatMarkdownExport.Build(title, bot, messages, botLookup)), "text/markdown; charset=utf-8", ChatMarkdownExport.FileName(title));
+        return File(System.Text.Encoding.UTF8.GetBytes(ChatMarkdownExport.Build(title, bot, messages, thread.Thread.GroupId is not null ? botLookup : null)), "text/markdown; charset=utf-8", ChatMarkdownExport.FileName(title));
     }
 
     /// <summary>Stops the reply that is running in a chat.</summary>

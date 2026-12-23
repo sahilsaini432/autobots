@@ -204,6 +204,7 @@
       option.classList.toggle("active", i === tagActive);
       option.setAttribute("aria-selected", String(i === tagActive));
     });
+    tagList.querySelector(`#tag-option-${tagActive}`)?.scrollIntoView({ block: "nearest" });
     text.setAttribute("aria-activedescendant", `tag-option-${tagActive}`);
   };
   const renderTagList = () => {
@@ -238,7 +239,7 @@
     if (!tagNames.length) return;
     const cursor = text.selectionStart ?? text.value.length;
     const before = text.value.slice(0, cursor);
-    const match = before.match(/(?:^|\s)@([^\n]*)$/);
+    const match = before.match(/(?:^|\s)@([^\n@]*)$/);
     if (!match) {
       if (tagOpen) closeTagList();
       return;

@@ -101,10 +101,10 @@ window.addEventListener("resize", follow);
 // The sidebar keeps the bots and groups that show their chats in a cookie. The server reads it, so the next page opens the same entries.
 document.addEventListener("toggle", (event) => {
   const tree = event.target;
-  const group = tree instanceof HTMLDetailsElement ? tree.closest("[data-bot-tree], [data-group-tree]") : null;
-  if (!group) return;
-  const open = [...group.querySelectorAll("details[open]")].map((details) => details.closest("[data-open-id]")?.dataset.openId).filter(Boolean);
-  document.cookie = `${group.dataset.botTree ?? group.dataset.groupTree}=${open.join(".")}; path=/; max-age=31536000; samesite=lax`;
+  const section = tree instanceof HTMLDetailsElement ? tree.closest("[data-open-tree]") : null;
+  if (!section) return;
+  const open = [...document.querySelectorAll("[data-open-tree] details[open]")].map((details) => details.closest("[data-open-id]")?.dataset.openId).filter(Boolean);
+  document.cookie = `${section.dataset.openTree}=${open.join(".")}; path=/; max-age=31536000; samesite=lax`;
 }, true);
 
 document.addEventListener("input", (event) => {

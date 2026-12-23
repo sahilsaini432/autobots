@@ -510,6 +510,20 @@ public sealed partial class ChatPagesTests : IDisposable
     }
 
     [Fact]
+    public async Task A_one_bot_chat_shows_the_chat_bot_name_for_a_message_from_an_unknown_bot()
+    {
+        var helper = new BotInfo(Guid.NewGuid(), "Helper", "", "", "blue");
+        _bots.Bots.Add(helper);
+        _chats.BotId = helper.Id;
+        _chats.Messages.Add(Message("bot", Guid.NewGuid(), Text("Hi.")));
+
+        var body = await BodyAsync(await Client().GetAsync($"/chats/{_chats.ThreadId}/messages", TestContext.Current.CancellationToken));
+
+        Assert.Contains("Helper", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("Deleted bot", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_group_state_line_names_one_two_and_three_bots_that_reply()
     {
         var planner = new BotInfo(Guid.NewGuid(), "Planner", "", "", "violet");
