@@ -1017,6 +1017,10 @@ namespace Autobots.Data.Migrations
                         .HasColumnType("text")
                         .HasColumnName("external_id");
 
+                    b.Property<string>("ReplyAddress")
+                        .HasColumnType("text")
+                        .HasColumnName("reply_address");
+
                     b.Property<Guid>("ThreadId")
                         .HasColumnType("uuid")
                         .HasColumnName("thread_id");

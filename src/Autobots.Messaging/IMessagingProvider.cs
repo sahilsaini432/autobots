@@ -7,13 +7,15 @@ public sealed record InboundFile(string Name, string ContentType, long SizeBytes
 /// <param name="ConversationId">The id of the place that the reply goes to, for example a DM channel or a Discord thread.</param>
 /// <param name="AuthorName">The display name of the sender. The relay adds it to the text of a group conversation.</param>
 /// <param name="IsDirect">True when the conversation has only this person and the bot.</param>
+/// <param name="ReplyAddress">Where the app wants the reply, for example a service URL. Null when the conversation id is enough.</param>
 public sealed record InboundMessage(
     string MessageId,
     string ConversationId,
     string AuthorName,
     string Text,
     bool IsDirect,
-    IReadOnlyList<InboundFile> Files);
+    IReadOnlyList<InboundFile> Files,
+    string? ReplyAddress = null);
 
 /// <summary>
 /// One messaging app, for example Discord. The core code knows only this interface.
@@ -24,7 +26,10 @@ public interface IMessagingProvider
     /// <summary>The id of the app in the <see cref="MessagingCatalog"/>.</summary>
     string Id { get; }
 
-    /// <summary>Checks the credential with the app. Returns the name of the app account. Throws <c>InvalidRequestException</c> when the app refuses the credential.</summary>
+    /// <summary>
+    /// Checks the credential with the app. Returns the name of the app account. Throws <c>InvalidRequestException</c> when the app refuses the credential.
+    /// The credential is one string: an app with one field gets the plain value, and an app with more fields gets a JSON object with the field names and values.
+    /// </summary>
     Task<string> VerifyAsync(string credential, CancellationToken cancellationToken);
 
     /// <summary>Connects to the app and calls <paramref name="onMessage"/> for each message that is for the bot. It returns when the connection is ready.</summary>
@@ -34,6 +39,9 @@ public interface IMessagingProvider
 /// <summary>An open connection of one bot. Disposing it closes the connection.</summary>
 public interface IMessagingSession : IAsyncDisposable
 {
-    /// <summary>Sends text to a conversation. The session splits text that is too long for the app.</summary>
-    Task SendAsync(string conversationId, string text, CancellationToken cancellationToken);
+    /// <summary>True when the app ended the connection for good and the session does not connect again by itself.</summary>
+    bool IsLost => false;
+
+    /// <summary>Sends text to a conversation. The session splits text that is too long for the app. Discord ignores <paramref name="replyAddress"/>.</summary>
+    Task SendAsync(string conversationId, string? replyAddress, string text, CancellationToken cancellationToken);
 }

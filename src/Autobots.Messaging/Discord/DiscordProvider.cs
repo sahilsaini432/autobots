@@ -133,7 +133,7 @@ public sealed partial class DiscordProvider(DiscordOptions options, ILogger<Disc
 
     private sealed class DiscordSession(DiscordSocketClient client) : IMessagingSession
     {
-        public async Task SendAsync(string conversationId, string text, CancellationToken cancellationToken)
+        public async Task SendAsync(string conversationId, string? replyAddress, string text, CancellationToken cancellationToken)
         {
             var channel = await client.GetChannelAsync(ulong.Parse(conversationId, CultureInfo.InvariantCulture)) as IMessageChannel
                 ?? throw new InvalidOperationException("The Discord channel is not available.");

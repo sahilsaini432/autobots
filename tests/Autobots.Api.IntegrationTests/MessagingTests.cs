@@ -22,13 +22,21 @@ internal sealed class FakeMessagingProvider : IMessagingProvider
 
     private Func<InboundMessage, Task>? _onMessage;
 
-    public string Id => MessagingCatalog.Discord;
+    public string Id { get; set; } = MessagingCatalog.Discord;
 
     public int Opened { get; private set; }
 
     public bool Closed { get; private set; }
 
+    public bool FailOpen { get; set; }
+
+    public bool IsLost { get; set; }
+
+    public List<string> OpenedCredentials { get; } = [];
+
     public List<(string ConversationId, string Text)> Sent { get; } = [];
+
+    public List<string?> SentReplyAddresses { get; } = [];
 
     public Task<string> VerifyAsync(string credential, CancellationToken cancellationToken) =>
         credential == BadCredential ? throw new InvalidRequestException("The app did not accept this token.") : Task.FromResult("TestBot");
@@ -36,6 +44,12 @@ internal sealed class FakeMessagingProvider : IMessagingProvider
     public Task<IMessagingSession> OpenAsync(string credential, Func<InboundMessage, Task> onMessage, CancellationToken cancellationToken)
     {
         Opened++;
+        OpenedCredentials.Add(credential);
+        if (FailOpen)
+        {
+            throw new InvalidOperationException("The fake provider could not open.");
+        }
+
         Closed = false;
         _onMessage = onMessage;
         return Task.FromResult<IMessagingSession>(new Session(this));
@@ -45,9 +59,12 @@ internal sealed class FakeMessagingProvider : IMessagingProvider
 
     private sealed class Session(FakeMessagingProvider owner) : IMessagingSession
     {
-        public Task SendAsync(string conversationId, string text, CancellationToken cancellationToken)
+        public bool IsLost => owner.IsLost;
+
+        public Task SendAsync(string conversationId, string? replyAddress, string text, CancellationToken cancellationToken)
         {
             owner.Sent.Add((conversationId, text));
+            owner.SentReplyAddresses.Add(replyAddress);
             return Task.CompletedTask;
         }
 
@@ -104,7 +121,10 @@ public sealed class MessagingTests(ApiFixture api)
     private static string Path(Setup s, string suffix = "") => $"/api/spaces/{s.SpaceId}/bots/{s.BotId}/messaging{suffix}";
 
     private static Task<HttpResponseMessage> ConnectAsync(Setup s, string token = Token) =>
-        s.Client.PutJsonAsync(Path(s, "/discord"), new { credential = token });
+        s.Client.PutJsonAsync(Path(s, "/discord"), new { fields = new Dictionary<string, string?> { ["token"] = token } });
+
+    private static Task<HttpResponseMessage> ConnectTeamsAsync(Setup s, Dictionary<string, string?>? fields = null) =>
+        s.Client.PutJsonAsync(Path(s, "/teams"), new { fields });
 
     [Fact]
     public async Task The_catalog_names_the_apps_and_the_credential()
@@ -113,9 +133,23 @@ public sealed class MessagingTests(ApiFixture api)
 
         var apps = await s.Client.GetTokenAsync("/api/messaging-apps");
 
-        var discord = Assert.Single(apps.Items());
+        var items = apps.Items().ToList();
+        Assert.Equal(2, items.Count);
+        var discord = items[0];
         Assert.Equal("discord", discord.Prop("id").Str());
-        Assert.Equal("Bot token", discord.Prop("credentialLabel").Str());
+        Assert.Equal("Discord", discord.Prop("label").Str());
+        Assert.Equal("Create an application in the Discord developer portal, add a bot and copy its token.", discord.Prop("help").Str());
+        var discordField = Assert.Single(discord.Prop("fields").Items());
+        Assert.Equal("token", discordField.Prop("name").Str());
+        Assert.Equal("Bot token", discordField.Prop("label").Str());
+        Assert.True(discordField.Prop("secret").Bool());
+
+        var teams = items[1];
+        Assert.Equal("teams", teams.Prop("id").Str());
+        Assert.Equal("Microsoft Teams", teams.Prop("label").Str());
+        Assert.Equal("Install the Teams CLI and run teams app create --name \"My bot\" --messaging-mode socket. Copy the three values that it shows. Each bot needs its own Teams app.", teams.Prop("help").Str());
+        var teamsFields = teams.Prop("fields").Items().Select(f => (f.Prop("name").Str(), f.Prop("label").Str(), f.Prop("secret").Bool())).ToList();
+        Assert.Equal([("clientId", "Client ID", false), ("clientSecret", "Client secret", true), ("tenantId", "Tenant ID", false)], teamsFields);
     }
 
     [Fact]
@@ -137,13 +171,46 @@ public sealed class MessagingTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task A_teams_connection_without_the_tenant_id_is_a_bad_request()
+    {
+        var s = await NewSetupAsync();
+        s.Provider.Id = MessagingCatalog.Teams;
+
+        var response = await ConnectTeamsAsync(s, new Dictionary<string, string?> { ["clientId"] = "client-1", ["clientSecret"] = "secret-1" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("Enter the tenant ID.", (await response.Content.ReadTokenAsync()).Prop("error").Str());
+        Assert.Empty((await s.Client.GetTokenAsync(Path(s))).Items());
+    }
+
+    [Fact]
+    public async Task A_teams_credential_is_stored_as_json_and_never_sent_back()
+    {
+        var s = await NewSetupAsync();
+        s.Provider.Id = MessagingCatalog.Teams;
+
+        var response = await ConnectTeamsAsync(s, new Dictionary<string, string?> { ["clientId"] = "client-1", ["clientSecret"] = "secret-1", ["tenantId"] = "tenant-1", ["extra"] = "ignored" });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("secret-1", body, StringComparison.Ordinal);
+        await using var scope = s.Services.CreateAsyncScope();
+        var stored = await scope.ServiceProvider.GetRequiredService<AutobotsDbContext>().MessagingConnections.SingleAsync(c => c.BotId == Guid.Parse(s.BotId));
+        var credential = Json.Parse(scope.ServiceProvider.GetRequiredService<SecretProtector>().Unprotect(stored.EncryptedCredential));
+        Assert.Equal("client-1", credential.Prop("clientId").Str());
+        Assert.Equal("secret-1", credential.Prop("clientSecret").Str());
+        Assert.Equal("tenant-1", credential.Prop("tenantId").Str());
+        Assert.False(credential.Has("extra"));
+    }
+
+    [Fact]
     public async Task A_refused_credential_or_an_unknown_app_is_a_bad_request()
     {
         var s = await NewSetupAsync();
 
         Assert.Equal(HttpStatusCode.BadRequest, (await ConnectAsync(s, FakeMessagingProvider.BadCredential)).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await s.Client.PutJsonAsync(Path(s, "/unknown"), new { credential = Token })).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await s.Client.PutJsonAsync(Path(s, "/discord"), new { credential = " " })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await s.Client.PutJsonAsync(Path(s, "/unknown"), new { fields = new Dictionary<string, string?> { ["token"] = Token } })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await ConnectAsync(s, " ")).StatusCode);
         Assert.Empty((await s.Client.GetTokenAsync(Path(s))).Items());
     }
 
@@ -181,6 +248,26 @@ public sealed class MessagingTests(ApiFixture api)
         var thread = await db.Threads.SingleAsync(t => t.Id == conversation.ThreadId);
         Assert.Equal(4, thread.NextMessageSeq);
         Assert.Equal(3, conversation.DeliveredSeq);
+    }
+
+    [Fact]
+    public async Task The_reply_address_of_the_newest_message_reaches_send()
+    {
+        var s = await NewSetupAsync();
+        api.Model.Use(_ => FakeModel.Tokens("Hello."));
+        await ConnectAsync(s);
+        await s.Host.PassAsync(CancellationToken.None);
+
+        await s.Provider.ReceiveAsync(new InboundMessage("m1", "dm-1", "Ann", "Hi bot", IsDirect: true, [], ReplyAddress: "https://service.example.test/first"));
+        await s.Services.GetRequiredService<RunHost>().WhenIdleAsync();
+        await s.Host.PassAsync(CancellationToken.None);
+        Assert.Equal(["https://service.example.test/first"], s.Provider.SentReplyAddresses);
+
+        api.Model.Use(_ => FakeModel.Tokens("Again."));
+        await s.Provider.ReceiveAsync(new InboundMessage("m2", "dm-1", "Ann", "Again", IsDirect: true, [], ReplyAddress: "https://service.example.test/second"));
+        await s.Services.GetRequiredService<RunHost>().WhenIdleAsync();
+        await s.Host.PassAsync(CancellationToken.None);
+        Assert.Equal(["https://service.example.test/first", "https://service.example.test/second"], s.Provider.SentReplyAddresses);
     }
 
     [Fact]
@@ -227,6 +314,69 @@ public sealed class MessagingTests(ApiFixture api)
         await s.Services.GetRequiredService<RunHost>().WhenIdleAsync();
         await s.Host.PassAsync(CancellationToken.None);
         Assert.Equal([("dm-1", "Part two.")], s.Provider.Sent);
+    }
+
+    [Fact]
+    public async Task A_lost_session_closes_and_opens_again()
+    {
+        var s = await NewSetupAsync();
+        await ConnectAsync(s);
+        await s.Host.PassAsync(CancellationToken.None);
+        Assert.Equal(1, s.Provider.Opened);
+        Assert.False(s.Provider.Closed);
+
+        s.Provider.IsLost = true;
+        s.Host.WakeSync();
+        await s.Host.PassAsync(CancellationToken.None);
+
+        Assert.Equal(2, s.Provider.Opened);
+        // The new session was opened after the old one closed, so Closed is cleared by the new OpenAsync.
+        Assert.False(s.Provider.Closed);
+    }
+
+    [Fact]
+    public async Task A_replaced_credential_opens_a_new_session_with_the_new_value()
+    {
+        var s = await NewSetupAsync();
+        await ConnectAsync(s, "first-token");
+        await s.Host.PassAsync(CancellationToken.None);
+        Assert.Equal(1, s.Provider.Opened);
+
+        await ConnectAsync(s, "second-token");
+        s.Host.WakeSync();
+        await s.Host.PassAsync(CancellationToken.None);
+
+        Assert.Equal(2, s.Provider.Opened);
+        Assert.Equal(["first-token", "second-token"], s.Provider.OpenedCredentials);
+    }
+
+    [Fact]
+    public async Task A_failed_open_waits_before_the_next_try_and_a_new_credential_tries_at_once()
+    {
+        var s = await NewSetupAsync();
+        var host = new MessagingHost(
+            s.Services.GetRequiredService<IServiceScopeFactory>(),
+            new MessagingProviders([s.Provider]),
+            new MessagingRelay(s.Services.GetRequiredService<IServiceScopeFactory>(), s.Services.GetRequiredService<RunOptions>(), s.Services.GetRequiredService<IRunWaker>()),
+            s.Services.GetRequiredService<SecretProtector>(),
+            new MessagingOptions { SyncInterval = TimeSpan.FromMinutes(10) },
+            NullLogger<MessagingHost>.Instance);
+        await ConnectAsync(s);
+        s.Provider.FailOpen = true;
+
+        host.WakeSync();
+        await host.PassAsync(CancellationToken.None);
+        Assert.Equal(1, s.Provider.Opened);
+
+        host.WakeSync();
+        await host.PassAsync(CancellationToken.None);
+        Assert.Equal(1, s.Provider.Opened);
+
+        await ConnectAsync(s, "new-token");
+        host.WakeSync();
+        await host.PassAsync(CancellationToken.None);
+        Assert.Equal(2, s.Provider.Opened);
+        Assert.Equal(["fake-token-for-tests", "new-token"], s.Provider.OpenedCredentials);
     }
 
     [Fact]

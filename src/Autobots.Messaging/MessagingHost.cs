@@ -1,3 +1,4 @@
+using Autobots.Data.Entities;
 using Autobots.Data.Persistence;
 using Autobots.Models;
 using Microsoft.EntityFrameworkCore;
@@ -14,6 +15,9 @@ public sealed class MessagingOptions
     public TimeSpan SyncInterval { get; set; } = TimeSpan.FromSeconds(10);
 
     public TimeSpan LeaseTtl { get; set; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>The most the host waits after a failed open, before it tries again. Each failure in a row doubles the wait, from <see cref="SyncInterval"/>.</summary>
+    public TimeSpan MaxBackoff { get; set; } = TimeSpan.FromMinutes(5);
 }
 
 /// <summary>
@@ -31,6 +35,7 @@ public sealed partial class MessagingHost(
     public static string LeaseKey(Guid connectionId) => $"messaging:{connectionId:D}";
 
     private readonly Dictionary<Guid, Open> _open = [];
+    private readonly Dictionary<Guid, OpenRetry> _retries = [];
     private readonly SemaphoreSlim _wake = new(0, 1);
     private int _syncWanted = 1;
 
@@ -108,7 +113,10 @@ public sealed partial class MessagingHost(
         }
     }
 
-    /// <summary>Closes connections that are gone or lost, renews the leases that are held, and opens the connections that no process holds.</summary>
+    /// <summary>
+    /// Closes connections that are gone, lost or hold a replaced credential, renews the leases that are held,
+    /// and opens the connections that no process holds. A close in this pass lets the open loop start again at once.
+    /// </summary>
     private async Task SyncAsync(CancellationToken cancellationToken)
     {
         await using var scope = scopes.CreateAsyncScope();
@@ -116,11 +124,21 @@ public sealed partial class MessagingHost(
         var wanted = await (from c in db.MessagingConnections
                             join b in db.Bots on c.BotId equals b.Id
                             where b.ArchivedAt == null
-                            select c.Id).ToListAsync(cancellationToken);
+                            select new { c.Id, c.EncryptedCredential }).ToListAsync(cancellationToken);
+        var wantedById = wanted.ToDictionary(c => c.Id);
+        foreach (var id in _retries.Keys.Where(id => !wantedById.ContainsKey(id)).ToList())
+        {
+            _retries.Remove(id);
+        }
+
         var leases = new LeaseStore(db);
         foreach (var (id, open) in _open.ToList())
         {
-            if (!wanted.Contains(id))
+            if (!wantedById.TryGetValue(id, out var stored))
+            {
+                await CloseAsync(id, release: true);
+            }
+            else if (stored.EncryptedCredential != open.EncryptedCredential || open.Session.IsLost)
             {
                 await CloseAsync(id, release: true);
             }
@@ -130,7 +148,7 @@ public sealed partial class MessagingHost(
             }
         }
 
-        foreach (var id in wanted.Where(id => !_open.ContainsKey(id)))
+        foreach (var id in wantedById.Keys.Where(id => !_open.ContainsKey(id)))
         {
             await TryOpenAsync(db, leases, id, cancellationToken);
         }
@@ -143,24 +161,53 @@ public sealed partial class MessagingHost(
             return;
         }
 
+        MessagingConnection? connection = null;
         try
         {
-            var connection = await db.MessagingConnections.AsNoTracking().FirstAsync(c => c.Id == id, cancellationToken);
+            connection = await db.MessagingConnections.AsNoTracking().FirstAsync(c => c.Id == id, cancellationToken);
+            if (_retries.TryGetValue(id, out var retry)
+                && retry.EncryptedCredential == connection.EncryptedCredential
+                && retry.NextAttempt > DateTimeOffset.UtcNow)
+            {
+                await leases.ReleaseAsync(LeaseKey(id), fence, CancellationToken.None);
+                return;
+            }
+
             var credential = protector.Unprotect(connection.EncryptedCredential);
             var session = await providers.Get(connection.Provider)
                 .OpenAsync(credential, message => relay.ReceiveAsync(id, message, CancellationToken.None), cancellationToken);
-            _open[id] = new Open(session, fence);
+            _open[id] = new Open(session, fence, connection.EncryptedCredential);
+            _retries.Remove(id);
         }
         catch (Exception e) when (e is not OperationCanceledException and not OutOfMemoryException)
         {
-            // The next pass tries again. The lease is released so another process can try too.
+            // The next pass tries again after a wait, unless the credential changed. The lease is released so another process can try too.
             LogOpenFailed(logger, id, e);
             await leases.ReleaseAsync(LeaseKey(id), fence, CancellationToken.None);
+            if (connection is not null)
+            {
+                var failures = _retries.TryGetValue(id, out var retry) && retry.EncryptedCredential == connection.EncryptedCredential
+                    ? retry.Failures + 1
+                    : 1;
+                _retries[id] = new OpenRetry(connection.EncryptedCredential, failures, DateTimeOffset.UtcNow + BackoffDelay(failures));
+            }
         }
+    }
+
+    private TimeSpan BackoffDelay(int failures)
+    {
+        var delay = options.SyncInterval > options.MaxBackoff ? options.MaxBackoff : options.SyncInterval;
+        for (var i = 1; i < failures && delay < options.MaxBackoff; i++)
+        {
+            delay = TimeSpan.FromTicks(Math.Min(options.MaxBackoff.Ticks, delay.Ticks * 2));
+        }
+
+        return delay;
     }
 
     private async Task CloseAsync(Guid id, bool release)
     {
+        _retries.Remove(id);
         if (!_open.Remove(id, out var open))
         {
             return;
@@ -192,7 +239,9 @@ public sealed partial class MessagingHost(
         }
     }
 
-    private sealed record Open(IMessagingSession Session, long Fence);
+    private sealed record Open(IMessagingSession Session, long Fence, string EncryptedCredential);
+
+    private sealed record OpenRetry(string EncryptedCredential, int Failures, DateTimeOffset NextAttempt);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The messaging pass failed. It will run again.")]
     private static partial void LogPassFailed(ILogger logger, Exception e);

@@ -36,6 +36,7 @@ public sealed class MessagingRelay(IServiceScopeFactory scopes, RunOptions runOp
         }
 
         var thread = await FindOrCreateThreadAsync(db, connection, message.ConversationId, cancellationToken);
+        await SaveReplyAddressAsync(db, connection.Id, message, cancellationToken);
         var nonce = $"{connection.Provider}:{message.MessageId}";
         if (nonce.Length > MaxNonce || await db.Messages.AnyAsync(m => m.ThreadId == thread.Id && m.ClientNonce == nonce, cancellationToken))
         {
@@ -97,7 +98,7 @@ public sealed class MessagingRelay(IServiceScopeFactory scopes, RunOptions runOp
         var pending = await (from c in db.MessagingConversations
                              join t in db.Threads on c.ThreadId equals t.Id
                              where c.ConnectionId == connectionId && t.NextMessageSeq - 1 > c.DeliveredSeq
-                             select new { c.Id, c.ExternalId, c.ThreadId, c.DeliveredSeq })
+                             select new { c.Id, c.ExternalId, c.ReplyAddress, c.ThreadId, c.DeliveredSeq })
             .ToListAsync(cancellationToken);
         foreach (var conversation in pending)
         {
@@ -116,7 +117,7 @@ public sealed class MessagingRelay(IServiceScopeFactory scopes, RunOptions runOp
 
                     if (TextOf(message) is { Length: > 0 } text)
                     {
-                        await session.SendAsync(conversation.ExternalId, text, cancellationToken);
+                        await session.SendAsync(conversation.ExternalId, conversation.ReplyAddress, text, cancellationToken);
                     }
                 }
 
@@ -124,6 +125,17 @@ public sealed class MessagingRelay(IServiceScopeFactory scopes, RunOptions runOp
                 await db.MessagingConversations.Where(c => c.Id == conversation.Id && c.DeliveredSeq < seq)
                     .ExecuteUpdateAsync(s => s.SetProperty(c => c.DeliveredSeq, seq), cancellationToken);
             }
+        }
+    }
+
+    /// <summary>Saves the reply address of the newest message, only when it is present and different from the stored value.</summary>
+    private static async Task SaveReplyAddressAsync(AutobotsDbContext db, Guid connectionId, InboundMessage message, CancellationToken cancellationToken)
+    {
+        if (message.ReplyAddress is { } address)
+        {
+            await db.MessagingConversations
+                .Where(c => c.ConnectionId == connectionId && c.ExternalId == message.ConversationId && c.ReplyAddress != address)
+                .ExecuteUpdateAsync(s => s.SetProperty(c => c.ReplyAddress, address), cancellationToken);
         }
     }
 
