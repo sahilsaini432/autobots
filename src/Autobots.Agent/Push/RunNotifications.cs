@@ -19,12 +19,6 @@ public static class RunNotifications
             return null;
         }
 
-        // A group chat waits for the other runs of the chat before it pushes the reply.
-        if (thread.GroupId is not null && await db.Runs.AsNoTracking().AnyAsync(r => r.ThreadId == threadId && r.Id != runId && (r.Status == RunStatus.Queued || r.Status == RunStatus.Running || r.Status == RunStatus.Waiting), cancellationToken))
-        {
-            return null;
-        }
-
         var name = await BotNameAsync(db, run.BotId, cancellationToken);
         var blocks = await db.Messages.AsNoTracking()
             .Where(m => m.ThreadId == threadId && m.RunId == runId && m.Role == "bot")

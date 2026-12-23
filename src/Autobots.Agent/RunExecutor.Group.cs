@@ -1,6 +1,4 @@
-using Autobots.Agent.Computers;
 using Autobots.Agent.Groups;
-using Autobots.Agent.Tools;
 using Autobots.Data.Entities;
 using Autobots.Data.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -13,13 +11,12 @@ namespace Autobots.Agent;
 public sealed partial class RunExecutor
 {
     /// <summary>
-    /// Reads the thread for a group chat. The clear of <c>nudged</c> and the read of the messages
+    /// Reads the messages of a group chat. The clear of <c>nudged</c> and the read of the messages
     /// run in one guarded transaction that locks the thread row first, so a message is in the
     /// context exactly when its nudge is cleared.
     /// </summary>
-    private async Task<TurnContext> LoadGroupContextAsync(Attempt a)
+    private async Task<List<Message>> LoadGroupMessagesAsync(Attempt a)
     {
-        a.Turn = new Turn();
         List<Message> messages = [];
         await GuardAsync(a, async db =>
         {
@@ -27,84 +24,7 @@ public sealed partial class RunExecutor
             await db.Runs.Where(r => r.Id == a.RunId).ExecuteUpdateAsync(s => s.SetProperty(r => r.Nudged, false));
             messages = await db.Messages.Where(m => m.ThreadId == a.ThreadId).OrderBy(m => m.Seq).ToListAsync();
         });
-
-        var continueReply = false;
-        var partial = messages.LastOrDefault(m => m.RunId == a.RunId && m.Role == "bot" && IsPartial(m));
-        if (partial is not null && partial.Seq == messages[^1].Seq)
-        {
-            continueReply = true;
-            a.Turn.MessageId = partial.Id;
-            a.Turn.Text.Append(TextOf(partial));
-        }
-        else if (partial is not null)
-        {
-            await GuardAsync(a, async guarded =>
-            {
-                var row = await guarded.Messages.FirstAsync(m => m.Id == partial.Id);
-                row.Blocks = ClosePartial(row.Blocks);
-            });
-        }
-
-        await using var scope = scopes.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<AutobotsDbContext>();
-        var bot = await db.Bots.Where(b => b.Id == a.BotId).Select(b => new { b.Name, b.Description, b.Instructions }).FirstOrDefaultAsync(a.Token);
-        var name = bot?.Name ?? "";
-        var description = bot?.Description ?? "";
-        var instructions = bot?.Instructions ?? "";
-
-        var computer = a.Tools.Any(t => t is IComputerTool);
-        var parts = new List<string>
-        {
-            RunPrompts.Platform,
-            RunPrompts.Identity(name, description, instructions),
-            computer ? RunPrompts.Computer : RunPrompts.NoComputer,
-        };
-        if (computer)
-        {
-            var names = await BotSecrets.NamesAsync(db, a.BotId, a.Token);
-            if (names.Count > 0)
-            {
-                parts.Add(RunPrompts.Secrets(names));
-            }
-        }
-
-        if (a.GroupId is { } groupId)
-        {
-            if (await GroupDispatch.LoadAsync(db, groupId, a.Token) is { Members.Count: > 0 } roster)
-            {
-                var others = roster.Members.Where(m => m.Id != a.BotId).Select(m => (m.Name, m.Description)).ToList();
-                var lead = roster.Members.FirstOrDefault(m => m.Id == roster.LeadBotId) ?? roster.Members[0];
-                parts.Add(RunPrompts.Group(roster.Name, lead.Id == a.BotId ? null : lead.Name, others));
-            }
-        }
-
-        var intro = string.Join("\n\n", parts);
-        var chat = new List<ChatMessage>();
-        chat.Add(new ChatMessage(ChatRole.System, intro));
-
-        var facts = await MemoryFacts.NewestAsync(db, a.SpaceId, a.BotId, a.Token);
-        if (facts.Count > 0)
-        {
-            chat.Add(new ChatMessage(ChatRole.System, MemoryPrompts.Recall(facts)));
-        }
-
-        var authorNames = await AuthorNamesAsync(db, messages, a.BotId, a.Token);
-        foreach (var message in messages)
-        {
-            chat.AddRange(GroupMessages(message, a.BotId, authorNames));
-        }
-
-        if (continueReply)
-        {
-            chat.Add(new ChatMessage(ChatRole.User, ReplyPrompts.ContinueReply));
-        }
-        else if (chat.Count > 0 && chat[^1].Role == ChatRole.Assistant)
-        {
-            chat.Add(new ChatMessage(ChatRole.User, ReplyPrompts.GroupTurn));
-        }
-
-        var lastUserSeq = messages.Where(m => m.Role == "user").Select(m => m.Seq).DefaultIfEmpty(-1).Max();
-        return new TurnContext(chat, lastUserSeq);
+        return messages;
     }
 
     /// <summary>The names of the bot authors of the messages, by bot id. A missing bot has no name.</summary>

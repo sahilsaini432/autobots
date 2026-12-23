@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Newtonsoft.Json.Linq;
 using Autobots.Agent.Computers;
+using Autobots.Agent.Groups;
 using Autobots.Agent.Push;
 using Autobots.Agent.Tools;
 using Autobots.Data.Entities;
@@ -262,19 +263,12 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
     /// <summary>Reads the thread. A partial reply of this run is continued when it is the last message, and closed otherwise.</summary>
     private async Task<TurnContext> LoadContextAsync(Attempt a)
     {
-        if (a.GroupId is not null)
-        {
-            return await LoadGroupContextAsync(a);
-        }
-
         a.Turn = new Turn();
         await using var scope = scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AutobotsDbContext>();
-        var bot = await db.Bots.Where(b => b.Id == a.BotId).Select(b => new { b.Name, b.Description, b.Instructions }).FirstOrDefaultAsync(a.Token);
-        var name = bot?.Name ?? "";
-        var description = bot?.Description ?? "";
-        var instructions = bot?.Instructions ?? "";
-        var messages = await db.Messages.Where(m => m.ThreadId == a.ThreadId).OrderBy(m => m.Seq).ToListAsync(a.Token);
+        var messages = a.GroupId is not null
+            ? await LoadGroupMessagesAsync(a)
+            : await db.Messages.Where(m => m.ThreadId == a.ThreadId).OrderBy(m => m.Seq).ToListAsync(a.Token);
 
         var partial = messages.LastOrDefault(m => m.RunId == a.RunId && m.Role == "bot" && IsPartial(m));
         var continueReply = false;
@@ -293,6 +287,11 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
             });
         }
 
+        var bot = await db.Bots.Where(b => b.Id == a.BotId).Select(b => new { b.Name, b.Description, b.Instructions }).FirstOrDefaultAsync(a.Token);
+        var name = bot?.Name ?? "";
+        var description = bot?.Description ?? "";
+        var instructions = bot?.Instructions ?? "";
+
         var computer = a.Tools.Any(t => t is IComputerTool);
         var parts = new List<string>
         {
@@ -309,6 +308,16 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
             }
         }
 
+        if (a.GroupId is { } groupId)
+        {
+            if (await GroupDispatch.LoadAsync(db, groupId, a.Token) is { Members.Count: > 0 } roster)
+            {
+                var others = roster.Members.Where(m => m.Id != a.BotId).Select(m => (m.Name, m.Description)).ToList();
+                var lead = roster.Members.FirstOrDefault(m => m.Id == roster.LeadBotId) ?? roster.Members[0];
+                parts.Add(RunPrompts.Group(roster.Name, lead.Id == a.BotId ? null : lead.Name, others));
+            }
+        }
+
         var intro = string.Join("\n\n", parts);
         var chat = new List<ChatMessage>();
         chat.Add(new ChatMessage(ChatRole.System, intro));
@@ -319,14 +328,29 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
             chat.Add(new ChatMessage(ChatRole.System, MemoryPrompts.Recall(facts)));
         }
 
-        foreach (var message in messages)
+        if (a.GroupId is not null)
         {
-            chat.AddRange(ModelMessages(message));
+            var authorNames = await AuthorNamesAsync(db, messages, a.BotId, a.Token);
+            foreach (var message in messages)
+            {
+                chat.AddRange(GroupMessages(message, a.BotId, authorNames));
+            }
+        }
+        else
+        {
+            foreach (var message in messages)
+            {
+                chat.AddRange(ModelMessages(message));
+            }
         }
 
         if (continueReply)
         {
             chat.Add(new ChatMessage(ChatRole.User, ReplyPrompts.ContinueReply));
+        }
+        else if (a.GroupId is not null && chat.Count > 0 && chat[^1].Role == ChatRole.Assistant)
+        {
+            chat.Add(new ChatMessage(ChatRole.User, ReplyPrompts.GroupTurn));
         }
 
         var lastUserSeq = messages.Where(m => m.Role == "user").Select(m => m.Seq).DefaultIfEmpty(-1).Max();
@@ -419,7 +443,7 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
                     await sender.SendAsync(a.AccountId, a.SpaceId, PushKind.Approval, note, CancellationToken.None);
                 }
             }
-            else if (!(a.GroupId is not null && a.OtherRunsActive) && await RunNotifications.ReplyAsync(db, a.ThreadId, a.RunId, CancellationToken.None) is { } reply)
+            else if (!a.OtherRunsActive && await RunNotifications.ReplyAsync(db, a.ThreadId, a.RunId, CancellationToken.None) is { } reply)
             {
                 await sender.SendAsync(a.AccountId, a.SpaceId, reply.Kind, reply.Note, CancellationToken.None);
             }

@@ -127,6 +127,7 @@ public sealed class PostToGroupTool(ToolDefinition definition) : ITool
         {
             await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
             {
+                db.ChangeTracker.Clear();
                 newRunIds = [];
                 startedNames = [];
                 duplicate = false;
@@ -158,6 +159,7 @@ public sealed class PostToGroupTool(ToolDefinition definition) : ITool
         }
         catch (DbUpdateException)
         {
+            db.ChangeTracker.Clear();
             if (!await db.Threads.AnyAsync(t => t.Id == threadId, cancellationToken))
             {
                 throw;
@@ -171,12 +173,13 @@ public sealed class PostToGroupTool(ToolDefinition definition) : ITool
             return await ExistingResultAsync(db, threadId, title, group.Name, cancellationToken);
         }
 
-        await new PostgresSignalPublisher(db).PublishAsync(ChatTopics.Threads(context.SpaceId, context.AccountId), cancellationToken);
         var waker = context.Services.GetRequiredService<IRunWaker>();
         foreach (var runId in newRunIds)
         {
             waker.Wake(runId);
         }
+
+        await new PostgresSignalPublisher(db).PublishAsync(ChatTopics.Threads(context.SpaceId, context.AccountId), CancellationToken.None);
 
         return ResultText(title, group.Name, startedNames);
     }
