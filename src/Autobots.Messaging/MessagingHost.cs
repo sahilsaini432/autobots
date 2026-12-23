@@ -14,7 +14,8 @@ public sealed class MessagingOptions
     /// <summary>The slow safety net: how often the host renews its leases and looks for new or lost connections.</summary>
     public TimeSpan SyncInterval { get; set; } = TimeSpan.FromSeconds(10);
 
-    public TimeSpan LeaseTtl { get; set; } = TimeSpan.FromSeconds(30);
+    /// <summary>60 seconds, so a lease stays held through one slow open (30 seconds) and the next sync interval (10 seconds) after the last renewal.</summary>
+    public TimeSpan LeaseTtl { get; set; } = TimeSpan.FromSeconds(60);
 
     /// <summary>The most the host waits after a failed open, before it tries again. Each failure in a row doubles the wait, from <see cref="SyncInterval"/>.</summary>
     public TimeSpan MaxBackoff { get; set; } = TimeSpan.FromMinutes(5);
@@ -115,7 +116,7 @@ public sealed partial class MessagingHost(
 
     /// <summary>
     /// Closes connections that are gone, lost or hold a replaced credential, renews the leases that are held,
-    /// and opens the connections that no process holds. A close in this pass lets the open loop start again at once.
+    /// and opens the connections that no process holds, at the same time. A close in this pass lets the opens start again at once.
     /// </summary>
     private async Task SyncAsync(CancellationToken cancellationToken)
     {
@@ -148,49 +149,92 @@ public sealed partial class MessagingHost(
             }
         }
 
-        foreach (var id in wantedById.Keys.Where(id => !_open.ContainsKey(id)))
+        var toOpen = wantedById
+            .Where(pair => !_open.ContainsKey(pair.Key)
+                && !(_retries.TryGetValue(pair.Key, out var retry)
+                    && retry.EncryptedCredential == pair.Value.EncryptedCredential
+                    && retry.NextAttempt > DateTimeOffset.UtcNow))
+            .Select(pair => TryOpenAsync(pair.Key, _retries.GetValueOrDefault(pair.Key), cancellationToken))
+            .ToArray();
+        foreach (var attempt in await Task.WhenAll(toOpen))
         {
-            await TryOpenAsync(db, leases, id, cancellationToken);
+            if (attempt.Opened is { } opened)
+            {
+                _open[attempt.Id] = opened;
+            }
+
+            if (attempt.RemoveRetry)
+            {
+                _retries.Remove(attempt.Id);
+            }
+            else if (attempt.Retry is { } retry)
+            {
+                _retries[attempt.Id] = retry;
+            }
         }
     }
 
-    private async Task TryOpenAsync(AutobotsDbContext db, LeaseStore leases, Guid id, CancellationToken cancellationToken)
+    private async Task<OpenAttempt> TryOpenAsync(Guid id, OpenRetry? priorRetry, CancellationToken cancellationToken)
     {
-        if (await leases.TakeAsync(LeaseKey(id), options.LeaseTtl, cancellationToken) is not { } fence)
-        {
-            return;
-        }
-
+        await using var scope = scopes.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AutobotsDbContext>();
+        var leases = new LeaseStore(db);
+        long? fence = null;
         MessagingConnection? connection = null;
         try
         {
-            connection = await db.MessagingConnections.AsNoTracking().FirstAsync(c => c.Id == id, cancellationToken);
-            if (_retries.TryGetValue(id, out var retry)
-                && retry.EncryptedCredential == connection.EncryptedCredential
-                && retry.NextAttempt > DateTimeOffset.UtcNow)
+            if (await leases.TakeAsync(LeaseKey(id), options.LeaseTtl, cancellationToken) is not { } taken)
             {
-                await leases.ReleaseAsync(LeaseKey(id), fence, CancellationToken.None);
-                return;
+                return new OpenAttempt(id, null, null, false);
             }
 
+            fence = taken;
+            connection = await db.MessagingConnections.AsNoTracking().FirstAsync(c => c.Id == id, cancellationToken);
             var credential = protector.Unprotect(connection.EncryptedCredential);
             var session = await providers.Get(connection.Provider)
                 .OpenAsync(credential, message => relay.ReceiveAsync(id, message, CancellationToken.None), cancellationToken);
-            _open[id] = new Open(session, fence, connection.EncryptedCredential);
-            _retries.Remove(id);
+            return new OpenAttempt(id, new Open(session, fence.Value, connection.EncryptedCredential), null, true);
+        }
+        catch (OperationCanceledException)
+        {
+            if (fence is { } held)
+            {
+                await ReleaseLeaseAsync(leases, id, held);
+            }
+
+            return new OpenAttempt(id, null, null, false);
         }
         catch (Exception e) when (e is not OperationCanceledException and not OutOfMemoryException)
         {
             // The next pass tries again after a wait, unless the credential changed. The lease is released so another process can try too.
             LogOpenFailed(logger, id, e);
-            await leases.ReleaseAsync(LeaseKey(id), fence, CancellationToken.None);
+            if (fence is { } held)
+            {
+                await ReleaseLeaseAsync(leases, id, held);
+            }
+
             if (connection is not null)
             {
-                var failures = _retries.TryGetValue(id, out var retry) && retry.EncryptedCredential == connection.EncryptedCredential
-                    ? retry.Failures + 1
+                var failures = priorRetry is not null && priorRetry.EncryptedCredential == connection.EncryptedCredential
+                    ? priorRetry.Failures + 1
                     : 1;
-                _retries[id] = new OpenRetry(connection.EncryptedCredential, failures, DateTimeOffset.UtcNow + BackoffDelay(failures));
+                return new OpenAttempt(id, null, new OpenRetry(connection.EncryptedCredential, failures, DateTimeOffset.UtcNow + BackoffDelay(failures)), false);
             }
+
+            return new OpenAttempt(id, null, null, false);
+        }
+    }
+
+    private async Task ReleaseLeaseAsync(LeaseStore leases, Guid id, long fence)
+    {
+        try
+        {
+            await leases.ReleaseAsync(LeaseKey(id), fence, CancellationToken.None);
+        }
+        catch (Exception e) when (e is not OperationCanceledException and not OutOfMemoryException)
+        {
+            // The lease expires by itself.
+            LogReleaseFailed(logger, id, e);
         }
     }
 
@@ -243,11 +287,16 @@ public sealed partial class MessagingHost(
 
     private sealed record OpenRetry(string EncryptedCredential, int Failures, DateTimeOffset NextAttempt);
 
+    private sealed record OpenAttempt(Guid Id, Open? Opened, OpenRetry? Retry, bool RemoveRetry);
+
     [LoggerMessage(Level = LogLevel.Warning, Message = "The messaging pass failed. It will run again.")]
     private static partial void LogPassFailed(ILogger logger, Exception e);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The messaging connection {ConnectionId} did not open.")]
     private static partial void LogOpenFailed(ILogger logger, Guid connectionId, Exception e);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The lease of messaging connection {ConnectionId} was not released. It ends when its time runs out.")]
+    private static partial void LogReleaseFailed(ILogger logger, Guid connectionId, Exception e);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The messaging connection {ConnectionId} could not deliver. It will try again.")]
     private static partial void LogDeliverFailed(ILogger logger, Guid connectionId, Exception e);

@@ -21,10 +21,17 @@ internal sealed class FakeMessagingProvider : IMessagingProvider
     public const string BadCredential = "bad-token";
 
     private Func<InboundMessage, Task>? _onMessage;
+    private readonly object _openLock = new();
 
     public string Id { get; set; } = MessagingCatalog.Discord;
 
     public int Opened { get; private set; }
+
+    public TaskCompletionSource? FirstOpenStarted { get; set; }
+
+    public TaskCompletionSource? SecondOpenStarted { get; set; }
+
+    public TaskCompletionSource? OpenGate { get; set; }
 
     public bool Closed { get; private set; }
 
@@ -41,18 +48,37 @@ internal sealed class FakeMessagingProvider : IMessagingProvider
     public Task<string> VerifyAsync(string credential, CancellationToken cancellationToken) =>
         credential == BadCredential ? throw new InvalidRequestException("The app did not accept this token.") : Task.FromResult("TestBot");
 
-    public Task<IMessagingSession> OpenAsync(string credential, Func<InboundMessage, Task> onMessage, CancellationToken cancellationToken)
+    public async Task<IMessagingSession> OpenAsync(string credential, Func<InboundMessage, Task> onMessage, CancellationToken cancellationToken)
     {
-        Opened++;
-        OpenedCredentials.Add(credential);
+        int call;
+        lock (_openLock)
+        {
+            Opened++;
+            call = Opened;
+            OpenedCredentials.Add(credential);
+        }
+
         if (FailOpen)
         {
             throw new InvalidOperationException("The fake provider could not open.");
         }
 
+        if (call == 1)
+        {
+            FirstOpenStarted?.TrySetResult();
+            if (OpenGate is not null)
+            {
+                await OpenGate.Task.WaitAsync(cancellationToken);
+            }
+        }
+        else
+        {
+            SecondOpenStarted?.TrySetResult();
+        }
+
         Closed = false;
         _onMessage = onMessage;
-        return Task.FromResult<IMessagingSession>(new Session(this));
+        return new Session(this);
     }
 
     public Task ReceiveAsync(InboundMessage message) => _onMessage!(message);
@@ -332,6 +358,33 @@ public sealed class MessagingTests(ApiFixture api)
         Assert.Equal(2, s.Provider.Opened);
         // The new session was opened after the old one closed, so Closed is cleared by the new OpenAsync.
         Assert.False(s.Provider.Closed);
+    }
+
+    [Fact]
+    public async Task Connections_open_at_the_same_time()
+    {
+        var s = await NewSetupAsync();
+        var secondBot = await s.Client.PostJsonAsync($"/api/spaces/{s.SpaceId}/bots", new { name = "Second", instructions = "Be brief.", color = "blue" });
+        var secondBotId = (await secondBot.Content.ReadTokenAsync()).Prop("id").Str()!;
+        await ConnectAsync(s, "first-token");
+        await s.Client.PutJsonAsync($"/api/spaces/{s.SpaceId}/bots/{secondBotId}/messaging/discord", new { fields = new Dictionary<string, string?> { ["token"] = "second-token" } });
+        s.Provider.FirstOpenStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        s.Provider.SecondOpenStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        s.Provider.OpenGate = gate;
+
+        var pass = s.Host.PassAsync(CancellationToken.None);
+        await s.Provider.FirstOpenStarted.Task;
+        await s.Provider.SecondOpenStarted.Task;
+        gate.TrySetResult();
+        await pass;
+
+        Assert.Equal(2, s.Provider.Opened);
+        Assert.Equal(["first-token", "second-token"], s.Provider.OpenedCredentials.OrderBy(c => c, StringComparer.Ordinal).ToList());
+
+        s.Host.WakeSync();
+        await s.Host.PassAsync(CancellationToken.None);
+        Assert.Equal(2, s.Provider.Opened);
     }
 
     [Fact]
