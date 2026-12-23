@@ -379,7 +379,7 @@ public sealed partial class RunExecutor
             await using var scope = scopes.CreateAsyncScope();
             using var limit = CancellationTokenSource.CreateLinkedTokenSource(a.Token);
             limit.CancelAfter(tool.Timeout ?? options.ToolTimeout);
-            var context = new ToolContext(scope.ServiceProvider, a.SpaceId, a.BotId, a.ThreadId, a.AccountId);
+            var context = new ToolContext(scope.ServiceProvider, a.SpaceId, a.BotId, a.ThreadId, a.AccountId, a.RunId, callId);
             output = await tool.RunAsync(arguments, context, limit.Token);
             status = CallDone;
         }
