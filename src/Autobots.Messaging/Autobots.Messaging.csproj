@@ -2,6 +2,7 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Discord.Net.WebSocket" />
+    <PackageReference Include="Microsoft.Teams.Apps" />
     <ProjectReference Include="..\Autobots.Agent\Autobots.Agent.csproj" />
     <ProjectReference Include="..\Autobots.Auth\Autobots.Auth.csproj" />
     <ProjectReference Include="..\Autobots.Data\Autobots.Data.csproj" />
