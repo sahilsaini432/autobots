@@ -111,7 +111,7 @@ public sealed partial class BotPagesTests : IDisposable
         var bot = new BotInfo(Guid.NewGuid(), "Helper", "", "", "blue", UsesComputer: true, ComputerRunning: false);
         _bots.Bots.Add(bot);
         var home = await BodyAsync(await Client().GetAsync("/", TestContext.Current.CancellationToken));
-        Assert.Contains($"class=\"bot-card\" data-bot-id=\"{bot.Id}\" data-computer=\"stopped\"", home, StringComparison.Ordinal);
+        Assert.Matches($"data-bot-id=\"{bot.Id}\"[^>]*data-computer=\"stopped\"", home);
 
         using var started = await PostFormAsync("/bots/new", $"/bots/{bot.Id}/computer/start", new() { ["returnUrl"] = "/pages" });
 

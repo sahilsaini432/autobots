@@ -116,6 +116,13 @@ public sealed class FakeModel : IChatClientFactory, IChatClient
     public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
         IEnumerable<ChatMessage> messages, ChatOptions? options = null, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
+        // The request for a chat name is not a turn of a run, so a script and the call list do not see it.
+        if (messages.First().Text == ChatTitlePrompts.System)
+        {
+            yield return new ChatResponseUpdate(ChatRole.Assistant, "\"A short chat name.\"\n");
+            yield break;
+        }
+
         FakeCall call;
         lock (_calls)
         {

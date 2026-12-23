@@ -22,6 +22,18 @@
       el.textContent = new Date(el.dateTime).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
     });
 
+  const showTitle = (encoded) => {
+    const heading = document.querySelector(".chat-heading");
+    if (!encoded || !heading) return;
+    const title = decodeURIComponent(encoded);
+    heading.dataset.chatTitle = title;
+    heading.querySelector("h1").textContent = title;
+    document.querySelectorAll(`.chat-link[data-chat-id="${heading.dataset.chatId}"]`).forEach((link) => {
+      link.dataset.chatTitle = title;
+      link.querySelector("span").textContent = title;
+    });
+  };
+
   let loading = false;
   let again = false;
   async function refresh() {
@@ -35,6 +47,7 @@
         again = false;
         const response = await fetch(url, { headers: { Accept: "text/html" }, credentials: "same-origin" });
         if (!response.ok) break;
+        if (isThread) showTitle(response.headers.get("X-Chat-Title"));
         const html = await response.text();
         // A page answers with a full document. A fragment answers with the list only.
         const inner = new DOMParser().parseFromString(html, "text/html").querySelector("[data-live-topic]");
