@@ -1,3 +1,16 @@
+## Messaging notices
+_Branch: messaging-apps · 2026-12-23_
+
+**Decisions**
+- **One notice per wait or failure:** `DeliverAsync` checks only the newest run of a conversation. A run that waits for an approval or a run that has failed gives one notice. `messaging_conversations.noticed_at` holds the `UpdatedAt` time of the last run that caused a notice.
+- **Approval text:** "I need your approval to use `tool`. Open Autobots to decide." The bot names each pending tool once, in backticks, and joins the names with ", ".
+- **Failure text:** "I could not finish the reply. Open Autobots to see the error."
+- **Notice text:** The notice contains no error text and no tool arguments, because they can contain private data.
+- **Approval stays in Autobots:** All people who talk to the bot share the rights of one account, so the bot gives no approval action in Discord or Teams.
+
+**Out of scope**
+- Approval from Discord or Teams.
+
 ## Teams bots
 _Branch: messaging-apps · 2026-12-23_
 

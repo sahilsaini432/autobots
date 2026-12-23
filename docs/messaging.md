@@ -68,6 +68,13 @@ Each Autobots bot needs its own Teams app.
 - Each channel thread is one conversation.
 - Replies are split into pieces of 20,000 characters.
 
+## Notices
+
+- `DeliverAsync` sends a notice for the newest run of a conversation when that run waits for an approval or has failed.
+- When the run waits for an approval, the bot sends: "I need your approval to use `tool`. Open Autobots to decide." The bot names each pending tool once, in backticks, and joins the names with ", ".
+- When the run has failed, the bot sends: "I could not finish the reply. Open Autobots to see the error."
+- Each wait or failure gives one notice. `messaging_conversations.noticed_at` holds the `UpdatedAt` time of the last run that caused a notice.
+
 ## Limits of Teams
 
 - Socket mode is a public preview. Microsoft recommends it only for development and test.
@@ -90,8 +97,10 @@ Each Autobots bot needs its own Teams app.
 - **Group messages:** the text starts with the sender name, so the model can tell people apart.
 - **Files:** the text names the file and its URL. The files stay in Discord, because attachment storage is local to the API.
 - **Credential:** `ConnectRequest` is the only place a credential enters. The API never returns it. Only space admins can change a connection.
+- **Notice text:** The notice contains no error text and no tool arguments, because they can contain private data.
+- **Approval stays in Autobots:** All people who talk to the bot share the rights of one account, so the bot gives no approval action in Discord or Teams.
 
 ## Out of scope
 
 - Files that the bot sends (no tools exist yet).
-- A message to the person when a run fails.
+- Approval from Discord or Teams.
