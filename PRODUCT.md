@@ -43,6 +43,14 @@ For example, a bot comparing three options can delegate their research, answer a
 Subagents inherit the originating conversation's context, tool permissions and privacy boundaries in app, group and connected messaging chats.
 Approvals and results return to that conversation; delegation never grants access to private context that the parent could not use there.
 
+## Groups
+
+A group is a named set of at least two bots in one space, with one lead bot.
+A group chat is a separate chat for one piece of work. A person and the bots of the group write in it.
+Bots tag a bot with `@Name` to ask for work. With no tag, the lead answers a message from a person.
+An answer returns to the bot that asked. The chain ends with an answer that has no tag and no asker, or at 100 replies.
+Bots see each other's final messages, not tool results or computer files. They share long text as pages and code through repositories. Approvals still ask the person.
+
 ## Routines
 
 A routine runs either in its chat, as a turn with the whole conversation that waits for work already under way there, or alongside it, as its own run that starts on time even while the bot is busy and posts its result in the chat.

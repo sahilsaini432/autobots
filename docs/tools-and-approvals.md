@@ -19,6 +19,7 @@ The code is in `src/Autobots.Agent` (`Tools/`, `RunExecutor.Tools.cs`, `Approval
 | `find_extensions` | Finds skills and MCP servers by name. It reads only and never installs. |
 | `install_skill` | Installs a skill from one of four sources and attaches it to the bot. `AsksFirst` is true, `Timeout` is 180 seconds and `ToolsChanged` is true. |
 | `install_mcp_server` | Installs an MCP server and attaches it to the bot. `AsksFirst` is true, `Timeout` is 240 seconds and `ToolsChanged` is true. |
+| `post_to_group` | Opens a new group chat and starts the tagged bot or the lead. See [groups](groups.md). |
 
 ## Tool call state
 
@@ -45,7 +46,8 @@ A run can do at most `RunOptions.MaxToolRounds` turns with calls in one attempt.
 
 - `AsksFirst` is a property of a tool. The default is false. `install_skill` and `install_mcp_server` set it to true.
   A row in `bot_tool_settings` overrides the default for a chat in the app. A messaging chat always asks for a tool
-  with `AsksFirst` set to true. A row cannot turn it off there.
+  with `AsksFirst` set to true. A row cannot turn it off there. A group chat always asks for a tool with `AsksFirst`
+  set to true. A row cannot turn it off there.
 - The approval model does not decide on a tool with `AsksFirst` set to true. A person decides such a call.
 - `Timeout` is a property of a tool. Null uses `RunOptions.ToolTimeout` (60 seconds).
 - `ToolsChanged` is a flag of `ToolOutput`. The executor reads the tools of the bot again after a call with the flag set.
