@@ -1,5 +1,6 @@
 using Newtonsoft.Json.Linq;
 using Autobots.Agent;
+using Autobots.Agent.Groups;
 using Autobots.Auth;
 using Autobots.Data.Entities;
 using Autobots.Data.Persistence;
@@ -8,11 +9,11 @@ using Npgsql;
 
 namespace Autobots.Api.Chats;
 
-public sealed record ThreadDto(string Id, string? BotId, string Preview, DateTimeOffset CreatedAt, DateTimeOffset LastMessageAt, string? Title = null);
+public sealed record ThreadDto(string Id, string? BotId, string Preview, DateTimeOffset CreatedAt, DateTimeOffset LastMessageAt, string? Title = null, string? GroupId = null);
 
 public sealed record MessageDto(string Id, string ThreadId, int Seq, string Role, JArray Blocks, string? BotId, string? AuthorAccountId, DateTimeOffset CreatedAt);
 
-public sealed record ThreadRequest(Guid? BotId);
+public sealed record ThreadRequest(Guid? BotId, Guid? GroupId = null);
 
 /// <param name="Title">The new name. An empty text removes the name.</param>
 public sealed record ThreadRenameRequest(string? Title);
@@ -50,12 +51,22 @@ internal sealed class ChatService(AutobotsDbContext db, ISignalPublisher signals
 
     public async Task<ThreadDto> CreateAsync(Guid spaceId, Guid accountId, ThreadRequest request, CancellationToken ct)
     {
+        if (request.BotId is not null && request.GroupId is not null)
+        {
+            throw new InvalidRequestException("Choose a bot or a group, not both.");
+        }
+
         if (request.BotId is { } botId && !await db.Bots.AnyAsync(b => b.Id == botId && b.SpaceId == spaceId && b.ArchivedAt == null, ct))
         {
             throw new InvalidRequestException("This bot is not in the space.");
         }
 
-        var thread = new ChatThread { SpaceId = spaceId, AccountId = accountId, BotId = request.BotId };
+        if (request.GroupId is { } groupId && !await db.BotGroups.AnyAsync(g => g.Id == groupId && g.SpaceId == spaceId, ct))
+        {
+            throw new InvalidRequestException("This group is not in the space.");
+        }
+
+        var thread = new ChatThread { SpaceId = spaceId, AccountId = accountId, BotId = request.BotId, GroupId = request.GroupId };
         db.Threads.Add(thread);
         await db.SaveChangesAsync(ct);
         await signals.PublishAsync(ChatTopics.Threads(spaceId, accountId), ct);
@@ -142,6 +153,11 @@ internal sealed class ChatService(AutobotsDbContext db, ISignalPublisher signals
             throw new InvalidRequestException("A file of this message is not available.");
         }
 
+        if (thread.GroupId is { } groupId && (await GroupDispatch.LoadAsync(db, groupId, ct)) is not { Members.Count: > 0 })
+        {
+            throw new InvalidRequestException("This group has no bots. Add a bot to the group first.");
+        }
+
         var blocks = new JArray();
         if (text.Length > 0)
         {
@@ -160,7 +176,7 @@ internal sealed class ChatService(AutobotsDbContext db, ISignalPublisher signals
             });
         }
 
-        Guid? newRunId = null;
+        var newRunIds = new List<Guid>();
         var message = new Message { ThreadId = threadId, Role = "user", Blocks = blocks, AuthorAccountId = accountId, ClientNonce = nonce };
         try
         {
@@ -183,7 +199,9 @@ internal sealed class ChatService(AutobotsDbContext db, ISignalPublisher signals
 
                 await db.SaveChangesAsync(ct);
                 // The thread row is locked now. A bot thread gets a run, or its active run takes the message as steering.
-                newRunId = await RunDispatch.AttachAsync(db, thread, runOptions, ct);
+                newRunIds = thread.GroupId is not null
+                    ? [.. await GroupDispatch.FromPersonAsync(db, thread, text, runOptions, ct)]
+                    : await RunDispatch.AttachAsync(db, thread, runOptions, ct) is { } runId ? [runId] : [];
                 await transaction.CommitAsync(ct);
             });
         }
@@ -196,7 +214,7 @@ internal sealed class ChatService(AutobotsDbContext db, ISignalPublisher signals
 
         await signals.PublishAsync(ChatTopics.Thread(threadId), ct);
         await signals.PublishAsync(ChatTopics.Threads(spaceId, accountId), ct);
-        if (newRunId is { } runId)
+        foreach (var runId in newRunIds)
         {
             // The run starts here at once. The backup job in the same transaction covers a crash before this line.
             runs.Wake(runId);
@@ -223,7 +241,7 @@ internal sealed class ChatService(AutobotsDbContext db, ISignalPublisher signals
         ?? throw new NotFoundException("This chat does not exist.");
 
     private static ThreadDto ToDto(ChatThread t, Message? last) =>
-        new(t.Id.ToString(), t.BotId?.ToString(), last is null ? "" : Preview(last), t.CreatedAt, last?.CreatedAt ?? t.CreatedAt, t.Title);
+        new(t.Id.ToString(), t.BotId?.ToString(), last is null ? "" : Preview(last), t.CreatedAt, last?.CreatedAt ?? t.CreatedAt, t.Title, t.GroupId?.ToString());
 
     private static string Preview(Message message)
     {
