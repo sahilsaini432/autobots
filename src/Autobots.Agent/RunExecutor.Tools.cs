@@ -321,7 +321,9 @@ public sealed partial class RunExecutor
         {
             // A messaging thread uses the rights of the account that connected the bot.
             // Each person in the app writes with those rights, so a tool with AsksFirst always asks there.
-            if (await db.MessagingConversations.AnyAsync(c => c.ThreadId == a.ThreadId, a.Token))
+            // A message in a group can come from a bot that a person controls through a messaging app.
+            // A tool with AsksFirst always asks in a group chat for the same reason.
+            if (a.GroupId is not null || await db.MessagingConversations.AnyAsync(c => c.ThreadId == a.ThreadId, a.Token))
             {
                 return true;
             }

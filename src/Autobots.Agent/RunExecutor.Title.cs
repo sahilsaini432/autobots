@@ -32,12 +32,14 @@ public sealed partial class RunExecutor
             }
 
             var messages = db.Messages.Where(m => m.ThreadId == a.ThreadId).OrderBy(m => m.Seq);
-            var first = await messages.FirstOrDefaultAsync(m => m.Role == "user", timeout.Token);
-            var reply = await messages.FirstOrDefaultAsync(m => m.Role == "bot", timeout.Token);
+            var firstUser = await messages.FirstOrDefaultAsync(m => m.Role == "user", timeout.Token);
+            var first = firstUser ?? await messages.FirstOrDefaultAsync(timeout.Token);
             if (first is null)
             {
                 return;
             }
+
+            var reply = await messages.FirstOrDefaultAsync(m => m.Role == "bot" && m.Id != first.Id, timeout.Token);
 
             ChatMessage[] request =
             [

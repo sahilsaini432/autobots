@@ -193,6 +193,7 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
             a.BotId = run.BotId;
             a.ThreadId = run.ThreadId;
             a.AccountId = run.AccountId;
+            a.GroupId = await db.Threads.Where(t => t.Id == run.ThreadId).Select(t => t.GroupId).FirstOrDefaultAsync();
             a.Checkpoint = (JObject)run.Checkpoint.DeepClone();
             run.Status = RunStatus.Running;
             run.StartedAt ??= DateTimeOffset.UtcNow;
@@ -261,6 +262,11 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
     /// <summary>Reads the thread. A partial reply of this run is continued when it is the last message, and closed otherwise.</summary>
     private async Task<TurnContext> LoadContextAsync(Attempt a)
     {
+        if (a.GroupId is not null)
+        {
+            return await LoadGroupContextAsync(a);
+        }
+
         a.Turn = new Turn();
         await using var scope = scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AutobotsDbContext>();
@@ -413,7 +419,7 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
                     await sender.SendAsync(a.AccountId, a.SpaceId, PushKind.Approval, note, CancellationToken.None);
                 }
             }
-            else if (await RunNotifications.ReplyAsync(db, a.ThreadId, a.RunId, CancellationToken.None) is { } reply)
+            else if (!(a.GroupId is not null && a.OtherRunsActive) && await RunNotifications.ReplyAsync(db, a.ThreadId, a.RunId, CancellationToken.None) is { } reply)
             {
                 await sender.SendAsync(a.AccountId, a.SpaceId, reply.Kind, reply.Note, CancellationToken.None);
             }
@@ -430,6 +436,11 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
     /// </summary>
     private async Task<bool> TryCompleteAsync(Attempt a, int lastUserSeq)
     {
+        if (a.GroupId is not null)
+        {
+            return await TryCompleteGroupAsync(a);
+        }
+
         var done = false;
         await GuardAsync(a, async db =>
         {
@@ -747,6 +758,8 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
         public Guid BotId { get; set; }
         public Guid ThreadId { get; set; }
         public Guid AccountId { get; set; }
+        public Guid? GroupId { get; set; }
+        public bool OtherRunsActive { get; set; }
 
         public AttemptReason Reason => (AttemptReason)Volatile.Read(ref _reason);
 
