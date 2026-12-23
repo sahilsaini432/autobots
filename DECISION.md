@@ -1,5 +1,23 @@
+## Teams bots
+_Branch: messaging-apps · 2026-12-23_
+
+**Decisions**
+- **One Teams bot for each Autobots bot:** each Autobots bot needs its own Teams app
+- **Socket mode:** the connection runs outbound, so the server needs no public address and no webhook
+- **Library:** `Microsoft.Teams.Apps` for socket mode
+- **One small host for each connection:** the package refuses socket mode next to a web server
+- **Direct token request before the socket:** the package needs about 22 seconds to report a wrong secret
+- **Three credential fields:** client ID, client secret and tenant ID, stored encrypted as one credential
+- **Reply address:** Teams gives a service URL, and the relay saves the newest one in `messaging_conversations.reply_address`
+- **Conversation rules:** a personal chat is one conversation; in a group chat or a channel the bot answers on a mention; each channel thread is one conversation; replies split at 20,000 characters
+
+**Out of scope**
+- Group chats in Teams.
+- Files from Teams. The bot does not read files from Teams.
+- Socket mode for an existing bot. Only a new bot can use it.
+
 ## Bot groups
-_Branch: bot-groups · 2026-12-23_
+_Branch: messaging-apps · 2026-12-23_
 
 **Decisions**
 - **A group has at least two bots of one space and one lead:** the name has at most 80 characters and is unique in the space, without case

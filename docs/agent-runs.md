@@ -89,7 +89,7 @@ The holder sees it at its next write or heartbeat, saves the text so far and end
 
 ## Group chats
 
-A group chat has a group and no single bot. `LoadGroupContextAsync` reads all messages of the thread, keeps the tool calls and results of the bot, and shows other messages as `[Name]` and the text. `TryCompleteGroupAsync` locks the thread row, then the run row. It checks `nudged`, ends the run, and `GroupDispatch.FromCompletionAsync` starts the next bots from tags or `asked_by`. `RunDispatch.StateAsync` returns the newest run of each bot for a group chat.
+A group chat has a group and no single bot. `LoadContextAsync` reads the context of both kinds of chat. For a group chat, it calls `LoadGroupMessagesAsync`, which clears `nudged` and reads the messages under the thread lock. It keeps the tool calls and results of the bot, and shows other messages as `[Name]` and the text. `TryCompleteGroupAsync` locks the thread row, then the run row. It checks `nudged`, ends the run, and `GroupDispatch.FromCompletionAsync` starts the next bots from tags or `asked_by`. `RunDispatch.StateAsync` returns the newest run of each bot for a group chat.
 
 ## Not verified here
 

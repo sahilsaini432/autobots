@@ -1,29 +1,56 @@
-# Messaging apps: Discord
+# Messaging apps: Discord and Microsoft Teams
 
-`src/Autobots.Messaging` connects a bot to a messaging app. Discord is the first app.
-The feature is off until a member saves a bot token for a bot. Without a token, no process connects to Discord.
+`src/Autobots.Messaging` connects a bot to a messaging app. Discord and Microsoft Teams are the apps.
+The feature is off until a member saves credentials for a bot. Without credentials, no process connects to an app.
+Each bot has its own Discord bot or its own Teams bot. There are no webhooks.
 
 ## Parts
 
 | Part | Role |
 | --- | --- |
 | `IMessagingProvider`, `IMessagingSession` | The interface of an app. The core code knows only this interface. |
-| `MessagingCatalog` | Product data: the id, label and credential name of each app. The web page shows what the server sends. |
+| `MessagingCatalog` | Product data: the id, label, help text and credential fields of each app. The web page shows what the server sends. |
 | `DiscordProvider` | Discord.Net gateway client. It maps Discord channels to conversations. |
-| `MessagingService` | Checks a token with the app, stores it encrypted, and sends `pg_notify('autobots_messaging')`. |
+| `TeamsProvider` | `Microsoft.Teams.Apps` socket-mode client. It maps Teams conversations to conversations. |
+| `MessagingService` | Checks the credential fields of an app, stores the credential encrypted, and sends `pg_notify('autobots_messaging')`. |
 | `MessagingRelay` | Inbound: adds a user message to the thread and wakes the run at once. Outbound: sends finished bot messages. |
 | `MessagingHost`, `MessagingListener` (worker) | Hold the open connections. The listener wakes the host at once. |
 
 ## Flow
 
-1. A member saves a token on `/bots/{id}/messaging`. The API asks Discord who the bot is, then stores the token encrypted.
-2. The host (worker) hears the notification. It takes the lease `messaging:{connection id}`, then opens the gateway.
+1. A member saves the credential fields of an app on `/bots/{id}/messaging`. The API checks each field, asks the app to check the credential, and stores the credential encrypted.
+   Discord has one field: the bot token. Teams has three fields: the client ID, the client secret and the tenant ID.
+   A second save for the same app replaces the credential.
+2. The host (worker) hears the notification. It takes the lease `messaging:{connection id}`, then opens the connection.
    One process holds one connection. The interval of the host (10 s) is only a safety net.
-3. A Discord message for the bot reaches `MessagingRelay.ReceiveAsync`. It finds or makes the thread of the conversation,
-   adds the user message (nonce `discord:{message id}`, so a repeat is ignored) and calls `RunDispatch.AttachAsync`.
+   If the open fails, the host waits and tries again. The wait doubles after each failure, from 10 s to at most 5 min.
+   A replaced credential starts the wait again.
+   If the session is lost, or the stored credential differs from the open one, the host closes the connection and opens it again.
+3. A message for the bot reaches `MessagingRelay.ReceiveAsync`. It finds or makes the thread of the conversation,
+   adds the user message (nonce `{provider}:{message id}`, so a repeat is ignored) and calls `RunDispatch.AttachAsync`.
    After the commit it wakes the run in the same process.
+   When an app gives a reply address, the relay saves the newest one in `messaging_conversations.reply_address`.
+   Teams gives a service URL. Discord gives none; the conversation id is enough.
 4. A thread signal wakes the host. `DeliverAsync` sends each finished bot message after `messaging_conversations.delivered_seq`.
+   It passes the stored reply address to the session. Discord ignores it.
    A message with `"partial": true` waits, so the app gets whole replies only.
+
+## Set up Discord
+
+1. Create an application in the Discord developer portal.
+2. Add a bot to the application.
+3. Copy the bot token.
+4. Invite the bot to the server.
+5. Paste the token on `/bots/{id}/messaging`.
+
+## Set up Teams
+
+1. Install the Teams CLI, version 3.1.0 or later. Sign in.
+2. Run `teams app create --name "Planner" --messaging-mode socket`.
+3. Paste `CLIENT_ID`, `CLIENT_SECRET` and `TENANT_ID` into the three fields on `/bots/{id}/messaging`.
+4. Get the link with `teams app get <appId> --install-link` and open it to install the bot in Teams.
+
+Each Autobots bot needs its own Teams app.
 
 ## Discord rules
 
@@ -34,20 +61,37 @@ The feature is off until a member saves a bot token for a bot. Without a token, 
   That intent is privileged: the owner must also enable it in the developer portal.
 - Replies are split into pieces of 2000 characters. Replies never ping anyone.
 
+## Teams rules
+
+- A personal chat is one conversation.
+- In a group chat or a channel, the bot answers when a person mentions it.
+- Each channel thread is one conversation.
+- Replies are split into pieces of 20,000 characters.
+
+## Limits of Teams
+
+- Socket mode is a public preview. Microsoft recommends it only for development and test.
+- Only a new bot can use it.
+- Teams does not send again the messages that arrive while Autobots is offline.
+- The Teams tenant must permit the upload of custom apps.
+- The bot does not read files from Teams.
+
 ## Decisions
 
 - **Own project:** `Autobots.Messaging`, not a new `Autobots.Core` - the issue names `Autobots.Core`, but that project does not exist and one catalog does not justify it.
 - **Library:** Discord.Net.WebSocket 3.x - it is stable. NetCord is still a beta release.
-- **Host in the worker only:** the API only stores the token and notifies. The gateway is a long-lived connection, so it fits the worker.
+- **Teams library:** `Microsoft.Teams.Apps` - socket mode gives an outbound connection, so the server needs no public address.
+- **One small host for each Teams connection:** the package refuses socket mode next to a web server.
+- **Direct token request before the socket:** the package needs about 22 seconds to report a wrong secret.
+- **Host in the worker only:** the API only stores the credential and notifies. The connection is a long-lived connection, so it fits the worker.
 - **Lease per connection:** reuses `LeaseStore`. A second worker takes over when the first one stops.
 - **Delivery is at least once:** a crash between the send and the save of `delivered_seq` sends the reply again.
 - **Owner of the thread:** the account that connected the bot. All Discord users who talk to the bot share that account in Autobots.
 - **Group messages:** the text starts with the sender name, so the model can tell people apart.
 - **Files:** the text names the file and its URL. The files stay in Discord, because attachment storage is local to the API.
-- **Credential:** `ConnectRequest` is the only place a token enters. The API never returns it. Only space admins can change a connection.
+- **Credential:** `ConnectRequest` is the only place a credential enters. The API never returns it. Only space admins can change a connection.
 
 ## Out of scope
 
 - Files that the bot sends (no tools exist yet).
 - A message to the person when a run fails.
-- Other messaging apps.
