@@ -98,13 +98,13 @@ const follow = (event) => {
 document.addEventListener("scroll", follow, { capture: true, passive: true });
 window.addEventListener("resize", follow);
 
-// The sidebar keeps the bots that show their chats in a cookie. The server reads it, so the next page opens the same bots.
+// The sidebar keeps the bots and groups that show their chats in a cookie. The server reads it, so the next page opens the same entries.
 document.addEventListener("toggle", (event) => {
   const tree = event.target;
-  const group = tree instanceof HTMLDetailsElement ? tree.closest("[data-bot-tree]") : null;
+  const group = tree instanceof HTMLDetailsElement ? tree.closest("[data-bot-tree], [data-group-tree]") : null;
   if (!group) return;
-  const open = [...group.querySelectorAll("details[open]")].map((details) => details.closest("[data-bot-id]")?.dataset.botId).filter(Boolean);
-  document.cookie = `${group.dataset.botTree}=${open.join(".")}; path=/; max-age=31536000; samesite=lax`;
+  const open = [...group.querySelectorAll("details[open]")].map((details) => details.closest("[data-open-id]")?.dataset.openId).filter(Boolean);
+  document.cookie = `${group.dataset.botTree ?? group.dataset.groupTree}=${open.join(".")}; path=/; max-age=31536000; samesite=lax`;
 }, true);
 
 document.addEventListener("input", (event) => {

@@ -9,6 +9,7 @@ internal static class ShellFakes
     public static IServiceCollection AddShellFakes(this IServiceCollection services)
     {
         services.AddScoped<IBotApiClient>(_ => new FakeBotApiClient());
+        services.AddScoped<IGroupApiClient>(_ => new FakeGroupApiClient());
         services.AddScoped<IChatApiClient>(_ => new FakeChatApiClient());
         services.AddScoped<IComputerApiClient>(_ => new FakeComputerApiClient());
         services.AddScoped<IKnowledgeApiClient>(_ => new FakeKnowledgeApiClient());

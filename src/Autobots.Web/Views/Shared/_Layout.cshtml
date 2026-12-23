@@ -61,6 +61,7 @@
             <div popover id="chat-menu" class="account-menu chat-menu" role="menu" aria-label="Chat actions">
                 <form asp-antiforgery="true" method="post" action="/chats" data-chat-new hidden>
                     <input type="hidden" name="botId" />
+                    <input type="hidden" name="groupId" />
                     <button type="submit" class="nav-link" role="menuitem"><svg class="icon" aria-hidden="true"><use href="#i-message"/></svg><span>Chat with bot</span></button>
                 </form>
                 <a class="nav-link" role="menuitem" data-bot-settings hidden><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg><span>Bot settings</span></a>

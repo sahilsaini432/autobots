@@ -16,7 +16,7 @@
         var bot = entry.Bot;
         var color = Autobots.Web.Services.BotColors.CssClass(bot.Color);
         var style = Autobots.Web.Services.BotColors.CssStyle(bot.Color);
-        <div class="bot-entry @color" data-bot-id="@bot.Id" style="@style" data-computer="@(bot.ComputerRunning is { } running ? running ? "running" : "stopped" : "")">
+        <div class="bot-entry @color" data-bot-id="@bot.Id" data-open-id="@bot.Id" style="@style" data-computer="@(bot.ComputerRunning is { } running ? running ? "running" : "stopped" : "")">
             <details class="bot-tree" open="@entry.Open">
                 <summary class="nav-link bot-link @Active($"/bots/{bot.Id}")">
                     <svg class="icon bot-chevron" aria-hidden="true"><use href="#i-chevron-right"/></svg>
@@ -30,7 +30,7 @@
                 <div class="bot-chats">
                     @foreach (var chat in entry.Chats)
                     {
-                        <a class="nav-link chat-link @ChatActive(chat.Id)" href="/chats/@chat.Id" data-chat-id="@chat.Id" data-chat-title="@chat.Title" data-bot-id="@chat.BotId"><span>@(chat.Label.Length > 0 ? chat.Label : "New chat")</span></a>
+                        <a class="nav-link chat-link @ChatActive(chat.Id)" href="/chats/@chat.Id" data-chat-id="@chat.Id" data-chat-title="@chat.Title" data-bot-id="@chat.BotId" data-group-id="@chat.GroupId"><span>@(chat.Label.Length > 0 ? chat.Label : "New chat")</span></a>
                     }
                     @if (entry.Chats.Count == 0)
                     {
@@ -46,13 +46,48 @@
     }
     <a class="nav-link @(path == "/bots/new" ? "active" : "")" href="/bots/new"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>Create bot</span></a>
 </div>
+@if (Model.ShowGroups)
+{
+    <div class="sidebar-group" data-group-tree="@Autobots.Web.ViewComponents.SidebarViewComponent.OpenCookie">
+        <p class="sidebar-label">Groups</p>
+        @foreach (var entry in Model.Groups)
+        {
+            var group = entry.Group;
+            <div class="group-entry" data-group-id="@group.Id" data-open-id="@group.Id">
+                <details class="group-tree" open="@entry.Open">
+                    <summary class="nav-link group-link @Active($"/groups/{group.Id}")">
+                        <svg class="icon bot-chevron" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+                        <span class="nav-tile group-tile" aria-hidden="true"><svg class="icon"><use href="#i-users"/></svg></span>
+                        <span>@group.Name</span>
+                    </summary>
+                    <div class="group-chats">
+                        @foreach (var chat in entry.Chats)
+                        {
+                            <a class="nav-link chat-link @ChatActive(chat.Id)" href="/chats/@chat.Id" data-chat-id="@chat.Id" data-chat-title="@chat.Title" data-bot-id="@chat.BotId" data-group-id="@chat.GroupId"><span>@(chat.Label.Length > 0 ? chat.Label : "New chat")</span></a>
+                        }
+                        @if (entry.Chats.Count == 0)
+                        {
+                            <p class="group-chats-empty">No chats yet</p>
+                        }
+                        <a class="nav-link group-settings" href="/groups/@group.Id"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg><span>Group settings</span></a>
+                    </div>
+                </details>
+                <form asp-antiforgery="true" method="post" action="/chats" class="group-new-chat">
+                    <input type="hidden" name="groupId" value="@group.Id" />
+                    <button type="submit" class="group-add" aria-label="New chat with @group.Name" title="New chat"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button>
+                </form>
+            </div>
+        }
+        <a class="nav-link @(path == "/groups/new" ? "active" : "")" href="/groups/new"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>Create group</span></a>
+    </div>
+}
 @if (Model.Chats.Count > 0)
 {
     <div class="sidebar-group">
         <p class="sidebar-label">Other chats</p>
         @foreach (var chat in Model.Chats)
         {
-            <a class="nav-link chat-link @ChatActive(chat.Id)" href="/chats/@chat.Id" data-chat-id="@chat.Id" data-chat-title="@chat.Title" data-bot-id="@chat.BotId"><span>@(chat.Label.Length > 0 ? chat.Label : "New chat")</span></a>
+            <a class="nav-link chat-link @ChatActive(chat.Id)" href="/chats/@chat.Id" data-chat-id="@chat.Id" data-chat-title="@chat.Title" data-bot-id="@chat.BotId" data-group-id="@chat.GroupId"><span>@(chat.Label.Length > 0 ? chat.Label : "New chat")</span></a>
         }
     </div>
 }

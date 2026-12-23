@@ -1,7 +1,8 @@
 namespace Autobots.Web.Services;
 
 /// <param name="Title">The name that the person gave the chat, or null.</param>
-public sealed record ThreadInfo(Guid Id, Guid? BotId, string Preview, DateTimeOffset LastMessageAt, string? Title = null)
+/// <param name="GroupId">The group of a group chat, or null.</param>
+public sealed record ThreadInfo(Guid Id, Guid? BotId, string Preview, DateTimeOffset LastMessageAt, string? Title = null, Guid? GroupId = null)
 {
     /// <summary>What the lists show: the name, or else the start of the last message.</summary>
     public string Label => string.IsNullOrWhiteSpace(Title) ? Preview : Title;
@@ -44,7 +45,7 @@ public interface IChatApiClient
     /// <summary>Returns the threads of the signed-in account in a space. Returns an empty list when the API cannot answer.</summary>
     Task<IReadOnlyList<ThreadInfo>> ListThreadsAsync(Guid spaceId, CancellationToken cancellationToken);
 
-    Task<ChatResult> CreateThreadAsync(Guid spaceId, Guid? botId, CancellationToken cancellationToken);
+    Task<ChatResult> CreateThreadAsync(Guid spaceId, Guid? botId, Guid? groupId, CancellationToken cancellationToken);
 
     Task<ChatResult> GetThreadAsync(Guid spaceId, Guid threadId, CancellationToken cancellationToken);
 

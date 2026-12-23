@@ -9,7 +9,7 @@ namespace Autobots.Web.Services;
 /// <summary>Calls the chat API with the cookie session of the current browser request.</summary>
 public sealed class ChatApiClient(HttpClient http, IHttpContextAccessor accessor) : IChatApiClient
 {
-    private sealed record ThreadDto(Guid Id, Guid? BotId, string? Preview, DateTimeOffset LastMessageAt, string? Title);
+    private sealed record ThreadDto(Guid Id, Guid? BotId, string? Preview, DateTimeOffset LastMessageAt, string? Title, Guid? GroupId = null);
 
     private sealed record BlockDto(
         string Type, string? Text, Guid? Id, string? FileName, long SizeBytes,
@@ -35,9 +35,9 @@ public sealed class ChatApiClient(HttpClient http, IHttpContextAccessor accessor
         }
     }
 
-    public async Task<ChatResult> CreateThreadAsync(Guid spaceId, Guid? botId, CancellationToken cancellationToken)
+    public async Task<ChatResult> CreateThreadAsync(Guid spaceId, Guid? botId, Guid? groupId, CancellationToken cancellationToken)
     {
-        using var response = await SendAsync(HttpMethod.Post, Path(spaceId, "threads"), HttpJson.Content(new { botId }), cancellationToken);
+        using var response = await SendAsync(HttpMethod.Post, Path(spaceId, "threads"), HttpJson.Content(new { botId, groupId }), cancellationToken);
         return await ToResultAsync(response, cancellationToken);
     }
 
@@ -152,7 +152,7 @@ public sealed class ChatApiClient(HttpClient http, IHttpContextAccessor accessor
     private static string ArgumentText(JObject? arguments) =>
         arguments is null ? "" : string.Join(", ", arguments.Properties().Select(p => p.Value.ToString(Formatting.None).Trim('"')));
 
-    private static ThreadInfo ToInfo(ThreadDto t) => new(t.Id, t.BotId, t.Preview ?? "", t.LastMessageAt, t.Title);
+    private static ThreadInfo ToInfo(ThreadDto t) => new(t.Id, t.BotId, t.Preview ?? "", t.LastMessageAt, t.Title, t.GroupId);
 
     private Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, HttpContent? body, CancellationToken cancellationToken)
     {

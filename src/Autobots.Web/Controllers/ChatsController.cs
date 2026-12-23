@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Autobots.Web.Controllers;
 
-public sealed class ChatsController(IApiClient api, IBotApiClient bots, IChatApiClient chats) : Controller
+public sealed class ChatsController(IApiClient api, IBotApiClient bots, IChatApiClient chats, IGroupApiClient groups) : Controller
 {
     private const int MaxFiles = 10;
 
@@ -19,8 +19,9 @@ public sealed class ChatsController(IApiClient api, IBotApiClient bots, IChatApi
 
 
         var botNames = await BotNamesAsync(space, cancellationToken);
+        var groupNames = await GroupNamesAsync(space, cancellationToken);
         var rows = (await chats.ListThreadsAsync(space, cancellationToken))
-            .Select(t => new ChatRow(t, NameOf(botNames, t.BotId)))
+            .Select(t => new ChatRow(t, NameOf(botNames, groupNames, t)))
             .ToList();
         ViewData["SignedIn"] = true;
         ViewData["Title"] = "Chats";
@@ -28,7 +29,7 @@ public sealed class ChatsController(IApiClient api, IBotApiClient bots, IChatApi
     }
 
     [HttpPost("/chats")]
-    public async Task<IActionResult> Start(Guid? botId, CancellationToken cancellationToken)
+    public async Task<IActionResult> Start(Guid? botId, Guid? groupId, CancellationToken cancellationToken)
     {
         if (await CurrentAsync(cancellationToken) is not { } here)
         {
@@ -37,7 +38,7 @@ public sealed class ChatsController(IApiClient api, IBotApiClient bots, IChatApi
         var space = here.Space;
 
 
-        var result = await chats.CreateThreadAsync(space, botId, cancellationToken);
+        var result = await chats.CreateThreadAsync(space, botId, groupId, cancellationToken);
         return result.Thread is { } thread ? Redirect($"/chats/{thread.Id}") : Redirect("/chats");
     }
 
@@ -58,7 +59,7 @@ public sealed class ChatsController(IApiClient api, IBotApiClient bots, IChatApi
         }
 
         var bot = (await bots.ListAsync(space, cancellationToken)).FirstOrDefault(b => b.Id == thread.Thread.BotId);
-        var name = bot?.Name ?? "Chat";
+        var name = NameOf(await BotNamesAsync(space, cancellationToken), await GroupNamesAsync(space, cancellationToken), thread.Thread);
         var run = await chats.GetRunAsync(space, id, cancellationToken);
         ViewData["SignedIn"] = true;
         ViewData["Title"] = name;
@@ -84,7 +85,7 @@ public sealed class ChatsController(IApiClient api, IBotApiClient bots, IChatApi
             return NotFound();
         }
 
-        var name = NameOf(await BotNamesAsync(space, cancellationToken), thread.Thread.BotId);
+        var name = NameOf(await BotNamesAsync(space, cancellationToken), await GroupNamesAsync(space, cancellationToken), thread.Thread);
         var run = await chats.GetRunAsync(space, id, cancellationToken);
         Response.Headers.CacheControl = "no-store";
         // The name can arrive after the reply. The page shows it from this header, without a new load.
@@ -134,7 +135,7 @@ public sealed class ChatsController(IApiClient api, IBotApiClient bots, IChatApi
             return NotFound();
         }
 
-        var bot = NameOf(await BotNamesAsync(here.Space, cancellationToken), thread.Thread.BotId);
+        var bot = NameOf(await BotNamesAsync(here.Space, cancellationToken), await GroupNamesAsync(here.Space, cancellationToken), thread.Thread);
         var title = thread.Thread.Label is { Length: > 0 } label ? label : bot;
         Response.Headers.XContentTypeOptions = "nosniff";
         return File(System.Text.Encoding.UTF8.GetBytes(ChatMarkdownExport.Build(title, bot, messages)), "text/markdown; charset=utf-8", ChatMarkdownExport.FileName(title));
@@ -244,6 +245,11 @@ public sealed class ChatsController(IApiClient api, IBotApiClient bots, IChatApi
     private async Task<Dictionary<Guid, string>> BotNamesAsync(Guid space, CancellationToken cancellationToken) =>
         (await bots.ListAsync(space, cancellationToken)).ToDictionary(b => b.Id, b => b.Name);
 
-    private static string NameOf(Dictionary<Guid, string> names, Guid? botId) =>
-        botId is { } id && names.TryGetValue(id, out var name) ? name : "Chat";
+    private async Task<Dictionary<Guid, string>> GroupNamesAsync(Guid space, CancellationToken cancellationToken) =>
+        (await groups.ListAsync(space, cancellationToken)).ToDictionary(g => g.Id, g => g.Name);
+
+    private static string NameOf(Dictionary<Guid, string> botNames, Dictionary<Guid, string> groupNames, ThreadInfo thread) =>
+        thread.GroupId is { } groupId && groupNames.TryGetValue(groupId, out var groupName)
+            ? groupName
+            : thread.BotId is { } botId && botNames.TryGetValue(botId, out var botName) ? botName : "Chat";
 }

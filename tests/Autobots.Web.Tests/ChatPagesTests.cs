@@ -16,6 +16,7 @@ public sealed partial class ChatPagesTests : IDisposable
     };
 
     private readonly FakeBotApiClient _bots = new();
+    private readonly FakeGroupApiClient _groups = new();
     private readonly FakeChatApiClient _chats = new();
     private readonly WebApplicationFactory<Program> _factory;
 
@@ -27,6 +28,7 @@ public sealed partial class ChatPagesTests : IDisposable
                 services.AddShellFakes();
                 services.AddScoped<IApiClient>(_ => _api);
                 services.AddScoped<IBotApiClient>(_ => _bots);
+                services.AddScoped<IGroupApiClient>(_ => _groups);
                 services.AddScoped<IChatApiClient>(_ => _chats);
             }));
     }
@@ -414,6 +416,33 @@ public sealed partial class ChatPagesTests : IDisposable
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Equal($"/chats/{_chats.ThreadId}", response.Headers.Location?.OriginalString);
         Assert.Equal($"create {botId}", Assert.Single(_chats.Calls));
+    }
+
+    [Fact]
+    public async Task The_chat_list_shows_the_group_name_of_a_group_chat()
+    {
+        var bot = new BotInfo(Guid.NewGuid(), "Helper", "", "", "blue");
+        _bots.Bots.Add(bot);
+        var group = new GroupInfo(Guid.NewGuid(), "Crew", bot.Id, [bot.Id]);
+        _groups.Groups.Add(group);
+        _chats.BotId = null;
+        _chats.GroupId = group.Id;
+        using var response = await Client().GetAsync("/chats", TestContext.Current.CancellationToken);
+
+        var body = await BodyAsync(response);
+        Assert.Matches("<span class=\"bot-name\">Crew</span>", body);
+        Assert.Contains("Last words", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Starting_a_chat_with_a_group_opens_the_new_thread()
+    {
+        var groupId = Guid.NewGuid();
+        using var response = await PostFormAsync("/chats", "/chats", new() { ["groupId"] = groupId.ToString() });
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal($"/chats/{_chats.ThreadId}", response.Headers.Location?.OriginalString);
+        Assert.Equal($"create group {groupId}", Assert.Single(_chats.Calls));
     }
 
     [Fact]
