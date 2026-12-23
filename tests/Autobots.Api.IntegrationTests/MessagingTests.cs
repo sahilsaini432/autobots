@@ -40,6 +40,8 @@ internal sealed class FakeMessagingProvider : IMessagingProvider
 
     public bool IsLost { get; set; }
 
+    public string? RefusedConversationId { get; set; }
+
     public List<string> OpenedCredentials { get; } = [];
 
     public List<(string ConversationId, string Text)> Sent { get; } = [];
@@ -90,6 +92,11 @@ internal sealed class FakeMessagingProvider : IMessagingProvider
 
         public Task SendAsync(string conversationId, string? replyAddress, string text, CancellationToken cancellationToken)
         {
+            if (owner.RefusedConversationId == conversationId)
+            {
+                throw new InvalidOperationException("The fake provider refused this conversation.");
+            }
+
             owner.Sent.Add((conversationId, text));
             owner.SentReplyAddresses.Add(replyAddress);
             return Task.CompletedTask;
@@ -396,6 +403,45 @@ public sealed class MessagingTests(ApiFixture api)
         await s.Services.GetRequiredService<RunHost>().WhenIdleAsync();
         await s.Host.PassAsync(CancellationToken.None);
         Assert.Equal([("dm-1", "Part two.")], s.Provider.Sent);
+    }
+
+    [Fact]
+    public async Task A_refused_conversation_does_not_block_the_others()
+    {
+        var s = await NewSetupAsync();
+        await ConnectAsync(s);
+        await s.Host.PassAsync(CancellationToken.None);
+        var runIds = new[]
+        {
+            (await SeedRunAsync(s, "dm-0")).RunId,
+            (await SeedRunAsync(s, "dm-1")).RunId,
+            (await SeedRunAsync(s, "dm-2")).RunId,
+        };
+        var executor = NewExecutor(s, new FakeModel().Use(_ => FakeModel.Tokens("Hello.")));
+        foreach (var runId in runIds)
+        {
+            Assert.Equal(RunOutcome.Completed, await executor.ExecuteAsync(runId));
+        }
+
+        s.Provider.RefusedConversationId = "dm-1";
+        await s.Host.PassAsync(CancellationToken.None);
+
+        Assert.Contains(("dm-0", "Hello."), s.Provider.Sent);
+        Assert.Contains(("dm-2", "Hello."), s.Provider.Sent);
+        Assert.DoesNotContain(s.Provider.Sent, sent => sent.ConversationId == "dm-1");
+        await using (var scope = s.Services.CreateAsyncScope())
+        {
+            var conversation = await scope.ServiceProvider.GetRequiredService<AutobotsDbContext>().MessagingConversations.SingleAsync(c => c.ExternalId == "dm-1");
+            Assert.Equal(0, conversation.DeliveredSeq);
+        }
+
+        s.Provider.RefusedConversationId = null;
+        await s.Host.PassAsync(CancellationToken.None);
+
+        Assert.Equal(1, s.Provider.Sent.Count(sent => sent.ConversationId == "dm-0"));
+        Assert.Equal(1, s.Provider.Sent.Count(sent => sent.ConversationId == "dm-1"));
+        Assert.Equal(1, s.Provider.Sent.Count(sent => sent.ConversationId == "dm-2"));
+        Assert.Equal(3, s.Provider.Sent.Count);
     }
 
     [Fact]

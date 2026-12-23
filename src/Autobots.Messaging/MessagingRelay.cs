@@ -91,6 +91,7 @@ public sealed class MessagingRelay(IServiceScopeFactory scopes, RunOptions runOp
     /// Sends every finished bot message that the app did not get yet. A message that is still streaming (<c>partial</c>) waits.
     /// A crash between the send and the save of the position sends the message again, so delivery is at least once.
     /// It also sends one notice for a newest run that waits for approval or failed for good.
+    /// A failure in one conversation does not stop the others. It throws an <see cref="AggregateException"/> after all conversations finish.
     /// </summary>
     public async Task DeliverAsync(Guid connectionId, IMessagingSession session, CancellationToken cancellationToken)
     {
@@ -101,37 +102,57 @@ public sealed class MessagingRelay(IServiceScopeFactory scopes, RunOptions runOp
                              where c.ConnectionId == connectionId && t.NextMessageSeq - 1 > c.DeliveredSeq
                              select new { c.Id, c.ExternalId, c.ReplyAddress, c.ThreadId, c.DeliveredSeq })
             .ToListAsync(cancellationToken);
+        var failures = new List<Exception>();
         foreach (var conversation in pending)
         {
-            var messages = await db.Messages
-                .Where(m => m.ThreadId == conversation.ThreadId && m.Seq > conversation.DeliveredSeq)
-                .OrderBy(m => m.Seq)
-                .ToListAsync(cancellationToken);
-            foreach (var message in messages)
+            await CollectAsync(async () =>
             {
-                if (message.Role == "bot")
+                var messages = await db.Messages
+                    .Where(m => m.ThreadId == conversation.ThreadId && m.Seq > conversation.DeliveredSeq)
+                    .OrderBy(m => m.Seq)
+                    .ToListAsync(cancellationToken);
+                foreach (var message in messages)
                 {
-                    if (IsPartial(message))
+                    if (message.Role == "bot")
                     {
-                        break;
+                        if (IsPartial(message))
+                        {
+                            break;
+                        }
+
+                        if (TextOf(message) is { Length: > 0 } text)
+                        {
+                            await session.SendAsync(conversation.ExternalId, conversation.ReplyAddress, text, cancellationToken);
+                        }
                     }
 
-                    if (TextOf(message) is { Length: > 0 } text)
-                    {
-                        await session.SendAsync(conversation.ExternalId, conversation.ReplyAddress, text, cancellationToken);
-                    }
+                    var seq = message.Seq;
+                    await db.MessagingConversations.Where(c => c.Id == conversation.Id && c.DeliveredSeq < seq)
+                        .ExecuteUpdateAsync(s => s.SetProperty(c => c.DeliveredSeq, seq), cancellationToken);
                 }
-
-                var seq = message.Seq;
-                await db.MessagingConversations.Where(c => c.Id == conversation.Id && c.DeliveredSeq < seq)
-                    .ExecuteUpdateAsync(s => s.SetProperty(c => c.DeliveredSeq, seq), cancellationToken);
-            }
+            }, failures);
         }
 
-        await DeliverNoticesAsync(db, connectionId, session, cancellationToken);
+        await DeliverNoticesAsync(db, connectionId, session, failures, cancellationToken);
+        if (failures.Count > 0)
+        {
+            throw new AggregateException(failures);
+        }
     }
 
-    private static async Task DeliverNoticesAsync(AutobotsDbContext db, Guid connectionId, IMessagingSession session, CancellationToken cancellationToken)
+    private static async Task CollectAsync(Func<Task> work, List<Exception> failures)
+    {
+        try
+        {
+            await work();
+        }
+        catch (Exception e) when (e is not OperationCanceledException and not OutOfMemoryException)
+        {
+            failures.Add(e);
+        }
+    }
+
+    private static async Task DeliverNoticesAsync(AutobotsDbContext db, Guid connectionId, IMessagingSession session, List<Exception> failures, CancellationToken cancellationToken)
     {
         var notices = await (from c in db.MessagingConversations
                              where c.ConnectionId == connectionId
@@ -145,31 +166,34 @@ public sealed class MessagingRelay(IServiceScopeFactory scopes, RunOptions runOp
         // The text never names the error or tool arguments. It gives no link or approval action: a shared conversation shares one account, so approval stays in Autobots.
         foreach (var notice in notices)
         {
-            string text;
-            if (notice.Run.Status == RunStatus.Waiting)
+            await CollectAsync(async () =>
             {
-                var tools = await db.Approvals
-                    .Where(a => a.RunId == notice.Run.Id && a.Status == "pending")
-                    .OrderBy(a => a.CreatedAt)
-                    .Select(a => a.ToolName)
-                    .ToListAsync(cancellationToken);
-                var names = tools.Distinct().ToList();
-                if (names.Count == 0)
+                string text;
+                if (notice.Run.Status == RunStatus.Waiting)
                 {
-                    continue;
+                    var tools = await db.Approvals
+                        .Where(a => a.RunId == notice.Run.Id && a.Status == "pending")
+                        .OrderBy(a => a.CreatedAt)
+                        .Select(a => a.ToolName)
+                        .ToListAsync(cancellationToken);
+                    var names = tools.Distinct().ToList();
+                    if (names.Count == 0)
+                    {
+                        return;
+                    }
+
+                    text = $"I need your approval to use {string.Join(", ", names.Select(name => $"`{name}`"))}. Open Autobots to decide.";
+                }
+                else
+                {
+                    text = "I could not finish the reply. Open Autobots to see the error.";
                 }
 
-                text = $"I need your approval to use {string.Join(", ", names.Select(name => $"`{name}`"))}. Open Autobots to decide.";
-            }
-            else
-            {
-                text = "I could not finish the reply. Open Autobots to see the error.";
-            }
-
-            await session.SendAsync(notice.Conversation.ExternalId, notice.Conversation.ReplyAddress, text, cancellationToken);
-            await db.MessagingConversations
-                .Where(c => c.Id == notice.Conversation.Id && c.NoticedAt < notice.Run.UpdatedAt)
-                .ExecuteUpdateAsync(s => s.SetProperty(c => c.NoticedAt, notice.Run.UpdatedAt), cancellationToken);
+                await session.SendAsync(notice.Conversation.ExternalId, notice.Conversation.ReplyAddress, text, cancellationToken);
+                await db.MessagingConversations
+                    .Where(c => c.Id == notice.Conversation.Id && c.NoticedAt < notice.Run.UpdatedAt)
+                    .ExecuteUpdateAsync(s => s.SetProperty(c => c.NoticedAt, notice.Run.UpdatedAt), cancellationToken);
+            }, failures);
         }
     }
 
