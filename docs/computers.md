@@ -44,7 +44,18 @@ configured image reference to the supervisor as `Sandbox:Image`.
 
 ## Programs
 
-The image has Claude Code, the GitHub Copilot CLI, OpenCode, Node.js with `npx`, uv with `uvx` and the
+There are two images:
+
+| Image | Dockerfile | Contents |
+| --- | --- | --- |
+| `computer` | `infra/sandboxes/computer` | The desktop, the browser, the file tools, the developer tools and the coding CLIs. |
+| `computer-basic` | `infra/sandboxes/computer-basic` | The desktop, the browser and the file tools. It is for bots that search the web and keep files. |
+
+The file tools read text, PDF files and spreadsheets (`rg`, `fd`, `jq`, `pdftotext`, `openpyxl`). The `computer-basic`
+image has no Git, Docker, .NET SDK, `npx`, `uvx` or coding CLI, so an MCP server that starts with `npx` or `uvx` needs the
+`computer` image. One supervisor uses one image (`Sandbox:Image`) for all its computers.
+
+The `computer` image has Claude Code, the GitHub Copilot CLI, OpenCode, Node.js with `npx`, uv with `uvx` and the
 .NET 10 SDK. The Dockerfile pins each version and checks its hash. Their self-update is off, so change the version in
 the Dockerfile to update one. `npm install -g` and `uv tool install` write to `~/.local`, which stays
 when the computer is made again. `dotnet tool install -g` writes to `~/.dotnet/tools`, which also stays.

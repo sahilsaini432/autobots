@@ -41,6 +41,9 @@ address and the **Sandboxes** view of the computers.
 - The computers use the published computer image. To use a local build, run
   `docker build -t autobots-computer:latest infra/sandboxes/computer`. Then set the environment variable
   `Parameters__computer-image=autobots-computer:latest` for the AppHost.
+- For bots that only search the web and keep files, build the smaller image with
+  `docker build -f infra/sandboxes/computer-basic/Dockerfile -t autobots-computer-basic:latest infra/sandboxes/computer`,
+  and set the variable to `autobots-computer-basic:latest`. All computers of the host then use it.
 - To use another Postgres, set `ConnectionStrings:autobots` (for example in user secrets of the AppHost).
 - This way binds the services to `localhost`. Put a reverse proxy in front of the web app for other machines.
 
@@ -52,11 +55,12 @@ address and the **Sandboxes** view of the computers.
 infra/deploy/build-images.sh
 ```
 
-The script builds `autobots-api`, `autobots-worker`, `autobots-web`, `autobots-supervisor`, `autobots-migrator` and
-`autobots-computer`, all with the tag `latest`.
+The script builds `autobots-api`, `autobots-worker`, `autobots-web`, `autobots-supervisor`, `autobots-migrator`,
+`autobots-computer` and `autobots-computer-basic`, all with the tag `latest`.
 
 The supervisor pulls the computer image `ghcr.io/sahilsaini432/autobots/computer:latest` when Docker does not have it.
-To use the image that the script builds, set `COMPUTER_IMAGE=autobots-computer:latest`. To get a newer published image,
+To use the image that the script builds, set `COMPUTER_IMAGE=autobots-computer:latest` (or
+`autobots-computer-basic:latest`). To get a newer published image,
 run `docker pull ghcr.io/sahilsaini432/autobots/computer:latest`.
 
 ### Write the compose file

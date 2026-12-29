@@ -1,6 +1,6 @@
 name: publish-server-image
 
-# Builds the computer image and pushes it to the GitHub Container Registry
+# Builds the computer images and pushes them to the GitHub Container Registry
 # for this repository. infra/deploy/build-images.sh builds the .NET images.
 # A package keeps the visibility that its owner sets in the package settings;
 # this workflow never changes it.
@@ -26,6 +26,10 @@ jobs:
         include:
           - name: computer
             dockerfile: infra/sandboxes/computer/Dockerfile
+            context: infra/sandboxes/computer
+          - name: computer-basic
+            dockerfile: infra/sandboxes/computer-basic/Dockerfile
+            # The desktop files are shared with the computer image.
             context: infra/sandboxes/computer
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5

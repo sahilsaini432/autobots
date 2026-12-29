@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds the container images of Autobots with the .NET SDK and the computer image with Docker.
+# Builds the container images of Autobots with the .NET SDK and the computer images with Docker.
 #
 # Usage: infra/deploy/build-images.sh [registry/prefix] [tag]
 #   infra/deploy/build-images.sh                       -> autobots-api:latest, autobots-computer:latest, ...
@@ -30,8 +30,9 @@ for project in api worker web supervisor migrator; do
 done
 
 docker build -t "$(name computer):$tag" infra/sandboxes/computer
+docker build -f infra/sandboxes/computer-basic/Dockerfile -t "$(name computer-basic):$tag" infra/sandboxes/computer
 
 echo "Built the images with the tag $tag:"
-for image in api worker web supervisor migrator computer; do
+for image in api worker web supervisor migrator computer computer-basic; do
   echo "  $(name "$image"):$tag"
 done
