@@ -26,6 +26,11 @@ and `Sandbox:SupervisorUrl` to the address of the supervisor. The AppHost sets b
 A new bot with a computer gets its computer at once, in the background. The first start downloads the image, which can
 take some minutes. An idle computer stops, and the next tool call or start makes it run again.
 
+The supervisor refreshes the configured image in the background on startup. If the registry is unavailable, it keeps
+using the local image. A running computer keeps its image until it stops; on its next start, an outdated container is
+recreated using the local image. Its home volume stays, but changes outside the home folder and running processes do
+not. Images published after supervisor startup are picked up after the next startup.
+
 ## Supervisor
 
 The computers do not live in the api or the worker. A separate supervisor service owns the Docker socket and makes the
@@ -34,8 +39,8 @@ The api and the worker reach it with `SupervisorSandboxProvider`, an HTTP client
 `packages/adapter-kit/src/interfaces.ts`. It has four calls: `EnsureRunningAsync`, `ExecAsync`, `StopAsync` and
 `DeleteAsync`. File operations are commands (`SandboxFiles`), so a new provider only needs `ExecAsync`.
 
-The supervisor makes each computer from the computer image in `infra/sandboxes/computer`. The AppHost builds that image
-and gives the reference it built to the supervisor as `Sandbox:Image`.
+The supervisor makes each computer from the computer image in `infra/sandboxes/computer`. The AppHost passes its
+configured image reference to the supervisor as `Sandbox:Image`.
 
 ## Programs
 

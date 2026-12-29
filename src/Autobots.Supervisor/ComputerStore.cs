@@ -14,43 +14,67 @@ public sealed class ComputerStore(SupervisorOptions options) : IDisposable
 
     private readonly Lazy<DockerClient> _docker = new(() => new DockerClientConfiguration().CreateClient());
 
+    public ComputerStore(SupervisorOptions options, DockerClient docker) : this(options)
+    {
+        _docker = new(() => docker);
+    }
+
     /// <summary>The Docker client. Other services of the supervisor use it too.</summary>
     public DockerClient Docker => _docker.Value;
 
     private readonly Lock _pullGate = new();
+    private readonly KeyedLock _computerLock = new();
     private Task? _pull;
 
     /// <summary>
-    /// Pulls the computer image when Docker does not have it. All callers share one pull. A caller that stops to wait
-    /// does not stop the pull, because the image is large and a request can end before the pull does.
+    /// Pulls the computer image when Docker does not have it. A caller that stops waiting does not stop the pull.
     /// </summary>
-    public Task EnsureImageAsync(CancellationToken cancellationToken)
-    {
-        Task pull;
-        lock (_pullGate)
-        {
-            if (_pull is null || _pull.IsCompleted)
-            {
-                _pull = PullMissingImageAsync();
-            }
-
-            pull = _pull;
-        }
-
-        return pull.WaitAsync(cancellationToken);
-    }
-
-    private async Task PullMissingImageAsync()
+    public async Task EnsureImageAsync(CancellationToken cancellationToken)
     {
         try
         {
-            await Docker.Images.InspectImageAsync(options.Image, CancellationToken.None);
+            await Docker.Images.InspectImageAsync(options.Image, cancellationToken);
             return;
         }
         catch (DockerImageNotFoundException)
         {
         }
 
+        await StartPull(CancellationToken.None).WaitAsync(cancellationToken);
+        await Docker.Images.InspectImageAsync(options.Image, cancellationToken);
+    }
+
+    /// <summary>Refreshes the configured image without blocking startup or users of the cached image.</summary>
+    public async Task RefreshImageAsync(ILogger logger, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await StartPull(cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning(exception, "Could not refresh the computer image {Image}; the cached image will be used.", options.Image);
+        }
+    }
+
+    private Task StartPull(CancellationToken cancellationToken)
+    {
+        lock (_pullGate)
+        {
+            if (_pull is null || _pull.IsCompleted)
+            {
+                _pull = PullImageAsync(cancellationToken);
+            }
+
+            return _pull;
+        }
+    }
+
+    private async Task PullImageAsync(CancellationToken cancellationToken)
+    {
         // Without a tag, Docker pulls every tag of the repository.
         var colon = options.Image.LastIndexOf(':');
         var tagged = !options.Image.Contains('@') && colon > options.Image.LastIndexOf('/');
@@ -59,10 +83,19 @@ public sealed class ComputerStore(SupervisorOptions options) : IDisposable
             FromImage = tagged ? options.Image[..colon] : options.Image,
             Tag = tagged ? options.Image[(colon + 1)..] : options.Image.Contains('@') ? null : "latest",
         };
-        await Docker.Images.CreateImageAsync(parameters, null, new Progress<JSONMessage>(), CancellationToken.None);
+        var progress = new PullProgress();
+        await Docker.Images.CreateImageAsync(parameters, null, progress, cancellationToken);
+        if (progress.Error is { } error)
+        {
+            throw new InvalidOperationException($"The computer image pull failed: {error}");
+        }
+    }
 
-        // A failed pull can end without an error. This call then reports the missing image.
-        await Docker.Images.InspectImageAsync(options.Image, CancellationToken.None);
+    private sealed class PullProgress : IProgress<JSONMessage>
+    {
+        public string? Error { get; private set; }
+
+        public void Report(JSONMessage value) => Error ??= value.ErrorMessage ?? value.Error?.Message;
     }
 
     /// <summary>
@@ -70,10 +103,42 @@ public sealed class ComputerStore(SupervisorOptions options) : IDisposable
     /// after the call: <c>running</c>, or <c>missing</c> when the container could not be made.
     /// Safe to call again.
     /// </summary>
-    public async Task<string> EnsureRunningAsync(ComputerCreateRequest spec, CancellationToken cancellationToken)
+    public Task<string> EnsureRunningAsync(ComputerCreateRequest spec, CancellationToken cancellationToken) =>
+        _computerLock.RunAsync(spec.Name, () => EnsureRunningCoreAsync(spec, cancellationToken));
+
+    private async Task<string> EnsureRunningCoreAsync(ComputerCreateRequest spec, CancellationToken cancellationToken)
     {
         var docker = _docker.Value;
         ContainerInspectResponse? container = await InspectAsync(spec.Name, cancellationToken);
+        if (container is { State.Running: false }
+            && container.Config.Labels is { } labels
+            && labels.TryGetValue(SandboxLabel, out var sandbox) && sandbox == "true"
+            && labels.TryGetValue("autobots.computer-id", out var id) && id == spec.ComputerId.ToString("D"))
+        {
+            try
+            {
+                var image = await docker.Images.InspectImageAsync(options.Image, cancellationToken);
+                if (container.Image != image.ID)
+                {
+                    await docker.Containers.RemoveContainerAsync(container.ID, new ContainerRemoveParameters(), cancellationToken);
+                    container = null;
+                }
+            }
+            catch (DockerImageNotFoundException)
+            {
+                // The old container can still start when its configured image tag is unavailable.
+            }
+            catch (DockerContainerNotFoundException)
+            {
+                container = await InspectAsync(spec.Name, cancellationToken);
+            }
+            catch (DockerApiException e) when (e.StatusCode == HttpStatusCode.Conflict)
+            {
+                // Another supervisor started the container before Docker could remove it.
+                container = await InspectAsync(spec.Name, cancellationToken);
+            }
+        }
+
         if (container is null)
         {
             await EnsureImageAsync(cancellationToken);
@@ -152,7 +217,10 @@ public sealed class ComputerStore(SupervisorOptions options) : IDisposable
             : new Dictionary<string, string>();
     }
 
-    public async Task StopAsync(string name, CancellationToken cancellationToken)
+    public Task StopAsync(string name, CancellationToken cancellationToken) =>
+        _computerLock.RunAsync(name, () => StopCoreAsync(name, cancellationToken));
+
+    private async Task StopCoreAsync(string name, CancellationToken cancellationToken)
     {
         try
         {
@@ -166,7 +234,10 @@ public sealed class ComputerStore(SupervisorOptions options) : IDisposable
         }
     }
 
-    public async Task DeleteAsync(string name, CancellationToken cancellationToken)
+    public Task DeleteAsync(string name, CancellationToken cancellationToken) =>
+        _computerLock.RunAsync(name, () => DeleteCoreAsync(name, cancellationToken));
+
+    private async Task DeleteCoreAsync(string name, CancellationToken cancellationToken)
     {
         try
         {
@@ -271,6 +342,7 @@ public sealed class ComputerStore(SupervisorOptions options) : IDisposable
 
     public void Dispose()
     {
+        _computerLock.Dispose();
         if (_docker.IsValueCreated)
         {
             _docker.Value.Dispose();
