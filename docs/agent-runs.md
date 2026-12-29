@@ -7,11 +7,13 @@ No tools exist yet. A run is one bot reply.
 
 1. A user message goes to a thread that has a bot.
 2. In the transaction of the message, `RunDispatch.AttachAsync` runs after the thread row is locked.
-   - If a run is active, it takes the message as steering. Nothing else is written.
-   - If no run is active, it adds a `runs` row (`queued`) and a `run_jobs` row (the backup job).
+   - In a one-to-one chat, if a run is active, it takes the message as steering. Nothing else is written.
+   - In a one-to-one chat, if no run is active, it adds a `runs` row (`queued`) and a `run_jobs` row (the backup job).
 3. After the commit, `ChatService` calls `IRunWaker.Wake(runId)`.
    `RunHost` starts the run at once as its own task in the same process. No queue, slot or poll sits in front of it.
 4. `RunExecutor.ExecuteAsync` takes the lease `run:{id}` and gets a fence, then loops over turns.
+
+A group chat can hold an active run for more than one bot. `GroupDispatch` checks each tagged bot alone. See [groups](groups.md).
 
 ## Lease and fence
 
@@ -84,6 +86,10 @@ A run takes its model in this order: the model pinned in the run, the model of t
 `POST /api/spaces/{id}/threads/{threadId}/run/stop` sets the run to `cancelled` and deletes the job.
 The holder sees it at its next write or heartbeat, saves the text so far and ends.
 `GET .../run` returns `{ status, error }` for the newest run. The chat page shows Replying and Stop from it.
+
+## Group chats
+
+A group chat has a group and no single bot. `LoadContextAsync` reads the context of both kinds of chat. For a group chat, it calls `LoadGroupMessagesAsync`, which clears `nudged` and reads the messages under the thread lock. It keeps the tool calls and results of the bot, and shows other messages as `[Name]` and the text. `TryCompleteGroupAsync` locks the thread row, then the run row. It checks `nudged`, ends the run, and `GroupDispatch.FromCompletionAsync` starts the next bots from tags or `asked_by`. `RunDispatch.StateAsync` returns the newest run of each bot for a group chat.
 
 ## Not verified here
 

@@ -27,6 +27,9 @@ public sealed class RunOptions
     /// <summary>The longest time that one tool call can take.</summary>
     public TimeSpan ToolTimeout { get; set; } = TimeSpan.FromSeconds(60);
 
+    /// <summary>The most bot replies in a group chat after one message from a person.</summary>
+    public int MaxGroupReplies { get; set; } = 100;
+
     /// <summary>The most turns of the nested computer-mode loop for one call. This stops a screen task that does not end.</summary>
     public int MaxToolRounds { get; set; } = 25;
 

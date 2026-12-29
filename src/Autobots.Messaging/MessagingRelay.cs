@@ -36,6 +36,7 @@ public sealed class MessagingRelay(IServiceScopeFactory scopes, RunOptions runOp
         }
 
         var thread = await FindOrCreateThreadAsync(db, connection, message.ConversationId, cancellationToken);
+        await SaveReplyAddressAsync(db, connection.Id, message, cancellationToken);
         var nonce = $"{connection.Provider}:{message.MessageId}";
         if (nonce.Length > MaxNonce || await db.Messages.AnyAsync(m => m.ThreadId == thread.Id && m.ClientNonce == nonce, cancellationToken))
         {
@@ -89,6 +90,8 @@ public sealed class MessagingRelay(IServiceScopeFactory scopes, RunOptions runOp
     /// <summary>
     /// Sends every finished bot message that the app did not get yet. A message that is still streaming (<c>partial</c>) waits.
     /// A crash between the send and the save of the position sends the message again, so delivery is at least once.
+    /// It also sends one notice for a newest run that waits for approval or failed for good.
+    /// A failure in one conversation does not stop the others. It throws an <see cref="AggregateException"/> after all conversations finish.
     /// </summary>
     public async Task DeliverAsync(Guid connectionId, IMessagingSession session, CancellationToken cancellationToken)
     {
@@ -97,33 +100,111 @@ public sealed class MessagingRelay(IServiceScopeFactory scopes, RunOptions runOp
         var pending = await (from c in db.MessagingConversations
                              join t in db.Threads on c.ThreadId equals t.Id
                              where c.ConnectionId == connectionId && t.NextMessageSeq - 1 > c.DeliveredSeq
-                             select new { c.Id, c.ExternalId, c.ThreadId, c.DeliveredSeq })
+                             select new { c.Id, c.ExternalId, c.ReplyAddress, c.ThreadId, c.DeliveredSeq })
             .ToListAsync(cancellationToken);
+        var failures = new List<Exception>();
         foreach (var conversation in pending)
         {
-            var messages = await db.Messages
-                .Where(m => m.ThreadId == conversation.ThreadId && m.Seq > conversation.DeliveredSeq)
-                .OrderBy(m => m.Seq)
-                .ToListAsync(cancellationToken);
-            foreach (var message in messages)
+            await CollectAsync(async () =>
             {
-                if (message.Role == "bot")
+                var messages = await db.Messages
+                    .Where(m => m.ThreadId == conversation.ThreadId && m.Seq > conversation.DeliveredSeq)
+                    .OrderBy(m => m.Seq)
+                    .ToListAsync(cancellationToken);
+                foreach (var message in messages)
                 {
-                    if (IsPartial(message))
+                    if (message.Role == "bot")
                     {
-                        break;
+                        if (IsPartial(message))
+                        {
+                            break;
+                        }
+
+                        if (TextOf(message) is { Length: > 0 } text)
+                        {
+                            await session.SendAsync(conversation.ExternalId, conversation.ReplyAddress, text, cancellationToken);
+                        }
                     }
 
-                    if (TextOf(message) is { Length: > 0 } text)
+                    var seq = message.Seq;
+                    await db.MessagingConversations.Where(c => c.Id == conversation.Id && c.DeliveredSeq < seq)
+                        .ExecuteUpdateAsync(s => s.SetProperty(c => c.DeliveredSeq, seq), cancellationToken);
+                }
+            }, failures);
+        }
+
+        await DeliverNoticesAsync(db, connectionId, session, failures, cancellationToken);
+        if (failures.Count > 0)
+        {
+            throw new AggregateException(failures);
+        }
+    }
+
+    private static async Task CollectAsync(Func<Task> work, List<Exception> failures)
+    {
+        try
+        {
+            await work();
+        }
+        catch (Exception e) when (e is not OperationCanceledException and not OutOfMemoryException)
+        {
+            failures.Add(e);
+        }
+    }
+
+    private static async Task DeliverNoticesAsync(AutobotsDbContext db, Guid connectionId, IMessagingSession session, List<Exception> failures, CancellationToken cancellationToken)
+    {
+        var notices = await (from c in db.MessagingConversations
+                             where c.ConnectionId == connectionId
+                             let newest = db.Runs.Where(r => r.ThreadId == c.ThreadId)
+                                 .OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id)
+                                 .FirstOrDefault()
+                             where newest != null && newest.UpdatedAt > c.NoticedAt
+                                   && (newest.Status == RunStatus.Waiting || newest.Status == RunStatus.Failed)
+                             select new { Conversation = c, Run = newest! })
+            .ToListAsync(cancellationToken);
+        // The text never names the error or tool arguments. It gives no link or approval action: a shared conversation shares one account, so approval stays in Autobots.
+        foreach (var notice in notices)
+        {
+            await CollectAsync(async () =>
+            {
+                string text;
+                if (notice.Run.Status == RunStatus.Waiting)
+                {
+                    var tools = await db.Approvals
+                        .Where(a => a.RunId == notice.Run.Id && a.Status == "pending")
+                        .OrderBy(a => a.CreatedAt)
+                        .Select(a => a.ToolName)
+                        .ToListAsync(cancellationToken);
+                    var names = tools.Distinct().ToList();
+                    if (names.Count == 0)
                     {
-                        await session.SendAsync(conversation.ExternalId, text, cancellationToken);
+                        return;
                     }
+
+                    text = $"I need your approval to use {string.Join(", ", names.Select(name => $"`{name}`"))}. Open Autobots to decide.";
+                }
+                else
+                {
+                    text = "I could not finish the reply. Open Autobots to see the error.";
                 }
 
-                var seq = message.Seq;
-                await db.MessagingConversations.Where(c => c.Id == conversation.Id && c.DeliveredSeq < seq)
-                    .ExecuteUpdateAsync(s => s.SetProperty(c => c.DeliveredSeq, seq), cancellationToken);
-            }
+                await session.SendAsync(notice.Conversation.ExternalId, notice.Conversation.ReplyAddress, text, cancellationToken);
+                await db.MessagingConversations
+                    .Where(c => c.Id == notice.Conversation.Id && c.NoticedAt < notice.Run.UpdatedAt)
+                    .ExecuteUpdateAsync(s => s.SetProperty(c => c.NoticedAt, notice.Run.UpdatedAt), cancellationToken);
+            }, failures);
+        }
+    }
+
+    /// <summary>Saves the reply address of the newest message, only when it is present and different from the stored value.</summary>
+    private static async Task SaveReplyAddressAsync(AutobotsDbContext db, Guid connectionId, InboundMessage message, CancellationToken cancellationToken)
+    {
+        if (message.ReplyAddress is { } address)
+        {
+            await db.MessagingConversations
+                .Where(c => c.ConnectionId == connectionId && c.ExternalId == message.ConversationId && c.ReplyAddress != address)
+                .ExecuteUpdateAsync(s => s.SetProperty(c => c.ReplyAddress, address), cancellationToken);
         }
     }
 

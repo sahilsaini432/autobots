@@ -17,14 +17,22 @@ internal sealed class FakeMessagingApiClient : IMessagingApiClient
     public string? ConnectError { get; set; }
 
     public Task<IReadOnlyList<MessagingAppInfo>> AppsAsync(CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<MessagingAppInfo>>([new MessagingAppInfo("discord", "Discord", "Bot token", "Copy the token from the developer portal.")]);
+        Task.FromResult<IReadOnlyList<MessagingAppInfo>>(
+        [
+            new MessagingAppInfo("discord", "Discord", "Copy the token from the developer portal.", [new MessagingFieldInfo("token", "Bot token", true)]),
+            new MessagingAppInfo("teams", "Microsoft Teams", "Copy the client ID, client secret and tenant ID from the app registration.", [
+                new MessagingFieldInfo("clientId", "Client ID", false),
+                new MessagingFieldInfo("clientSecret", "Client secret", true),
+                new MessagingFieldInfo("tenantId", "Tenant ID", false),
+            ]),
+        ]);
 
     public Task<IReadOnlyList<MessagingConnectionInfo>> ConnectionsAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<MessagingConnectionInfo>>(Connections.ToList());
 
-    public Task<MessagingResult> ConnectAsync(Guid spaceId, Guid botId, string provider, string credential, CancellationToken cancellationToken)
+    public Task<MessagingResult> ConnectAsync(Guid spaceId, Guid botId, string provider, IReadOnlyDictionary<string, string> fields, CancellationToken cancellationToken)
     {
-        Calls.Add($"connect {provider} {credential}");
+        Calls.Add($"connect {provider} {string.Join(", ", fields.Select(pair => $"{pair.Key}={pair.Value}"))}");
         if (ConnectError is not null)
         {
             return Task.FromResult(new MessagingResult(false, ConnectError));
@@ -90,10 +98,10 @@ public sealed partial class MessagingPagesTests : IDisposable
     [Fact]
     public async Task Connecting_sends_the_token_to_the_api_and_the_page_then_shows_the_bot_name()
     {
-        using var saved = await PostFormAsync($"/bots/{_bot.Id}/messaging", $"/bots/{_bot.Id}/messaging/discord", new() { ["credential"] = " fake-token " });
+        using var saved = await PostFormAsync($"/bots/{_bot.Id}/messaging", $"/bots/{_bot.Id}/messaging/discord", new() { ["fields[token]"] = " fake-token " });
 
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
-        Assert.Equal("connect discord fake-token", Assert.Single(_messaging.Calls));
+        Assert.Equal("connect discord token=fake-token", Assert.Single(_messaging.Calls));
         using var page = await Client().GetAsync($"/bots/{_bot.Id}/messaging", TestContext.Current.CancellationToken);
         var body = await BodyAsync(page);
         Assert.Contains("Connected as TestBot.", body, StringComparison.Ordinal);
@@ -105,10 +113,44 @@ public sealed partial class MessagingPagesTests : IDisposable
     {
         _messaging.ConnectError = "Discord did not accept this bot token.";
 
-        using var response = await PostFormAsync($"/bots/{_bot.Id}/messaging", $"/bots/{_bot.Id}/messaging/discord", new() { ["credential"] = "x" });
+        using var response = await PostFormAsync($"/bots/{_bot.Id}/messaging", $"/bots/{_bot.Id}/messaging/discord", new() { ["fields[token]"] = "x" });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Contains("Discord did not accept this bot token.", await BodyAsync(response), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_page_shows_the_three_Teams_fields_with_the_secret_as_a_password()
+    {
+        using var response = await Client().GetAsync($"/bots/{_bot.Id}/messaging", TestContext.Current.CancellationToken);
+
+        var body = await BodyAsync(response);
+        Assert.Contains("Microsoft Teams", body, StringComparison.Ordinal);
+        Assert.Contains("Client ID", body, StringComparison.Ordinal);
+        Assert.Contains("Client secret", body, StringComparison.Ordinal);
+        Assert.Contains("Tenant ID", body, StringComparison.Ordinal);
+        Assert.Contains("type=\"text\" name=\"fields[clientId]\"", body, StringComparison.Ordinal);
+        Assert.Contains("type=\"password\" name=\"fields[clientSecret]\"", body, StringComparison.Ordinal);
+        Assert.Contains("type=\"text\" name=\"fields[tenantId]\"", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_refused_Teams_connection_shows_the_client_id_again_without_the_client_secret()
+    {
+        _messaging.ConnectError = "Microsoft Teams did not accept these values.";
+
+        using var response = await PostFormAsync(
+            $"/bots/{_bot.Id}/messaging",
+            $"/bots/{_bot.Id}/messaging/teams",
+            new() { ["fields[clientId]"] = " fake-client-id ", ["fields[clientSecret]"] = "fake-client-secret", ["fields[tenantId]"] = "fake-tenant-id" });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await BodyAsync(response);
+        Assert.Contains("Microsoft Teams did not accept these values.", body, StringComparison.Ordinal);
+        Assert.Matches("<details class=\"settings-card\" name=\"messaging-apps\" open=\"open\">\\s*<summary>[^\\n]*Microsoft Teams", body);
+        Assert.Contains("value=\"fake-client-id\"", body, StringComparison.Ordinal);
+        Assert.Contains("value=\"fake-tenant-id\"", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("fake-client-secret", body, StringComparison.Ordinal);
     }
 
     [Fact]

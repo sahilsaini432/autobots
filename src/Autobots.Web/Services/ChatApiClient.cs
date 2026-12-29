@@ -9,15 +9,17 @@ namespace Autobots.Web.Services;
 /// <summary>Calls the chat API with the cookie session of the current browser request.</summary>
 public sealed class ChatApiClient(HttpClient http, IHttpContextAccessor accessor) : IChatApiClient
 {
-    private sealed record ThreadDto(Guid Id, Guid? BotId, string? Preview, DateTimeOffset LastMessageAt, string? Title);
+    private sealed record ThreadDto(Guid Id, Guid? BotId, string? Preview, DateTimeOffset LastMessageAt, string? Title, Guid? GroupId = null);
 
     private sealed record BlockDto(
         string Type, string? Text, Guid? Id, string? FileName, long SizeBytes,
         string? Name = null, string? Status = null, JObject? Arguments = null, string? Result = null, Guid? ApprovalId = null);
 
-    private sealed record MessageDto(Guid Id, int Seq, string Role, List<BlockDto>? Blocks, DateTimeOffset CreatedAt);
+    private sealed record MessageDto(Guid Id, int Seq, string Role, List<BlockDto>? Blocks, DateTimeOffset CreatedAt, Guid? BotId = null);
 
-    private sealed record RunDto(string Status, string? Error);
+    private sealed record RunDto(string Status, string? Error, List<RunBotDto>? Bots = null);
+
+    private sealed record RunBotDto(Guid BotId, string Status, string? Error);
 
     private sealed record AttachmentDto(Guid Id);
 
@@ -35,9 +37,9 @@ public sealed class ChatApiClient(HttpClient http, IHttpContextAccessor accessor
         }
     }
 
-    public async Task<ChatResult> CreateThreadAsync(Guid spaceId, Guid? botId, CancellationToken cancellationToken)
+    public async Task<ChatResult> CreateThreadAsync(Guid spaceId, Guid? botId, Guid? groupId, CancellationToken cancellationToken)
     {
-        using var response = await SendAsync(HttpMethod.Post, Path(spaceId, "threads"), HttpJson.Content(new { botId }), cancellationToken);
+        using var response = await SendAsync(HttpMethod.Post, Path(spaceId, "threads"), HttpJson.Content(new { botId, groupId }), cancellationToken);
         return await ToResultAsync(response, cancellationToken);
     }
 
@@ -61,7 +63,8 @@ public sealed class ChatApiClient(HttpClient http, IHttpContextAccessor accessor
             m.Seq,
             m.Role,
             (m.Blocks ?? []).Select(ToInfo).ToList(),
-            m.CreatedAt)).ToList();
+            m.CreatedAt,
+            m.BotId)).ToList();
     }
 
     public async Task<RunInfo> GetRunAsync(Guid spaceId, Guid threadId, CancellationToken cancellationToken)
@@ -70,7 +73,7 @@ public sealed class ChatApiClient(HttpClient http, IHttpContextAccessor accessor
         {
             using var response = await SendAsync(HttpMethod.Get, Path(spaceId, $"threads/{threadId}/run"), null, cancellationToken);
             var run = response.IsSuccessStatusCode ? await response.Content.ReadJsonAsync<RunDto>(cancellationToken) : null;
-            return run is null ? RunInfo.Idle : new RunInfo(run.Status, run.Error);
+            return run is null ? RunInfo.Idle : new RunInfo(run.Status, run.Error, run.Bots?.Select(b => new RunBotInfo(b.BotId, b.Status, b.Error)).ToList());
         }
         catch (Exception e) when (e is HttpRequestException or JsonException)
         {
@@ -152,7 +155,7 @@ public sealed class ChatApiClient(HttpClient http, IHttpContextAccessor accessor
     private static string ArgumentText(JObject? arguments) =>
         arguments is null ? "" : string.Join(", ", arguments.Properties().Select(p => p.Value.ToString(Formatting.None).Trim('"')));
 
-    private static ThreadInfo ToInfo(ThreadDto t) => new(t.Id, t.BotId, t.Preview ?? "", t.LastMessageAt, t.Title);
+    private static ThreadInfo ToInfo(ThreadDto t) => new(t.Id, t.BotId, t.Preview ?? "", t.LastMessageAt, t.Title, t.GroupId);
 
     private Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, HttpContent? body, CancellationToken cancellationToken)
     {

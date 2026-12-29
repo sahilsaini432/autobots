@@ -120,6 +120,27 @@ public sealed class SkillTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Deleting_a_skill_removes_it_from_all_bots_and_the_running_computer()
+    {
+        api.Sandbox.Reset();
+        var (client, _, _) = await TestAccounts.SignUpAsync(api);
+        var (spaceId, firstBot) = await NewBotAsync(client, usesComputer: true);
+        var (_, secondBot) = await CreateBotAsync(client, spaceId);
+        await StartComputerAsync(client, spaceId, firstBot);
+        Assert.Equal(HttpStatusCode.OK, (await UploadZipAsync(client, spaceId, SkillZip(), firstBot)).StatusCode);
+        var skill = (await client.GetTokenAsync($"/api/spaces/{spaceId}/skills")).Items().Single();
+        var skillId = skill.Prop("id").Str()!;
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsync($"/api/spaces/{spaceId}/bots/{secondBot}/skills/{skillId}", null)).StatusCode);
+        Assert.Contains("greeter", api.Sandbox.SetupSkills.Keys);
+
+        var deleted = await client.DeleteAsync($"/api/spaces/{spaceId}/skills/{skillId}");
+
+        Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+        Assert.Empty((await client.GetTokenAsync($"/api/spaces/{spaceId}/skills")).Items());
+        Assert.Empty(api.Sandbox.SetupSkills);
+    }
+
+    [Fact]
     public async Task A_second_upload_of_the_same_zip_is_skipped_and_the_first_skill_stays()
     {
         var (client, _, _) = await TestAccounts.SignUpAsync(api);

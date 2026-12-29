@@ -13,12 +13,13 @@ public static class RunNotifications
     public static async Task<(PushKind Kind, PushNote Note)?> ReplyAsync(AutobotsDbContext db, Guid threadId, Guid runId, CancellationToken cancellationToken)
     {
         var thread = await db.Threads.AsNoTracking().FirstOrDefaultAsync(t => t.Id == threadId, cancellationToken);
-        if (thread is null)
+        var run = await db.Runs.AsNoTracking().FirstOrDefaultAsync(r => r.Id == runId, cancellationToken);
+        if (thread is null || run is null)
         {
             return null;
         }
 
-        var name = await BotNameAsync(db, thread.BotId, cancellationToken);
+        var name = await BotNameAsync(db, run.BotId, cancellationToken);
         var blocks = await db.Messages.AsNoTracking()
             .Where(m => m.ThreadId == threadId && m.RunId == runId && m.Role == "bot")
             .OrderByDescending(m => m.Seq)
@@ -26,8 +27,7 @@ public static class RunNotifications
             .FirstOrDefaultAsync(cancellationToken);
         var text = string.Join(" ", (blocks ?? []).OfType<JObject>().Where(b => (string?)b["type"] == "text").Select(b => (string?)b["text"])).Trim();
         var body = text.Length == 0 ? "Replied." : text.Length <= MaxBody ? text : text[..(MaxBody - 1)].TrimEnd() + "…";
-        var routine = await db.Runs.AsNoTracking().Where(r => r.Id == runId).Select(r => r.RoutineId).FirstOrDefaultAsync(cancellationToken);
-        var kind = routine is null ? PushKind.Reply : PushKind.Routine;
+        var kind = run.RoutineId is null ? PushKind.Reply : PushKind.Routine;
         return (kind, new PushNote(name, body, $"/chats/{threadId:D}", $"thread-{threadId:N}"));
     }
 
@@ -41,7 +41,8 @@ public static class RunNotifications
             return null;
         }
 
-        var name = await BotNameAsync(db, thread.BotId, cancellationToken);
+        var botId = await db.Runs.AsNoTracking().Where(r => r.Id == runId).Select(r => (Guid?)r.BotId).FirstOrDefaultAsync(cancellationToken);
+        var name = await BotNameAsync(db, botId, cancellationToken);
         return new PushNote(name, $"Asks to use {tool}. Allow or deny it in the chat.", $"/chats/{threadId:D}", $"thread-{threadId:N}");
     }
 

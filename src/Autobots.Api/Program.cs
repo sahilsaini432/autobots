@@ -1,6 +1,7 @@
 using Autobots.Serialization;
 using Autobots.Agent;
 using Autobots.Api.Bots;
+using Autobots.Api.Groups;
 using Autobots.Api.Admin;
 using Autobots.Api.Chats;
 using Autobots.Api.Devices;
@@ -27,6 +28,7 @@ builder.AddNpgsqlDbContext<AutobotsDbContext>("autobots", configureDbContextOpti
         .UseNpgsql(npgsql => npgsql.MigrationsAssembly(typeof(AutobotsDbContext).Assembly.GetName().Name)));
 builder.Services.AddAutobotsAuth(builder.Configuration);
 builder.Services.AddBots();
+builder.Services.AddGroups();
 builder.Services.AddModels();
 builder.Services.AddAgent();
 builder.Services.AddChats();
@@ -43,6 +45,7 @@ app.MapDefaultEndpoints();
 app.MapGet("/ping", () => Reply.Ok(new { service = "api", time = DateTimeOffset.UtcNow }));
 app.MapAutobotsAuth();
 app.MapBots();
+app.MapGroups();
 app.MapModels();
 app.MapChats();
 app.MapTools();

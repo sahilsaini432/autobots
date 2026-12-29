@@ -9,18 +9,19 @@ public sealed class MessagingController(IApiClient api, IBotApiClient bots, IMes
 {
     [HttpGet("/bots/{id:guid}/messaging")]
     public async Task<IActionResult> Index(Guid id, CancellationToken cancellationToken) =>
-        await CurrentSpaceAsync(cancellationToken) is { } space ? await PageAsync(space, id, null, cancellationToken) : Redirect("/sign-in");
+        await CurrentSpaceAsync(cancellationToken) is { } space ? await PageAsync(space, id, null, cancellationToken: cancellationToken) : Redirect("/sign-in");
 
     [HttpPost("/bots/{id:guid}/messaging/{provider}")]
-    public async Task<IActionResult> Connect(Guid id, string provider, string? credential, CancellationToken cancellationToken)
+    public async Task<IActionResult> Connect(Guid id, string provider, Dictionary<string, string?>? fields, CancellationToken cancellationToken)
     {
         if (await CurrentSpaceAsync(cancellationToken) is not { } space)
         {
             return Redirect("/sign-in");
         }
 
-        var result = await messaging.ConnectAsync(space, id, provider, (credential ?? "").Trim(), cancellationToken);
-        return result.Succeeded ? Redirect($"/bots/{id}/messaging") : await PageAsync(space, id, result.Error, cancellationToken);
+        var trimmed = (fields ?? []).ToDictionary(pair => pair.Key, pair => (pair.Value ?? "").Trim());
+        var result = await messaging.ConnectAsync(space, id, provider, trimmed, cancellationToken);
+        return result.Succeeded ? Redirect($"/bots/{id}/messaging") : await PageAsync(space, id, result.Error, provider, trimmed, cancellationToken);
     }
 
     [HttpPost("/bots/{id:guid}/messaging/{provider}/disconnect")]
@@ -32,17 +33,34 @@ public sealed class MessagingController(IApiClient api, IBotApiClient bots, IMes
         }
 
         var result = await messaging.DisconnectAsync(space, id, provider, cancellationToken);
-        return result.Succeeded ? Redirect($"/bots/{id}/messaging") : await PageAsync(space, id, result.Error, cancellationToken);
+        return result.Succeeded ? Redirect($"/bots/{id}/messaging") : await PageAsync(space, id, result.Error, cancellationToken: cancellationToken);
     }
 
     private Task<Guid?> CurrentSpaceAsync(CancellationToken cancellationToken) => BotSpaces.CurrentAsync(api, Request, cancellationToken);
 
-    private async Task<IActionResult> PageAsync(Guid spaceId, Guid botId, string? error, CancellationToken cancellationToken)
+    private async Task<IActionResult> PageAsync(Guid spaceId, Guid botId, string? error, string? failedProvider = null, Dictionary<string, string>? submittedFields = null, CancellationToken cancellationToken = default)
     {
         var bot = (await bots.GetAsync(spaceId, botId, cancellationToken)).Bot;
         if (bot is null)
         {
             return NotFound();
+        }
+
+        var apps = await messaging.AppsAsync(cancellationToken);
+        var preserved = new Dictionary<string, string>();
+        if (failedProvider is not null && submittedFields is not null)
+        {
+            var app = apps.FirstOrDefault(a => a.Id == failedProvider);
+            if (app is not null)
+            {
+                foreach (var field in app.Fields ?? [])
+                {
+                    if (!field.Secret && submittedFields.TryGetValue(field.Name, out var value))
+                    {
+                        preserved[field.Name] = value;
+                    }
+                }
+            }
         }
 
         ViewData["SignedIn"] = true;
@@ -52,8 +70,10 @@ public sealed class MessagingController(IApiClient api, IBotApiClient bots, IMes
         return View("Index", new MessagingPage(
             botId,
             bot.Name,
-            await messaging.AppsAsync(cancellationToken),
+            apps,
             await messaging.ConnectionsAsync(spaceId, botId, cancellationToken),
-            error));
+            error,
+            failedProvider,
+            preserved));
     }
 }

@@ -39,8 +39,8 @@ var migrator = builder.AddDotnetProject("migrator", "../Autobots.Data.Migrator/A
 // The api and the worker run the tools of a bot in Docker computers. The computers send telemetry to the dashboard.
 var telemetry = publishing ? null : SandboxTelemetry.From(builder.Configuration);
 
-// The computer image. The supervisor pulls it when Docker does not have it. To use a local build, set the parameter
-// computer-image to the tag of that build.
+// The computer image. The supervisor refreshes it at startup. To use a local build, set the parameter
+// computer-image to a local tag that is not published to a registry.
 var computerImageName = builder.AddParameter("computer-image", "ghcr.io/sahilsaini432/computer:latest", publishValueAsDefault: true);
 var computerImage = ReferenceExpression.Create($"{computerImageName}");
 

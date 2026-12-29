@@ -82,6 +82,24 @@ public sealed class SkillsController(IApiClient api, IBotApiClient bots, IKnowle
         return Redirect("/skills");
     }
 
+    [HttpPost("/skills/{id:guid}/bots/{botId:guid}")]
+    public async Task<IActionResult> SetBot(Guid id, Guid botId, bool attached, CancellationToken cancellationToken)
+    {
+        var asyncRequest = Request.Headers.XRequestedWith == "XMLHttpRequest";
+        if (await BotSpaces.CurrentAsync(api, Request, cancellationToken) is not { } space)
+        {
+            return asyncRequest ? Unauthorized() : Redirect("/sign-in");
+        }
+
+        var error = await knowledge.SetSkillAttachedAsync(space, botId, id, attached, cancellationToken);
+        if (error is not null)
+        {
+            return asyncRequest ? BadRequest(new { error }) : await PageAsync(space, null, error, cancellationToken);
+        }
+
+        return asyncRequest ? NoContent() : Redirect("/skills");
+    }
+
     private async Task<IActionResult> PageAsync(Guid space, SkillInput? draft, string? error, CancellationToken cancellationToken)
     {
         ViewData["SignedIn"] = true;

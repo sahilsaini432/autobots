@@ -44,6 +44,7 @@ public static class AgentExtensions
         services.AddSingleton<ITool, MemoryWriteTool>();
         services.AddSingleton<ITool, MemoryForgetTool>();
         services.AddSingleton<IBotToolSource, SkillToolSource>();
+        services.AddSingleton<IBotToolSource, GroupToolSource>();
         services.TryAddScoped<SkillLibrary>();
         services.AddObjectStore();
         services.AddSingleton<ITool, PageCreateTool>();

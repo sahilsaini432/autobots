@@ -440,11 +440,12 @@ form.row > label > input[type="search"] { width: 100%; }
 .sidebar-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.25rem 0.5rem 0.5rem; }
 .brand { display: inline-flex; align-items: center; gap: 0.65rem; width: fit-content; color: var(--foreground); font-weight: 650; text-decoration: none; }
 .brand-mark { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 9px; background: var(--gradient-primary); color: #fff; box-shadow: var(--glow); font-size: 0.875rem; }
-.sidebar-scroll { flex: 1; display: grid; align-content: start; gap: 1rem; overflow-y: auto; padding-bottom: 0.5rem; scrollbar-width: thin; }
-.sidebar-group { display: grid; gap: 0.125rem; }
+.sidebar-scroll { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 1rem; overflow-x: hidden; overflow-y: auto; padding-bottom: 0.5rem; scrollbar-width: none; }
+.sidebar-scroll::-webkit-scrollbar { display: none; }
+.sidebar-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.125rem; }
 /* A line separates each section of the sidebar. */
 .sidebar-scroll > .sidebar-group + .sidebar-group { padding-top: 0.75rem; border-top: 1px solid var(--sidebar-border); }
-.sidebar-group[data-bot-tree] { gap: 0.375rem; }
+.sidebar-group[data-open-tree] { gap: 0.375rem; }
 .sidebar-label { margin: 0; padding: 0 0.5rem 0.25rem; font: var(--text-caption); color: var(--faint-foreground); text-transform: uppercase; letter-spacing: 0.08em; font-size: 10.5px; font-weight: 600; }
 .nav-link { display: flex; align-items: center; gap: 0.6rem; width: 100%; min-height: var(--control-lg); padding: 0 0.5rem; border: 0; border-radius: var(--radius-inset); background: transparent; color: var(--muted-foreground); font: inherit; text-align: left; text-decoration: none; cursor: pointer; position: relative; transition: background-color 120ms ease-out, color 120ms ease-out; }
 .nav-link:hover, .nav-link.active { background: var(--sidebar-accent); color: var(--foreground); }
@@ -479,11 +480,13 @@ form.row > label > input[type="search"] { width: 100%; }
 .bot-add { display: grid; place-items: center; width: var(--control-xs); height: var(--control-xs); padding: 0; border: 0; border-radius: var(--radius-mark); background: transparent; color: var(--muted-foreground); cursor: pointer; }
 .bot-add:hover { background: color-mix(in srgb, var(--bot) 24%, transparent); color: var(--foreground); }
 .bot-entry:has(.bot-add:hover) > .bot-tree > summary { background: color-mix(in srgb, var(--bot) 18%, transparent); }
-.bot-chats { display: grid; gap: 0.125rem; margin: 0.125rem 0 0.25rem 2.3rem; padding-left: 0.75rem; }
-.bot-chats > .nav-link.chat-link { position: relative; padding-left: 0.5rem; }
+.bot-chats { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.125rem; margin: 0.125rem 0 0.25rem 2.3rem; padding-left: 0.75rem; }
+.bot-chats > .nav-link.chat-link, .bot-chats > .nav-link.group-settings { position: relative; padding-left: 0.5rem; }
 .bot-chats > .chat-link::before { content: ""; position: absolute; left: -0.75rem; top: 0; width: 0.6rem; height: 50%; border-left: 1px solid color-mix(in srgb, var(--bot) 35%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--bot) 35%, transparent); border-bottom-left-radius: 6px; }
 .bot-chats > .chat-link:not(:last-child)::after { content: ""; position: absolute; left: -0.75rem; top: 0; bottom: -0.125rem; border-left: 1px solid color-mix(in srgb, var(--bot) 35%, transparent); }
 .bot-chats-empty { margin: 0; padding: 0.35rem 0.5rem; font-size: 13px; color: var(--faint-foreground); }
+.group-tile { --tint: var(--primary); }
+.group-settings .icon { width: 0.875rem; height: 0.875rem; }
 .avatar.sm { width: 1.5rem; height: 1.5rem; font-size: 0.75rem; }
 .sidebar-foot { position: relative; padding-top: 0.5rem; border-top: 1px solid var(--sidebar-border); }
 .account-button { justify-content: space-between; --anim: nav-gear; }
@@ -700,6 +703,15 @@ dialog.confirm form { display: flex; justify-content: flex-end; gap: 0.5rem; mar
 .computer-state[data-running="true"]::before { background: var(--success); box-shadow: 0 0 0 3px color-mix(in srgb, var(--success) 22%, transparent); }
 .rail-files { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
 .rail-files .chip { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.system-note { text-align: center; color: var(--muted-foreground); font: var(--text-small); margin: 0.25rem 0; }
+.rail-group h2 { margin: 0; }
+.rail-bots { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.rail-bot-link { display: flex; align-items: center; gap: 0.6rem; padding: 0.35rem; border-radius: var(--radius-row); color: var(--foreground); text-decoration: none; }
+.rail-bot-link:hover { background: var(--accent); }
+.rail-bot-link .bot-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.tag-list { display: grid; gap: 0.25rem; max-width: 100%; max-height: 12rem; overflow-y: auto; padding: 0.375rem; border: 1px solid var(--surface-border); border-radius: var(--radius-card); background: var(--popover); color: var(--popover-foreground); box-shadow: 0 12px 32px #0006; }
+.tag-option { padding: 0.5rem 0.75rem; border-radius: var(--radius-row); cursor: pointer; overflow-wrap: anywhere; }
+.tag-option.active, .tag-option:hover { background: var(--accent); }
 
 /* Model settings */
 .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
@@ -770,8 +782,34 @@ dialog.palette a:hover, dialog.palette a:focus, dialog.palette a.active { backgr
 dialog.confirm form input[type="text"] { flex: 1; }
 .chat-heading { align-items: center; }
 
-/* Bot form: one card of rows, as in the settings pages. */
-.bot-form { max-width: 28rem; }
+.settings-cards-page { width: 100%; max-width: none; }
+.settings-card { min-width: 0; border: 1px solid var(--surface-border); border-radius: var(--radius-card); background: var(--card); }
+.bot-form > .settings-card { margin-bottom: 1rem; }
+.settings-card > summary { display: flex; align-items: center; gap: 0.75rem; min-height: 4rem; padding: 1rem; border-radius: var(--radius-card); font-weight: 600; cursor: pointer; list-style: none; }
+.settings-card > summary::-webkit-details-marker { display: none; }
+.settings-card > summary:hover { background: var(--secondary); }
+.settings-card > summary > .icon:first-child { color: var(--link); }
+.settings-card-chevron { margin-left: auto; color: var(--muted-foreground); transition: transform 160ms ease-out; }
+.settings-card[open] > summary .settings-card-chevron { transform: rotate(180deg); }
+.settings-card > .settings-group, .settings-card > form > .settings-group { border: 0; border-top: 1px solid var(--border); border-radius: 0 0 var(--radius-card) var(--radius-card); background: none; box-shadow: none; }
+.settings-card-actions { padding: 1rem; }
+.settings-card-content { padding: 0 1rem 1rem; }
+.settings-card-content > .stack:last-child { margin-bottom: 0; }
+.settings-card-content > .settings-group { margin-bottom: 1rem; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.skills-page > .settings-card { margin-bottom: 1rem; }
+.skill-list { margin: 0; padding: 0; list-style: none; }
+.skill-entry { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 0; border-top: 1px solid var(--border); }
+.skill-info { flex: 1 1 20rem; min-width: 0; overflow-wrap: anywhere; }
+.skill-info p { margin: 0.25rem 0 0; }
+.skill-actions { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem; }
+.skill-actions > form { margin: 0; }
+.skill-bots { display: grid; gap: 0.25rem; width: min(100%, 20rem); }
+.skill-bots .picker-option { color: var(--foreground); }
+.skill-bots .picker-option input { flex: none; }
+.skill-bots .notice { margin: 0; }
+.group-form { max-width: 28rem; }
+.group-bot { display: flex; align-items: center; gap: 0.6rem; }
+.group-bot > span:last-child { display: grid; min-width: 0; }
 .settings-row.field { display: grid; justify-content: stretch; align-items: stretch; gap: 0.25rem; padding-block: 0.65rem; }
 .settings-row.field > label { width: 100%; }
 .settings-row.field :is(input, textarea) { width: 100%; }

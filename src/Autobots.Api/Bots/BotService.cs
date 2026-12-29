@@ -1,6 +1,7 @@
 using Autobots.Agent.Computers;
 using Autobots.Agent.Pages;
 using Autobots.Api.Chats;
+using Autobots.Api.Computers;
 using Autobots.Auth;
 using Autobots.Data.Entities;
 using Autobots.Data.Persistence;
@@ -40,7 +41,7 @@ public sealed record BotRequest(
     Guid? ComputerId,
     bool? UsesComputer = null);
 
-internal sealed class BotService(AutobotsDbContext db, ComputerService computers, SandboxHost host, IObjectStore store, AttachmentStore files, ISignalPublisher signals)
+internal sealed class BotService(AutobotsDbContext db, ComputerService computers, ComputerStarter starter, SandboxHost host, IObjectStore store, AttachmentStore files, ISignalPublisher signals)
 {
     public const int MaxName = 80;
     public const int MaxDescription = 500;
@@ -67,7 +68,13 @@ internal sealed class BotService(AutobotsDbContext db, ComputerService computers
         await ApplyAsync(bot, accountId, request, ct);
         db.Bots.Add(bot);
         await db.SaveChangesAsync(ct);
-        return ToDto(bot, await RunningComputersAsync(spaceId, ct));
+        var dto = ToDto(bot, await RunningComputersAsync(spaceId, ct));
+        if (bot.UsesComputer)
+        {
+            starter.Start(bot.Id);
+        }
+
+        return dto;
     }
 
     public async Task<BotDto> UpdateAsync(Guid spaceId, Guid accountId, Guid botId, BotRequest request, CancellationToken ct)

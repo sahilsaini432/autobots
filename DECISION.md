@@ -1,3 +1,51 @@
+## Messaging notices
+_Branch: messaging-apps · 2026-12-23_
+
+**Decisions**
+- **One notice per wait or failure:** `DeliverAsync` checks only the newest run of a conversation. A run that waits for an approval or a run that has failed gives one notice. `messaging_conversations.noticed_at` holds the `UpdatedAt` time of the last run that caused a notice.
+- **Approval text:** "I need your approval to use `tool`. Open Autobots to decide." The bot names each pending tool once, in backticks, and joins the names with ", ".
+- **Failure text:** "I could not finish the reply. Open Autobots to see the error."
+- **Notice text:** The notice contains no error text and no tool arguments, because they can contain private data.
+- **Approval stays in Autobots:** All people who talk to the bot share the rights of one account, so the bot gives no approval action in Discord or Teams.
+
+**Out of scope**
+- Approval from Discord or Teams.
+
+## Teams bots
+_Branch: messaging-apps · 2026-12-23_
+
+**Decisions**
+- **One Teams bot for each Autobots bot:** each Autobots bot needs its own Teams app
+- **Socket mode:** the connection runs outbound, so the server needs no public address and no webhook
+- **Library:** `Microsoft.Teams.Apps` for socket mode
+- **One small host for each connection:** the package refuses socket mode next to a web server
+- **Direct token request before the socket:** the package needs about 22 seconds to report a wrong secret
+- **Three credential fields:** client ID, client secret and tenant ID, stored encrypted as one credential
+- **Reply address:** Teams gives a service URL, and the relay saves the newest one in `messaging_conversations.reply_address`
+- **Conversation rules:** a personal chat is one conversation; in a group chat or a channel the bot answers on a mention; each channel thread is one conversation; replies split at 20,000 characters
+
+**Out of scope**
+- Autobots groups do not show in Teams or Discord.
+- Files from Teams. The bot does not read files from Teams.
+- Socket mode for an existing bot. Only a new bot can use it.
+
+## Bot groups
+_Branch: messaging-apps · 2026-12-23_
+
+**Decisions**
+- **A group has at least two bots of one space and one lead:** the name has at most 80 characters and is unique in the space, without case
+- **A group chat has a group and no single bot:** each piece of work gets its own chat, and the group cannot see the chat that opened it
+- **A tag `@Name` starts the tagged bots:** with no tag, the lead answers a person, and the lead or the first other member answers a handoff
+- **An answer returns to the bot that asked:** a tag records the asker in `asked_by`; a no-tag answer starts the bots in `asked_by` and clears the list
+- **A busy bot gets no second run:** dispatch sets `nudged` and adds the asker to `asked_by`, and the run does one more turn
+- **A chain stops at 100 replies:** the count covers runs after the last message from a person, and a system message tells the person to continue
+- **The tool `post_to_group` opens a new group chat:** the caller gets no answer there, and the work continues in the new chat
+- **The lock order is thread row, then run rows:** `AsksFirst` always asks in a group chat, and no setting turns it off there
+
+**Out of scope**
+- Group chats in Discord or Teams, and group chats in the CLI, where `chat` follows one reply of one bot.
+- Shared files between computers. Bots share pages and repositories.
+
 ## Install from the chat
 _Branch: bot-installs · 2026-12-22_
 

@@ -8,13 +8,15 @@ namespace Autobots.Web.Services;
 public sealed class MessagingApiClient(HttpClient http, IHttpContextAccessor accessor) : IMessagingApiClient
 {
     public async Task<IReadOnlyList<MessagingAppInfo>> AppsAsync(CancellationToken cancellationToken) =>
-        await ReadAsync<List<MessagingAppInfo>>("/api/messaging-apps", cancellationToken) ?? [];
+        (await ReadAsync<List<MessagingAppInfo>>("/api/messaging-apps", cancellationToken) ?? [])
+            .Select(app => app with { Fields = app.Fields ?? [] })
+            .ToList();
 
     public async Task<IReadOnlyList<MessagingConnectionInfo>> ConnectionsAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken) =>
         await ReadAsync<List<MessagingConnectionInfo>>(Path(spaceId, botId), cancellationToken) ?? [];
 
-    public Task<MessagingResult> ConnectAsync(Guid spaceId, Guid botId, string provider, string credential, CancellationToken cancellationToken) =>
-        WriteAsync(HttpMethod.Put, $"{Path(spaceId, botId)}/{Uri.EscapeDataString(provider)}", new { credential }, cancellationToken);
+    public Task<MessagingResult> ConnectAsync(Guid spaceId, Guid botId, string provider, IReadOnlyDictionary<string, string> fields, CancellationToken cancellationToken) =>
+        WriteAsync(HttpMethod.Put, $"{Path(spaceId, botId)}/{Uri.EscapeDataString(provider)}", new { fields }, cancellationToken);
 
     public Task<MessagingResult> DisconnectAsync(Guid spaceId, Guid botId, string provider, CancellationToken cancellationToken) =>
         WriteAsync(HttpMethod.Delete, $"{Path(spaceId, botId)}/{Uri.EscapeDataString(provider)}", null, cancellationToken);

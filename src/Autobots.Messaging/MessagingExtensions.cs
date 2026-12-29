@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Autobots.Auth;
 using Autobots.Auth.Spaces;
 using Autobots.Messaging.Discord;
+using Autobots.Messaging.Teams;
 using Autobots.Serialization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -22,6 +23,8 @@ public static class MessagingExtensions
     {
         services.TryAddSingleton(configuration.GetSection("Messaging:Discord").Get<DiscordOptions>() ?? new DiscordOptions());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IMessagingProvider, DiscordProvider>());
+        services.AddHttpClient(TeamsProvider.HttpClientName);
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IMessagingProvider, TeamsProvider>());
         services.TryAddSingleton<MessagingProviders>();
         services.AddScoped<MessagingService>();
         return services;

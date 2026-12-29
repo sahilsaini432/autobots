@@ -10,6 +10,7 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddHttpClient<IApiClient, ApiClient>(client => client.BaseAddress = new Uri("https+http://api"));
 builder.Services.AddHttpClient<ISecurityApi, SecurityApi>(client => client.BaseAddress = new Uri("https+http://api"));
 builder.Services.AddHttpClient<IBotApiClient, BotApiClient>(client => client.BaseAddress = new Uri("https+http://api"));
+builder.Services.AddHttpClient<IGroupApiClient, GroupApiClient>(client => client.BaseAddress = new Uri("https+http://api"));
 builder.Services.AddHttpClient<IRoutineApiClient, RoutineApiClient>(client => client.BaseAddress = new Uri("https+http://api"));
 builder.Services.AddHttpClient<IIntegrationApiClient, IntegrationApiClient>(client => client.BaseAddress = new Uri("https+http://api")).AddLongResilienceHandler();
 builder.Services.AddHttpClient<IModelApiClient, ModelApiClient>(client => client.BaseAddress = new Uri("https+http://api"));
@@ -19,8 +20,9 @@ builder.Services.AddHttpClient<IAdminApiClient, AdminApiClient>(client => client
 builder.Services.AddHttpClient<INotificationApiClient, NotificationApiClient>(client => client.BaseAddress = new Uri("https+http://api"));
 builder.Services.AddHttpClient<IPageApiClient, PageApiClient>(client => client.BaseAddress = new Uri("https+http://api"));
 builder.Services.AddHttpClient<IKnowledgeApiClient, KnowledgeApiClient>(client => client.BaseAddress = new Uri("https+http://api")).AddLongResilienceHandler();
-builder.Services.AddHttpClient<IComputerApiClient, ComputerApiClient>(client => client.BaseAddress = new Uri("https+http://api"));
-builder.Services.AddHttpClient<IScreenApiClient, ScreenApiClient>(client => client.BaseAddress = new Uri("https+http://api"));
+// The first start of a computer can download its image, so these clients wait longer.
+builder.Services.AddHttpClient<IComputerApiClient, ComputerApiClient>(client => client.BaseAddress = new Uri("https+http://api")).AddLongResilienceHandler();
+builder.Services.AddHttpClient<IScreenApiClient, ScreenApiClient>(client => client.BaseAddress = new Uri("https+http://api")).AddLongResilienceHandler();
 builder.Services.AddHttpClient<IScreenTargetApi, ScreenTargetApi>(client => client.BaseAddress = new Uri("https+http://api"));
 // The screen proxy forwards pages and WebSockets itself, one destination per request, so it uses
 // the forwarder client directly instead of the routed proxy.

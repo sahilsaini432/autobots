@@ -5,12 +5,12 @@ namespace Autobots.Web.Services;
 /// <summary>Writes a chat as a Markdown file.</summary>
 public static class ChatMarkdownExport
 {
-    public static string Build(string title, string botName, IReadOnlyList<MessageInfo> messages)
+    public static string Build(string title, string botName, IReadOnlyList<MessageInfo> messages, IReadOnlyDictionary<Guid, BotInfo>? bots = null)
     {
         var text = new StringBuilder().Append("# ").AppendLine(OneLine(title)).AppendLine();
         foreach (var message in messages.Where(m => m.Role != "system"))
         {
-            text.Append("## ").Append(message.Role == "user" ? "You" : OneLine(botName))
+            text.Append("## ").Append(message.Role == "user" ? "You" : AuthorName(message, botName, bots))
                 .Append(" · ").AppendLine(message.CreatedAt.UtcDateTime.ToString("yyyy-MM-dd HH:mm 'UTC'", System.Globalization.CultureInfo.InvariantCulture)).AppendLine();
             foreach (var block in message.Blocks)
             {
@@ -44,6 +44,16 @@ public static class ChatMarkdownExport
         }
 
         return (name.Length == 0 ? "chat" : name[..Math.Min(name.Length, 60)]) + ".md";
+    }
+
+    private static string AuthorName(MessageInfo message, string botName, IReadOnlyDictionary<Guid, BotInfo>? bots)
+    {
+        if (message.BotId is { } botId && bots is not null)
+        {
+            return bots.TryGetValue(botId, out var bot) ? OneLine(bot.Name) : "Deleted bot";
+        }
+
+        return OneLine(botName);
     }
 
     private static string OneLine(string text) => text.ReplaceLineEndings(" ").Trim();

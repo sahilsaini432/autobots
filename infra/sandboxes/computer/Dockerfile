@@ -97,6 +97,7 @@ RUN apt-get update && apt-get upgrade -y --no-install-recommends && apt-get inst
     python3-openpyxl \
     ripgrep \
     fd-find \
+    libicu76 \
     file \
     sqlite3 \
     nftables \
@@ -218,6 +219,25 @@ RUN set -eux; \
   node --version; \
   npm --version; \
   npx --version
+# The .NET 10 SDK, from Microsoft's archive, pinned and checked by sha512.
+# /usr/share/dotnet is the default location, so DOTNET_ROOT is not necessary.
+ARG DOTNET_VERSION=10.0.405
+RUN set -eux; \
+  case "$TARGETARCH" in \
+    amd64) dotnet_arch=x64; dotnet_sha512=04194d97c08e371b9a91fa0617ad23dc6b228d3f7c776201c01af1433d569f95f3f30c88c6617c3bbc70f54eb8b4c4333a8b02bdb3ec80fb684dce54e2a37da5 ;; \
+    arm64) dotnet_arch=arm64; dotnet_sha512=edd11c67120c01ca567547f5eaf018fbff6dad7f3bf09b2528b81f4e52c99aec931be3a486552578b988937ef3fabf7a097e9d9fdc91473c79503ae3cee8d7bb ;; \
+    *) echo "unsupported TARGETARCH: $TARGETARCH" >&2; exit 1 ;; \
+  esac; \
+  archive="$(mktemp)"; \
+  curl -fsSL --retry 5 "https://builds.dotnet.microsoft.com/dotnet/Sdk/${DOTNET_VERSION}/dotnet-sdk-${DOTNET_VERSION}-linux-${dotnet_arch}.tar.gz" -o "$archive"; \
+  echo "$dotnet_sha512  $archive" | sha512sum -c -; \
+  mkdir -p /usr/share/dotnet; \
+  tar -xzf "$archive" -C /usr/share/dotnet --no-same-owner; \
+  ln -s /usr/share/dotnet/dotnet /usr/local/bin/dotnet; \
+  rm -f "$archive"; \
+  DOTNET_CLI_TELEMETRY_OPTOUT=1 HOME="$(mktemp -d)" dotnet --list-sdks
+ENV DOTNET_CLI_TELEMETRY_OPTOUT=1 \
+    DOTNET_NOLOGO=1
 # Claude Code, the Copilot CLI and OpenCode ship as single native binaries, pinned and checked by sha256.
 # The image is read-only to uid 1000, so the self-update of Claude Code and OpenCode is off; bump the version instead.
 ARG CLAUDE_CODE_VERSION=2.1.345

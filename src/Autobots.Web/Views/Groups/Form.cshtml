@@ -1,0 +1,75 @@
+@model Autobots.Web.Models.GroupForm
+@{
+    var isNew = Model.GroupId is null;
+}
+<section class="page-content narrow group-form">
+    <div class="page-heading">
+        <h1>@(isNew ? "Create a group" : "Group settings")</h1>
+    </div>
+    @if (isNew && Model.Bots.Count < 2)
+    {
+        <div class="empty-state">
+            <span class="empty-icon"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg></span>
+            <h2>A group needs at least two bots.</h2>
+            <a href="/bots/new" class="button">Create bot</a>
+        </div>
+    }
+    else
+    {
+        <form asp-antiforgery="true" method="post" action="@(isNew ? "/groups" : $"/groups/{Model.GroupId}")" class="stack">
+            @if (Model.Error is not null)
+            {
+                <p class="notice" role="alert">@Model.Error</p>
+            }
+            <ul class="settings-group">
+                <li class="settings-row field">
+                    <label>Name
+                        <input type="text" name="name" value="@Model.Name" maxlength="80" required autofocus />
+                    </label>
+                </li>
+            </ul>
+            <div class="settings-block">
+                <h2>Bots</h2>
+                <ul class="settings-group">
+                    @foreach (var bot in Model.Bots)
+                    {
+                        var color = Autobots.Web.Services.BotColors.CssClass(bot.Color);
+                        var style = Autobots.Web.Services.BotColors.CssStyle(bot.Color);
+                        <li class="settings-row">
+                            <label class="settings-row-text group-bot" for="bot-@bot.Id">
+                                <span class="avatar sm @color" style="@style" aria-hidden="true">@char.ToUpperInvariant(bot.Name[0])</span>
+                                <span>
+                                    <strong>@bot.Name</strong>
+                                    @if (bot.Description.Length > 0)
+                                    {
+                                        <span class="settings-row-hint">@bot.Description</span>
+                                    }
+                                </span>
+                            </label>
+                            <input type="checkbox" role="switch" class="switch" id="bot-@bot.Id" name="botIds" value="@bot.Id" checked="@Model.BotIds.Contains(bot.Id)" />
+                        </li>
+                    }
+                </ul>
+            </div>
+            <ul class="settings-group">
+                <li class="settings-row field">
+                    @await Html.PartialAsync("Components/_Picker", new Autobots.Web.Models.PickerModel(
+                        "lead", "leadBotId", "Lead", Model.LeadBotId?.ToString(),
+                        [.. Model.Bots.Select(b => new Autobots.Web.Models.PickerOption(b.Id.ToString(), b.Name, b.Description, Color: Autobots.Web.Services.BotColors.IsCustom(b.Color) ? "" : b.Color))]))
+                    <p class="field-hint">Answers a message that tags no bot.</p>
+                </li>
+            </ul>
+            <button type="submit" class="button primary">@(isNew ? "Create group" : "Save")</button>
+        </form>
+        @if (!isNew && Model.CanDelete)
+        {
+            <ul class="settings-group">
+                <li class="settings-row">
+                    <form asp-antiforgery="true" method="post" action="/groups/@Model.GroupId/delete" data-confirm="This deletes the group and its chats. This cannot be undone." data-confirm-title="Delete this group?" data-confirm-label="Delete group">
+                        <button type="submit" class="nav-link destructive">Delete group</button>
+                    </form>
+                </li>
+            </ul>
+        }
+    }
+</section>

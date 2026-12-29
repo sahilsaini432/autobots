@@ -1,5 +1,5 @@
 @model Autobots.Web.Models.MessagingPage
-<section class="panel stack">
+<section class="page-content settings-cards-page stack">
     <h1>Messaging apps</h1>
     <p class="muted">@Model.BotName</p>
     @if (Model.Error is not null)
@@ -10,16 +10,29 @@
     @foreach (var app in Model.Apps)
     {
         var connection = Model.Connections.FirstOrDefault(c => c.Provider == app.Id);
-        <h2>@app.Label</h2>
+        <details class="settings-card" name="messaging-apps" open="@(Model.FailedProvider == app.Id)">
+        <summary><svg class="icon" aria-hidden="true"><use href="#i-message"/></svg><span>@app.Label</span><svg class="icon settings-card-chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
+        <div class="settings-card-content">
         @if (connection is not null)
         {
             <p>Connected as @connection.ExternalName.</p>
         }
 
         <form asp-antiforgery="true" method="post" action="/bots/@Model.BotId/messaging/@app.Id" class="stack">
-            <label>@app.CredentialLabel
-                <input type="password" name="credential" autocomplete="off" required />
-            </label>
+            @foreach (var field in app.Fields ?? [])
+            {
+                var preserved = Model.FailedProvider == app.Id && Model.PreservedFields is not null && Model.PreservedFields.TryGetValue(field.Name, out var preservedValue) ? preservedValue : null;
+                <label>@field.Label
+                    @if (field.Secret)
+                    {
+                        <input type="password" name="fields[@field.Name]" autocomplete="off" required />
+                    }
+                    else
+                    {
+                        <input type="text" name="fields[@field.Name]" value="@preserved" autocomplete="off" spellcheck="false" required />
+                    }
+                </label>
+            }
             <p class="muted">@app.Help</p>
             <button type="submit" class="button primary">@(connection is null ? "Connect" : "Replace")</button>
         </form>
@@ -29,6 +42,8 @@
                 <button type="submit" class="button">Disconnect</button>
             </form>
         }
+        </div>
+        </details>
     }
 
     <p><a href="/bots/@Model.BotId" class="button ghost sm"><svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg><span>Back to bot settings</span></a></p>

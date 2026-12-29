@@ -146,6 +146,21 @@ public sealed partial class BotPagesTests : IDisposable
     }
 
     [Fact]
+    public async Task Bot_settings_groups_details_and_management_into_one_accordion()
+    {
+        var bot = new BotInfo(Guid.NewGuid(), "Helper", "", "", "blue");
+        _bots.Bots.Add(bot);
+
+        using var page = await Client().GetAsync($"/bots/{bot.Id}", TestContext.Current.CancellationToken);
+        var body = await BodyAsync(page);
+
+        Assert.Contains("<details class=\"settings-card\" name=\"bot-settings\" open>", body, StringComparison.Ordinal);
+        Assert.Contains("<details class=\"settings-card\" name=\"bot-settings\">", body, StringComparison.Ordinal);
+        Assert.Contains("Bot details</span>", body, StringComparison.Ordinal);
+        Assert.Contains("Manage bot</span>", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task The_model_row_stays_absent_when_the_person_has_no_connection_and_the_bot_has_none()
     {
         using var response = await Client().GetAsync("/bots/new", TestContext.Current.CancellationToken);
@@ -281,6 +296,41 @@ public sealed partial class BotPagesTests : IDisposable
         using var saved = await PostFormAsync($"/bots/{bot.Id}", $"/bots/{bot.Id}", new() { ["name"] = "Helper", ["color"] = "blue", ["toolsShown"] = "true", ["askFirst"] = "web_fetch" });
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
         Assert.True(_bots.Tools.Single(t => t.Name == "web_fetch").AskFirst);
+    }
+
+    [Fact]
+    public async Task Each_settings_card_saves_only_its_own_changes()
+    {
+        var bot = new BotInfo(Guid.NewGuid(), "Helper", "Original", "", "blue");
+        _bots.Bots.Add(bot);
+        _bots.Tools[1] = _bots.Tools[1] with { AskFirst = true };
+
+        using var page = await Client().GetAsync($"/bots/{bot.Id}", TestContext.Current.CancellationToken);
+        var body = await BodyAsync(page);
+        Assert.Matches("name=\"section\" value=\"details\"[\\s\\S]*?class=\"settings-card-actions\"><button type=\"submit\" class=\"button primary\">Save</button>", body);
+        Assert.Matches("name=\"section\" value=\"tools\"[\\s\\S]*?class=\"settings-card-actions\"><button type=\"submit\" class=\"button primary\">Save</button>", body);
+
+        using var tools = await PostFormAsync($"/bots/{bot.Id}", $"/bots/{bot.Id}", new()
+        {
+            ["section"] = "tools",
+            ["name"] = "Should not save",
+            ["toolsShown"] = "true",
+            ["askFirst"] = "web_fetch",
+        });
+        Assert.Equal(HttpStatusCode.Redirect, tools.StatusCode);
+        Assert.Equal(bot, Assert.Single(_bots.Bots));
+        Assert.All(_bots.Tools, t => Assert.True(t.AskFirst));
+
+        using var details = await PostFormAsync($"/bots/{bot.Id}", $"/bots/{bot.Id}", new()
+        {
+            ["section"] = "details",
+            ["name"] = "Updated",
+            ["color"] = "blue",
+            ["toolsShown"] = "true",
+        });
+        Assert.Equal(HttpStatusCode.Redirect, details.StatusCode);
+        Assert.Equal("Updated", Assert.Single(_bots.Bots).Name);
+        Assert.All(_bots.Tools, t => Assert.True(t.AskFirst));
     }
 
     [Fact]

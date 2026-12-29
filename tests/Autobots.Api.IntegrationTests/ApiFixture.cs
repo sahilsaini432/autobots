@@ -39,6 +39,8 @@ public sealed class ApiFixture : IAsyncLifetime
             services.AddSingleton<IChatClientFactory>(Model);
             services.AddSingleton(FastRuns());
             services.AddSingleton(new SandboxHost(Sandbox));
+            // The tests count the computer starts, so a new bot starts none unless a test asks for it.
+            services.AddSingleton(new ComputerOptions { StartOnCreate = false });
             services.AddSingleton(new McpOptions
             {
                 AllowStdio = true,

@@ -16,6 +16,7 @@ public sealed partial class ChatPagesTests : IDisposable
     };
 
     private readonly FakeBotApiClient _bots = new();
+    private readonly FakeGroupApiClient _groups = new();
     private readonly FakeChatApiClient _chats = new();
     private readonly WebApplicationFactory<Program> _factory;
 
@@ -27,6 +28,7 @@ public sealed partial class ChatPagesTests : IDisposable
                 services.AddShellFakes();
                 services.AddScoped<IApiClient>(_ => _api);
                 services.AddScoped<IBotApiClient>(_ => _bots);
+                services.AddScoped<IGroupApiClient>(_ => _groups);
                 services.AddScoped<IChatApiClient>(_ => _chats);
             }));
     }
@@ -39,6 +41,8 @@ public sealed partial class ChatPagesTests : IDisposable
         await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
     private static MessageInfo Message(string role, params BlockInfo[] blocks) => new(Guid.NewGuid(), 0, role, blocks, DateTimeOffset.UtcNow);
+
+    private static MessageInfo Message(string role, Guid? botId, params BlockInfo[] blocks) => new(Guid.NewGuid(), 0, role, blocks, DateTimeOffset.UtcNow, botId);
 
     private static BlockInfo Text(string text) => new("text", text, null, "", 0);
 
@@ -417,6 +421,33 @@ public sealed partial class ChatPagesTests : IDisposable
     }
 
     [Fact]
+    public async Task The_chat_list_shows_the_group_name_of_a_group_chat()
+    {
+        var bot = new BotInfo(Guid.NewGuid(), "Helper", "", "", "blue");
+        _bots.Bots.Add(bot);
+        var group = new GroupInfo(Guid.NewGuid(), "Crew", bot.Id, [bot.Id]);
+        _groups.Groups.Add(group);
+        _chats.BotId = null;
+        _chats.GroupId = group.Id;
+        using var response = await Client().GetAsync("/chats", TestContext.Current.CancellationToken);
+
+        var body = await BodyAsync(response);
+        Assert.Matches("<span class=\"bot-name\">Crew</span>", body);
+        Assert.Contains("Last words", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Starting_a_chat_with_a_group_opens_the_new_thread()
+    {
+        var groupId = Guid.NewGuid();
+        using var response = await PostFormAsync("/chats", "/chats", new() { ["groupId"] = groupId.ToString() });
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal($"/chats/{_chats.ThreadId}", response.Headers.Location?.OriginalString);
+        Assert.Equal($"create group {groupId}", Assert.Single(_chats.Calls));
+    }
+
+    [Fact]
     public async Task Sending_a_message_passes_the_text_the_key_and_the_files_to_the_api()
     {
         var path = $"/chats/{_chats.ThreadId}/messages";
@@ -445,6 +476,185 @@ public sealed partial class ChatPagesTests : IDisposable
         Assert.Equal("file body", await BodyAsync(response));
         Assert.Equal("nosniff", response.Headers.GetValues("X-Content-Type-Options").Single());
         Assert.Equal("attachment", response.Content.Headers.ContentDisposition?.DispositionType);
+    }
+
+    private GroupInfo SetupGroup(params BotInfo[] bots)
+    {
+        var group = new GroupInfo(Guid.NewGuid(), "Crew", bots.FirstOrDefault()?.Id, bots.Select(b => b.Id).ToList());
+        _groups.Groups.Add(group);
+        _chats.BotId = null;
+        _chats.GroupId = group.Id;
+        return group;
+    }
+
+    [Fact]
+    public async Task A_group_chat_shows_each_bot_name_and_color_and_a_deleted_bot()
+    {
+        var planner = new BotInfo(Guid.NewGuid(), "Planner", "", "", "violet");
+        var coder = new BotInfo(Guid.NewGuid(), "Coder", "", "", "#ff8800");
+        var deleted = Guid.NewGuid();
+        _bots.Bots.AddRange([planner, coder]);
+        SetupGroup(planner, coder);
+        _chats.Messages.Add(Message("bot", planner.Id, Text("Plan.")));
+        _chats.Messages.Add(Message("bot", coder.Id, Text("Code.")));
+        _chats.Messages.Add(Message("bot", deleted, Text("Gone.")));
+
+        var body = await BodyAsync(await Client().GetAsync($"/chats/{_chats.ThreadId}/messages", TestContext.Current.CancellationToken));
+
+        Assert.Contains("Planner", body, StringComparison.Ordinal);
+        Assert.Contains("Coder", body, StringComparison.Ordinal);
+        Assert.Contains("Deleted bot", body, StringComparison.Ordinal);
+        Assert.Contains("c-violet", body, StringComparison.Ordinal);
+        Assert.Contains("c-custom", body, StringComparison.Ordinal);
+        Assert.Contains("--bot: #ff8800", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_one_bot_chat_shows_the_chat_bot_name_for_a_message_from_an_unknown_bot()
+    {
+        var helper = new BotInfo(Guid.NewGuid(), "Helper", "", "", "blue");
+        _bots.Bots.Add(helper);
+        _chats.BotId = helper.Id;
+        _chats.Messages.Add(Message("bot", Guid.NewGuid(), Text("Hi.")));
+
+        var body = await BodyAsync(await Client().GetAsync($"/chats/{_chats.ThreadId}/messages", TestContext.Current.CancellationToken));
+
+        Assert.Contains("Helper", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("Deleted bot", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_group_state_line_names_one_two_and_three_bots_that_reply()
+    {
+        var planner = new BotInfo(Guid.NewGuid(), "Planner", "", "", "violet");
+        var coder = new BotInfo(Guid.NewGuid(), "Coder", "", "", "green");
+        var tester = new BotInfo(Guid.NewGuid(), "Tester", "", "", "blue");
+        _bots.Bots.AddRange([planner, coder, tester]);
+        SetupGroup(planner, coder, tester);
+
+        _chats.Run = new RunInfo("running", null, [new RunBotInfo(planner.Id, "running", null)]);
+        Assert.Contains("Planner is replying...", await BodyAsync(await Client().GetAsync($"/chats/{_chats.ThreadId}/messages", TestContext.Current.CancellationToken)), StringComparison.Ordinal);
+
+        _chats.Run = new RunInfo("running", null, [new RunBotInfo(planner.Id, "running", null), new RunBotInfo(coder.Id, "running", null)]);
+        var two = await BodyAsync(await Client().GetAsync($"/chats/{_chats.ThreadId}/messages", TestContext.Current.CancellationToken));
+        Assert.Contains("Planner and Coder are replying...", two, StringComparison.Ordinal);
+        Assert.Contains($"data-stop-run=\"/chats/{_chats.ThreadId}/run/stop\"", two, StringComparison.Ordinal);
+        Assert.Contains("Esc", two, StringComparison.Ordinal);
+
+        _chats.Run = new RunInfo("running", null, [new RunBotInfo(planner.Id, "running", null), new RunBotInfo(coder.Id, "running", null), new RunBotInfo(tester.Id, "running", null)]);
+        Assert.Contains("Planner, Coder and Tester are replying...", await BodyAsync(await Client().GetAsync($"/chats/{_chats.ThreadId}/messages", TestContext.Current.CancellationToken)), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_group_state_line_shows_a_waiting_bot_and_a_failed_bot_beside_an_active_one()
+    {
+        var planner = new BotInfo(Guid.NewGuid(), "Planner", "", "", "violet");
+        var coder = new BotInfo(Guid.NewGuid(), "Coder", "", "", "green");
+        _bots.Bots.AddRange([planner, coder]);
+        SetupGroup(planner, coder);
+
+        _chats.Run = new RunInfo("waiting", null, [new RunBotInfo(coder.Id, "waiting", null)]);
+        Assert.Contains("Coder waits for your answer...", await BodyAsync(await Client().GetAsync($"/chats/{_chats.ThreadId}/messages", TestContext.Current.CancellationToken)), StringComparison.Ordinal);
+
+        _chats.Run = new RunInfo("running", null, [new RunBotInfo(planner.Id, "running", null), new RunBotInfo(coder.Id, "failed", "Boom.")]);
+        var body = await BodyAsync(await Client().GetAsync($"/chats/{_chats.ThreadId}/messages", TestContext.Current.CancellationToken));
+        Assert.Contains("Planner is replying...", body, StringComparison.Ordinal);
+        Assert.Contains("The reply of Coder failed. Boom.", body, StringComparison.Ordinal);
+        Assert.Contains($"data-stop-run=\"/chats/{_chats.ThreadId}/run/stop\"", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Approval_buttons_show_only_for_the_bot_that_waits_in_a_group()
+    {
+        var planner = new BotInfo(Guid.NewGuid(), "Planner", "", "", "violet");
+        var coder = new BotInfo(Guid.NewGuid(), "Coder", "", "", "green");
+        _bots.Bots.AddRange([planner, coder]);
+        SetupGroup(planner, coder);
+        var plannerApproval = Guid.NewGuid();
+        var coderApproval = Guid.NewGuid();
+        _chats.Messages.Add(Message("bot", planner.Id, new BlockInfo("tool_call", "", null, "", 0, "web_fetch", "awaiting", "https://example.test/plan", "", plannerApproval)));
+        _chats.Messages.Add(Message("bot", coder.Id, new BlockInfo("tool_call", "", null, "", 0, "web_fetch", "awaiting", "https://example.test/code", "", coderApproval)));
+        _chats.Run = new RunInfo("running", null, [new RunBotInfo(planner.Id, "waiting", null), new RunBotInfo(coder.Id, "running", null)]);
+
+        var body = await BodyAsync(await Client().GetAsync($"/chats/{_chats.ThreadId}/messages", TestContext.Current.CancellationToken));
+
+        Assert.Contains($"data-decide=\"/chats/{_chats.ThreadId}/approvals/{plannerApproval}/approve\"", body, StringComparison.Ordinal);
+        Assert.DoesNotContain(coderApproval.ToString(), body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_group_chat_has_no_terminal_and_shows_the_group_in_the_rail()
+    {
+        var planner = new BotInfo(Guid.NewGuid(), "Planner", "", "", "violet");
+        var coder = new BotInfo(Guid.NewGuid(), "Coder", "", "", "green");
+        _bots.Bots.AddRange([planner, coder]);
+        var group = SetupGroup(planner, coder);
+
+        var body = await BodyAsync(await Client().GetAsync($"/chats/{_chats.ThreadId}", TestContext.Current.CancellationToken));
+
+        Assert.DoesNotContain("data-tool-toggle", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("screen/panel", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-terminal-url", body, StringComparison.Ordinal);
+        Assert.Contains("Message the group, @ to tag a bot", body, StringComparison.Ordinal);
+        Assert.Contains($"href=\"/groups/{group.Id}\"", body, StringComparison.Ordinal);
+        Assert.Contains("Group settings", body, StringComparison.Ordinal);
+        Assert.Contains($"href=\"/bots/{planner.Id}\"", body, StringComparison.Ordinal);
+        Assert.Contains($"href=\"/bots/{coder.Id}\"", body, StringComparison.Ordinal);
+        Assert.Contains(">Lead<", body, StringComparison.Ordinal);
+        Assert.Contains("In this chat", body, StringComparison.Ordinal);
+        Assert.Contains("data-rail-files", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_tag_names_are_on_the_group_page_encoded()
+    {
+        var tricky = new BotInfo(Guid.NewGuid(), "A<B\"Bot", "", "", "blue");
+        var planner = new BotInfo(Guid.NewGuid(), "Planner", "", "", "violet");
+        _bots.Bots.AddRange([tricky, planner]);
+        SetupGroup(tricky, planner);
+
+        var body = await BodyAsync(await Client().GetAsync($"/chats/{_chats.ThreadId}", TestContext.Current.CancellationToken));
+
+        Assert.Contains("id=\"group-bots\"", body, StringComparison.Ordinal);
+        Assert.Contains("aria-controls=\"tag-list\"", body, StringComparison.Ordinal);
+        Assert.Contains("aria-expanded=\"false\"", body, StringComparison.Ordinal);
+        Assert.Contains("Planner", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("A<B\"Bot", body, StringComparison.Ordinal);
+        Assert.Matches("\\\\u003[cC]", body);
+    }
+
+    [Fact]
+    public async Task A_system_note_shows_only_its_text()
+    {
+        _chats.Messages.Add(Message("system", Text("A bot joined the group.")));
+
+        var body = await BodyAsync(await Client().GetAsync($"/chats/{_chats.ThreadId}/messages", TestContext.Current.CancellationToken));
+
+        Assert.Contains("A bot joined the group.", body, StringComparison.Ordinal);
+        Assert.Contains("system-note", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("message-author", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("message-avatar", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-copy", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_export_names_each_bot_in_a_group_chat()
+    {
+        var planner = new BotInfo(Guid.NewGuid(), "Planner", "", "", "violet");
+        var coder = new BotInfo(Guid.NewGuid(), "Coder", "", "", "green");
+        _bots.Bots.AddRange([planner, coder]);
+        SetupGroup(planner, coder);
+        _chats.Messages.Add(Message("user", Text("Hello.")));
+        _chats.Messages.Add(Message("bot", planner.Id, Text("Plan.")));
+        _chats.Messages.Add(Message("bot", coder.Id, Text("Code.")));
+
+        using var export = await Client().GetAsync($"/chats/{_chats.ThreadId}/export", TestContext.Current.CancellationToken);
+        var markdown = await BodyAsync(export);
+
+        Assert.Contains("## You", markdown, StringComparison.Ordinal);
+        Assert.Contains("## Planner", markdown, StringComparison.Ordinal);
+        Assert.Contains("## Coder", markdown, StringComparison.Ordinal);
+        Assert.DoesNotContain("## Crew", markdown, StringComparison.Ordinal);
     }
 
     private async Task<HttpResponseMessage> PostFormAsync(string tokenPage, string path, Dictionary<string, string> fields, (string Name, string FileName, string Content)? file = null)

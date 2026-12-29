@@ -9,6 +9,8 @@ internal sealed class FakeChatApiClient : IChatApiClient
 
     public Guid? BotId { get; set; }
 
+    public Guid? GroupId { get; set; }
+
     public List<MessageInfo> Messages { get; } = [];
 
     public List<string> Calls { get; } = [];
@@ -18,18 +20,19 @@ internal sealed class FakeChatApiClient : IChatApiClient
     public string? Title { get; set; }
 
     public Task<IReadOnlyList<ThreadInfo>> ListThreadsAsync(Guid spaceId, CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<ThreadInfo>>([new ThreadInfo(ThreadId, BotId, "Last words", DateTimeOffset.UtcNow, Title)]);
+        Task.FromResult<IReadOnlyList<ThreadInfo>>([new ThreadInfo(ThreadId, BotId, "Last words", DateTimeOffset.UtcNow, Title, GroupId)]);
 
-    public Task<ChatResult> CreateThreadAsync(Guid spaceId, Guid? botId, CancellationToken cancellationToken)
+    public Task<ChatResult> CreateThreadAsync(Guid spaceId, Guid? botId, Guid? groupId, CancellationToken cancellationToken)
     {
-        Calls.Add($"create {botId}");
+        Calls.Add(groupId is { } group ? $"create group {group}" : $"create {botId}");
         BotId = botId;
-        return Task.FromResult(new ChatResult(true, null, new ThreadInfo(ThreadId, botId, "", DateTimeOffset.UtcNow)));
+        GroupId = groupId;
+        return Task.FromResult(new ChatResult(true, null, new ThreadInfo(ThreadId, botId, "", DateTimeOffset.UtcNow, null, groupId)));
     }
 
     public Task<ChatResult> GetThreadAsync(Guid spaceId, Guid threadId, CancellationToken cancellationToken) =>
         Task.FromResult(threadId == ThreadId
-            ? new ChatResult(true, null, new ThreadInfo(ThreadId, BotId, "", DateTimeOffset.UtcNow, Title))
+            ? new ChatResult(true, null, new ThreadInfo(ThreadId, BotId, "", DateTimeOffset.UtcNow, Title, GroupId))
             : new ChatResult(false, "This chat is not available.", Missing: true));
 
     public Task<IReadOnlyList<MessageInfo>?> ListMessagesAsync(Guid spaceId, Guid threadId, CancellationToken cancellationToken) =>

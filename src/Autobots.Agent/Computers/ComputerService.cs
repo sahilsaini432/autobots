@@ -13,6 +13,9 @@ public sealed class ComputerOptions
     public TimeSpan IdleTimeout { get; set; } = TimeSpan.FromMinutes(15);
 
     public TimeSpan CheckInterval { get; set; } = TimeSpan.FromMinutes(1);
+
+    /// <summary>A new bot with a computer gets it at once, not at its first tool call.</summary>
+    public bool StartOnCreate { get; set; } = true;
 }
 
 /// <summary>A computer that is running and ready for a command.</summary>
@@ -58,9 +61,20 @@ public sealed class ComputerService(AutobotsDbContext db, SandboxHost host, Comp
         // The idle stop reads this time. It is written before the start, so the stop cannot take a computer that is just in use.
         await db.Computers.Where(c => c.Id == computerId)
             .ExecuteUpdateAsync(s => s.SetProperty(c => c.LastUsedAt, DateTimeOffset.UtcNow).SetProperty(c => c.State, "running"), cancellationToken);
-        var handle = await provider.EnsureRunningAsync(
-            new SandboxSpec(computer.Id, computer.SpaceId, computer.Scope == "private" ? bot.Id : null, name, computer.Scope),
-            cancellationToken);
+        string handle;
+        try
+        {
+            handle = await provider.EnsureRunningAsync(
+                new SandboxSpec(computer.Id, computer.SpaceId, computer.Scope == "private" ? bot.Id : null, name, computer.Scope),
+                cancellationToken);
+        }
+        catch
+        {
+            await db.Computers.Where(c => c.Id == computerId)
+                .ExecuteUpdateAsync(s => s.SetProperty(c => c.State, "stopped"), CancellationToken.None);
+            throw;
+        }
+
         if (computer.ExternalId != handle)
         {
             await db.Computers.Where(c => c.Id == computerId).ExecuteUpdateAsync(s => s.SetProperty(c => c.ExternalId, handle), cancellationToken);

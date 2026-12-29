@@ -12,3 +12,12 @@ if [ -n "${HOME:-}" ]; then
   export PATH
   unset autobots_local_bin
 fi
+# `dotnet tool install -g` writes to ~/.dotnet/tools. Add it last, so a tool cannot
+# hide a system program.
+if [ -n "${HOME:-}" ]; then
+  case ":${PATH:-}:" in
+    *":${HOME}/.dotnet/tools:"*) ;;
+    *) PATH="${PATH:+$PATH:}${HOME}/.dotnet/tools" ;;
+  esac
+  export PATH
+fi

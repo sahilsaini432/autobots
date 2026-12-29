@@ -82,10 +82,22 @@ public static class SkillExtensions
             return Reply.Ok(new { added = install.Added, skipped = install.Skipped });
         });
 
-        group.MapDelete("/skills/{skillId:guid}", async (Guid id, Guid skillId, AutobotsDbContext db, CancellationToken ct) =>
-            await db.Skills.Where(s => s.Id == skillId && s.SpaceId == id).ExecuteDeleteAsync(ct) == 1
-                ? Results.NoContent()
-                : throw new NotFoundException("The skill was not found."));
+        group.MapDelete("/skills/{skillId:guid}", async (Guid id, Guid skillId, AutobotsDbContext db, ComputerService computers, CancellationToken ct) =>
+        {
+            var botIds = await db.BotSkills.Where(b => b.SkillId == skillId && db.Skills.Any(s => s.Id == skillId && s.SpaceId == id))
+                .Select(b => b.BotId).ToListAsync(ct);
+            if (await db.Skills.Where(s => s.Id == skillId && s.SpaceId == id).ExecuteDeleteAsync(ct) != 1)
+            {
+                throw new NotFoundException("The skill was not found.");
+            }
+
+            foreach (var botId in botIds)
+            {
+                await computers.SetupIfRunningAsync(botId, ct);
+            }
+
+            return Results.NoContent();
+        });
 
         group.MapPut("/bots/{botId:guid}/skills/{skillId:guid}", async (Guid id, Guid botId, Guid skillId, AutobotsDbContext db, ComputerService computers, CancellationToken ct) =>
         {

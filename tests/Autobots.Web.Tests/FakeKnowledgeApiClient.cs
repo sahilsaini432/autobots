@@ -17,6 +17,8 @@ internal sealed class FakeKnowledgeApiClient : IKnowledgeApiClient
     /// <summary>The error text that the next install returns, or null when the install succeeds.</summary>
     public string? InstallError { get; set; }
 
+    public string? AttachError { get; set; }
+
     /// <summary>The skipped texts that the next install returns.</summary>
     public List<string> InstallSkipped { get; set; } = [];
 
@@ -55,6 +57,11 @@ internal sealed class FakeKnowledgeApiClient : IKnowledgeApiClient
     public Task<string?> SetSkillAttachedAsync(Guid spaceId, Guid botId, Guid skillId, bool attached, CancellationToken cancellationToken)
     {
         Calls.Add($"{(attached ? "attach" : "detach")} {skillId}");
+        if (AttachError is not null)
+        {
+            return Task.FromResult<string?>(AttachError);
+        }
+
         var index = Skills.FindIndex(s => s.Id == skillId);
         if (index >= 0)
         {

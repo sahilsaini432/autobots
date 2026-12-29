@@ -427,6 +427,62 @@ namespace Autobots.Data.Migrations
                     b.ToTable("bots", (string)null);
                 });
 
+            modelBuilder.Entity("Autobots.Data.Entities.BotGroup", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("LeadBotId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("lead_bot_id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<Guid>("SpaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("space_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_bot_groups");
+
+                    b.HasIndex("LeadBotId")
+                        .HasDatabaseName("ix_bot_groups_lead_bot_id");
+
+                    b.HasIndex("SpaceId", "Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_bot_groups_space_id_name");
+
+                    b.ToTable("bot_groups", (string)null);
+                });
+
+            modelBuilder.Entity("Autobots.Data.Entities.BotGroupMember", b =>
+                {
+                    b.Property<Guid>("GroupId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("group_id");
+
+                    b.Property<Guid>("BotId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bot_id");
+
+                    b.HasKey("GroupId", "BotId")
+                        .HasName("pk_bot_group_members");
+
+                    b.HasIndex("BotId")
+                        .HasDatabaseName("ix_bot_group_members_bot_id");
+
+                    b.ToTable("bot_group_members", (string)null);
+                });
+
             modelBuilder.Entity("Autobots.Data.Entities.BotIntegration", b =>
                 {
                     b.Property<Guid>("BotId")
@@ -539,6 +595,10 @@ namespace Autobots.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<Guid?>("GroupId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("group_id");
+
                     b.Property<int>("NextMessageSeq")
                         .HasColumnType("integer")
                         .HasColumnName("next_message_seq");
@@ -559,6 +619,9 @@ namespace Autobots.Data.Migrations
 
                     b.HasIndex("BotId")
                         .HasDatabaseName("ix_threads_bot_id");
+
+                    b.HasIndex("GroupId")
+                        .HasDatabaseName("ix_threads_group_id");
 
                     b.HasIndex("SpaceId", "AccountId")
                         .HasDatabaseName("ix_threads_space_id_account_id");
@@ -953,6 +1016,16 @@ namespace Autobots.Data.Migrations
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("external_id");
+
+                    b.Property<DateTimeOffset>("NoticedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("noticed_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("ReplyAddress")
+                        .HasColumnType("text")
+                        .HasColumnName("reply_address");
 
                     b.Property<Guid>("ThreadId")
                         .HasColumnType("uuid")
@@ -1410,6 +1483,13 @@ namespace Autobots.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("account_id");
 
+                    b.PrimitiveCollection<List<Guid>>("AskedBy")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("asked_by")
+                        .HasDefaultValueSql("'{}'");
+
                     b.Property<Guid>("BotId")
                         .HasColumnType("uuid")
                         .HasColumnName("bot_id");
@@ -1450,6 +1530,12 @@ namespace Autobots.Data.Migrations
                     b.Property<string>("ModelId")
                         .HasColumnType("text")
                         .HasColumnName("model_id");
+
+                    b.Property<bool>("Nudged")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("nudged");
 
                     b.Property<Guid?>("RoutineId")
                         .HasColumnType("uuid")
@@ -1942,6 +2028,39 @@ namespace Autobots.Data.Migrations
                         .HasConstraintName("fk_bots_spaces_space_id");
                 });
 
+            modelBuilder.Entity("Autobots.Data.Entities.BotGroup", b =>
+                {
+                    b.HasOne("Autobots.Data.Entities.Bot", null)
+                        .WithMany()
+                        .HasForeignKey("LeadBotId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_bot_groups_bots_lead_bot_id");
+
+                    b.HasOne("Autobots.Data.Entities.Space", null)
+                        .WithMany()
+                        .HasForeignKey("SpaceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_bot_groups_spaces_space_id");
+                });
+
+            modelBuilder.Entity("Autobots.Data.Entities.BotGroupMember", b =>
+                {
+                    b.HasOne("Autobots.Data.Entities.Bot", null)
+                        .WithMany()
+                        .HasForeignKey("BotId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_bot_group_members_bots_bot_id");
+
+                    b.HasOne("Autobots.Data.Entities.BotGroup", null)
+                        .WithMany()
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_bot_group_members_bot_groups_group_id");
+                });
+
             modelBuilder.Entity("Autobots.Data.Entities.BotIntegration", b =>
                 {
                     b.HasOne("Autobots.Data.Entities.Bot", null)
@@ -2010,6 +2129,12 @@ namespace Autobots.Data.Migrations
                         .HasForeignKey("BotId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .HasConstraintName("fk_threads_bots_bot_id");
+
+                    b.HasOne("Autobots.Data.Entities.BotGroup", null)
+                        .WithMany()
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_threads_bot_groups_group_id");
 
                     b.HasOne("Autobots.Data.Entities.Space", null)
                         .WithMany()

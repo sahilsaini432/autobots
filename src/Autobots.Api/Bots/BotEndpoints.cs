@@ -7,7 +7,7 @@ namespace Autobots.Api.Bots;
 
 public static class BotExtensions
 {
-    public static IServiceCollection AddBots(this IServiceCollection services) => services.AddScoped<BotService>().AddScoped<BotSecretService>();
+    public static IServiceCollection AddBots(this IServiceCollection services) => services.AddScoped<BotService>().AddScoped<BotSecretService>().AddSingleton<Computers.ComputerStarter>();
 
     /// <summary>Maps the bot routes under <c>/api/spaces/{id}/bots</c>. Only members of the space may use them.</summary>
     public static IEndpointRouteBuilder MapBots(this IEndpointRouteBuilder app)

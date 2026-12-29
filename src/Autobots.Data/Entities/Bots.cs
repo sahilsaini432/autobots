@@ -94,6 +94,23 @@ public sealed class BotSkill
     public Guid SkillId { get; set; }
 }
 
+/// <summary>A set of bots of one space that share chats. The bots tag each other in a group chat.</summary>
+public sealed class BotGroup
+{
+    public Guid Id { get; set; } = Ids.New();
+    public Guid SpaceId { get; set; }
+    public required string Name { get; set; }
+    /// <summary>The bot that answers a message with no tag. Null after a delete of that bot.</summary>
+    public Guid? LeadBotId { get; set; }
+    public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+}
+
+public sealed class BotGroupMember
+{
+    public Guid GroupId { get; set; }
+    public Guid BotId { get; set; }
+}
+
 /// <summary>Marks a tool of a bot as "ask first". A tool without a row runs without a question.</summary>
 public sealed class BotToolSetting
 {

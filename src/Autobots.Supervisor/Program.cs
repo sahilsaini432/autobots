@@ -152,6 +152,9 @@ app.MapPost("/computers/{name}/screens/{screenId}/action", async (string name, s
     return Results.NoContent();
 });
 
+// Refresh the image in the background. Existing computers keep running while it downloads.
+_ = app.Services.GetRequiredService<ComputerStore>().RefreshImageAsync(app.Logger, app.Lifetime.ApplicationStopping);
+
 // The egress probe runs without blocking the start, as in the TypeScript supervisor.
 _ = app.Services.GetRequiredService<EgressProbe>().EnsureAsync(app.Lifetime.ApplicationStopping);
 

@@ -7,7 +7,7 @@ namespace Autobots.Agent.Tools;
 public sealed record ToolDefinition(string Name, string Description, string ParametersSchema);
 
 /// <summary>Where a tool call runs. <see cref="Services"/> is a scope that lives as long as the call.</summary>
-public sealed record ToolContext(IServiceProvider Services, Guid SpaceId, Guid BotId, Guid ThreadId, Guid AccountId);
+public sealed record ToolContext(IServiceProvider Services, Guid SpaceId, Guid BotId, Guid ThreadId, Guid AccountId, Guid RunId = default, string CallId = "");
 
 /// <summary>
 /// What a tool returns: text for the model, and with it images like a screenshot.

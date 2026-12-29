@@ -43,6 +43,14 @@ For example, a bot comparing three options can delegate their research, answer a
 Subagents inherit the originating conversation's context, tool permissions and privacy boundaries in app, group and connected messaging chats.
 Approvals and results return to that conversation; delegation never grants access to private context that the parent could not use there.
 
+## Groups
+
+A group is a named set of at least two bots in one space, with one lead bot.
+A group chat is a separate chat for one piece of work. A person and the bots of the group write in it.
+Bots tag a bot with `@Name` to ask for work. With no tag, the lead answers a message from a person.
+An answer returns to the bot that asked. The chain ends with an answer that has no tag and no asker, or at 100 replies.
+Bots see each other's final messages, not tool results or computer files. They share long text as pages and code through repositories. Approvals still ask the person.
+
 ## Routines
 
 A routine runs either in its chat, as a turn with the whole conversation that waits for work already under way there, or alongside it, as its own run that starts on time even while the bot is busy and posts its result in the chat.
@@ -71,6 +79,7 @@ The only commands refused are ones that reach beyond the bot's own work on a sha
 ## Connections, skills, and plugins
 
 Connections belong to the user or space rather than requiring repetitive per-bot setup because bots differ through role and state, not account plumbing.
+A bot can have its own Discord bot and its own Teams bot. A person writes to the bot in Discord or Teams. The bot tells the person in Discord or Teams when it needs an approval or cannot finish a reply, and the decision stays in Autobots.
 Plugins in the shared plugin format install as ordinary connectors and skills rather than a runtime of their own, so sign-in, approvals and per-bot enablement work the same wherever a capability came from.
 The built-in plugin catalog lists only plugins whose every part installs, because a half-working default is worse than none, while a plugin imported by URL installs what works and names what it left out.
 Plugin parts that would run the plugin's own code on our side, such as hooks, language servers, local MCP commands and skill scripts, are not installed, because executing third-party code is a boundary the catalog does not cross.

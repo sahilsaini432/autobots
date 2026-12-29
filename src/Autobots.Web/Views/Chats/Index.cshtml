@@ -24,7 +24,7 @@
             <ul class="bot-list chat-list">
                 @foreach (var chat in Model.Chats)
                 {
-                    <li class="conversation-row" data-chat-id="@chat.Thread.Id" data-chat-title="@chat.Thread.Title" data-bot-id="@chat.Thread.BotId">
+                    <li class="conversation-row" data-chat-id="@chat.Thread.Id" data-chat-title="@chat.Thread.Title" data-bot-id="@chat.Thread.BotId" data-group-id="@chat.Thread.GroupId">
                         <a href="/chats/@chat.Thread.Id" class="bot-row">
                             <span class="row-icon" aria-hidden="true"><svg class="icon"><use href="#i-message"/></svg></span>
                             <span class="bot-text">

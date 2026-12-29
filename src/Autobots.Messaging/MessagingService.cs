@@ -3,13 +3,15 @@ using Autobots.Data.Entities;
 using Autobots.Data.Persistence;
 using Autobots.Models;
 using Microsoft.EntityFrameworkCore;
+using Newtonsoft.Json.Linq;
 
 namespace Autobots.Messaging;
 
 /// <summary>A connection as a client sees it. The credential is never part of it.</summary>
 public sealed record MessagingConnectionDto(string Provider, string Label, string ExternalName, DateTimeOffset CreatedAt);
 
-public sealed record ConnectRequest(string? Credential);
+/// <summary>The values of the fields of one app, by field name. The keys arrive exactly as sent.</summary>
+public sealed record ConnectRequest(Dictionary<string, string?>? Fields);
 
 /// <summary>Connects a bot to a messaging app. A change tells the process that holds the connection with a notification.</summary>
 public sealed class MessagingService(AutobotsDbContext db, MessagingProviders providers, SecretProtector protector)
@@ -29,16 +31,7 @@ public sealed class MessagingService(AutobotsDbContext db, MessagingProviders pr
     {
         var app = MessagingCatalog.Find(provider);
         await EnsureBotAsync(spaceId, botId, ct);
-        var credential = request.Credential?.Trim() ?? "";
-        if (credential.Length == 0)
-        {
-            throw new InvalidRequestException($"Enter the {app.CredentialLabel.ToLowerInvariant()}.");
-        }
-
-        if (credential.Length > MaxCredential)
-        {
-            throw new InvalidRequestException($"The {app.CredentialLabel.ToLowerInvariant()} is too long.");
-        }
+        var credential = BuildCredential(app, request);
 
         var name = await providers.Get(app.Id).VerifyAsync(credential, ct);
         var connection = await db.MessagingConnections.FirstOrDefaultAsync(c => c.BotId == botId && c.Provider == app.Id, ct);
@@ -76,6 +69,47 @@ public sealed class MessagingService(AutobotsDbContext db, MessagingProviders pr
         await db.SaveChangesAsync(ct);
         await NotifyAsync(connection.Id, ct);
     }
+
+    /// <summary>
+    /// Checks each field of the app and makes the one credential string for the provider. Names that the app does not have are ignored.
+    /// An app with one field gets the plain value. An app with more fields gets a JSON object with the field names and values, in catalog order.
+    /// </summary>
+    private static string BuildCredential(MessagingApp app, ConnectRequest request)
+    {
+        var values = new List<KeyValuePair<string, string>>(app.Fields.Count);
+        foreach (var field in app.Fields)
+        {
+            var value = request.Fields is not null && request.Fields.TryGetValue(field.Name, out var sent) ? sent?.Trim() ?? "" : "";
+            var label = LowerFirst(field.Label);
+            if (value.Length == 0)
+            {
+                throw new InvalidRequestException($"Enter the {label}.");
+            }
+
+            if (value.Length > MaxCredential)
+            {
+                throw new InvalidRequestException($"The {label} is too long.");
+            }
+
+            values.Add(new(field.Name, value));
+        }
+
+        if (values.Count == 1)
+        {
+            return values[0].Value;
+        }
+
+        var json = new JObject();
+        foreach (var (name, value) in values)
+        {
+            json[name] = value;
+        }
+
+        return json.ToString(Newtonsoft.Json.Formatting.None);
+    }
+
+    private static string LowerFirst(string text) =>
+        text.Length == 0 ? text : char.ToLowerInvariant(text[0]) + text[1..];
 
     private async Task EnsureBotAsync(Guid spaceId, Guid botId, CancellationToken ct)
     {

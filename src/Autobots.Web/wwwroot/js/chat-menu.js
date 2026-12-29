@@ -11,11 +11,15 @@ if (menu && renameDialog) {
     // A bot in the roster has no chat of its own, so only "Chat with bot" shows for it.
     const hasChat = Boolean(current.id);
     const botId = element.dataset.botId ?? "";
-    menu.querySelector("[data-chat-new]").hidden = !botId;
-    menu.querySelector("[data-chat-new] [name=botId]").value = botId;
+    const groupId = element.dataset.groupId ?? "";
+    const newChat = menu.querySelector("[data-chat-new]");
+    newChat.hidden = !botId && !groupId;
+    newChat.querySelector("[name=botId]").value = botId;
+    newChat.querySelector("[name=groupId]").value = groupId;
+    newChat.querySelector("span").textContent = groupId ? "Chat with group" : "Chat with bot";
     for (const item of menu.querySelectorAll("[data-chat-rename], [data-chat-export], [data-chat-delete]")) item.hidden = !hasChat;
     // An element with a bot and no chat is the bot itself. It gets "Bot settings" and "Delete bot".
-    const isBot = !hasChat && Boolean(botId);
+    const isBot = !hasChat && Boolean(botId) && !groupId;
     const settings = menu.querySelector("[data-bot-settings]");
     const removeBot = menu.querySelector("[data-bot-delete]");
     settings.hidden = !isBot;
