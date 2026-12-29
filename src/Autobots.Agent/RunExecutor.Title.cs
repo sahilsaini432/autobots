@@ -53,6 +53,7 @@ public sealed partial class RunExecutor
             }
 
             var title = answer.ToString().Trim().Split('\n')[0].Trim().Trim('"', '\'', '*', '#', '.', ' ');
+            title = string.Join(" ", title.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Take(3));
             if (title.Length == 0)
             {
                 return;

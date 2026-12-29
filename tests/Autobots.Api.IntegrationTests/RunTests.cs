@@ -145,7 +145,7 @@ public sealed class RunTests(ApiFixture api)
 
         using var scope = api.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AutobotsDbContext>();
-        Assert.Equal("A short chat name", (await db.Threads.SingleAsync(t => t.Id == chat.ThreadId, TestContext.Current.CancellationToken)).Title);
+        Assert.Equal("A short chat", (await db.Threads.SingleAsync(t => t.Id == chat.ThreadId, TestContext.Current.CancellationToken)).Title);
     }
 
     [Fact]
