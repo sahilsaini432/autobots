@@ -11,4 +11,11 @@
     <PackageReference Include="Aspire.Hosting.Docker" />
     <PackageReference Include="Aspire.Hosting.PostgreSQL" />
   </ItemGroup>
+  <!-- Aspire finds the DCP and dashboard paths only in real builds. Visual Studio design-time builds write
+       their own assembly info file, so they cannot replace the real one with a copy that has no paths. -->
+  <Target Name="UseDesignTimeAssemblyInfoFile" BeforeTargets="CoreGenerateAssemblyInfo" Condition="'$(DesignTimeBuild)' == 'true'">
+    <PropertyGroup>
+      <GeneratedAssemblyInfoFile>$(IntermediateOutputPath)$(MSBuildProjectName).DesignTime.AssemblyInfo.cs</GeneratedAssemblyInfoFile>
+    </PropertyGroup>
+  </Target>
 </Project>
