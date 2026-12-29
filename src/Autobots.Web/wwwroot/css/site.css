@@ -781,8 +781,31 @@ dialog.palette a:hover, dialog.palette a:focus, dialog.palette a.active { backgr
 dialog.confirm form input[type="text"] { flex: 1; }
 .chat-heading { align-items: center; }
 
-/* Bot form: one card of rows, as in the settings pages. */
-.bot-form { max-width: 28rem; }
+.settings-cards-page { width: 100%; max-width: none; }
+.settings-card { min-width: 0; border: 1px solid var(--surface-border); border-radius: var(--radius-card); background: var(--card); }
+.bot-form > .settings-card { margin-bottom: 1rem; }
+.settings-card > summary { display: flex; align-items: center; gap: 0.75rem; min-height: 4rem; padding: 1rem; border-radius: var(--radius-card); font-weight: 600; cursor: pointer; list-style: none; }
+.settings-card > summary::-webkit-details-marker { display: none; }
+.settings-card > summary:hover { background: var(--secondary); }
+.settings-card > summary > .icon:first-child { color: var(--link); }
+.settings-card-chevron { margin-left: auto; color: var(--muted-foreground); transition: transform 160ms ease-out; }
+.settings-card[open] > summary .settings-card-chevron { transform: rotate(180deg); }
+.settings-card > .settings-group, .settings-card > form > .settings-group { border: 0; border-top: 1px solid var(--border); border-radius: 0 0 var(--radius-card) var(--radius-card); background: none; box-shadow: none; }
+.settings-card-actions { padding: 1rem; }
+.settings-card-content { padding: 0 1rem 1rem; }
+.settings-card-content > .stack:last-child { margin-bottom: 0; }
+.settings-card-content > .settings-group { margin-bottom: 1rem; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.skills-page > .settings-card { margin-bottom: 1rem; }
+.skill-list { margin: 0; padding: 0; list-style: none; }
+.skill-entry { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 0; border-top: 1px solid var(--border); }
+.skill-info { flex: 1 1 20rem; min-width: 0; overflow-wrap: anywhere; }
+.skill-info p { margin: 0.25rem 0 0; }
+.skill-actions { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem; }
+.skill-actions > form { margin: 0; }
+.skill-bots { display: grid; gap: 0.25rem; width: min(100%, 20rem); }
+.skill-bots .picker-option { color: var(--foreground); }
+.skill-bots .picker-option input { flex: none; }
+.skill-bots .notice { margin: 0; }
 .group-form { max-width: 28rem; }
 .group-bot { display: flex; align-items: center; gap: 0.6rem; }
 .group-bot > span:last-child { display: grid; min-width: 0; }

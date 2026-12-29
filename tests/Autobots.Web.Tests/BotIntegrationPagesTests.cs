@@ -81,7 +81,7 @@ public sealed partial class BotIntegrationPagesTests : IDisposable
         using var response = await Client().GetAsync($"/bots/{_botId}", TestContext.Current.CancellationToken);
 
         var body = await BodyAsync(response);
-        Assert.Contains("<h2>Integrations</h2>", body, StringComparison.Ordinal);
+        Assert.Contains("<span>Integrations</span>", body, StringComparison.Ordinal);
         Assert.DoesNotContain("MCP servers", body, StringComparison.Ordinal);
     }
 
@@ -93,8 +93,7 @@ public sealed partial class BotIntegrationPagesTests : IDisposable
 
         using var response = await PostFormAsync($"/bots/{_botId}", $"/bots/{_botId}", new()
         {
-            ["name"] = "Helper",
-            ["color"] = "blue",
+            ["section"] = "integrations",
             ["integrationsShown"] = "true",
             ["integrationIds"] = keep.Id.ToString(),
         });
@@ -118,7 +117,7 @@ public sealed partial class BotIntegrationPagesTests : IDisposable
         Assert.DoesNotContain("integrationIds", body, StringComparison.Ordinal);
         Assert.DoesNotContain("integrationsShown", body, StringComparison.Ordinal);
         Assert.DoesNotContain("MCP servers", body, StringComparison.Ordinal);
-        Assert.DoesNotContain("<h2>Integrations</h2>", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("<use href=\"#i-settings\"/></svg><span>Integrations</span>", body, StringComparison.Ordinal);
         Assert.Equal(1, _integrations.ListCalls);
     }
 

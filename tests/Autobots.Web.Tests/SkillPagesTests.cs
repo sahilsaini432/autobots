@@ -74,8 +74,7 @@ public sealed partial class SkillPagesTests : IDisposable
 
         using var response = await PostFormAsync($"/bots/{_botId}", $"/bots/{_botId}", new()
         {
-            ["name"] = "Helper",
-            ["color"] = "blue",
+            ["section"] = "skills",
             ["skillsShown"] = "true",
             ["skillIds"] = on.Id.ToString(),
         });
@@ -186,6 +185,54 @@ public sealed partial class SkillPagesTests : IDisposable
     }
 
     [Fact]
+    public async Task Skills_show_searchable_bot_access_and_warn_that_deletion_affects_every_bot()
+    {
+        var skill = AddSkill("Greeter", "Says hello.", _botId);
+        AddSkill("Reporter", "Writes reports.");
+        _bots.Bots.Add(new BotInfo(Guid.NewGuid(), "Reporter", "", "", "blue"));
+
+        using var response = await Client().GetAsync("/skills", TestContext.Current.CancellationToken);
+        var body = await BodyAsync(response);
+
+        Assert.Equal(3, Regex.Count(body, "<details class=\"settings-card\" name=\"skills-sections\""));
+        var installed = Regex.Match(body, "<details class=\"settings-card\" name=\"skills-sections\"[^>]*>[\\s\\S]*?</details>").Value;
+        Assert.Contains("<span>Installed skills</span>", installed, StringComparison.Ordinal);
+        Assert.Contains("<strong>Greeter</strong>", installed, StringComparison.Ordinal);
+        Assert.Contains("<strong>Reporter</strong>", installed, StringComparison.Ordinal);
+        Assert.Contains("Bots with access", body, StringComparison.Ordinal);
+        Assert.Contains("aria-label=\"Search bots for Greeter\"", body, StringComparison.Ordinal);
+        Assert.Contains($"action=\"/skills/{skill.Id}/bots/{_botId}\"", body, StringComparison.Ordinal);
+        Assert.Contains("name=\"attached\" value=\"true\" checked=\"checked\"", body, StringComparison.Ordinal);
+        Assert.Contains("name=\"attached\" value=\"true\" />", body, StringComparison.Ordinal);
+        Assert.Contains("This removes the skill from every bot that uses it.", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("Save bots", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Changing_one_bot_updates_only_its_access_and_reports_failures()
+    {
+        var skill = AddSkill("Greeter", "", _botId);
+        var otherId = Guid.NewGuid();
+        _bots.Bots.Add(new BotInfo(otherId, "Reporter", "", "", "blue"));
+        var path = $"/skills/{skill.Id}/bots/{otherId}";
+
+        using var added = await PostFormAsync("/skills", path, new() { ["attached"] = "true" }, ajax: true);
+        Assert.Equal(HttpStatusCode.NoContent, added.StatusCode);
+        Assert.Contains(_botId, Assert.Single(_knowledge.Skills).BotIds);
+        Assert.Contains(otherId, Assert.Single(_knowledge.Skills).BotIds);
+
+        using var removed = await PostFormAsync("/skills", path, [], ajax: true);
+        Assert.Equal(HttpStatusCode.NoContent, removed.StatusCode);
+        Assert.Equal([_botId], Assert.Single(_knowledge.Skills).BotIds);
+
+        _knowledge.AttachError = "Could not update access.";
+        using var failed = await PostFormAsync("/skills", path, new() { ["attached"] = "true" }, ajax: true);
+        Assert.Equal(HttpStatusCode.BadRequest, failed.StatusCode);
+        Assert.Contains("Could not update access.", await BodyAsync(failed), StringComparison.Ordinal);
+        Assert.Equal([_botId], Assert.Single(_knowledge.Skills).BotIds);
+    }
+
+    [Fact]
     public async Task The_skills_page_installs_from_a_github_source_without_a_bot()
     {
         using var response = await PostMultipartAsync("/skills", "/skills/install", form =>
@@ -215,7 +262,7 @@ public sealed partial class SkillPagesTests : IDisposable
         return buffer.ToArray();
     }
 
-    private async Task<HttpResponseMessage> PostFormAsync(string tokenPage, string path, Dictionary<string, string> fields)
+    private async Task<HttpResponseMessage> PostFormAsync(string tokenPage, string path, Dictionary<string, string> fields, bool ajax = false)
     {
         var client = Client();
         using var page = await client.GetAsync(tokenPage, TestContext.Current.CancellationToken);
@@ -224,6 +271,11 @@ public sealed partial class SkillPagesTests : IDisposable
         var cookie = Cookie(page);
         using var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = new FormUrlEncodedContent(fields) };
         request.Headers.Add("Cookie", cookie);
+        if (ajax)
+        {
+            request.Headers.Add("X-Requested-With", "XMLHttpRequest");
+        }
+
         return await client.SendAsync(request, TestContext.Current.CancellationToken);
     }
 

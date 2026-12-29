@@ -65,7 +65,7 @@ public sealed class BotsController(IApiClient api, IBotApiClient bots, IComputer
     public async Task<IActionResult> Save(
         Guid id, string? name, string? description, string? instructions, string? color, bool? usesComputer,
         Guid? modelConnectionId, string? modelId, string[]? askFirst, bool toolsShown, Guid[]? skillIds, bool skillsShown,
-        Guid[]? integrationIds, bool integrationsShown, CancellationToken cancellationToken)
+        Guid[]? integrationIds, bool integrationsShown, string? section, CancellationToken cancellationToken)
     {
         if (await CurrentSpaceInfoAsync(cancellationToken) is not { } spaceInfo)
         {
@@ -74,24 +74,36 @@ public sealed class BotsController(IApiClient api, IBotApiClient bots, IComputer
 
         var space = spaceInfo.Id;
 
-        var input = ToInput(name, description, instructions, color, usesComputer, modelConnectionId, modelId);
-        var result = await bots.UpdateAsync(space, id, input, cancellationToken);
-        if (result.Missing)
+        if (section is not (null or "details" or "tools" or "skills" or "integrations"))
+        {
+            return BadRequest();
+        }
+
+        if (section is null or "details")
+        {
+            var input = ToInput(name, description, instructions, color, usesComputer, modelConnectionId, modelId);
+            var result = await bots.UpdateAsync(space, id, input, cancellationToken);
+            if (result.Missing)
+            {
+                return NotFound();
+            }
+
+            if (!result.Succeeded)
+            {
+                return await Form(new BotForm(id, input.Name, input.Description, input.Instructions, input.Color, result.Error,
+                    await bots.ListToolsAsync(space, id, cancellationToken), await ComputersOfferedAsync(space, cancellationToken), input.UsesComputer == true,
+                    ModelConnectionId: input.ModelConnectionId, ModelId: input.ModelId), cancellationToken);
+            }
+        }
+        else if ((await bots.GetAsync(space, id, cancellationToken)).Bot is null)
         {
             return NotFound();
         }
 
-        if (!result.Succeeded)
-        {
-            return await Form(new BotForm(id, input.Name, input.Description, input.Instructions, input.Color, result.Error,
-                await bots.ListToolsAsync(space, id, cancellationToken), await ComputersOfferedAsync(space, cancellationToken), input.UsesComputer == true,
-                ModelConnectionId: input.ModelConnectionId, ModelId: input.ModelId), cancellationToken);
-        }
-
         // The form lists each tool with a switch "Ask me first". A tool with the switch off runs without a question.
-        if (toolsShown)
+        if (toolsShown && section is (null or "tools"))
         {
-            foreach (var tool in await bots.ListToolsAsync(space, id, cancellationToken))
+            foreach (var tool in (await bots.ListToolsAsync(space, id, cancellationToken)).Where(t => t.Available))
             {
                 var wanted = askFirst?.Contains(tool.Name) == true;
                 if (wanted != tool.AskFirst)
@@ -102,7 +114,7 @@ public sealed class BotsController(IApiClient api, IBotApiClient bots, IComputer
         }
 
         // The Skills block lists each skill of the space with a switch. The switch marks the bots that use the skill.
-        if (skillsShown)
+        if (skillsShown && section is (null or "skills"))
         {
             foreach (var skill in await knowledge.ListSkillsAsync(space, cancellationToken))
             {
@@ -115,7 +127,7 @@ public sealed class BotsController(IApiClient api, IBotApiClient bots, IComputer
         }
 
         // The MCP servers block lists each integration of the space with a switch. The switch marks the bots that use the integration.
-        if (integrationsShown && spaceInfo.Role is "owner" or "admin")
+        if (integrationsShown && section is (null or "integrations") && spaceInfo.Role is ("owner" or "admin"))
         {
             foreach (var integration in await integrations.ListAsync(space, cancellationToken))
             {

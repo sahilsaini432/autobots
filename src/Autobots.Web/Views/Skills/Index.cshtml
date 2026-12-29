@@ -1,72 +1,97 @@
 @model Autobots.Web.Models.SkillsPage
-<section class="page-content">
-    <div class="row">
+<section class="page-content settings-cards-page skills-page">
+    <div class="page-heading">
         <h1>Skills</h1>
-        <span class="spacer"></span>
         <a href="/" class="button">Bots</a>
     </div>
     @if (Model.Error is not null)
     {
         <p class="notice" role="alert">@Model.Error</p>
     }
-    @if (Model.Skills.Count == 0)
-    {
-        <p class="muted">No skills yet.</p>
-    }
-    else
-    {
-        <ul class="bot-list stacked">
+    <details class="settings-card" name="skills-sections" open="@(Model.Draft is null)">
+        <summary><svg class="icon" aria-hidden="true"><use href="#i-sparkles"/></svg><span>Installed skills</span><svg class="icon settings-card-chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
+        <div class="settings-card-content">
+        @if (Model.Skills.Count == 0)
+        {
+            <p class="muted">No skills yet.</p>
+        }
+        else
+        {
+            <ul class="skill-list">
             @foreach (var skill in Model.Skills)
             {
-                <li>
-                    <span class="bot-row">
-                        <span class="bot-text">
-                            <span class="bot-name">@skill.Name</span>
-                            @if (skill.Description.Length > 0)
-                            {
-                                <span class="muted">@skill.Description</span>
-                            }
-                            @if (skill.Files.Count > 0)
-                            {
-                                <span class="muted">Files: @string.Join(", ", skill.Files)</span>
-                            }
-                        </span>
-                    </span>
-                    <form asp-antiforgery="true" method="post" action="/skills/@skill.Id/delete" data-confirm="This cannot be undone." data-confirm-title="Delete this skill?" data-confirm-label="Delete">
-                        <button type="submit" class="button">Delete</button>
-                    </form>
+                <li class="skill-entry">
+                <div class="skill-info">
+                <strong>@skill.Name</strong>
+                @if (skill.Description.Length > 0)
+                {
+                    <p class="muted">@skill.Description</p>
+                }
+                @if (skill.Files.Count > 0)
+                {
+                    <p class="muted">Files: @string.Join(", ", skill.Files)</p>
+                }
+                </div>
+                <div class="skill-actions">
                     @if (Model.Bots.Count > 0)
                     {
-                        <form asp-antiforgery="true" method="post" action="/skills/@skill.Id/bots" class="row">
-                            @foreach (var bot in Model.Bots)
-                            {
-                                <label class="row">
-                                    <input type="checkbox" name="botIds" value="@bot.Id" checked="@skill.BotIds.Contains(bot.Id)" />
-                                    <span>@bot.Name</span>
-                                </label>
-                            }
-                            <button type="submit" class="button">Save bots</button>
-                        </form>
+                        <div class="skill-bots" data-skill-bots>
+                            <span class="field-label" id="skill-bots-label-@skill.Id">Bots with access</span>
+                            <button type="button" class="picker-button" popovertarget="skill-bots-@skill.Id" aria-labelledby="skill-bots-label-@skill.Id skill-bots-button-@skill.Id" id="skill-bots-button-@skill.Id">
+                                <span>Choose bots</span><svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+                            </button>
+                            <div popover class="picker-popover" id="skill-bots-@skill.Id">
+                                <input type="search" class="picker-search" placeholder="Search bots" aria-label="Search bots for @skill.Name" autocomplete="off" data-skill-search />
+                                <div class="picker-list" data-skill-list>
+                                    @foreach (var bot in Model.Bots.OrderBy(b => b.Name, StringComparer.OrdinalIgnoreCase))
+                                    {
+                                        <form asp-antiforgery="true" method="post" action="/skills/@skill.Id/bots/@bot.Id" data-skill-bot>
+                                            <label class="picker-option">
+                                                <input type="checkbox" name="attached" value="true" checked="@skill.BotIds.Contains(bot.Id)" />
+                                                <span class="picker-option-text">@bot.Name</span>
+                                            </label>
+                                            <noscript><button type="submit" class="button sm">Update access</button></noscript>
+                                        </form>
+                                    }
+                                    <p class="picker-empty" data-skill-empty hidden>No matching bots.</p>
+                                </div>
+                            </div>
+                            <p class="notice" role="alert" data-skill-error hidden></p>
+                        </div>
                     }
+                    <form asp-antiforgery="true" method="post" action="/skills/@skill.Id/delete" data-confirm="This removes the skill from every bot that uses it. This cannot be undone." data-confirm-title="Delete this skill?" data-confirm-label="Delete">
+                        <button type="submit" class="button">Delete</button>
+                    </form>
+                </div>
                 </li>
             }
-        </ul>
-    }
+            </ul>
+        }
+        </div>
+    </details>
 
-    <h2>Add a skill</h2>
-    @await Html.PartialAsync("_SkillInstall", "/skills/install")
-
-    <h2>Write a skill</h2>
-    <form asp-antiforgery="true" method="post" action="/skills" class="stack">
-        <label>Name
-            <input type="text" name="name" value="@Model.Draft?.Name" maxlength="80" required />
-        </label>
-        <label>When to use it
-            <input type="text" name="description" value="@Model.Draft?.Description" maxlength="500" placeholder="For example: when I ask for an expense report" />
-        </label>
-        <label>Steps
-            <textarea name="instructions" rows="8" maxlength="20000" required>@Model.Draft?.Instructions</textarea>
-        </label>
-        <button type="submit" class="button primary">Add skill</button>
-    </form>
+    <details class="settings-card" name="skills-sections">
+        <summary><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>Add a skill</span><svg class="icon settings-card-chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
+        <div class="settings-card-content">
+            @await Html.PartialAsync("_SkillInstall", "/skills/install")
+        </div>
+    </details>
+    <details class="settings-card" name="skills-sections" open="@(Model.Draft is not null)">
+        <summary><svg class="icon" aria-hidden="true"><use href="#i-sparkles"/></svg><span>Write a skill</span><svg class="icon settings-card-chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
+        <div class="settings-card-content">
+            <form asp-antiforgery="true" method="post" action="/skills" class="stack">
+                <label>Name
+                    <input type="text" name="name" value="@Model.Draft?.Name" maxlength="80" required />
+                </label>
+                <label>When to use it
+                    <input type="text" name="description" value="@Model.Draft?.Description" maxlength="500" placeholder="For example: when I ask for an expense report" />
+                </label>
+                <label>Steps
+                    <textarea name="instructions" rows="8" maxlength="20000" required>@Model.Draft?.Instructions</textarea>
+                </label>
+                <button type="submit" class="button primary">Add skill</button>
+            </form>
+        </div>
+    </details>
+    <script src="/js/skill-bots.js" defer></script>
 </section>

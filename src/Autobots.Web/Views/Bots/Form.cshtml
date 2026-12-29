@@ -13,7 +13,7 @@
         modelOptions.Add(new Autobots.Web.Models.PickerOption(chosen.ToString(), "Connection of another member"));
     }
 }
-<section class="page-content narrow bot-form">
+<section class="page-content settings-cards-page bot-form">
     <div class="page-heading">
         <h1>@(isNew ? "Create a bot" : "Bot settings")</h1>
     </div>
@@ -21,12 +21,18 @@
     {
         <form id="template-form" method="get" action="/bots/new" data-picker-submit></form>
     }
-    <form asp-antiforgery="true" method="post" action="@(isNew ? "/bots" : $"/bots/{Model.BotId}")" class="stack">
-        @if (Model.Error is not null)
-        {
-            <p class="notice" role="alert">@Model.Error</p>
-        }
-        <ul class="settings-group">
+    @if (Model.Error is not null)
+    {
+        <p class="notice" role="alert">@Model.Error</p>
+    }
+        <details class="settings-card" name="bot-settings" open>
+            <summary><svg class="icon" aria-hidden="true"><use href="#i-bot"/></svg><span>Bot details</span><svg class="icon settings-card-chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
+            <form asp-antiforgery="true" method="post" action="@(isNew ? "/bots" : $"/bots/{Model.BotId}")">
+            @if (!isNew)
+            {
+                <input type="hidden" name="section" value="details" />
+            }
+            <ul class="settings-group">
             @if (isNew)
             {
                 <li class="settings-row">
@@ -103,11 +109,16 @@
                     <input type="hidden" name="usesComputer" value="false" />
                 </li>
             }
-        </ul>
+            </ul>
+            <div class="settings-card-actions"><button type="submit" class="button primary">@(isNew ? "Create bot" : "Save")</button></div>
+            </form>
+        </details>
         @if (Model.Tools?.Where(t => t.Available).ToList() is { Count: > 0 } tools)
         {
-            <div class="settings-block">
-                <h2>Ask before use</h2>
+            <details class="settings-card" name="bot-settings">
+                <summary><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg><span>Ask before use</span><svg class="icon settings-card-chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
+                <form asp-antiforgery="true" method="post" action="/bots/@Model.BotId">
+                <input type="hidden" name="section" value="tools" />
                 <input type="hidden" name="toolsShown" value="true" />
                 <ul class="settings-group">
                     @foreach (var tool in tools)
@@ -118,12 +129,16 @@
                         </li>
                     }
                 </ul>
-            </div>
+                <div class="settings-card-actions"><button type="submit" class="button primary">Save</button></div>
+                </form>
+            </details>
         }
         @if (Model.Skills is { Count: > 0 } skills)
         {
-            <div class="settings-block">
-                <h2>Skills</h2>
+            <details class="settings-card" name="bot-settings">
+                <summary><svg class="icon" aria-hidden="true"><use href="#i-sparkles"/></svg><span>Skills</span><svg class="icon settings-card-chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
+                <form asp-antiforgery="true" method="post" action="/bots/@Model.BotId">
+                <input type="hidden" name="section" value="skills" />
                 <input type="hidden" name="skillsShown" value="true" />
                 <ul class="settings-group">
                     @foreach (var skill in skills)
@@ -140,12 +155,16 @@
                         </li>
                     }
                 </ul>
-            </div>
+                <div class="settings-card-actions"><button type="submit" class="button primary">Save</button></div>
+                </form>
+            </details>
         }
         @if (Model.Integrations is { Count: > 0 } integrations)
         {
-            <div class="settings-block">
-                <h2>@(integrations.Any(i => i.Transport is "openapi" or "graphql") ? "Integrations" : "MCP servers")</h2>
+            <details class="settings-card" name="bot-settings">
+                <summary><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg><span>@(integrations.Any(i => i.Transport is "openapi" or "graphql") ? "Integrations" : "MCP servers")</span><svg class="icon settings-card-chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
+                <form asp-antiforgery="true" method="post" action="/bots/@Model.BotId">
+                <input type="hidden" name="section" value="integrations" />
                 <input type="hidden" name="integrationsShown" value="true" />
                 <ul class="settings-group">
                     @foreach (var integration in integrations)
@@ -159,21 +178,24 @@
                         </li>
                     }
                 </ul>
-            </div>
+                <div class="settings-card-actions"><button type="submit" class="button primary">Save</button></div>
+                </form>
+            </details>
         }
-        <button type="submit" class="button primary">@(isNew ? "Create bot" : "Save")</button>
-    </form>
     @if (!isNew)
     {
-        <div class="settings-block">
-            <h2>Add a skill</h2>
+        <details class="settings-card" name="bot-settings">
+            <summary><svg class="icon" aria-hidden="true"><use href="#i-sparkles"/></svg><span>Add a skill</span><svg class="icon settings-card-chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
+            <div class="settings-card-content">
             @await Html.PartialAsync("_SkillInstall", $"/bots/{Model.BotId}/skills")
-        </div>
+            </div>
+        </details>
     }
     @if (!isNew && Model.UsesComputer && Model.ComputersOffered)
     {
-        <div class="settings-block">
-            <h2>Secrets</h2>
+        <details class="settings-card" name="bot-settings">
+            <summary><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg><span>Secrets</span><svg class="icon settings-card-chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
+            <div class="settings-card-content">
             <p class="settings-row-hint">Shell commands of this bot get each secret as an environment variable. Values stay hidden.</p>
             <ul class="settings-group">
                 @foreach (var secret in Model.Secrets ?? [])
@@ -195,11 +217,14 @@
                 </label>
                 <button type="submit" class="button">Add secret</button>
             </form>
-        </div>
+            </div>
+        </details>
     }
     @if (!isNew)
     {
-        <ul class="settings-group">
+        <details class="settings-card" name="bot-settings">
+            <summary><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg><span>Manage bot</span><svg class="icon settings-card-chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
+            <ul class="settings-group">
             @if (Model.Integrations is not null)
             {
                 <li class="settings-row"><a href="/integrations" class="nav-link">Add an integration</a></li>
@@ -222,11 +247,13 @@
                     <button type="submit" class="nav-link destructive">Delete bot</button>
                 </form>
             </li>
-        </ul>
+            </ul>
+        </details>
     }
     <p><a href="/" class="button ghost sm"><svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg><span>Back to bots</span></a></p>
     @if (showModel)
     {
         <script src="/js/model-connections.js" defer></script>
     }
+    <script src="/js/settings-cards.js" defer></script>
 </section>

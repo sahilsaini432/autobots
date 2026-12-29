@@ -147,6 +147,7 @@ public sealed partial class MessagingPagesTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var body = await BodyAsync(response);
         Assert.Contains("Microsoft Teams did not accept these values.", body, StringComparison.Ordinal);
+        Assert.Matches("<details class=\"settings-card\" name=\"messaging-apps\" open=\"open\">\\s*<summary>[^\\n]*Microsoft Teams", body);
         Assert.Contains("value=\"fake-client-id\"", body, StringComparison.Ordinal);
         Assert.Contains("value=\"fake-tenant-id\"", body, StringComparison.Ordinal);
         Assert.DoesNotContain("fake-client-secret", body, StringComparison.Ordinal);

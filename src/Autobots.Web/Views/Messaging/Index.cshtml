@@ -1,5 +1,5 @@
 @model Autobots.Web.Models.MessagingPage
-<section class="panel stack">
+<section class="page-content settings-cards-page stack">
     <h1>Messaging apps</h1>
     <p class="muted">@Model.BotName</p>
     @if (Model.Error is not null)
@@ -10,7 +10,9 @@
     @foreach (var app in Model.Apps)
     {
         var connection = Model.Connections.FirstOrDefault(c => c.Provider == app.Id);
-        <h2>@app.Label</h2>
+        <details class="settings-card" name="messaging-apps" open="@(Model.FailedProvider == app.Id)">
+        <summary><svg class="icon" aria-hidden="true"><use href="#i-message"/></svg><span>@app.Label</span><svg class="icon settings-card-chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
+        <div class="settings-card-content">
         @if (connection is not null)
         {
             <p>Connected as @connection.ExternalName.</p>
@@ -40,6 +42,8 @@
                 <button type="submit" class="button">Disconnect</button>
             </form>
         }
+        </div>
+        </details>
     }
 
     <p><a href="/bots/@Model.BotId" class="button ghost sm"><svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg><span>Back to bot settings</span></a></p>
