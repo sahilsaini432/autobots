@@ -21,6 +21,11 @@ The tools are in `src/Autobots.Agent` (`Computers/`, `Tools/`). The container li
 A relative path starts in the bot's home folder. The tools are off until the host sets `Sandbox:Provider` to `docker`
 and `Sandbox:SupervisorUrl` to the address of the supervisor. The AppHost sets both for `api` and `worker`.
 
+## When it starts
+
+A new bot with a computer gets its computer at once, in the background. The first start downloads the image, which can
+take some minutes. An idle computer stops, and the next tool call or start makes it run again.
+
 ## Supervisor
 
 The computers do not live in the api or the worker. A separate supervisor service owns the Docker socket and makes the

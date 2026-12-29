@@ -285,6 +285,31 @@ public sealed class ComputerTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task A_new_bot_gets_its_computer_at_once()
+    {
+        api.Sandbox.Reset();
+        var options = api.Services.GetRequiredService<ComputerOptions>();
+        options.StartOnCreate = true;
+        try
+        {
+            var (client, _, _) = await TestAccounts.SignUpAsync(api);
+            var spaceId = (await client.GetTokenAsync("/api/spaces")).Items().First().Prop("id").Str()!;
+            var bot = await client.PostJsonAsync($"/api/spaces/{spaceId}/bots", new { name = "Eager Bot", usesComputer = true });
+            var botId = Guid.Parse((await bot.Content.ReadTokenAsync()).Prop("id").Str()!);
+
+            using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            while (!api.Sandbox.Ensured.Any(s => s.BotId == botId))
+            {
+                await Task.Delay(20, limit.Token);
+            }
+        }
+        finally
+        {
+            options.StartOnCreate = false;
+        }
+    }
+
+    [Fact]
     public async Task A_bot_without_a_computer_gets_no_computer_tools_and_cannot_open_one()
     {
         var chat = await NewChatAsync();
