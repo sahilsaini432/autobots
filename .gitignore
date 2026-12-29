@@ -39,3 +39,4 @@ TestResults/
 .claude/
 # Local package folder
 packages/
+.vscode/

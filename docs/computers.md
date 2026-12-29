@@ -34,10 +34,10 @@ and gives the reference it built to the supervisor as `Sandbox:Image`.
 
 ## Programs
 
-The image has Claude Code, the GitHub Copilot CLI, OpenCode, Node.js with `npx` and uv with `uvx`. The
-Dockerfile pins each version and checks its sha256. Their self-update is off, so change the version in
+The image has Claude Code, the GitHub Copilot CLI, OpenCode, Node.js with `npx`, uv with `uvx` and the
+.NET 10 SDK. The Dockerfile pins each version and checks its hash. Their self-update is off, so change the version in
 the Dockerfile to update one. `npm install -g` and `uv tool install` write to `~/.local`, which stays
-when the computer is made again.
+when the computer is made again. `dotnet tool install -g` writes to `~/.dotnet/tools`, which also stays.
 
 ## Skills and MCP servers on the computer
 
