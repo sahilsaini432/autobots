@@ -76,6 +76,31 @@ public sealed class ComputerTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task A_new_bot_chooses_an_image_by_its_name_and_keeps_it()
+    {
+        api.Sandbox.Reset();
+        var (client, _, _) = await TestAccounts.SignUpAsync(api);
+        var spaceId = (await client.GetTokenAsync("/api/spaces")).Items().First().Prop("id").Str()!;
+        var path = $"/api/spaces/{spaceId}/bots";
+        var images = (await client.GetTokenAsync($"/api/spaces/{spaceId}/computers/settings")).Prop("images").Items().ToList();
+        Assert.Equal(["computer", "computer-basic"], images.Select(i => i.Prop("name").Str()));
+        var basic = images[1].Prop("reference").Str()!;
+
+        var unknown = await client.PostJsonAsync(path, new { name = "Helper", usesComputer = true, computerImage = "registry.test/other:latest" });
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, unknown.StatusCode);
+
+        var created = await client.PostJsonAsync(path, new { name = "Helper", usesComputer = true, computerImage = basic });
+        var botId = (await created.Content.ReadTokenAsync()).Prop("id").Str();
+        (await client.PostAsync($"{path}/{botId}/computer/start", null)).EnsureSuccessStatusCode();
+        Assert.Equal(basic, api.Sandbox.Ensured.Single().Image);
+
+        var changed = await client.PutJsonAsync($"{path}/{botId}", new { name = "Helper", computerImage = images[0].Prop("reference").Str() });
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, changed.StatusCode);
+        var saved = await (await client.PutJsonAsync($"{path}/{botId}", new { name = "Renamed" })).Content.ReadTokenAsync();
+        Assert.Equal(basic, saved.Prop("computerImage").Str());
+    }
+
+    [Fact]
     public async Task A_failed_command_gives_the_exit_code_and_the_error_to_the_model()
     {
         var chat = await NewChatAsync();

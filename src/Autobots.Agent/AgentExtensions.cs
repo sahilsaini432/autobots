@@ -149,6 +149,7 @@ public static class AgentExtensions
         {
             SupervisorUrl = supervisorUrl,
             SupervisorToken = configuration["Sandbox:SupervisorToken"] ?? "",
+            Images = ComputerImages.Parse(configuration["Sandbox:Image"]),
         });
     }
 

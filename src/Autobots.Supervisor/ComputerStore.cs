@@ -24,64 +24,68 @@ public sealed class ComputerStore(SupervisorOptions options) : IDisposable
 
     private readonly Lock _pullGate = new();
     private readonly KeyedLock _computerLock = new();
-    private Task? _pull;
+    private readonly Dictionary<string, Task> _pulls = [];
 
     /// <summary>
     /// Pulls the computer image when Docker does not have it. A caller that stops waiting does not stop the pull.
     /// </summary>
-    public async Task EnsureImageAsync(CancellationToken cancellationToken)
+    public async Task EnsureImageAsync(string image, CancellationToken cancellationToken)
     {
         try
         {
-            await Docker.Images.InspectImageAsync(options.Image, cancellationToken);
+            await Docker.Images.InspectImageAsync(image, cancellationToken);
             return;
         }
         catch (DockerImageNotFoundException)
         {
         }
 
-        await StartPull(CancellationToken.None).WaitAsync(cancellationToken);
-        await Docker.Images.InspectImageAsync(options.Image, cancellationToken);
+        await StartPull(image, CancellationToken.None).WaitAsync(cancellationToken);
+        await Docker.Images.InspectImageAsync(image, cancellationToken);
     }
 
-    /// <summary>Refreshes the configured image without blocking startup or users of the cached image.</summary>
-    public async Task RefreshImageAsync(ILogger logger, CancellationToken cancellationToken)
+    /// <summary>Refreshes the configured images without blocking startup or users of the cached images.</summary>
+    public Task RefreshImagesAsync(ILogger logger, CancellationToken cancellationToken) =>
+        Task.WhenAll(options.Images.Select(image => RefreshImageAsync(image, logger, cancellationToken)));
+
+    private async Task RefreshImageAsync(string image, ILogger logger, CancellationToken cancellationToken)
     {
         try
         {
-            await StartPull(cancellationToken);
+            await StartPull(image, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
         }
         catch (Exception exception)
         {
-            logger.LogWarning(exception, "Could not refresh the computer image {Image}; the cached image will be used.", options.Image);
+            logger.LogWarning(exception, "Could not refresh the computer image {Image}; the cached image will be used.", image);
         }
     }
 
-    private Task StartPull(CancellationToken cancellationToken)
+    private Task StartPull(string image, CancellationToken cancellationToken)
     {
         lock (_pullGate)
         {
-            if (_pull is null || _pull.IsCompleted)
+            if (!_pulls.TryGetValue(image, out var pull) || pull.IsCompleted)
             {
-                _pull = PullImageAsync(cancellationToken);
+                pull = PullImageAsync(image, cancellationToken);
+                _pulls[image] = pull;
             }
 
-            return _pull;
+            return pull;
         }
     }
 
-    private async Task PullImageAsync(CancellationToken cancellationToken)
+    private async Task PullImageAsync(string image, CancellationToken cancellationToken)
     {
         // Without a tag, Docker pulls every tag of the repository.
-        var colon = options.Image.LastIndexOf(':');
-        var tagged = !options.Image.Contains('@') && colon > options.Image.LastIndexOf('/');
+        var colon = image.LastIndexOf(':');
+        var tagged = !image.Contains('@') && colon > image.LastIndexOf('/');
         var parameters = new ImagesCreateParameters
         {
-            FromImage = tagged ? options.Image[..colon] : options.Image,
-            Tag = tagged ? options.Image[(colon + 1)..] : options.Image.Contains('@') ? null : "latest",
+            FromImage = tagged ? image[..colon] : image,
+            Tag = tagged ? image[(colon + 1)..] : image.Contains('@') ? null : "latest",
         };
         var progress = new PullProgress();
         await Docker.Images.CreateImageAsync(parameters, null, progress, cancellationToken);
@@ -109,6 +113,7 @@ public sealed class ComputerStore(SupervisorOptions options) : IDisposable
     private async Task<string> EnsureRunningCoreAsync(ComputerCreateRequest spec, CancellationToken cancellationToken)
     {
         var docker = _docker.Value;
+        var wanted = options.ResolveImage(spec.Image);
         ContainerInspectResponse? container = await InspectAsync(spec.Name, cancellationToken);
         if (container is { State.Running: false }
             && container.Config.Labels is { } labels
@@ -117,7 +122,7 @@ public sealed class ComputerStore(SupervisorOptions options) : IDisposable
         {
             try
             {
-                var image = await docker.Images.InspectImageAsync(options.Image, cancellationToken);
+                var image = await docker.Images.InspectImageAsync(wanted, cancellationToken);
                 if (container.Image != image.ID)
                 {
                     await docker.Containers.RemoveContainerAsync(container.ID, new ContainerRemoveParameters(), cancellationToken);
@@ -141,10 +146,10 @@ public sealed class ComputerStore(SupervisorOptions options) : IDisposable
 
         if (container is null)
         {
-            await EnsureImageAsync(cancellationToken);
+            await EnsureImageAsync(wanted, cancellationToken);
             try
             {
-                await docker.Containers.CreateContainerAsync(CreateParameters(spec), cancellationToken);
+                await docker.Containers.CreateContainerAsync(CreateParameters(spec, wanted), cancellationToken);
             }
             catch (DockerApiException e) when (e.StatusCode == HttpStatusCode.Conflict)
             {
@@ -265,7 +270,7 @@ public sealed class ComputerStore(SupervisorOptions options) : IDisposable
 
     public static string VolumeName(Guid computerId) => $"autobots-ws-{computerId:N}";
 
-    private CreateContainerParameters CreateParameters(ComputerCreateRequest spec)
+    private CreateContainerParameters CreateParameters(ComputerCreateRequest spec, string image)
     {
         var labels = new Dictionary<string, string>
         {
@@ -320,7 +325,7 @@ public sealed class ComputerStore(SupervisorOptions options) : IDisposable
         return new CreateContainerParameters
         {
             Name = spec.Name,
-            Image = options.Image,
+            Image = image,
             // The computer image turns on the nss_wrapper identity lookup through its own
             // environment, but it makes the lookup files in its startup script, which this does not
             // run. Without the files every later command prints lookup errors to its standard

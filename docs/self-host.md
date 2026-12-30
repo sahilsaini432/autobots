@@ -41,9 +41,10 @@ address and the **Sandboxes** view of the computers.
 - The computers use the published computer image. To use a local build, run
   `docker build -t autobots-computer:latest infra/sandboxes/computer`. Then set the environment variable
   `Parameters__computer-image=autobots-computer:latest` for the AppHost.
-- For bots that only search the web and keep files, build the smaller image with
+- The variable can have more than one image, with commas between them. The first is the default, and the page that
+  creates a bot shows the names. For bots that only search the web and keep files, build the smaller image with
   `docker build -f infra/sandboxes/computer-basic/Dockerfile -t autobots-computer-basic:latest infra/sandboxes/computer`,
-  and set the variable to `autobots-computer-basic:latest`. All computers of the host then use it.
+  and set the variable to `autobots-computer:latest,autobots-computer-basic:latest`.
 - To use another Postgres, set `ConnectionStrings:autobots` (for example in user secrets of the AppHost).
 - This way binds the services to `localhost`. Put a reverse proxy in front of the web app for other machines.
 
@@ -58,10 +59,10 @@ infra/deploy/build-images.sh
 The script builds `autobots-api`, `autobots-worker`, `autobots-web`, `autobots-supervisor`, `autobots-migrator`,
 `autobots-computer` and `autobots-computer-basic`, all with the tag `latest`.
 
-The supervisor pulls the computer image `ghcr.io/sahilsaini432/autobots/computer:latest` when Docker does not have it.
-To use the image that the script builds, set `COMPUTER_IMAGE=autobots-computer:latest` (or
-`autobots-computer-basic:latest`). To get a newer published image,
-run `docker pull ghcr.io/sahilsaini432/autobots/computer:latest`.
+The supervisor pulls the computer image `ghcr.io/sahilsaini432/dev-box:latest` when Docker does not have it.
+To use the images that the script builds, set
+`COMPUTER_IMAGE=autobots-computer:latest,autobots-computer-basic:latest`. To get a newer published image,
+run `docker pull ghcr.io/sahilsaini432/dev-box:latest`.
 
 ### Write the compose file
 
@@ -78,7 +79,7 @@ POSTGRES_PASSWORD=<openssl rand -hex 24>
 SUPERVISOR_TOKEN=<openssl rand -hex 32>
 SCREEN_PROXY_SECRET=<openssl rand -hex 32>
 PUBLIC_HOST=autobots.example.com
-COMPUTER_IMAGE=ghcr.io/sahilsaini432/autobots/computer:latest
+COMPUTER_IMAGE=ghcr.io/sahilsaini432/dev-box:latest,ghcr.io/sahilsaini432/basic-box:latest
 API_IMAGE=autobots-api:latest
 WORKER_IMAGE=autobots-worker:latest
 WEB_IMAGE=autobots-web:latest

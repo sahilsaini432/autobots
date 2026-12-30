@@ -24,11 +24,13 @@ public sealed record BotDto(
     bool UsesComputer,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
-    bool? ComputerRunning);
+    bool? ComputerRunning,
+    string? ComputerImage);
 
 /// <summary>
 /// The full settings of a bot. A save replaces all fields, so a null value clears the choice.
-/// <c>UsesComputer</c> is the exception: a new bot has no computer when it is null, and an update keeps the value.
+/// <c>UsesComputer</c> is an exception: a new bot has no computer when it is null, and an update keeps the value.
+/// <c>ComputerImage</c> is another: only a new bot can choose it, and null means the default image of the server.
 /// </summary>
 public sealed record BotRequest(
     string? Name,
@@ -39,7 +41,8 @@ public sealed record BotRequest(
     string? ModelId,
     string? ThinkingLevel,
     Guid? ComputerId,
-    bool? UsesComputer = null);
+    bool? UsesComputer = null,
+    string? ComputerImage = null);
 
 internal sealed class BotService(AutobotsDbContext db, ComputerService computers, ComputerStarter starter, SandboxHost host, IObjectStore store, AttachmentStore files, ISignalPublisher signals)
 {
@@ -65,6 +68,14 @@ internal sealed class BotService(AutobotsDbContext db, ComputerService computers
     public async Task<BotDto> CreateAsync(Guid spaceId, Guid accountId, BotRequest request, CancellationToken ct)
     {
         var bot = new Bot { SpaceId = spaceId, Name = ValidName(request.Name), UsesComputer = request.UsesComputer ?? false };
+        if (bot.UsesComputer && !string.IsNullOrWhiteSpace(request.ComputerImage))
+        {
+            bot.ComputerImage = host.Provider is not null
+                && (await computers.ProviderForSpaceAsync(spaceId, ct)).Images.Contains(request.ComputerImage)
+                    ? request.ComputerImage
+                    : throw new InvalidRequestException("This server does not offer this computer image.");
+        }
+
         await ApplyAsync(bot, accountId, request, ct);
         db.Bots.Add(bot);
         await db.SaveChangesAsync(ct);
@@ -80,6 +91,11 @@ internal sealed class BotService(AutobotsDbContext db, ComputerService computers
     public async Task<BotDto> UpdateAsync(Guid spaceId, Guid accountId, Guid botId, BotRequest request, CancellationToken ct)
     {
         var bot = await FindAsync(spaceId, botId, ct);
+        if (!string.IsNullOrWhiteSpace(request.ComputerImage) && request.ComputerImage != bot.ComputerImage)
+        {
+            throw new InvalidRequestException("The computer image of a bot cannot change. Create a new bot to use another image.");
+        }
+
         bot.Name = ValidName(request.Name);
         bot.UsesComputer = request.UsesComputer ?? bot.UsesComputer;
         await ApplyAsync(bot, accountId, request, ct);
@@ -183,5 +199,6 @@ internal sealed class BotService(AutobotsDbContext db, ComputerService computers
     private BotDto ToDto(Bot b, HashSet<Guid> runningComputers) => new(
         b.Id.ToString(), b.Name, b.Description, b.Instructions, b.Color,
         b.ModelConnectionId?.ToString(), b.ModelId, b.ThinkingLevel, b.ComputerId?.ToString(), b.UsesComputer, b.CreatedAt, b.UpdatedAt,
-        host.Provider is null || !b.UsesComputer ? null : b.ComputerId is { } id && runningComputers.Contains(id));
+        host.Provider is null || !b.UsesComputer ? null : b.ComputerId is { } id && runningComputers.Contains(id),
+        b.ComputerImage);
 }

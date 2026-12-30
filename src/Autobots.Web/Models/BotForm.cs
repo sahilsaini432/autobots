@@ -5,6 +5,7 @@ namespace Autobots.Web.Models;
 /// <summary>
 /// Values that the bot form shows. <see cref="BotId"/> is null for a new bot.
 /// <see cref="ComputersOffered"/> is true when the space has a computer provider. Then the form shows the Computer switch.
+/// <see cref="ComputerImages"/> are the images that a new bot can choose, and <see cref="ComputerImage"/> is the choice. A bot keeps its image, so its settings have none.
 /// <see cref="TemplateId"/> is the template of a new bot, or null for a blank bot.
 /// <see cref="Secrets"/> are the secret names of the bot. Values are never part of the form.
 /// <see cref="Skills"/> are the skills of the space, each with the bots that use it. Null for a new bot.
@@ -17,7 +18,7 @@ public sealed record BotForm(
     IReadOnlyList<ToolInfo>? Tools = null, bool ComputersOffered = false, bool UsesComputer = false, string? TemplateId = null,
     IReadOnlyList<SecretInfo>? Secrets = null, Guid? ModelConnectionId = null, string? ModelId = null,
     IReadOnlyList<ModelConnectionInfo>? Connections = null, IReadOnlyList<SkillInfo>? Skills = null,
-    IReadOnlyList<IntegrationInfo>? Integrations = null)
+    IReadOnlyList<IntegrationInfo>? Integrations = null, IReadOnlyList<ComputerImageInfo>? ComputerImages = null, string? ComputerImage = null)
 {
     public static BotForm Empty() => new(null, "", "", "", BotColors.All[0]);
 

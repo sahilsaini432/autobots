@@ -37,7 +37,7 @@ public class SupervisorOptionsTests
             {
                 ["SANDBOX_SUPERVISOR_TOKEN"] = "secret",
                 ["SUPERVISOR_PORT"] = "8091",
-                ["Sandbox:Image"] = "autobots-computer:latest",
+                ["Sandbox:Image"] = "autobots-computer:latest, autobots-computer-basic:latest",
                 ["SANDBOX_COMPUTER_EGRESS"] = "restricted",
             })
             .Build();
@@ -46,8 +46,20 @@ public class SupervisorOptionsTests
 
         Assert.Equal("secret", options.Token);
         Assert.Equal(8091, options.Port);
-        Assert.Equal("autobots-computer:latest", options.Image);
+        Assert.Equal(["autobots-computer:latest", "autobots-computer-basic:latest"], options.Images);
         Assert.Equal("restricted", options.Egress);
+    }
+
+    [Theory]
+    [InlineData(null, "host:5000/a/computer:2")]
+    [InlineData("host:5000/a/computer-basic:1", "host:5000/a/computer-basic:2")]
+    [InlineData("host:5000/a/renamed:1", "host:5000/a/renamed:1")]
+    [InlineData("multi:basic", "multi:basic")]
+    public void A_bot_keeps_its_image_and_gets_the_new_tag_of_it(string? image, string expected)
+    {
+        var options = new SupervisorOptions { Images = ["host:5000/a/computer:2", "host:5000/a/computer-basic:2", "multi:dev", "multi:basic"] };
+
+        Assert.Equal(expected, options.ResolveImage(image));
     }
 
     [Fact]

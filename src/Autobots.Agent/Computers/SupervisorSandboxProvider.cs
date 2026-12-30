@@ -12,6 +12,9 @@ public sealed class SupervisorSandboxOptions
 
     /// <summary>The bearer token that the supervisor expects. The AppHost generates it and shares it.</summary>
     public string SupervisorToken { get; set; } = "";
+
+    /// <summary>The images that the supervisor offers. The host gives the same <c>Sandbox:Image</c> setting to both.</summary>
+    public IReadOnlyList<string> Images { get; set; } = [];
 }
 
 /// <summary>
@@ -35,6 +38,7 @@ public sealed class SupervisorSandboxProvider : ISandboxProvider, IScreenProvide
     /// <summary>The test constructor: a stub handler stands in for the supervisor.</summary>
     public SupervisorSandboxProvider(SupervisorSandboxOptions options, HttpMessageHandler? handler)
     {
+        Images = options.Images;
         _http = handler is null
             ? new HttpClient { BaseAddress = options.SupervisorUrl, Timeout = Timeout.InfiniteTimeSpan }
             : new HttpClient(handler) { BaseAddress = options.SupervisorUrl, Timeout = Timeout.InfiniteTimeSpan };
@@ -48,6 +52,8 @@ public sealed class SupervisorSandboxProvider : ISandboxProvider, IScreenProvide
 
     public string Id => ProviderId;
 
+    public IReadOnlyList<string> Images { get; }
+
     public async Task<string> EnsureRunningAsync(SandboxSpec spec, CancellationToken cancellationToken)
     {
         var response = await _http.PostAsJsonAsync("/computers", new
@@ -57,6 +63,7 @@ public sealed class SupervisorSandboxProvider : ISandboxProvider, IScreenProvide
             botId = spec.BotId,
             name = spec.Name,
             scope = spec.Scope,
+            image = spec.Image,
         }, JsonOptions, cancellationToken);
         await EnsureSuccessAsync(response, cancellationToken);
         return spec.Name;

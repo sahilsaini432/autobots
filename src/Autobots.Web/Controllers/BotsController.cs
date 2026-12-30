@@ -17,12 +17,12 @@ public sealed class BotsController(IApiClient api, IBotApiClient bots, IComputer
         var form = BotTemplates.Find(template) is { } found
             ? new BotForm(null, found.Name, found.Description, found.Instructions, found.Color, UsesComputer: found.UsesComputer, TemplateId: found.Id)
             : BotForm.Empty();
-        return await Form(form with { ComputersOffered = await ComputersOfferedAsync(space, cancellationToken) }, cancellationToken);
+        return await NewForm(form, space, cancellationToken);
     }
 
     [HttpPost("/bots")]
     public async Task<IActionResult> Create(
-        string? name, string? description, string? instructions, string? color, bool? usesComputer,
+        string? name, string? description, string? instructions, string? color, bool? usesComputer, string? computerImage,
         Guid? modelConnectionId, string? modelId, CancellationToken cancellationToken)
     {
         if (await CurrentSpaceAsync(cancellationToken) is not { } space)
@@ -30,13 +30,13 @@ public sealed class BotsController(IApiClient api, IBotApiClient bots, IComputer
             return SignIn();
         }
 
-        var input = ToInput(name, description, instructions, color, usesComputer, modelConnectionId, modelId);
+        var input = ToInput(name, description, instructions, color, usesComputer, modelConnectionId, modelId) with { ComputerImage = computerImage };
         var result = await bots.CreateAsync(space, input, cancellationToken);
         return result.Succeeded
             ? Redirect("/")
-            : await Form(new BotForm(null, input.Name, input.Description, input.Instructions, input.Color, result.Error,
-                ComputersOffered: await ComputersOfferedAsync(space, cancellationToken), UsesComputer: input.UsesComputer == true,
-                ModelConnectionId: input.ModelConnectionId, ModelId: input.ModelId), cancellationToken);
+            : await NewForm(new BotForm(null, input.Name, input.Description, input.Instructions, input.Color, result.Error,
+                UsesComputer: input.UsesComputer == true, ModelConnectionId: input.ModelConnectionId, ModelId: input.ModelId,
+                ComputerImage: input.ComputerImage), space, cancellationToken);
     }
 
     [HttpGet("/bots/{id:guid}")]
@@ -303,6 +303,13 @@ public sealed class BotsController(IApiClient api, IBotApiClient bots, IComputer
         }
 
         return await integrations.ListAsync(spaceInfo.Id, cancellationToken);
+    }
+
+    /// <summary>Shows the form of a new bot with the computer images that the space offers.</summary>
+    private async Task<IActionResult> NewForm(BotForm form, Guid space, CancellationToken cancellationToken)
+    {
+        var settings = await computers.GetSettingsAsync(space, cancellationToken);
+        return await Form(form with { ComputersOffered = settings?.Provider is not null, ComputerImages = settings?.Images }, cancellationToken);
     }
 
     /// <summary>Shows the form with the model choices of the person, so every path that shows it carries them.</summary>

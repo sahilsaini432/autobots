@@ -29,6 +29,7 @@ public class SupervisorSandboxProviderTests
         Assert.Contains("\"computerId\":\"11111111-1111-1111-1111-111111111111\"", stub.Bodies.Single());
         Assert.Contains("\"name\":\"sandbox-bot-1\"", stub.Bodies.Single());
         Assert.Contains("\"scope\":\"team\"", stub.Bodies.Single());
+        Assert.Contains("\"image\":\"computer-basic:latest\"", stub.Bodies.Single());
     }
 
     [Fact]
@@ -95,7 +96,8 @@ public class SupervisorSandboxProviderTests
         Guid.Parse("22222222-2222-2222-2222-222222222222"),
         null,
         "sandbox-bot-1",
-        "team");
+        "team",
+        "computer-basic:latest");
 
     private static void AssertBearer(HttpRequestMessage request)
     {

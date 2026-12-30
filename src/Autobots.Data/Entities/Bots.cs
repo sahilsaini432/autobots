@@ -61,6 +61,8 @@ public sealed class Bot
     public Guid? ComputerId { get; set; }
     /// <summary>Whether the bot gets a computer. A bot without one has no computer tools.</summary>
     public bool UsesComputer { get; set; } = true;
+    /// <summary>The reference of the image that the person chose for the computer. It never changes. Null means the default image of the server.</summary>
+    public string? ComputerImage { get; set; }
     public DateTimeOffset? ArchivedAt { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;

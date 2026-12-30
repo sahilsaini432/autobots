@@ -39,9 +39,10 @@ var migrator = builder.AddDotnetProject("migrator", "../Autobots.Data.Migrator/A
 // The api and the worker run the tools of a bot in Docker computers. The computers send telemetry to the dashboard.
 var telemetry = publishing ? null : SandboxTelemetry.From(builder.Configuration);
 
-// The computer image. The supervisor refreshes it at startup. To use a local build, set the parameter
-// computer-image to a local tag that is not published to a registry.
-var computerImageName = builder.AddParameter("computer-image", "ghcr.io/sahilsaini432/computer:latest", publishValueAsDefault: true);
+// The computer images, with commas between them. The first is the default, and a new bot can choose another. The
+// supervisor refreshes them at startup. To use a local build, set the parameter computer-image to a local tag that is
+// not published to a registry.
+var computerImageName = builder.AddParameter("computer-image", "ghcr.io/sahilsaini432/dev-box:latest,ghcr.io/sahilsaini432/basic-box:latest", publishValueAsDefault: true);
 var computerImage = ReferenceExpression.Create($"{computerImageName}");
 
 // Secrets stay out of the published files: there they are parameters that the self-hoster sets.
@@ -71,6 +72,7 @@ var api = builder.AddDotnetProject("api", "../Autobots.Api/Autobots.Api.csproj",
     .WaitFor(database)
     .WaitForCompletion(migrator)
     .WithEnvironment("SCREEN_PROXY_SECRET", screenProxySecret)
+    .WithEnvironment("Sandbox__Image", computerImage)
     .WithKestrelUrl(6001)
     .WithHttpHealthCheck("/health", endpointName: "http");
 

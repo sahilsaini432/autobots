@@ -11,7 +11,8 @@ public sealed record BotInfo(Guid Id, string Name, string Description, string In
 /// <param name="UsesComputer">Null keeps the current choice of the bot. A new bot has no computer then.</param>
 /// <param name="ModelConnectionId">The connection whose model the bot uses. Null means the main model of the account.</param>
 /// <param name="ModelId">The model the bot uses with this connection. Null means the main model of the account.</param>
-public sealed record BotInput(string Name, string Description, string Instructions, string Color, bool? UsesComputer = null, Guid? ModelConnectionId = null, string? ModelId = null);
+/// <param name="ComputerImage">The image of the computer of a new bot. Null means the default image. A save of a bot that exists does not send it.</param>
+public sealed record BotInput(string Name, string Description, string Instructions, string Color, bool? UsesComputer = null, Guid? ModelConnectionId = null, string? ModelId = null, string? ComputerImage = null);
 
 /// <summary>The outcome of a bot call. <see cref="Missing"/> is true when the bot or the access is gone.</summary>
 public sealed record BotResult(bool Succeeded, string? Error, BotInfo? Bot = null, bool Missing = false);

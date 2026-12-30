@@ -5,13 +5,13 @@ namespace Autobots.Web.Services;
 /// <summary>Calls the computer API with the cookie session of the current browser request.</summary>
 public sealed class ComputerApiClient(HttpClient http, IHttpContextAccessor accessor) : IComputerApiClient
 {
-    private sealed record SettingsDto(string? Provider, List<ComputerProviderInfo> Providers);
+    private sealed record SettingsDto(string? Provider, List<ComputerProviderInfo> Providers, List<ComputerImageInfo>? Images = null);
 
     private sealed record PowerDto(bool Running);
 
     public async Task<ComputerSettingsInfo?> GetSettingsAsync(Guid spaceId, CancellationToken cancellationToken) =>
         await ApiCalls.ReadAsync<SettingsDto>(http, accessor, $"/api/spaces/{spaceId}/computers/settings", cancellationToken) is { } settings
-            ? new ComputerSettingsInfo(settings.Provider, settings.Providers)
+            ? new ComputerSettingsInfo(settings.Provider, settings.Providers, settings.Images)
             : null;
 
     public Task<ComputerResult> SetProviderAsync(Guid spaceId, string provider, CancellationToken cancellationToken) =>

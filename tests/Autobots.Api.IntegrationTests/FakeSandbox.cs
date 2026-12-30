@@ -63,6 +63,8 @@ internal sealed class FakeSandbox : ISandboxProvider, IScreenProvider
 
     public string Id => "fake";
 
+    public IReadOnlyList<string> Images { get; } = ["registry.test/bots/computer:latest", "registry.test/bots/computer-basic:latest"];
+
     public List<SandboxSpec> Ensured { get; } = [];
 
     public List<string> Stopped { get; } = [];
