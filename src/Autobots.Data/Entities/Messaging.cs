@@ -33,6 +33,9 @@ public sealed class MessagingConversation
     public Guid ThreadId { get; set; }
     /// <summary>Where the app wants the reply, for example a service URL. Null when the external id is enough.</summary>
     public string? ReplyAddress { get; set; }
+    public bool IsDirect { get; set; }
+    public string? DirectName { get; set; }
+    public bool NotificationsEnabled { get; set; }
     public int DeliveredSeq { get; set; } = -1;
     /// <summary>The <c>updated_at</c> of the last run that caused a notice.</summary>
     public DateTimeOffset NoticedAt { get; set; } = DateTimeOffset.UtcNow;

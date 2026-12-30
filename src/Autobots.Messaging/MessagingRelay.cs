@@ -36,7 +36,6 @@ public sealed class MessagingRelay(IServiceScopeFactory scopes, RunOptions runOp
         }
 
         var thread = await FindOrCreateThreadAsync(db, connection, message.ConversationId, cancellationToken);
-        await SaveReplyAddressAsync(db, connection.Id, message, cancellationToken);
         var nonce = $"{connection.Provider}:{message.MessageId}";
         if (nonce.Length > MaxNonce || await db.Messages.AnyAsync(m => m.ThreadId == thread.Id && m.ClientNonce == nonce, cancellationToken))
         {
@@ -50,6 +49,7 @@ public sealed class MessagingRelay(IServiceScopeFactory scopes, RunOptions runOp
             Blocks = [new JObject { ["type"] = "text", ["text"] = text }],
             AuthorAccountId = connection.AccountId,
             ClientNonce = nonce,
+            ReplyAddress = message.ReplyAddress,
         };
         Guid? newRunId = null;
         try
@@ -61,6 +61,7 @@ public sealed class MessagingRelay(IServiceScopeFactory scopes, RunOptions runOp
                     .SqlQuery<int>($"UPDATE threads SET next_message_seq = next_message_seq + 1 WHERE id = {thread.Id} RETURNING next_message_seq - 1 AS \"Value\"")
                     .ToListAsync(cancellationToken);
                 user.Seq = seq.Single();
+                await SaveConversationAsync(db, connection.Id, message, cancellationToken);
                 if (db.Entry(user).State == EntityState.Detached)
                 {
                     db.Messages.Add(user);
@@ -122,7 +123,7 @@ public sealed class MessagingRelay(IServiceScopeFactory scopes, RunOptions runOp
 
                         if (TextOf(message) is { Length: > 0 } text)
                         {
-                            await session.SendAsync(conversation.ExternalId, conversation.ReplyAddress, text, cancellationToken);
+                            await session.SendAsync(conversation.ExternalId, message.ReplyAddress ?? conversation.ReplyAddress, text, cancellationToken);
                         }
                     }
 
@@ -197,9 +198,11 @@ public sealed class MessagingRelay(IServiceScopeFactory scopes, RunOptions runOp
         }
     }
 
-    /// <summary>Saves the reply address of the newest message, only when it is present and different from the stored value.</summary>
-    private static async Task SaveReplyAddressAsync(AutobotsDbContext db, Guid connectionId, InboundMessage message, CancellationToken cancellationToken)
+    private static async Task SaveConversationAsync(AutobotsDbContext db, Guid connectionId, InboundMessage message, CancellationToken cancellationToken)
     {
+        await db.MessagingConversations.Where(c => c.ConnectionId == connectionId && c.ExternalId == message.ConversationId)
+            .ExecuteUpdateAsync(s => s.SetProperty(c => c.IsDirect, message.IsDirect)
+                .SetProperty(c => c.DirectName, message.IsDirect ? message.AuthorName : null), cancellationToken);
         if (message.ReplyAddress is { } address)
         {
             await db.MessagingConversations

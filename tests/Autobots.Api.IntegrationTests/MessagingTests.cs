@@ -1,5 +1,6 @@
 using System.Net;
 using Autobots.Agent;
+using Autobots.Agent.Tools;
 using Autobots.Auth;
 using Autobots.Data.Entities;
 using Autobots.Data.Persistence;
@@ -223,7 +224,7 @@ public sealed class MessagingTests(ApiFixture api)
         var apps = await s.Client.GetTokenAsync("/api/messaging-apps");
 
         var items = apps.Items().ToList();
-        Assert.Equal(2, items.Count);
+        Assert.Equal(3, items.Count);
         var discord = items[0];
         Assert.Equal("discord", discord.Prop("id").Str());
         Assert.Equal("Discord", discord.Prop("label").Str());
@@ -239,6 +240,42 @@ public sealed class MessagingTests(ApiFixture api)
         Assert.Equal("Install the Teams CLI and run teams app create --name \"My bot\" --messaging-mode socket. Copy the three values that it shows. Each bot needs its own Teams app.", teams.Prop("help").Str());
         var teamsFields = teams.Prop("fields").Items().Select(f => (f.Prop("name").Str(), f.Prop("label").Str(), f.Prop("secret").Bool())).ToList();
         Assert.Equal([("clientId", "Client ID", false), ("clientSecret", "Client secret", true), ("tenantId", "Tenant ID", false)], teamsFields);
+    }
+
+    [Fact]
+    public async Task Notifications_require_an_explicit_direct_chat_and_cannot_be_redirected_by_a_new_DM()
+    {
+        var s = await NewSetupAsync();
+        await ConnectAsync(s);
+        await s.Host.PassAsync(CancellationToken.None);
+        await s.Provider.ReceiveAsync(new InboundMessage("choose-me", "owner-dm", "Test owner", "Hello", true, []));
+        await s.Services.GetRequiredService<RunHost>().WhenIdleAsync();
+
+        await using var scope = s.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AutobotsDbContext>();
+        var connection = await db.MessagingConnections.SingleAsync(c => c.BotId == Guid.Parse(s.BotId));
+        var destination = await db.MessagingConversations.SingleAsync(c => c.ConnectionId == connection.Id);
+        var tools = s.Services.GetServices<IBotToolSource>().OfType<NotifyToolSource>().Single();
+        Assert.Empty(await tools.ToolsAsync(connection.BotId, true, CancellationToken.None));
+
+        var saved = await s.Client.PutJsonAsync(Path(s, "/discord/notifications"), new { threadId = destination.ThreadId });
+        Assert.Equal(HttpStatusCode.NoContent, saved.StatusCode);
+        await s.Provider.ReceiveAsync(new InboundMessage("not-owner", "stranger-dm", "Other person", "Hello", true, []));
+        await s.Services.GetRequiredService<RunHost>().WhenIdleAsync();
+
+        var run = await db.Runs.FirstAsync(r => r.ThreadId == destination.ThreadId);
+        var tool = Assert.Single(await tools.ToolsAsync(connection.BotId, true, CancellationToken.None));
+        var context = new ToolContext(scope.ServiceProvider, connection.SpaceId, connection.BotId, run.ThreadId, connection.AccountId, run.Id, "notify-test");
+        var args = new JObject { ["message"] = "Review the pull request at https://github.com/example/project/pull/42." };
+        await tool.RunAsync(args, context, CancellationToken.None);
+        await tool.RunAsync(args, context, CancellationToken.None);
+        await s.Host.PassAsync(CancellationToken.None);
+
+        var notice = Assert.Single(s.Provider.Sent, m => m.Text.Contains("Review the pull request", StringComparison.Ordinal));
+        Assert.Equal("owner-dm", notice.ConversationId);
+        await Assert.ThrowsAsync<ToolInputException>(() => tool.RunAsync(args, context with { AccountId = Guid.NewGuid(), CallId = "other" }, CancellationToken.None));
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await s.Client.PutJsonAsync(Path(s, "/discord/notifications"), new { threadId = Guid.NewGuid() })).StatusCode);
     }
 
     [Fact]

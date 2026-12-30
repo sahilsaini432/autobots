@@ -15,6 +15,16 @@ internal sealed class FakeMessagingApiClient : IMessagingApiClient
     public List<string> Calls { get; } = [];
 
     public string? ConnectError { get; set; }
+    public MessagingNotificationsInfo Notifications { get; set; } = new(null, []);
+
+    public Task<MessagingNotificationsInfo> NotificationsAsync(Guid spaceId, Guid botId, string provider, CancellationToken cancellationToken) =>
+        Task.FromResult(Notifications);
+
+    public Task<MessagingResult> SetNotificationsAsync(Guid spaceId, Guid botId, string provider, Guid? threadId, CancellationToken cancellationToken)
+    {
+        Calls.Add($"notifications {provider} {threadId}");
+        return Task.FromResult(new MessagingResult(true, null));
+    }
 
     public Task<IReadOnlyList<MessagingAppInfo>> AppsAsync(CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<MessagingAppInfo>>(
@@ -25,6 +35,11 @@ internal sealed class FakeMessagingApiClient : IMessagingApiClient
                 new MessagingFieldInfo("clientSecret", "Client secret", true),
                 new MessagingFieldInfo("tenantId", "Tenant ID", false),
             ]),
+            new MessagingAppInfo("github", "GitHub", "Connect a bot account.", [
+                new("token", "Personal access token", true),
+                new("webhookSecret", "Webhook secret", true),
+                new("apiUrl", "Enterprise API URL", false, true),
+            ], "/api/bots/{botId}/messaging/github/webhook", "Select Issues and Issue comments."),
         ]);
 
     public Task<IReadOnlyList<MessagingConnectionInfo>> ConnectionsAsync(Guid spaceId, Guid botId, CancellationToken cancellationToken) =>
@@ -164,6 +179,34 @@ public sealed partial class MessagingPagesTests : IDisposable
         Assert.Equal("disconnect discord", Assert.Single(_messaging.Calls));
         using var missing = await Client().GetAsync($"/bots/{Guid.NewGuid()}/messaging", TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+    }
+
+    [Fact]
+    public async Task GitHub_setup_shows_the_webhook_and_keeps_Enterprise_optional()
+    {
+        _messaging.Connections.Add(new MessagingConnectionInfo("github", "GitHub", "TestBot"));
+        using var response = await Client().GetAsync($"/bots/{_bot.Id}/messaging", TestContext.Current.CancellationToken);
+        var body = await BodyAsync(response);
+
+        Assert.Contains($"http://localhost/api/bots/{_bot.Id}/messaging/github/webhook", body, StringComparison.Ordinal);
+        Assert.Contains("<summary>Advanced</summary>", body, StringComparison.Ordinal);
+        Assert.Matches("name=\"fields\\[apiUrl\\]\"[^>]*>", body);
+        Assert.DoesNotMatch("name=\"fields\\[apiUrl\\]\"[^>]*required", body);
+        Assert.Contains("Select Issues and Issue comments.", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_person_can_choose_a_direct_chat_for_notifications()
+    {
+        var threadId = Guid.NewGuid();
+        _messaging.Connections.Add(new MessagingConnectionInfo("discord", "Discord", "TestBot"));
+        _messaging.Notifications = new(null, [new(threadId, "Test user")]);
+
+        using var response = await PostFormAsync($"/bots/{_bot.Id}/messaging", $"/bots/{_bot.Id}/messaging/discord/notifications",
+            new() { ["threadId"] = threadId.ToString() });
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal($"notifications discord {threadId}", Assert.Single(_messaging.Calls));
     }
 
     private async Task<HttpResponseMessage> PostFormAsync(string tokenPage, string path, Dictionary<string, string> fields)

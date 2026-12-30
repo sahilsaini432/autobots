@@ -32,7 +32,7 @@ public interface IMessagingProvider
     /// </summary>
     Task<string> VerifyAsync(string credential, CancellationToken cancellationToken);
 
-    /// <summary>Connects to the app and calls <paramref name="onMessage"/> for each message that is for the bot. It returns when the connection is ready.</summary>
+    /// <summary>Connects to the app and calls <paramref name="onMessage"/> for inbound messages, unless the provider uses webhooks. Returns when ready to send.</summary>
     Task<IMessagingSession> OpenAsync(string credential, Func<InboundMessage, Task> onMessage, CancellationToken cancellationToken);
 }
 

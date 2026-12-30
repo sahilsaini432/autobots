@@ -30,6 +30,8 @@ public sealed class Message
     public Guid? RunId { get; set; }
     /// <summary>Client-chosen key that makes a resend idempotent.</summary>
     public string? ClientNonce { get; set; }
+    /// <summary>The external reply target captured for this message, rather than a newer conversation event.</summary>
+    public string? ReplyAddress { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 }
 

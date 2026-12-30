@@ -909,6 +909,10 @@ namespace Autobots.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<string>("ReplyAddress")
+                        .HasColumnType("text")
+                        .HasColumnName("reply_address");
+
                     b.Property<string>("Role")
                         .IsRequired()
                         .HasColumnType("text")
@@ -1016,16 +1020,32 @@ namespace Autobots.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("delivered_seq");
 
+                    b.Property<string>("DirectName")
+                        .HasColumnType("text")
+                        .HasColumnName("direct_name");
+
                     b.Property<string>("ExternalId")
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("external_id");
+
+                    b.Property<bool>("IsDirect")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_direct");
 
                     b.Property<DateTimeOffset>("NoticedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("noticed_at")
                         .HasDefaultValueSql("now()");
+
+                    b.Property<bool>("NotificationsEnabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("notifications_enabled");
 
                     b.Property<string>("ReplyAddress")
                         .HasColumnType("text")

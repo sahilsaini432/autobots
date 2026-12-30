@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Autobots.Auth;
 using Autobots.Auth.Spaces;
 using Autobots.Messaging.Discord;
+using Autobots.Messaging.GitHub;
 using Autobots.Messaging.Teams;
 using Autobots.Serialization;
 using Microsoft.AspNetCore.Builder;
@@ -25,8 +26,13 @@ public static class MessagingExtensions
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IMessagingProvider, DiscordProvider>());
         services.AddHttpClient(TeamsProvider.HttpClientName);
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IMessagingProvider, TeamsProvider>());
+        services.AddHttpClient(GitHubProvider.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(30))
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IMessagingProvider, GitHubProvider>());
         services.TryAddSingleton<MessagingProviders>();
         services.AddScoped<MessagingService>();
+        services.TryAddSingleton<MessagingRelay>();
+        services.AddScoped<GitHubWebhook>();
         return services;
     }
 
@@ -37,7 +43,6 @@ public static class MessagingExtensions
     public static IServiceCollection AddMessagingHost(this IServiceCollection services)
     {
         services.TryAddSingleton<MessagingOptions>();
-        services.AddSingleton<MessagingRelay>();
         services.AddSingleton<MessagingHost>();
         services.AddHostedService(sp => sp.GetRequiredService<MessagingHost>());
         services.AddHostedService<MessagingListener>();
@@ -61,6 +66,23 @@ public static class MessagingExtensions
             await service.DisconnectAsync(id, botId, provider, ct);
             return Results.NoContent();
         });
+        group.MapGet("/{provider}/notifications", async (Guid id, Guid botId, string provider, ClaimsPrincipal user, MessagingService service, CancellationToken ct) =>
+        {
+            var accountId = Guid.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            return Reply.Ok(new
+            {
+                selectedThreadId = await service.NotificationDestinationAsync(id, accountId, botId, provider, ct),
+                conversations = await service.DestinationsAsync(id, accountId, botId, provider, ct),
+            });
+        });
+        group.MapPut("/{provider}/notifications", async (Guid id, Guid botId, string provider, Body<NotificationDestinationRequest> request, ClaimsPrincipal user, MessagingService service, CancellationToken ct) =>
+        {
+            await service.SetNotificationDestinationAsync(id, Guid.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!), botId, provider, request, ct);
+            return Results.NoContent();
+        });
+        app.MapPost("/api/bots/{botId:guid}/messaging/github/webhook",
+            (Guid botId, HttpRequest request, GitHubWebhook webhook, CancellationToken ct) => webhook.ReceiveAsync(botId, request, ct))
+            .AllowAnonymous();
         return app;
     }
 

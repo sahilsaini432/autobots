@@ -10,6 +10,10 @@ namespace Autobots.Messaging;
 /// <summary>A connection as a client sees it. The credential is never part of it.</summary>
 public sealed record MessagingConnectionDto(string Provider, string Label, string ExternalName, DateTimeOffset CreatedAt);
 
+public sealed record MessagingDestinationDto(Guid ThreadId, string Name);
+
+public sealed record NotificationDestinationRequest(Guid? ThreadId);
+
 /// <summary>The values of the fields of one app, by field name. The keys arrive exactly as sent.</summary>
 public sealed record ConnectRequest(Dictionary<string, string?>? Fields);
 
@@ -70,6 +74,55 @@ public sealed class MessagingService(AutobotsDbContext db, MessagingProviders pr
         await NotifyAsync(connection.Id, ct);
     }
 
+    public async Task<List<MessagingDestinationDto>> DestinationsAsync(Guid spaceId, Guid accountId, Guid botId, string provider, CancellationToken ct)
+    {
+        await EnsureBotAsync(spaceId, botId, ct);
+        return await (from c in db.MessagingConversations
+                      join connection in db.MessagingConnections on c.ConnectionId equals connection.Id
+                      where connection.BotId == botId && connection.AccountId == accountId && connection.Provider == provider && c.IsDirect
+                      orderby c.CreatedAt descending, c.Id
+                      select new MessagingDestinationDto(c.ThreadId, c.DirectName ?? "Direct chat")).ToListAsync(ct);
+    }
+
+    public async Task<Guid?> NotificationDestinationAsync(Guid spaceId, Guid accountId, Guid botId, string provider, CancellationToken ct)
+    {
+        await EnsureBotAsync(spaceId, botId, ct);
+        return await (from c in db.MessagingConversations
+                      join connection in db.MessagingConnections on c.ConnectionId equals connection.Id
+                      where connection.BotId == botId && connection.AccountId == accountId && connection.Provider == provider && c.NotificationsEnabled
+                      select (Guid?)c.ThreadId).FirstOrDefaultAsync(ct);
+    }
+
+    public async Task SetNotificationDestinationAsync(Guid spaceId, Guid accountId, Guid botId, string provider, NotificationDestinationRequest request, CancellationToken ct)
+    {
+        await EnsureBotAsync(spaceId, botId, ct);
+        await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            await using var transaction = await db.Database.BeginTransactionAsync(ct);
+            var connections = await db.MessagingConnections
+                .FromSql($"SELECT * FROM messaging_connections WHERE bot_id = {botId} AND account_id = {accountId} ORDER BY id FOR UPDATE")
+                .ToListAsync(ct);
+            var connection = connections.SingleOrDefault(c => c.Provider == provider)
+                ?? throw new ForbiddenException("Only the person who connected this app can choose its notification chat.");
+            var destinations = await db.MessagingConversations.Where(c => c.ConnectionId == connection.Id).ToListAsync(ct);
+            if (request.ThreadId is { } threadId && !destinations.Any(c => c.ThreadId == threadId && c.IsDirect))
+            {
+                throw new InvalidRequestException("Choose a direct chat from this messaging connection.");
+            }
+
+            var connectionIds = request.ThreadId is null ? [connection.Id] : connections.Select(c => c.Id).ToList();
+            await db.MessagingConversations.Where(c => connectionIds.Contains(c.ConnectionId))
+                .ExecuteUpdateAsync(s => s.SetProperty(c => c.NotificationsEnabled, false), ct);
+            if (request.ThreadId is { } selected)
+            {
+                await db.MessagingConversations.Where(c => c.ConnectionId == connection.Id && c.ThreadId == selected && c.IsDirect)
+                    .ExecuteUpdateAsync(s => s.SetProperty(c => c.NotificationsEnabled, true), ct);
+            }
+
+            await transaction.CommitAsync(ct);
+        });
+    }
+
     /// <summary>
     /// Checks each field of the app and makes the one credential string for the provider. Names that the app does not have are ignored.
     /// An app with one field gets the plain value. An app with more fields gets a JSON object with the field names and values, in catalog order.
@@ -83,6 +136,11 @@ public sealed class MessagingService(AutobotsDbContext db, MessagingProviders pr
             var label = LowerFirst(field.Label);
             if (value.Length == 0)
             {
+                if (field.Optional)
+                {
+                    continue;
+                }
+
                 throw new InvalidRequestException($"Enter the {label}.");
             }
 
@@ -94,7 +152,7 @@ public sealed class MessagingService(AutobotsDbContext db, MessagingProviders pr
             values.Add(new(field.Name, value));
         }
 
-        if (values.Count == 1)
+        if (app.Fields.Count == 1)
         {
             return values[0].Value;
         }

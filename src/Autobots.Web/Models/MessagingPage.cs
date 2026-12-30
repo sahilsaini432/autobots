@@ -9,4 +9,5 @@ public sealed record MessagingPage(
     IReadOnlyList<MessagingConnectionInfo> Connections,
     string? Error = null,
     string? FailedProvider = null,
-    IReadOnlyDictionary<string, string>? PreservedFields = null);
+    IReadOnlyDictionary<string, string>? PreservedFields = null,
+    IReadOnlyDictionary<string, MessagingNotificationsInfo>? Notifications = null);

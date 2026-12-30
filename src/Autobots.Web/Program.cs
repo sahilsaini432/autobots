@@ -45,6 +45,13 @@ builder.Services.AddReverseProxy()
                 Transforms = noCookies,
             },
             new RouteConfig { RouteId = "device", ClusterId = "api", Match = new RouteMatch { Path = "/api/auth/device/{action:regex(^(start|token)$)}" }, Transforms = noCookies },
+            new RouteConfig
+            {
+                RouteId = "github-webhook",
+                ClusterId = "api",
+                Match = new RouteMatch { Path = "/api/bots/{botId:guid}/messaging/github/webhook", Methods = ["POST"] },
+                Transforms = noCookies,
+            },
         ],
         [new ClusterConfig { ClusterId = "api", HttpRequest = new ForwarderRequestConfig { ActivityTimeout = TimeSpan.FromMinutes(5) }, Destinations = new Dictionary<string, DestinationConfig> { ["api"] = new() { Address = "https+http://api" } } }])
     .AddServiceDiscoveryDestinationResolver();

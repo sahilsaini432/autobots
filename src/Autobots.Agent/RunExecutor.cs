@@ -287,6 +287,8 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
             });
         }
 
+        a.Turn.ReplyAddress = continueReply ? partial!.ReplyAddress : messages.LastOrDefault(m => m.Role == "user")?.ReplyAddress;
+
         var bot = await db.Bots.Where(b => b.Id == a.BotId).Select(b => new { b.Name, b.Description, b.Instructions }).FirstOrDefaultAsync(a.Token);
         var name = bot?.Name ?? "";
         var description = bot?.Description ?? "";
@@ -406,7 +408,7 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
                 var seq = (await db.Database
                     .SqlQuery<int>($"UPDATE threads SET next_message_seq = next_message_seq + 1 WHERE id = {a.ThreadId} RETURNING next_message_seq - 1 AS \"Value\"")
                     .ToListAsync()).Single();
-                var message = new Message { ThreadId = a.ThreadId, Seq = seq, Role = "bot", Blocks = blocks, BotId = a.BotId, RunId = a.RunId };
+                var message = new Message { ThreadId = a.ThreadId, Seq = seq, Role = "bot", Blocks = blocks, BotId = a.BotId, RunId = a.RunId, ReplyAddress = turn.ReplyAddress };
                 db.Messages.Add(message);
                 turn.MessageId = message.Id;
             }
@@ -729,6 +731,7 @@ public sealed partial class RunExecutor(IServiceScopeFactory scopes, IChatClient
     private sealed class Turn
     {
         public Guid? MessageId { get; set; }
+        public string? ReplyAddress { get; set; }
         public StringBuilder Text { get; } = new();
         public List<JObject> Calls { get; } = [];
         public bool Dirty { get; set; }

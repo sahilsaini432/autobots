@@ -38,6 +38,18 @@ public sealed class MessagingController(IApiClient api, IBotApiClient bots, IMes
 
     private Task<Guid?> CurrentSpaceAsync(CancellationToken cancellationToken) => BotSpaces.CurrentAsync(api, Request, cancellationToken);
 
+    [HttpPost("/bots/{id:guid}/messaging/{provider}/notifications")]
+    public async Task<IActionResult> Notifications(Guid id, string provider, Guid? threadId, CancellationToken cancellationToken)
+    {
+        if (await CurrentSpaceAsync(cancellationToken) is not { } space)
+        {
+            return Redirect("/sign-in");
+        }
+
+        var result = await messaging.SetNotificationsAsync(space, id, provider, threadId, cancellationToken);
+        return result.Succeeded ? Redirect($"/bots/{id}/messaging") : await PageAsync(space, id, result.Error, cancellationToken: cancellationToken);
+    }
+
     private async Task<IActionResult> PageAsync(Guid spaceId, Guid botId, string? error, string? failedProvider = null, Dictionary<string, string>? submittedFields = null, CancellationToken cancellationToken = default)
     {
         var bot = (await bots.GetAsync(spaceId, botId, cancellationToken)).Bot;
@@ -67,13 +79,21 @@ public sealed class MessagingController(IApiClient api, IBotApiClient bots, IMes
         ViewData["Title"] = "Messaging apps";
         // The page never shows a token, but keep the page out of shared caches anyway.
         Response.Headers.CacheControl = "no-store";
+        var connections = await messaging.ConnectionsAsync(spaceId, botId, cancellationToken);
+        var notifications = new Dictionary<string, MessagingNotificationsInfo>();
+        foreach (var connection in connections)
+        {
+            notifications[connection.Provider] = await messaging.NotificationsAsync(spaceId, botId, connection.Provider, cancellationToken);
+        }
+
         return View("Index", new MessagingPage(
             botId,
             bot.Name,
             apps,
-            await messaging.ConnectionsAsync(spaceId, botId, cancellationToken),
+            connections,
             error,
             failedProvider,
-            preserved));
+            preserved,
+            notifications));
     }
 }

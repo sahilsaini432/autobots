@@ -21,6 +21,12 @@ public sealed class MessagingApiClient(HttpClient http, IHttpContextAccessor acc
     public Task<MessagingResult> DisconnectAsync(Guid spaceId, Guid botId, string provider, CancellationToken cancellationToken) =>
         WriteAsync(HttpMethod.Delete, $"{Path(spaceId, botId)}/{Uri.EscapeDataString(provider)}", null, cancellationToken);
 
+    public async Task<MessagingNotificationsInfo> NotificationsAsync(Guid spaceId, Guid botId, string provider, CancellationToken cancellationToken) =>
+        await ReadAsync<MessagingNotificationsInfo>($"{Path(spaceId, botId)}/{Uri.EscapeDataString(provider)}/notifications", cancellationToken) ?? new(null, []);
+
+    public Task<MessagingResult> SetNotificationsAsync(Guid spaceId, Guid botId, string provider, Guid? threadId, CancellationToken cancellationToken) =>
+        WriteAsync(HttpMethod.Put, $"{Path(spaceId, botId)}/{Uri.EscapeDataString(provider)}/notifications", new { threadId }, cancellationToken);
+
     private static string Path(Guid spaceId, Guid botId) => $"/api/spaces/{spaceId}/bots/{botId}/messaging";
 
     private async Task<T?> ReadAsync<T>(string path, CancellationToken cancellationToken)
