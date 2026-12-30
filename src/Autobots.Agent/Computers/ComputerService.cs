@@ -65,7 +65,9 @@ public sealed class ComputerService(AutobotsDbContext db, SandboxHost host, Comp
         try
         {
             handle = await provider.EnsureRunningAsync(
-                new SandboxSpec(computer.Id, computer.SpaceId, computer.Scope == "private" ? bot.Id : null, name, computer.Scope),
+                computer.Scope == "private"
+                    ? new SandboxSpec(computer.Id, computer.SpaceId, bot.Id, name, computer.Scope, bot.ComputerImage)
+                    : new SandboxSpec(computer.Id, computer.SpaceId, null, name, computer.Scope),
                 cancellationToken);
         }
         catch

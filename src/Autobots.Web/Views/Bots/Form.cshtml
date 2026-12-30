@@ -108,6 +108,15 @@
                     <input type="checkbox" role="switch" class="switch" id="uses-computer" name="usesComputer" value="true" checked="@Model.UsesComputer" />
                     <input type="hidden" name="usesComputer" value="false" />
                 </li>
+                @if (isNew && Model.ComputerImages is { Count: > 1 } images)
+                {
+                    <li class="settings-row field computer-image">
+                        @await Html.PartialAsync("Components/_Picker", new Autobots.Web.Models.PickerModel(
+                            "computer-image", "computerImage", "Computer image", Model.ComputerImage ?? images[0].Reference,
+                            [.. images.Select(i => new Autobots.Web.Models.PickerOption(i.Reference, i.Name))]))
+                        <span class="settings-row-hint">You cannot change the image after you create the bot.</span>
+                    </li>
+                }
             }
             </ul>
             <div class="settings-card-actions"><button type="submit" class="button primary">@(isNew ? "Create bot" : "Save")</button></div>

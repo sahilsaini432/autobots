@@ -11,6 +11,8 @@ internal sealed class FakeBotApiClient : IBotApiClient
 
     public string? CreateError { get; set; }
 
+    public BotInput? Created { get; private set; }
+
     public Task<IReadOnlyList<BotInfo>> ListAsync(Guid spaceId, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<BotInfo>>(Bots.ToList());
 
@@ -20,6 +22,7 @@ internal sealed class FakeBotApiClient : IBotApiClient
     public Task<BotResult> CreateAsync(Guid spaceId, BotInput input, CancellationToken cancellationToken)
     {
         Calls.Add($"create {spaceId} {input.Name}");
+        Created = input;
         if (CreateError is not null)
         {
             return Task.FromResult(new BotResult(false, CreateError));

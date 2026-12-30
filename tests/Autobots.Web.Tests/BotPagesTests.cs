@@ -94,6 +94,26 @@ public sealed partial class BotPagesTests : IDisposable
     }
 
     [Fact]
+    public async Task Only_the_create_page_offers_the_computer_images()
+    {
+        _computers.Settings = new ComputerSettingsInfo("docker", [new("docker", "Docker")],
+            [new("registry.test/computer:latest", "computer"), new("registry.test/computer-basic:latest", "computer-basic")]);
+        var create = await BodyAsync(await Client().GetAsync("/bots/new", TestContext.Current.CancellationToken));
+        Assert.Contains("name=\"computerImage\" value=\"registry.test/computer:latest\"", create, StringComparison.Ordinal);
+        Assert.Contains("data-label=\"computer-basic\"", create, StringComparison.Ordinal);
+
+        using var response = await PostFormAsync("/bots/new", "/bots", new() { ["name"] = "Helper", ["usesComputer"] = "true", ["computerImage"] = "registry.test/computer-basic:latest" });
+        Assert.Equal("registry.test/computer-basic:latest", _bots.Created?.ComputerImage);
+
+        var settings = await BodyAsync(await Client().GetAsync($"/bots/{_bots.Bots[0].Id}", TestContext.Current.CancellationToken));
+        Assert.DoesNotContain("computerImage", settings, StringComparison.Ordinal);
+
+        _computers.Settings = _computers.Settings with { Images = [new("registry.test/computer:latest", "computer")] };
+        var single = await BodyAsync(await Client().GetAsync("/bots/new", TestContext.Current.CancellationToken));
+        Assert.DoesNotContain("computerImage", single, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_failed_create_shows_the_error_and_keeps_the_input()
     {
         _bots.CreateError = "A bot needs a name.";

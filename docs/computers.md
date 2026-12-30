@@ -26,7 +26,7 @@ and `Sandbox:SupervisorUrl` to the address of the supervisor. The AppHost sets b
 A new bot with a computer gets its computer at once, in the background. The first start downloads the image, which can
 take some minutes. An idle computer stops, and the next tool call or start makes it run again.
 
-The supervisor refreshes the configured image in the background on startup. If the registry is unavailable, it keeps
+The supervisor refreshes the configured images in the background on startup. If the registry is unavailable, it keeps
 using the local image. A running computer keeps its image until it stops; on its next start, an outdated container is
 recreated using the local image. Its home volume stays, but changes outside the home folder and running processes do
 not. Images published after supervisor startup are picked up after the next startup.
@@ -39,12 +39,34 @@ The api and the worker reach it with `SupervisorSandboxProvider`, an HTTP client
 `packages/adapter-kit/src/interfaces.ts`. It has four calls: `EnsureRunningAsync`, `ExecAsync`, `StopAsync` and
 `DeleteAsync`. File operations are commands (`SandboxFiles`), so a new provider only needs `ExecAsync`.
 
-The supervisor makes each computer from the computer image in `infra/sandboxes/computer`. The AppHost passes its
-configured image reference to the supervisor as `Sandbox:Image`.
+The supervisor makes each computer from one of the configured images. The AppHost passes the parameter `computer-image`
+to the supervisor and the api as `Sandbox:Image`: one or more image references with commas between them.
+
+## Image of a bot
+
+The page that creates a bot shows a list of the images when `Sandbox:Image` has more than one. The name in the list is
+the last part of the reference without its tag, so `ghcr.io/example/computer-basic:latest` shows as `computer-basic`.
+The first image is the default. A bot that chose no image uses it.
+
+- A bot keeps its image (`bots.computer_image`). To use another image, delete the bot and create it again.
+- A bot gets a new tag of its image: when the settings have one image of the same repository, the computer uses that one.
+- When an image is renamed, new bots see the new name. The bots of the old image continue to use the old reference, so
+  keep it in the registry or on the host while such bots exist.
 
 ## Programs
 
-The image has Claude Code, the GitHub Copilot CLI, OpenCode, Node.js with `npx`, uv with `uvx` and the
+There are two images:
+
+| Image | Dockerfile | Contents |
+| --- | --- | --- |
+| `computer` | `infra/sandboxes/computer` | The desktop, the browser, the file tools, the developer tools and the coding CLIs. |
+| `computer-basic` | `infra/sandboxes/computer-basic` | The desktop, the browser and the file tools. It is for bots that search the web and keep files. |
+
+The file tools read text, PDF files and spreadsheets (`rg`, `fd`, `jq`, `pdftotext`, `openpyxl`). The `computer-basic`
+image has no Git, Docker, .NET SDK, `npx`, `uvx` or coding CLI, so an MCP server that starts with `npx` or `uvx` needs the
+`computer` image.
+
+The `computer` image has Claude Code, the GitHub Copilot CLI, OpenCode, Node.js with `npx`, uv with `uvx` and the
 .NET 10 SDK. The Dockerfile pins each version and checks its hash. Their self-update is off, so change the version in
 the Dockerfile to update one. `npm install -g` and `uv tool install` write to `~/.local`, which stays
 when the computer is made again. `dotnet tool install -g` writes to `~/.dotnet/tools`, which also stays.

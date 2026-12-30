@@ -37,8 +37,12 @@ public sealed class ModelProviderMigrationTests
             var compatible = new ModelConnection { SpaceId = space.Id, Name = "Custom", Kind = "openai-compatible", BaseUrl = "https://example.com/v1" };
             db.ModelConnections.AddRange(openrouter, ollama, anthropic, subscription, copilot, compatible);
             db.ModelRoleAssignments.Add(new ModelRoleAssignment { SpaceId = space.Id, Role = "main", ModelConnectionId = anthropic.Id, ModelId = "claude" });
-            db.Bots.Add(new Bot { SpaceId = space.Id, Name = "bot", ModelConnectionId = anthropic.Id, ModelId = "claude" });
             await db.SaveChangesAsync();
+            // The entity has columns of later migrations, so the row goes in with the columns of this one.
+            await db.Database.ExecuteSqlAsync($"""
+                INSERT INTO bots (id, space_id, name, description, instructions, color, model_connection_id, model_id, created_at, updated_at)
+                VALUES ({Guid.NewGuid()}, {space.Id}, 'bot', '', '', '', {anthropic.Id}, 'claude', now(), now())
+                """);
             openrouterId = openrouter.Id;
             ollamaId = ollama.Id;
             anthropicId = anthropic.Id;

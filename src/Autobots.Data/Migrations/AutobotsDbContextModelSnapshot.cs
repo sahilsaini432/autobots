@@ -367,6 +367,10 @@ namespace Autobots.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("computer_id");
 
+                    b.Property<string>("ComputerImage")
+                        .HasColumnType("text")
+                        .HasColumnName("computer_image");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");

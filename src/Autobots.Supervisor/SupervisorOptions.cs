@@ -15,8 +15,11 @@ public sealed class SupervisorOptions
     /// <summary>The port the supervisor binds.</summary>
     public int Port { get; set; } = 7091;
 
-    /// <summary>The image of a computer. The AppHost gives the computer image it builds.</summary>
-    public string Image { get; set; } = "debian:bookworm-slim";
+    /// <summary>The images that computers can use. The first is the default.</summary>
+    public IReadOnlyList<string> Images { get; set; } = ["debian:bookworm-slim"];
+
+    /// <summary>The image of a computer whose bot chose none.</summary>
+    public string DefaultImage => Images[0];
 
     /// <summary>
     /// Where the workspace volume is mounted. Commands start here. It is the home of the computer
@@ -63,7 +66,7 @@ public sealed class SupervisorOptions
         Token = First(configuration, "SANDBOX_SUPERVISOR_TOKEN", "Supervisor:Token") ?? "",
         Host = First(configuration, "SUPERVISOR_HOST", "Supervisor:Host") ?? "127.0.0.1",
         Port = int.TryParse(First(configuration, "SUPERVISOR_PORT", "Supervisor:Port"), out var port) ? port : 7091,
-        Image = First(configuration, "Sandbox:Image", "AUTOBOTS_COMPUTER_IMAGE") ?? "debian:bookworm-slim",
+        Images = ParseImages(First(configuration, "Sandbox:Image", "AUTOBOTS_COMPUTER_IMAGE")),
         WorkspacePath = First(configuration, "Sandbox:WorkspacePath") ?? "/home/autobots",
         MemoryBytes = ParseSize(First(configuration, "AUTOBOTS_COMPUTER_MEMORY", "Sandbox:MemoryBytes")) ?? 1L << 30,
         Cpus = double.TryParse(First(configuration, "AUTOBOTS_COMPUTER_CPUS", "Sandbox:Cpus"), System.Globalization.CultureInfo.InvariantCulture, out var cpus) ? cpus : 1,
@@ -75,6 +78,34 @@ public sealed class SupervisorOptions
         TeamScreenLimit = int.TryParse(First(configuration, "SANDBOX_TEAM_SCREEN_LIMIT", "Sandbox:TeamScreenLimit"), out var limit) ? limit : 0,
         Network = NullIfEmpty(configuration["Sandbox:Network"]),
     };
+
+    /// <summary>
+    /// The image that a computer runs. A bot keeps the image it was made with, but a new tag of that image reaches it:
+    /// the one configured image of the same repository wins. An image that left the settings still works for its bots.
+    /// </summary>
+    public string ResolveImage(string? image)
+    {
+        if (string.IsNullOrWhiteSpace(image))
+        {
+            return DefaultImage;
+        }
+
+        var same = Images.Where(i => Repository(i) == Repository(image)).ToList();
+        return same.Count == 1 ? same[0] : image;
+    }
+
+    private static string Repository(string image)
+    {
+        var name = image.Split('@')[0];
+        var colon = name.LastIndexOf(':');
+        return colon > name.LastIndexOf('/') ? name[..colon] : name;
+    }
+
+    private static string[] ParseImages(string? value)
+    {
+        var images = (value ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return images.Length > 0 ? [.. images.Distinct()] : ["debian:bookworm-slim"];
+    }
 
     /// <summary>Parses a size like <c>2g</c>, <c>512m</c> or plain bytes. Null when the value does not parse.</summary>
     public static long? ParseSize(string? value)

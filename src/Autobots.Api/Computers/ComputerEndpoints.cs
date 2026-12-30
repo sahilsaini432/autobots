@@ -10,8 +10,8 @@ namespace Autobots.Api.Computers;
 
 public sealed record ComputerProviderDto(string Id, string Name);
 
-/// <summary>The computer setting of a space: the provider of its new computers and the providers the server offers.</summary>
-public sealed record ComputerSettingsDto(string? Provider, IReadOnlyList<ComputerProviderDto> Providers);
+/// <summary>The computer setting of a space: the provider of its new computers, the providers the server offers and the images of the provider.</summary>
+public sealed record ComputerSettingsDto(string? Provider, IReadOnlyList<ComputerProviderDto> Providers, IReadOnlyList<ComputerImage> Images);
 
 public sealed record ComputerSettingsRequest(string? Provider);
 
@@ -95,9 +95,13 @@ public static class ComputerExtensions
     private static async Task<ComputerSettingsDto> SettingsAsync(Guid spaceId, ComputerService computers, SandboxHost host, CancellationToken ct)
     {
         var providers = host.Providers.Select(p => new ComputerProviderDto(p.Id, Names.GetValueOrDefault(p.Id, p.Id))).ToList();
-        return providers.Count == 0
-            ? new ComputerSettingsDto(null, providers)
-            : new ComputerSettingsDto((await computers.ProviderForSpaceAsync(spaceId, ct)).Id, providers);
+        if (providers.Count == 0)
+        {
+            return new ComputerSettingsDto(null, providers, []);
+        }
+
+        var provider = await computers.ProviderForSpaceAsync(spaceId, ct);
+        return new ComputerSettingsDto(provider.Id, providers, ComputerImages.Named(provider.Images));
     }
 
     private static async ValueTask<object?> ClientErrors(EndpointFilterInvocationContext context, EndpointFilterDelegate next)

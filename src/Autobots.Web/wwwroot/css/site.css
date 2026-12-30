@@ -546,6 +546,7 @@ input[type="checkbox"], input[type="radio"] { min-height: 0; width: 1.125rem; he
 .settings-row:not(:has(> .settings-row-text)) > form.row > .field { flex: 1; min-width: 0; }
 .settings-row:not(:has(> .settings-row-text)) > form.row > .field input { width: 100%; }
 .settings-row .picker { min-width: 12rem; }
+.settings-row:has(#uses-computer:not(:checked)) + .computer-image { display: none; }
 .settings-row input[type="text"], .settings-row input[type="url"] { min-width: 10rem; }
 /* The model list of a connection scrolls, so a long list does not push the rest of the page away. */
 .model-list { max-height: 24rem; overflow-y: auto; }

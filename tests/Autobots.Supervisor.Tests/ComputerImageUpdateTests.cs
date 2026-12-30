@@ -15,14 +15,14 @@ public class ComputerImageUpdateTests
     {
         await using var docker = new FakeDocker();
         using var client = new DockerClientConfiguration(docker.Address).CreateClient();
-        using var store = new ComputerStore(new SupervisorOptions { Image = "computer:latest" }, client);
+        using var store = new ComputerStore(new SupervisorOptions { Images = ["computer:latest"] }, client);
         var spec = new ComputerCreateRequest(Guid.NewGuid(), Guid.NewGuid(), null, "computer", "team");
 
         await store.EnsureRunningAsync(spec, CancellationToken.None);
         var oldContainer = docker.ContainerId;
         var oldVolume = docker.Volume;
 
-        var refresh = store.RefreshImageAsync(NullLogger.Instance, CancellationToken.None);
+        var refresh = store.RefreshImagesAsync(NullLogger.Instance, CancellationToken.None);
         await docker.PullStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
         await store.EnsureRunningAsync(spec, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(5));
         Assert.Equal(oldContainer, docker.ContainerId);
@@ -48,10 +48,10 @@ public class ComputerImageUpdateTests
     {
         await using var docker = new FakeDocker { FailPull = true };
         using var client = new DockerClientConfiguration(docker.Address).CreateClient();
-        using var store = new ComputerStore(new SupervisorOptions { Image = "computer:latest" }, client);
+        using var store = new ComputerStore(new SupervisorOptions { Images = ["computer:latest"] }, client);
         var spec = new ComputerCreateRequest(Guid.NewGuid(), Guid.NewGuid(), null, "computer", "team");
 
-        var refresh = store.RefreshImageAsync(NullLogger.Instance, CancellationToken.None);
+        var refresh = store.RefreshImagesAsync(NullLogger.Instance, CancellationToken.None);
         await docker.PullStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
         docker.CompletePull.TrySetResult();
         await refresh;
@@ -65,10 +65,10 @@ public class ComputerImageUpdateTests
     {
         await using var docker = new FakeDocker { ImageAvailable = false };
         using var client = new DockerClientConfiguration(docker.Address).CreateClient();
-        using var store = new ComputerStore(new SupervisorOptions { Image = "computer:latest" }, client);
+        using var store = new ComputerStore(new SupervisorOptions { Images = ["computer:latest"] }, client);
         var spec = new ComputerCreateRequest(Guid.NewGuid(), Guid.NewGuid(), null, "computer", "team");
 
-        var refresh = store.RefreshImageAsync(NullLogger.Instance, CancellationToken.None);
+        var refresh = store.RefreshImagesAsync(NullLogger.Instance, CancellationToken.None);
         await docker.PullStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
         var start = store.EnsureRunningAsync(spec, CancellationToken.None);
         await docker.ImageInspected.Task.WaitAsync(TimeSpan.FromSeconds(5));
@@ -84,7 +84,7 @@ public class ComputerImageUpdateTests
     {
         await using var docker = new FakeDocker();
         using var client = new DockerClientConfiguration(docker.Address).CreateClient();
-        using var store = new ComputerStore(new SupervisorOptions { Image = "computer:latest" }, client);
+        using var store = new ComputerStore(new SupervisorOptions { Images = ["computer:latest"] }, client);
         var spec = new ComputerCreateRequest(Guid.NewGuid(), Guid.NewGuid(), null, "computer", "team");
 
         await store.EnsureRunningAsync(spec, CancellationToken.None);
@@ -95,6 +95,18 @@ public class ComputerImageUpdateTests
 
         Assert.Equal(original, docker.ContainerId);
         Assert.Equal(1, docker.Created);
+    }
+
+    [Fact]
+    public async Task A_computer_uses_the_image_that_its_bot_was_made_with()
+    {
+        await using var docker = new FakeDocker();
+        using var client = new DockerClientConfiguration(docker.Address).CreateClient();
+        using var store = new ComputerStore(new SupervisorOptions { Images = ["computer:latest", "computer-basic:latest"] }, client);
+
+        await store.EnsureRunningAsync(new ComputerCreateRequest(Guid.NewGuid(), Guid.NewGuid(), null, "computer", "private", "computer-basic:latest"), CancellationToken.None);
+
+        Assert.Equal("computer-basic:latest", docker.CreatedFrom);
     }
 
     private sealed class FakeDocker : IAsyncDisposable
@@ -122,6 +134,7 @@ public class ComputerImageUpdateTests
         public bool ImageAvailable { get; set; } = true;
         public string? ContainerId { get; private set; }
         public string? ContainerImage { get; private set; }
+        public string? CreatedFrom { get; private set; }
         public string? Volume { get; private set; }
         public int Created { get; private set; }
 
@@ -216,6 +229,7 @@ public class ComputerImageUpdateTests
                 _labels = body.RootElement.GetProperty("Labels").Clone();
                 Volume = body.RootElement.GetProperty("HostConfig").GetProperty("Binds")[0].GetString();
                 ContainerImage = _image;
+                CreatedFrom = body.RootElement.GetProperty("Image").GetString();
                 ContainerId = $"container-{++Created}";
                 result = new { Id = ContainerId, Warnings = Array.Empty<string>() };
                 status = 201;

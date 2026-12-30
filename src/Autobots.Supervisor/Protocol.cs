@@ -8,7 +8,8 @@ namespace Autobots.Supervisor;
 /// <param name="BotId">The bot of a private computer, or null for a team computer.</param>
 /// <param name="Name">The container name. It shows in the Aspire dashboard.</param>
 /// <param name="Scope"><c>team</c> or <c>private</c>.</param>
-public sealed record ComputerCreateRequest(Guid ComputerId, Guid SpaceId, Guid? BotId, string Name, string Scope);
+/// <param name="Image">The image that the bot was made with, or null for the default image.</param>
+public sealed record ComputerCreateRequest(Guid ComputerId, Guid SpaceId, Guid? BotId, string Name, string Scope, string? Image = null);
 
 /// <summary>The state of one computer.</summary>
 public sealed record ComputerInfo(string Name, string State);
